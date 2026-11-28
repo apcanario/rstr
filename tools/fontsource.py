@@ -8,6 +8,11 @@ the app reads (public/fonts/gf): the files, manifest.json and LICENSES.txt, as t
 
 A face at a fixed width (an alias family of pairings.json `sources`, such as Archivo Expanded: Archivo at width 125)
 is cut from the variable file with fontTools' instancer at that width and weight; nothing else is changed.
+That needs two Python packages outside the standard library: `pip install fonttools brotli` (brotli writes woff2).
+fetch_all checks both once at the start, when an alias family is wanted, and stops with that line if either is missing.
+
+manifest.json also records each package's name and version (`packages`), since `npm pack` takes the latest version
+(review R21 M7): a run's metrics can be traced to the files it measured.
 """
 import io, json, os, re, shutil, subprocess, sys, tarfile, tempfile
 
@@ -20,8 +25,8 @@ class Refused(Exception):
 
 
 class Package:
-    def __init__(self, path, meta, files, licence, unicode):
-        self.path, self.meta, self.files, self.licence, self.unicode = path, meta, files, licence, unicode
+    def __init__(self, path, meta, files, licence, unicode, version=None):
+        self.path, self.meta, self.files, self.licence, self.unicode, self.version = path, meta, files, licence, unicode, version
 
 
 def read(path):
@@ -42,7 +47,8 @@ def read(path):
         files = {n[len('package/files/'):]: get(n) for n in names if n.startswith('package/files/') and n.endswith('.woff2')}
         lic = (get('package/LICENSE') or b'').decode('utf8', 'replace')
         uni = json.loads(get('package/unicode.json') or b'{}')
-    return Package(path, meta, files, lic, uni)
+        pj = json.loads(get('package/package.json') or b'{}')
+    return Package(path, meta, files, lic, uni, pj.get('version'))
 
 
 def pack(name, cache):
@@ -107,15 +113,32 @@ def instance(data, wght, wdth):
     return buf.getvalue()
 
 
-def fetch_all(fams, sources, core, out, cache, slug):
-    """Every face of `fams` ({family: {(weight, italic)}}) from npm into `out`. Exit status: 1 on any problem."""
+def needs_instancer():
+    """None if fontTools and brotli import; otherwise the line to print (review R21 S3)."""
+    try:
+        import fontTools.varLib.instancer  # noqa: F401
+        import brotli  # noqa: F401
+    except ImportError as e:
+        return f'fetch_fonts --from npm needs fontTools and brotli to cut the width faces ({e}): pip install fonttools brotli'
+    return None
+
+
+def fetch_all(fams, sources, core, out, cache, slug, weights=None):
+    """Every face of `fams` ({family: {(weight, italic)}}) from npm into `out`. Exit status: 1 on any problem.
+    `weights` ({display family: [weights]}, pairings.json) is checked against each family's package metadata (review
+    R21 M8): it must list exactly the weights the family offers."""
+    if any(f in sources for f in fams):
+        msg = needs_instancer()
+        if msg:
+            print('FAIL', msg)
+            return 1
     tmp = None
     if cache:
         os.makedirs(cache, exist_ok=True)
     else:
         tmp = cache = tempfile.mkdtemp(prefix='rstr-fontsource-')
     os.makedirs(out, exist_ok=True)
-    bad, manifest, licences, seen = [], [], {}, {}
+    bad, manifest, licences, seen, versions = [], [], {}, {}, {}
     try:
         for fam, faces in sorted(fams.items()):
             src = sources.get(fam)
@@ -133,6 +156,7 @@ def fetch_all(fams, sources, core, out, cache, slug):
                 bad.append(f'{fam}: {pk}')
                 print('FAIL', bad[-1])
                 continue
+            versions[name] = pk.version
             if pk.meta.get('family') != real:
                 bad.append(f'{fam}: {name} is the family {pk.meta.get("family")!r}, not {real!r}')
                 print('FAIL', bad[-1])
@@ -185,7 +209,28 @@ def fetch_all(fams, sources, core, out, cache, slug):
                 else:
                     bad.append(f'{real}: {name} has no LICENSE')
                     print('FAIL', bad[-1])
-        json.dump({'faces': manifest, 'from': 'npm'}, open(os.path.join(out, 'manifest.json'), 'w'), indent=1)
+        # every weight pairings.json lists for a display family is one its package offers, and it lists them all
+        for fam, ws in sorted((weights or {}).items()):
+            src = sources.get(fam)
+            name = f'@fontsource-variable/{slug(src["family"])}' if src else f'@fontsource/{slug(fam)}'
+            if name not in seen:
+                path = pack(name, cache)
+                try:
+                    seen[name] = read(path) if path else f'{name}: not on the npm registry'
+                except Refused as e:
+                    seen[name] = f'{name}: refused: {e}'
+            pk = seen[name]
+            if isinstance(pk, str):
+                bad.append(f'weights of {fam}: {pk}')
+                print('FAIL', bad[-1])
+                continue
+            versions[name] = pk.version
+            offered = sorted(pk.meta.get('weights', []))
+            if sorted(ws) != offered:
+                bad.append(f'weights of {fam}: pairings.json lists {sorted(ws)}, {name} offers {offered}')
+                print('FAIL', bad[-1])
+        print(f'weights: {len(weights or {})} display families checked against their package metadata')
+        json.dump({'faces': manifest, 'from': 'npm', 'packages': dict(sorted(versions.items()))}, open(os.path.join(out, 'manifest.json'), 'w'), indent=1)
         coretxt = open(os.path.join(ROOT, 'public', 'LICENSES.txt'), encoding='utf8').read()
         with open(os.path.join(out, 'LICENSES.txt'), 'w', encoding='utf8') as f:
             f.write(coretxt.rstrip() + '\n\nFonts written by tools/fetch_fonts.py --from npm, from the @fontsource packages (the Google Fonts files republished). Licence texts from each package.\n')

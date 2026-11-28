@@ -8,6 +8,8 @@ import { stubMeasure } from '../src/engine/measure';
 import { BRUTAL_CUTS, BRUTAL_GRAPHICS, brutalDraw, NUMERAL_MIN, numeralFits, numeralHeight } from '../src/engine/parts/graphics/brutal';
 import { BRUTAL_LAYOUTS, FULL_WIDTH, brutalLayout } from '../src/engine/parts/layout/brutal';
 import { brutalBreaks, brutalLines } from '../src/engine/parts/shared/brutal';
+import { barInk } from '../src/engine/parts/type/brutal';
+import { contrast, LARGE_TEXT_PX } from '../src/engine/colour';
 import { isCoreFace, PAIRINGS } from '../src/data/pairings';
 import { runBrutalWidth, shuffleSeeds, specs } from '../src/engine/proof';
 import { counted, rng } from '../src/engine/rng';
@@ -284,4 +286,17 @@ describe('R8: the band and the marks (Carried R8 from R13 and from R7)', () => {
     expect(n).toBe(200 * FORMAT_LIST.length);
     expect(other).toBeLessThanOrEqual(1);
   }, 120000);
+});
+
+describe('review R21 M4: a title line on the accent bar under the large-text size', () => {
+  test('takes an ink at 4.5:1 there, and 3:1 is enough at the large size', () => {
+    // ink reads 3.5:1 on the accent, ground 21:1
+    const P = { ink: '#888888', ground: '#000000', accent: '#ffffff' };
+    expect(contrast(P.ink, P.accent)).toBeGreaterThan(3);
+    expect(contrast(P.ink, P.accent)).toBeLessThan(4.5);
+    expect(barInk(P, LARGE_TEXT_PX - 1)).toBe(P.ground);
+    expect(barInk(P, LARGE_TEXT_PX)).toBe(P.ink);
+    // where the accent is the ink, the ground is tried first
+    expect(barInk({ ink: '#ffffff', ground: '#000000', accent: '#ffffff' }, 40)).toBe('#000000');
+  });
 });

@@ -7,8 +7,8 @@ import { FOUND } from '../src/engine/graphics/found';
 import { PATTERN_KINDS } from '../src/engine/graphics/pattern';
 import { SHAPE_NAMES } from '../src/engine/graphics/shape';
 import { check, haloOf } from '../src/engine/invariants';
-import { choosePalette, solve } from '../src/engine/layout';
-import { stubMeasure } from '../src/engine/measure';
+import { choosePairing, choosePalette, solve } from '../src/engine/layout';
+import { stubMeasure, type Measure } from '../src/engine/measure';
 import { COPY_LAYOUTS, ICE_LAYOUTS, POMO_POS } from '../src/engine/parts/layout/pomo';
 import { copier } from '../src/engine/graphics/copier';
 import { BOX_CLEAR, BOX_PAD, coverOf, GHOST, HALO, inksMeet, OVER, unitsOf, type Ink } from '../src/engine/parts/type/pomo-copy';
@@ -16,7 +16,7 @@ import { fit, fitShort, inkW } from '../src/engine/text';
 import { blendDist } from '../src/engine/pixels';
 import { rng } from '../src/engine/rng';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
-import { seedSet, shuffleSeeds, specs } from '../src/engine/proof';
+import { seedSet, shuffleSeeds, specs, textVariants } from '../src/engine/proof';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { lead, slotsOf, defaultSpec, migrate, type Dialect, type Slot, type Spec } from '../src/engine/spec';
 
@@ -454,4 +454,33 @@ describe('the pixel check (review R6 S2)', () => {
     expect(blendDist([200, 200, 200], allowed, true)).toBeGreaterThan(6);
     expect(blendDist([128, 127, 0], allowed, false)).toBeLessThanOrEqual(6);
   });
+});
+
+describe('review R21 M5: the fourth title strip (spec 8.2)', () => {
+  // the stub measure with the display face 1.5 times as wide: an eight-word ice-cream title in 9:16 that three strips
+  // cannot hold at the minimum size takes a fourth, and never falls back; at the stub's own width none takes four
+  const run = (K: number) => {
+    const all8 = textVariants().find((v) => v.name === 'all-eight')!.text, counts: Record<number, number> = {};
+    let fallbacks = 0;
+    for (let i = 0; i < 200; i++) {
+      const s = defaultSpec(seedSet(i));
+      s.style = 'pomo'; s.format = '9:16'; s.pick = { ...s.pick, dialect: 'icecream' }; s.text = structuredClone(all8);
+      const disp = choosePairing(s).display.family;
+      const m: Measure = (t, f, px, tr) => { const r = stubMeasure(t, f, px, tr); return f.family === disp ? { ...r, width: r.width * K, right: r.right * K } : r; };
+      const sc = solve(s, m).scene;
+      if (sc.layout === 'fallback') fallbacks++;
+      const n = sc.items.filter((x) => x.kind === 'text' && x.slot === 'title' && /^line\d$/.test(x.part ?? '')).length;
+      counts[n] = (counts[n] ?? 0) + 1;
+    }
+    return { counts, fallbacks };
+  };
+  test('a wide face takes four strips where three cannot hold it; never five, never a fallback', () => {
+    const wide = run(1.5);
+    expect(wide.fallbacks).toBe(0);
+    expect(wide.counts[4] ?? 0).toBeGreaterThan(0);
+    expect(Object.keys(wide.counts).map(Number).every((n) => n <= 4)).toBe(true);
+    const own = run(1);
+    expect(own.counts[4] ?? 0).toBe(0);
+    expect(own.fallbacks).toBe(0);
+  }, 120000);
 });

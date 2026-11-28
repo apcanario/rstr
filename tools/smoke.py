@@ -51,6 +51,7 @@ def fallback_check(label, r, ceiling):
             print('  fell back:', json.dumps(spec, ensure_ascii=False))
 
 
+fontcheck.require_bundle('smoke')
 with served() as url, browser() as b:
     pg, errors = open_app(b, url)
     t0 = time.time()
@@ -366,23 +367,27 @@ with served() as url, browser() as b:
             if not ok:
                 fail(f'R19 {style}: the guard put back {back[f]} of {items} text items under {f} ' + (f'(R19 gave {cap}; Carried)' if (style, f) in GUARD_CEILING else '(5% or more)'))
     # R21: the R7 build drew with the core fonts only (no bundle, Google out of reach), so the comparison runs in a page
-    # that has only those; and the longer pairing lists of R21 send the type seed of five Brutalist cases to another
-    # pairing (34, 38, 42, 46: br-oswald, not loaded there, so br-anton, where R7 drew br-archivo-black; 89:
-    # br-archivo-black, where R7 drew br-anton; read on the Scene against commit 336ad3e). Their Scene moved, not Glitch.
-    GLITCH_MOVED_R21 = [34, 38, 42, 46, 89]
+    # that has only those. The longer pairing lists of R21 send the type seed of some cases to another pairing, so each
+    # case is pinned to the pairing the R7 build drew (fixture glitchPairings, read by tools/r7pairings.py from a build
+    # of 336ad3e; review R21 S7) and all of R7's cases are compared, none exempt.
     gctx = b.new_context(viewport={'width': 412, 'height': 915})
     fontcheck.hide_bundle(gctx)
     for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
         gctx.route(h + '/**', lambda r: r.abort())
     gpg, _ = open_app(b, url, ctx=gctx)
-    hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', spec) for spec in r7_cases(gpg, ['glitch'])]
+    gcases = r7_cases(gpg, ['glitch'])
+    gpairs = base7.get('glitchPairings', [])
+    if len(gpairs) != len(gcases):
+        fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
+    for spec, pid in zip(gcases, gpairs):
+        spec['pick']['pairing'] = pid
+    hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', spec) for spec in gcases]
     gctx.close()
     moved = [i for i, (a, b2) in enumerate(zip(hashes, base7['glitch'])) if a != b2]
-    if len(hashes) != len(base7['glitch']) or [i for i in moved if i not in GLITCH_MOVED_R21]:
-        fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} test seeds (cases {moved[:8]}; {GLITCH_MOVED_R21} moved with their pairing at R21)')
+    if len(hashes) != len(base7['glitch']) or moved:
+        fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} test seeds (cases {moved[:8]})')
     else:
-        print(f'R19: Glitch drew the R7 build\'s pixels on {len(hashes) - len(moved)} of {len(hashes)} cases; {len(moved)} moved with their pairing at R21 ({moved})')
-    print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s test seeds' if not moved else 'R19: Glitch moved')
+        print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s test seeds, each with the pairing R7 drew')
     # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
     # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
     # build's figures on this machine (R7_BENCH; R19: at most twice them without a changelog line); the four tiles
@@ -452,6 +457,7 @@ with served() as url, browser() as b:
             continue
         nwide += 1
         tot = {'designs': 0, 'lines': 0, 'off': 0, 'fallbacks': 0, 'multi': 0, 'oneWord': 0}
+        every = {'designs': 0, 'fallbacks': 0}
         for fmt in FORMATS:
             r = pg.evaluate('(o) => window.__rstr.proof.brutalWidth(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle', 'pick': {'pairing': pid}})
             for k in tot:
@@ -463,15 +469,27 @@ with served() as url, browser() as b:
             for x in r['fallbackSpecs'][:2]:
                 fail(f'full width brutal {pid} {fmt}: fell back', x)
             print(f'full width brutal {pid:18} {fmt:4}: {r["designs"]} designs, {r["lines"]} lines, {len(r["off"])} off by 1% or more, {r["fallbacks"]} fallbacks, one word per line {r["oneWord"]} of {r["multi"]}')
+            # review R21 S5: the drop rule of pairings.md re-checked on every run: the pinned face under 9.2 over N seed
+            # sets, every text variant (eight-word titles included), light and dark, with no fallback
+            v = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'variants': 'all', 'pick': {'pairing': pid}})
+            every['designs'] += v['count']
+            every['fallbacks'] += v['fallbacks']
+            if v['pairings'] != [pid]:
+                fail(f'9.2 brutal {pid} {fmt}: drawn with {v["pairings"]}, not only its own faces')
+            for x in v['fallbackSpecs'][:2]:
+                fail(f'9.2 brutal {pid} {fmt}: fell back (pairings.md drops a face that does)', x)
+            for f in v['failures'][:3]:
+                fail(f'9.2 brutal {pid} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+            print(f'9.2 brutal {pid:18} {fmt:4}: {v["count"]} designs (every variant, light and dark), {v["fallbacks"]} fallbacks, {len(v["failures"])} failing')
         share = tot['oneWord'] / tot['multi'] if tot['multi'] else 0
-        print(f'full width brutal {pid:18} all : {tot["designs"]} designs, {tot["off"]} off, {tot["fallbacks"]} fallbacks; one word per line in {100 * share:.0f}% of titles of 2 to 4 words ({tot["oneWord"]} of {tot["multi"]})')
+        print(f'full width brutal {pid:18} all : {tot["designs"]} designs, {tot["off"]} off, {tot["fallbacks"]} fallbacks; 9.2 every variant {every["designs"]} designs, {every["fallbacks"]} fallbacks; one word per line in {100 * share:.0f}% of titles of 2 to 4 words ({tot["oneWord"]} of {tot["multi"]})')
     if nwide < 2:
         fail(f'full width brutal: {nwide} pairings measured with their own faces, the bundled ones expected')
     print(f'full width brutal: {nwide} pairings, {time.time() - t1:.0f} s')
     # R21 (spec 10.3 type.weight): Swiss at every title weight its families offer, N seed sets in every format, real fonts
     if bundled:
         t1 = time.time()
-        for r in pg.evaluate('(o) => window.__rstr.proof.weights(o)', {'style': 'swiss', 'n': N}):
+        for r in [x for w in pg.evaluate('() => window.__rstr.proof.weightList("swiss")') for x in pg.evaluate('(o) => window.__rstr.proof.weights(o)', {'style': 'swiss', 'n': N, 'weights': [w]})]:
             print(f'9.2 swiss weight {r["weight"]}: {r["count"]} designs over {len(r["pairings"])} pairings, {r["atWeight"]} titles at the weight, {r["fallbacks"]} fallbacks, {r["skipped"]} not drawn with the pairing, {len(r["failures"])} failing')
             if r['skipped'] or r['atWeight'] != r['count']:
                 fail(f'9.2 swiss weight {r["weight"]}: {r["skipped"]} not drawn with the pairing, {r["count"] - r["atWeight"]} titles at another weight')

@@ -13,6 +13,7 @@ STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
 FORMATS = ['1:1', '3:4', '9:16', 'A']
 
 
+fontcheck.require_bundle('sheet')
 with served() as url, browser() as b:
     pg, errors = open_app(b, url)
     # R21: every pairing's real fonts from the bundle (tools/fetch_fonts.py), so every sheet draws each pairing in its own faces

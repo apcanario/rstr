@@ -282,6 +282,24 @@ def run_advanced(pg, at, fail):
         fail(f'{at}: no title size control on the Layout tab')
     if find(pg, 'layout', '[data-ctl-next="pick.layout"]'):
         tapped('layout stepper', '[data-ctl-next="pick.layout"]', lambda x: x['pick']['layout'] not in (None, 'graphic-above'))
+    # review R21 M6: the Weight stepper on a Swiss design reaches the spec, and the stage's title is drawn at it
+    # (under a finish a light weight steps up to the next one its family offers, spec 7.1)
+    if find(pg, 'type', '[data-ctl-next="type.weight"]'):
+        tapped('title weight stepper', '[data-ctl-next="type.weight"]', lambda x: isinstance(x['params'].get('type.weight'), (int, float)))
+        x = spec(pg)
+        w = x['params'].get('type.weight')
+        got = pg.evaluate('(x) => window.__rstr.scene(x).items.find((i) => i.kind === "text" && i.slot === "title").font.weight', x)
+        offered = [o['v'] for c in pg.evaluate('(x) => window.__rstr.advanced(x)', x)['tabs']['type'] if c['id'] == 'type.weight' for o in c['options'] if o['v'] is not None]
+        want = w if x['finish'] == 'clean' or w >= 400 else min([o for o in offered if o > w], default=w)
+        drawn = pg.evaluate('() => window.__rstr.drawn()')
+        if got != want:
+            fail(f'{at}: Advanced title weight {w} drew the title at {got}, {want} expected', x)
+        elif drawn and drawn.get('pairing') != drawn.get('wanted'):
+            fail(f'{at}: Advanced title weight {w}: the stage drew {drawn.get("pairing")}, not {drawn.get("wanted")} (its face not loaded)', x)
+        else:
+            print(f'{at}: Advanced title weight stepper: type.weight {w}, the title drawn at {got}')
+    else:
+        fail(f'{at}: no title weight stepper on the Type tab of a Swiss design')
     if find(pg, 'type', 'input[data-ctl="type.cap"]'):
         px = stage()
         set_range(pg, 'type.cap', 0.6)

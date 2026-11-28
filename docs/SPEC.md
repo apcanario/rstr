@@ -101,7 +101,7 @@ A **palette** is roles, not colours in fixed places:
 
 ## 6. Type
 
-A **pairing** is `{ id, name, display, text, mono, notes }` naming font families and the weights used, plus the roles a style's dialects need (below). The list is `docs/design/pairings.md`: 42 pairings across the four styles at R3, with Swiss leaning on single grotesque families; 80 from row R21 (Swiss 32, Brutalist 32, Postmodern 8, Vaporwave 8).
+A **pairing** is `{ id, name, display, text, mono, notes }` naming font families and the weights used, plus the roles a style's dialects need (below). The list is `docs/design/pairings.md`: 42 pairings across the four styles at R3, with Swiss leaning on single grotesque families; 75 from row R21 (Swiss 32, Brutalist 27, Postmodern 8, Vaporwave 8): R21 planned 80 and dropped five Brutalist faces (br-six, br-league, br-antonio, br-lexend, br-martian) because, measured with their real files, they cannot hold every Heavy title line at full width in every format (`pairings.md`).
 
 - **Free fonts only, a fixed list.** Families on Google Fonts, chosen in `pairings.md`. Nothing licensed is ever shipped or fetched, and there is no font upload.
 - **Web app: fonts are fetched online, on demand.** Picking or shuffling to a pairing loads its families and weights from Google Fonts, and only those. A service worker caches every font file fetched, so a pairing used once works offline afterwards.

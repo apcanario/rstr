@@ -84,8 +84,11 @@ describe('9.3 stream independence on the stub measure, light and dark', () => {
 /**
  * The most designs per style in which the type seed alone may move the photo (Carried R12 from R12; review bundle 6 M2).
  * R21: Brutalist went from 10 to 27 pairings, each a different width on the stub measure, so the type seed changes the
- * title's letters (and so the 'It shows' reading of spec 8.9) far more often: 12 of 256 at R21 (2 of 32 per role
- * before). The cause is the carried error, unchanged; the ceiling holds the new count so it cannot grow unseen.
+ * title's letters (and so the 'It shows' reading of spec 8.9) more often: 12 of 256 at R21 (unpinned 2, box 4, disc 4,
+ * column 2), against 2 of 256 in all before. Review R21's experiment (this code with only the 9 pre-R21 Brutalist
+ * pairings that remain) gives 2 of 256 again, so the 10 more come from the 18 new faces, not from an engine change;
+ * box and disc are newly affected. The cause is the carried error (Carried R12), unchanged; the ceiling holds the
+ * new count so it cannot grow unseen.
  */
 const PHOTO_TYPE_MOVES: Record<StyleId, number> = { swiss: 2, pomo: 2, brutal: 12, vapor: 2 };
 

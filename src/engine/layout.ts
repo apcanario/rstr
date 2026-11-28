@@ -1,5 +1,5 @@
 /** layout(spec, measure) -> Scene. A solver: candidates from the layout stream, the first that passes 9.2 wins. */
-import { defaultPairing, faceKey, facesOf, PAIRINGS, ROLES, withWeight, type Pairing } from '../data/pairings';
+import { defaultPairing, faceKey, facesOf, PAIRINGS, ROLES, weightsOffered, withWeight, type Pairing } from '../data/pairings';
 import { formOf, type Form, type Mode } from '../data/palettes';
 import { FORMATS } from './formats';
 import { check, type Failure } from './invariants';
@@ -36,7 +36,13 @@ export function choosePalette(spec: Spec): Form {
 export function choosePairing(spec: Spec): Pairing {
   const list = PAIRINGS[spec.style];
   const p = list.find((x) => x.id === spec.pick.pairing) ?? pick(rng(spec.seeds.type), list);
-  return STYLES[spec.style].parts.type.titleWeight ? withWeight(p, spec.params['type.weight']) : p;
+  if (!STYLES[spec.style].parts.type.titleWeight) return p;
+  const q = withWeight(p, spec.params['type.weight']);
+  // spec 7.1: under a finish other than Clean a light title weight (under 400) steps up one weight, to the next one
+  // its family offers; it is done here, so the face the app fetches for the design is the stepped one (review R21 S8)
+  if (q === p || spec.finish === 'clean' || q.display.weight >= 400) return q;
+  const up = weightsOffered(q.display.family).find((w) => w > q.display.weight);
+  return up === undefined ? q : withWeight(p, up);
 }
 
 /**
@@ -131,16 +137,18 @@ export function weightsOf(family: string, italic = false): number[] {
 
 /**
  * Spec 7.1: with a finish other than Clean, text set in a light weight (under 400) steps up one weight: to the next
- * weight the pairings list for its family, so the stepped face is one that exists (fonts.ts loads by face; review
- * R7 M7). With none listed above it, the weight stays. Every pairing of the list sets its text at 400 or more
- * today, so this changes nothing yet.
+ * weight in `weights` for its family (solve passes the weights the pairing itself draws with, so the stepped face is
+ * one the app loaded with it; review R7 M7). With none above it, the weight stays. Every pairing of the list sets its
+ * own faces at 400 or more, so this changes none of them; a light title weight picked with `type.weight` is stepped
+ * earlier, in choosePairing, to the next weight its family offers (review R21 S8).
  */
-export function stepLight(T: Pairing, finish: Spec['finish'], weights: (family: string, italic?: boolean) => number[] = weightsOf): Pairing {
+export function stepLight(T: Pairing, finish: Spec['finish'], weights: (family: string, italic?: boolean) => number[] = weightsOf, keep: readonly string[] = []): Pairing {
   if (finish === 'clean') return T;
   let changed = false;
   const out: Pairing = { ...T };
   for (const k of ROLES) {
     const f = T[k];
+    if (keep.includes(k)) continue;
     if (!f || f.weight >= 400) continue;
     const up = weights(f.family, !!f.italic).find((w) => w > f.weight);
     if (up != null) { out[k] = { ...f, weight: up } as never; changed = true; }
@@ -214,7 +222,10 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
   const want = choosePairing(spec);
   const T0 = (use.pairing && use.pairing !== want.id && PAIRINGS[spec.style].find((p) => p.id === use.pairing)) || want;
   // a light face steps up to a weight the pairing itself draws with, so the stepped face is loaded with it
-  const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b));
+  // a title weight picked with type.weight was stepped already, in choosePairing (review R21 S8): it is kept
+  const own = PAIRINGS[spec.style].find((p) => p.id === want.id);
+  const keep = T0 === want && own && own.display.weight !== want.display.weight ? ['display'] : [];
+  const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b), keep);
   // every face layout measures with is recorded on the Scene, so a test can prove none was a fallback
   const measured = new Map<string, FontRef>();
   const m: Measure = (s, f, px, tr) => { measured.set(faceKey(f), f); return m0(s, f, px, tr); };

@@ -27,6 +27,15 @@ export const BRUTAL_LEVELS: LevelSets = {
 
 const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
 
+/**
+ * The ink of a title line on the accent bar, at its drawn size `px` (spec 5): ink, or ground where the accent is the
+ * ink, at the ratio that size needs. A line set to the full width in a wide face can draw under the large-text size,
+ * where 3:1 is not enough and 4.5:1 is asked (R21; review R21 M4).
+ */
+export function barInk(P: { ink: string; ground: string; accent: string }, px: number): string {
+  return firstInk(P.accent === P.ink ? [P.ground, P.ink] : [P.ink, P.ground], [P.accent], needRatio(px));
+}
+
 export const brutalType: TypePart = {
   levels: BRUTAL_LEVELS,
   // a second headline is a second full-width block of title lines (8.3), at its own unstretched height where the room
@@ -161,9 +170,8 @@ export const brutalType: TypePart = {
           // (its far end, up the page) and of the subtitle bar under it (its near end)
           const far = up && B.caption ? gap / 2 : 2 * (W + H), near = up && B.subtitle ? gap / 2 : 2 * (W + H);
           if (on) rects.push(mkRect({ x: ox - near, y: ty - gap / 2, w: len + near + far, h: h + gap }, P.accent, { plate: true, xf }));
-          // the line's ink on the bar meets the ratio of its drawn size (spec 5): a line of a wide face set to the
-          // full width can be under the large-text size, so 3:1 is not enough there (R21, real fonts: Lexend Zetta)
-          const ink = on ? firstInk(P.accent === P.ink ? [P.ground, P.ink] : [P.ink, P.ground], [P.accent], needRatio(200 * o.s * Math.min(1, f.ky))) : P.ink;
+          // the line's ink on the bar meets the ratio of its drawn size (spec 5, barInk)
+          const ink = on ? barInk(P, 200 * o.s * Math.min(1, f.ky)) : P.ink;
           texts.push(mkText(m, {
             slot: 'title', part: 'line' + idx, font: fam, size: 200, xf,
             runs: [{ s: o.l, x: ox + o.left * o.s, y: ty + o.asc * o.s * f.ky, sx: o.s, sy: o.s * f.ky }],

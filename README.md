@@ -44,3 +44,12 @@ Bundles 7 to 12 were re-planned by a design chat on 27 Nov 2026 (`docs/CHANGELOG
 ## How it is built
 
 `docs/SPEC.md` is the app, `docs/RUN.md` is how a chat builds a row, `docs/BACKLOG.md` is the queue, `docs/CHANGELOG.md` is the record of what changed, `docs/PROCESS.md` the record of how each chat went, `docs/reviews/` every review. `docs/plan.html` is the plan as a page (open it in a browser; it has a live demo of the spike). `docs/archive/` keeps the first plan and the spike.
+
+Setting up the workspace: `npm ci`, then the font bundle, which `check`, `smoke` and `sheet` need and which is git-ignored, so a fresh clone has none:
+
+```
+pip install fonttools brotli          # used only by tools/fetch_fonts.py, to cut the fixed-width faces
+python3 tools/fetch_fonts.py --from npm   # every pairing's Google Fonts files, from @fontsource on npm, to public/fonts/gf
+```
+
+Without the bundle, `npm run check` fails its bundle test and `npm run smoke` and `npm run sheet` stop at once with a banner giving these two lines (review R21 S2). fontTools and brotli are a tool dependency, not part of the app; nothing is added to `package.json`.

@@ -58,7 +58,7 @@ One dialect: stretched heavy type filling the width, a band of blunt graphics, a
 | No exposed grid | Visible borders, outlines and column lines are a listed trait | The cells graphic, the `cells` and `frames` layouts (8.3) |
 | No cropped or repeated type | Type as mass, cut by the edge or repeated, is the idiom | The cropped title with its waiver of rule 1; the `repeat` and `wall` layouts; outline and split fills (8.3) |
 | Default faces absent | Courier, Arial and Times are the movement's faces; none is free | Their free metric stand-ins on Google Fonts: Cousine, Arimo, Tinos, as the `plain` face of a pairing (6, `pairings.md`) |
-| 10 display faces | "HEEEEEEAVY TYPE" needs range: ultra-condensed, ultra-wide, slab, stencil, mono, a width axis | 31 pairings (6, `pairings.md`) |
+| 10 display faces | "HEEEEEEAVY TYPE" needs range: ultra-condensed, ultra-wide, slab, stencil, mono, a width axis | 27 pairings: 32 planned, five dropped by R21 because they could not hold full width in every format (6, `pairings.md`) |
 | Gradients | Pedro asked for geometric gradients; the style rejects smooth ones | Graded grids and shaped gradients only as hard steps, halftone, line screen or dither; never a smooth blend, never a blur (8.3) |
 | Blunt graphics are few | 12, half of them the shared library at heavy settings | 24: adds hazard stripes, cells, placeholder, burst and the constructed geometry of R22 at its heaviest (8.3) |
 

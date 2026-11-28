@@ -16,8 +16,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 @contextmanager
-def served():
-    handler = functools.partial(Quiet, directory=DIST)
+def served(dist=None):
+    handler = functools.partial(Quiet, directory=dist or DIST)
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(('127.0.0.1', 0), handler) as httpd:
         t = threading.Thread(target=httpd.serve_forever, daemon=True)

@@ -443,8 +443,9 @@ export function runBrutalWidth(m: Measure, o: Opts = {}, resolve?: Resolve, read
 
 /**
  * Spec 10.3 Type, R21: the title weight. For each weight any display family of the style offers, n seed sets per
- * format, each drawn with a pairing whose family offers that weight (cycling through them) and `type.weight` set,
- * every text variant in turn, light and dark by turn: 9.2 on every Scene. `atWeight`: designs whose title was drawn
+ * format, each drawn with a pairing whose family offers that weight (seed i takes pairing i mod their count) and
+ * `type.weight` set, with every text variant and in light and in dark, as the 9.2 run draws (review R21 S4: before,
+ * one variant per seed and the mode tied to the pairing): 9.2 on every Scene. `atWeight`: designs whose title was drawn
  * at the weight asked; `skipped`: designs the resolve did not draw with the pairing (its fonts not loaded).
  */
 export interface WeightReport { weight: number; pairings: string[]; count: number; atWeight: number; skipped: number; fallbacks: number; fallbackSpecs: Spec[]; failures: { spec: Spec; failures: Failure[] }[]; }
@@ -457,10 +458,10 @@ export function runWeights(m: Measure, o: { style?: StyleId; formats?: Format[];
     const r: WeightReport = { weight: w, pairings: ps.map((p) => p.id), count: 0, atWeight: 0, skipped: 0, fallbacks: 0, fallbackSpecs: [], failures: [] };
     out.push(r);
     if (!ps.length) continue;
-    for (const format of o.formats ?? FORMAT_LIST) for (let i = o.start ?? 0; i < (o.start ?? 0) + (o.n ?? 200); i++) {
+    for (const format of o.formats ?? FORMAT_LIST) for (let i = o.start ?? 0; i < (o.start ?? 0) + (o.n ?? 200); i++) for (const v of variants) for (const mode of ['light', 'dark'] as const) {
       const s = defaultSpec(seedSet(i));
-      s.style = style; s.format = format; s.mode = i % 2 ? 'dark' : 'light';
-      s.text = structuredClone(variants[i % variants.length].text);
+      s.style = style; s.format = format; s.mode = mode;
+      s.text = structuredClone(v.text);
       s.pick = { ...s.pick, pairing: ps[i % ps.length].id };
       s.params = { 'type.weight': w };
       const use = resolve?.(s);

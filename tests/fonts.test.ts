@@ -50,10 +50,15 @@ describe('pairings data (spec 6, docs/design/pairings.md)', () => {
     expect(withWeight(p, '500')).toBe(p);
     expect(withWeight(p, 700)).toBe(p);
   });
-  // where tools/fetch_fonts.py has written the bundle (not committed; the smoke run checks it in the browser too)
+  // the bundle tools/fetch_fonts.py writes (git-ignored; the smoke run checks it in the browser too). Without it this
+  // fails, not skips (review R21 S2): a fresh clone makes it first.
   const man = join(__dirname, '..', 'public', 'fonts', 'gf', 'manifest.json');
-  test.skipIf(!existsSync(man))('every face every pairing names, in every role, resolves in the bundle written by fetch_fonts.py', () => {
-    const faces = new Set((JSON.parse(readFileSync(man, 'utf8')).faces as { family: string; weight: number; italic?: boolean }[]).map(faceKey));
+  test('every face every pairing names, in every role, resolves in the bundle written by fetch_fonts.py', () => {
+    expect(existsSync(man), 'NO FONT BUNDLE at public/fonts/gf: run pip install fonttools brotli && python3 tools/fetch_fonts.py --from npm').toBe(true);
+    const m = JSON.parse(readFileSync(man, 'utf8'));
+    // review R21 M7: an npm bundle names each package and version it came from
+    if (m.from === 'npm') expect(Object.keys(m.packages ?? {}).length, 'manifest.packages').toBeGreaterThan(0);
+    const faces = new Set((m.faces as { family: string; weight: number; italic?: boolean }[]).map(faceKey));
     for (const p of all) for (const k of namedFaces(p)) if (!isCoreFace({ family: k.split('|')[0], weight: Number(k.split('|')[1]), italic: k.endsWith('|i') })) expect(faces.has(k), `${p.id} ${k}`).toBe(true);
     // the Swiss title weights (type.weight) are all there
     for (const p of PAIRINGS.swiss) for (const w of weightsOffered(p.display.family)) {

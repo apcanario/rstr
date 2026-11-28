@@ -2059,12 +2059,8 @@
      "family": "DM Mono",
      "weight": 400
     },
-    "plainBold": {
-     "family": "DM Mono",
-     "weight": 500
-    },
     "from": "Plan, 27 Nov 2026 (R21)",
-    "notes": "Unbounded 900 is fetched (the core set has 800); mono and plain are core."
+    "notes": "Unbounded 900 is fetched (the core set has 800); mono and plain are core (DM Mono 400 only, so no plain bold: DM Mono 500 is not core)."
    },
    {
     "id": "br-stencil",

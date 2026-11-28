@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { defaultPairing, facesOf, faceKey, PAIRINGS, weightsOffered, withWeight, type Pairing } from '../src/data/pairings';
 import { choosePairing, resolvePairing, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
-import { runWeights, seedSet } from '../src/engine/proof';
+import { runWeights, seedSet, textVariants } from '../src/engine/proof';
 import { advancedOf } from '../src/engine/advanced';
 import { facetOfParam } from '../src/engine/controls';
 import { defaultSpec, type Spec } from '../src/engine/spec';
@@ -65,11 +65,30 @@ describe('type.weight (spec 10.3, R21)', () => {
     b.style = 'brutal';
     expect(advancedOf(b, solve(b, stubMeasure).scene).tabs.type.some((x) => x.id === 'type.weight')).toBe(false);
   });
-  test('9.2 at every weight offered, every format, every Swiss pairing that offers it (stub measure; 50 seed sets)', () => {
-    const rs = runWeights(stubMeasure, { style: 'swiss', n: 50 });
+  test('under a finish other than Clean a light title weight steps to the next weight its family offers (spec 7.1), and that face is the one fetched', () => {
+    // sw-chivo draws Chivo 900; Chivo offers 100 to 900
+    const s = swiss('sw-chivo', 100);
+    s.finish = 'grain';
+    const next = weightsOffered('Chivo').find((w) => w > 100)!;
+    expect(next).toBe(200);
+    expect(choosePairing(s).display).toEqual({ family: 'Chivo', weight: 200 });
+    expect(titleOf(s).font).toEqual({ family: 'Chivo', weight: 200 });
+    // the faces the app loads for the design (fonts.ts ensure(choosePairing(spec))) hold the stepped face
+    expect(facesOf(choosePairing(s)).map(faceKey)).toContain('Chivo|200|n');
+    // 300 steps to 400; 400 and up and Clean are left alone
+    s.params = { 'type.weight': 300 };
+    expect(titleOf(s).font.weight).toBe(400);
+    s.params = { 'type.weight': 500 };
+    expect(titleOf(s).font.weight).toBe(500);
+    s.finish = 'clean';
+    s.params = { 'type.weight': 100 };
+    expect(titleOf(s).font.weight).toBe(100);
+  });
+  test('9.2 at every weight offered, every format, every Swiss pairing that offers it, every text variant, light and dark (stub measure; 12 seed sets)', () => {
+    const n = 12, rs = runWeights(stubMeasure, { style: 'swiss', n });
     expect(rs.map((r) => r.weight)).toEqual([100, 200, 300, 400, 500, 600, 700, 800, 900]);
     for (const r of rs) {
-      expect(r.count, String(r.weight)).toBe(50 * FORMAT_LIST.length);
+      expect(r.count, String(r.weight)).toBe(n * FORMAT_LIST.length * textVariants().length * 2);
       expect(r.atWeight, String(r.weight)).toBe(r.count);
       expect(r.failures, String(r.weight)).toEqual([]);
       expect(r.fallbacks, String(r.weight)).toBe(0);

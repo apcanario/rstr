@@ -3,7 +3,7 @@ import { PALETTES } from './data/palettes';
 import { GRAPHICS } from './engine/graphics';
 import { FORMATS } from './engine/formats';
 import { choosePairing, render, resolvePairing, scene } from './engine';
-import { CORE_FONTS, faceKey, namedFaces, PAIRINGS } from './data/pairings';
+import { CORE_FONTS, faceKey, namedFaces, PAIRINGS, weightsOffered } from './data/pairings';
 import { atEveryWeight, available, bundledFaces, coreFailures, ensure, isKeyLoaded, loadedFamilies, pairingById } from './fonts';
 import type { Drawn } from './app/App';
 import type { Scene } from './engine/scene';
@@ -200,6 +200,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       brutalWidth: (o: Opts) => runBrutalWidth(browserMeasure(), o, resolve),
       /** R21 (spec 10.3 `type.weight`): 9.2 at every title weight offered, real fonts. */
       weights: (o: Parameters<typeof runWeights>[1]) => runWeights(browserMeasure(), o, resolve),
+      /** The title weights any display family of the style offers (one weights call per weight, so a run reports as it goes). */
+      weightList: (style: StyleId) => [...new Set(PAIRINGS[style].flatMap((p) => weightsOffered(p.display.family)))].sort((a, b) => a - b),
       picks: (style: StyleId) => picksOf(style),
       independence: (o: Opts) => runIndependence(browserMeasure(), o, resolve),
       /** The three variety tests of spec 8.0 for one style in one format. */

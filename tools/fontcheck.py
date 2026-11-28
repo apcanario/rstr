@@ -3,8 +3,9 @@
 Real fonts (R21): where tools/fetch_fonts.py has written the bundle (public/fonts/gf, from Google or, in the build
 workspace, from the @fontsource packages with --from npm), the built app loads every face from it, as the APK does,
 and every pairing is checked under 9.2 and 9.3 with its real fonts; `preload` loads them all before the smoke run's
-first check, so every run of the smoke draws every pairing with its own faces. Without a bundle the same checks run
-against Google Fonts if headless Chrome can reach it, else they are SKIPPED.
+first check, so every run of the smoke draws every pairing with its own faces. Without a bundle smoke and sheet stop
+at once with a banner saying how to make it (`require_bundle`, review R21 S2): R21's checks are never passed by
+skipping them.
 
 What only Google itself can prove (that each family resolves from fonts.googleapis.com, and that a pairing used once
 is drawn offline from the service worker's cache of Google's files) needs fonts.googleapis.com and fonts.gstatic.com.
@@ -64,6 +65,23 @@ class StubHost:
         ctx.route(FILE_HOST + '/**', self.file)
 
 
+BUNDLE = os.path.join(FONTS, 'gf', 'manifest.json')
+FETCH = 'pip install fonttools brotli && python3 tools/fetch_fonts.py --from npm'
+
+
+def require_bundle(script):
+    """Exit 1 with a banner when there is no font bundle (review R21 S2). Without it every R21 check would run on
+    the core faces only and pass by skipping; the bundle is git-ignored, so a fresh clone has none."""
+    if os.path.exists(BUNDLE):
+        return
+    bar = '!' * 78
+    print(f'{bar}\n{script}: FAILED, NO FONT BUNDLE at public/fonts/gf (git-ignored; a fresh clone has none).\n'
+          f'Every pairing must be drawn with its real fonts. Make the bundle first, then run {script} again:\n'
+          f'    {FETCH}\n{bar}')
+    print(f'{script}: FAILED, no font bundle')
+    raise SystemExit(1)
+
+
 def hide_bundle(ctx):
     """The web app has no bundle: requests for fonts/gf/ answer 404, so faces come from the font hosts (R21)."""
     ctx.route('**/fonts/gf/**', lambda r: r.fulfill(status=404, body='no bundle'))
@@ -75,7 +93,7 @@ def preload(pg, fail):
     t0 = time.time()
     bundled = pg.evaluate('() => window.__rstr.fonts.bundled()')
     if not bundled:
-        print('real fonts: no bundle at public/fonts/gf (run python3 tools/fetch_fonts.py --from npm); only loaded pairings take part')
+        fail(f'real fonts: the built app found no bundle at fonts/gf (make it with: {FETCH})')
         return False
     have, bad, missing, faces = set(bundled), [], [], 0
     for style in ['swiss', 'pomo', 'brutal', 'vapor']:

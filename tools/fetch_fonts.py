@@ -24,7 +24,8 @@ variable file, for a face at a fixed width). Each package is fetched with `npm p
 --cache, kept between runs), never installed and never named in package.json. A package whose metadata.json does
 not say "type": "google" is refused. Static faces are copied as they are (latin and latin-ext; a family with
 neither keeps the slices that cover A-Z). A face at a fixed width (an alias family of `sources`) is cut from the
-variable file at that width and weight with fontTools' instancer (needs fontTools and brotli). The licence of each
+variable file at that width and weight with fontTools' instancer (needs `pip install fonttools brotli`; checked once
+at the start, with that line printed if either is missing). The licence of each
 family is the package's LICENSE. Writes the same <out> as the Google route, which the app and the tools read.
 
 The APK build runs it with --out pointing at the app's public/fonts/gf before building, then ships
@@ -158,7 +159,7 @@ def main():
     data = json.load(open(DATA, encoding='utf8'))
     if a.source == 'npm':
         import fontsource
-        return fontsource.fetch_all(families(data), data.get('sources', {}), core_families(), a.out, a.cache, slug)
+        return fontsource.fetch_all(families(data), data.get('sources', {}), core_families(), a.out, a.cache, slug, data.get('weights', {}))
     fams = families(data)
     sources = data.get('sources', {})
     if a.urls:

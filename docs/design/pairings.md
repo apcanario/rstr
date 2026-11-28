@@ -91,13 +91,13 @@ Heavy only. The display face carries the poster; everything else is mono.
 
 ### Added 27 Nov 2026 (row R21)
 
-Brutalist goes from 10 to 32 pairings. A Brutalist pairing now has three roles, so that one pairing serves every dialect of spec 8.3: **display** (Heavy and Neo titles), **mono**, and **plain** (the Raw dialect's face: a default-looking serif, sans or mono). Tinos, Arimo and Cousine are the free metric stand-ins for Times New Roman, Arial and Courier New.
+Brutalist was planned to go from 10 to 32 pairings; R21 kept 27 (five dropped by measurement, below), so 75 pairings in all. A Brutalist pairing now has three roles, so that one pairing serves every dialect of spec 8.3: **display** (Heavy and Neo titles), **mono**, and **plain** (the Raw dialect's face: a default-looking serif, sans or mono). Tinos, Arimo and Cousine are the free metric stand-ins for Times New Roman, Arial and Courier New.
 
 Plain for the 10 pairings above: `br-anton` DM Mono 400 (core, so the default pairing still needs no fetch; R21 set it without its 500, which is not in the core set); `br-archivo-black` Instrument Serif 400 (core); `br-bebas`, `br-alfa` Tinos 400, 700 (and `br-league`, dropped by R21); `br-big-shoulders`, `br-oswald`, `br-archivo-wide` Arimo 400, 700; `br-dela`, `br-bowlby` Cousine 400, 700.
 
 | Id | Display | Mono | Plain | Note |
 |---|---|---|---|---|
-| br-anybody | Anybody 900, width 50 to 150 | JetBrains Mono 400 | Arimo 400, 700 | A width axis: lines can be set narrow or wide before the stretch |
+| br-anybody | Anybody 900 | JetBrains Mono 400 | Arimo 400, 700 | Width axis (50 to 150): drawn at its normal width until a type part reads a width |
 | br-climate | Climate Crisis 400 | Space Mono 400 | Tinos 400, 700 | Very heavy |
 | br-rubik-mono | Rubik Mono One 400 | DM Mono 400 | Cousine 400, 700 | |
 | br-sofia-xc | Sofia Sans Extra Condensed 900 | IBM Plex Mono 400 | Tinos 400, 700 | |
@@ -105,7 +105,7 @@ Plain for the 10 pairings above: `br-anton` DM Mono 400 (core, so the default pa
 | br-barlow-c | Barlow Condensed 900 | Courier Prime 400 | Tinos 400, 700 | |
 | br-fjalla | Fjalla One 400 | IBM Plex Mono 400 | Arimo 400, 700 | |
 | br-chivo | Chivo 900 | Chivo Mono 400 | Tinos 400, 700 | |
-| br-unbounded | Unbounded 900 | DM Mono 400 | DM Mono 400, 500 | Mono and plain are core; Unbounded 900 is fetched (the core set has Unbounded 800) |
+| br-unbounded | Unbounded 900 | DM Mono 400 | DM Mono 400 | Mono and plain are core (DM Mono 400 only; R21 fixes dropped its 500, which is not core); Unbounded 900 is fetched (the core set has Unbounded 800) |
 | br-stencil | Big Shoulders Stencil 900 | JetBrains Mono 400 | Cousine 400, 700 | Stencil |
 | br-saira-stencil | Saira Stencil One 400 | Space Mono 400 | Arimo 400, 700 | Stencil |
 | br-stardos | Stardos Stencil 700 | Courier Prime 400 | Tinos 400, 700 | Stencil serif |

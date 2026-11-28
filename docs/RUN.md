@@ -16,6 +16,7 @@ Pedro may add a third line starting `Notes:` with what he saw on the phone.
 - One chat works one whole bundle, row by row, in order.
 - It launches agents one at a time, each a fresh Agent on model `opus`, and reads only each agent's reply (six lines at most) and the output of the scripts.
 - Scripts judge the result, not the chat: `npm run check` and `npm run smoke`.
+- After cloning, before any script: `npm ci`, `pip install fonttools brotli` and `python3 tools/fetch_fonts.py --from npm` (the font bundle is git-ignored; without it `check` fails and `smoke` and `sheet` stop with a banner; `README.md`, How it is built).
 - If the session refuses to run the repo's scripts, stop, say so in one line and ask. Never work around it.
 - Where a choice is open, take the most reasonable reading, record it under Choices in the changelog and carry on. Ask only if blocked. Pedro vetoes afterwards; he does not confirm beforehand.
 
