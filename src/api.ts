@@ -3,14 +3,14 @@ import { PALETTES } from './data/palettes';
 import { GRAPHICS } from './engine/graphics';
 import { FORMATS } from './engine/formats';
 import { choosePairing, render, resolvePairing, scene } from './engine';
-import { PAIRINGS } from './data/pairings';
-import { available, coreFailures, ensure, isKeyLoaded, loadedFamilies, pairingById } from './fonts';
+import { CORE_FONTS, faceKey, namedFaces, PAIRINGS } from './data/pairings';
+import { atEveryWeight, available, bundledFaces, coreFailures, ensure, isKeyLoaded, loadedFamilies, pairingById } from './fonts';
 import type { Drawn } from './app/App';
 import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runIndependence, runInvariants, runTune, runVariety, specs, type Opts } from './engine/proof';
+import { clumsyOf, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runIndependence, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
 import { bench, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
@@ -198,6 +198,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       advanced: (o: Opts) => runAdvanced(browserMeasure(), o, resolve),
       /** Review bundle 4 M5: Brutalist title lines at the full width with the real faces. */
       brutalWidth: (o: Opts) => runBrutalWidth(browserMeasure(), o, resolve),
+      /** R21 (spec 10.3 `type.weight`): 9.2 at every title weight offered, real fonts. */
+      weights: (o: Parameters<typeof runWeights>[1]) => runWeights(browserMeasure(), o, resolve),
       picks: (style: StyleId) => picksOf(style),
       independence: (o: Opts) => runIndependence(browserMeasure(), o, resolve),
       /** The three variety tests of spec 8.0 for one style in one format. */
@@ -219,6 +221,20 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /** Wait for a pairing's fonts (at most ms): true if they all loaded. */
       ensure: (id: string, ms?: number) => ensure(pairingById(id)!, ms),
       available: (id: string) => available(pairingById(id)!),
+      /** R21: wait for a pairing's fonts at every title weight its family offers; the weights that did not load. */
+      ensureWeights: async (id: string, ms?: number) => {
+        const style = (Object.keys(PAIRINGS) as StyleId[]).find((s) => PAIRINGS[s].some((p) => p.id === id));
+        if (!style || !STYLES[style].parts.type.titleWeight) return [];
+        const out: number[] = [];
+        for (const p of atEveryWeight(pairingById(id)!)) if (!(await ensure(p, ms))) out.push(p.display.weight);
+        return out;
+      },
+      /** R21: the bundle's faces by key (fonts/gf/manifest.json), or null where there is none. */
+      bundled: () => bundledFaces(),
+      /** R21: every face each pairing names, drawn roles and data roles, by key (what the bundle must hold). */
+      named: (id: string) => namedFaces(pairingById(id)!),
+      /** A face of the bundled core set (public/fonts, not the bundle). */
+      isCore: (key: string) => CORE_FONTS.some((c) => faceKey(c) === key),
       wanted: (raw: unknown) => choosePairing(migrate(raw)).id,
       loaded: () => loadedFamilies(),
       coreFailures: () => coreFailures(),

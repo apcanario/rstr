@@ -161,7 +161,9 @@ export const brutalType: TypePart = {
           // (its far end, up the page) and of the subtitle bar under it (its near end)
           const far = up && B.caption ? gap / 2 : 2 * (W + H), near = up && B.subtitle ? gap / 2 : 2 * (W + H);
           if (on) rects.push(mkRect({ x: ox - near, y: ty - gap / 2, w: len + near + far, h: h + gap }, P.accent, { plate: true, xf }));
-          const ink = on ? firstInk(P.accent === P.ink ? [P.ground, P.ink] : [P.ink, P.ground], [P.accent], 3) : P.ink;
+          // the line's ink on the bar meets the ratio of its drawn size (spec 5): a line of a wide face set to the
+          // full width can be under the large-text size, so 3:1 is not enough there (R21, real fonts: Lexend Zetta)
+          const ink = on ? firstInk(P.accent === P.ink ? [P.ground, P.ink] : [P.ink, P.ground], [P.accent], needRatio(200 * o.s * Math.min(1, f.ky))) : P.ink;
           texts.push(mkText(m, {
             slot: 'title', part: 'line' + idx, font: fam, size: 200, xf,
             runs: [{ s: o.l, x: ox + o.left * o.s, y: ty + o.asc * o.s * f.ky, sx: o.s, sy: o.s * f.ky }],

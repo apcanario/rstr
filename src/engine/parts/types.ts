@@ -232,6 +232,8 @@ export interface TypePart {
   set(c: PartCtx, plan: Plan, below: Item[]): Item[] | null;
   /** Its Advanced controls (spec 10.3), shown on the Type tab. */
   controls?(q: ControlQuery): Control[];
+  /** It reads a title weight (spec 10.3 Type, `type.weight`, R21): the pairing is drawn with its title at that weight. */
+  titleWeight?: boolean;
 }
 export interface PalettePart { id: string; list: Palette[]; }
 

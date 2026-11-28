@@ -54,6 +54,8 @@ def fallback_check(label, r, ceiling):
 with served() as url, browser() as b:
     pg, errors = open_app(b, url)
     t0 = time.time()
+    # R21: every pairing's real fonts, from the bundle tools/fetch_fonts.py wrote, before the first check
+    bundled = fontcheck.preload(pg, fail)
     # 9.2, rules 1 to 5, over N seed sets per style x format x mode, each with every text variant
     for style in STYLES:
         for fmt in FORMATS:
@@ -259,7 +261,7 @@ with served() as url, browser() as b:
             fail(f'9.3 {style}: {f["facet"]}', f['spec'])
     # only pairings whose fonts are loaded take part here; the real-font type check runs in the online font
     # checks below (it fails if the type seed moves nothing), else only the stub-measure unit test covers it
-    print('9.3 type seed: only loaded pairings take part here; the real-font type check runs with the online font checks, or, offline, the stub-measure unit test only')
+    print('9.3 type seed: only loaded pairings take part here (with the bundle in place, R21: every pairing); the per-pairing real-font type check runs with the font checks')
     # 9.3: the same spec drawn twice gives identical pixels; Postmodern once per dialect, so the copier pass (which
     # reads and writes canvas pixels) is always drawn (review R6 M7)
     for style in STYLES:
@@ -363,10 +365,23 @@ with served() as url, browser() as b:
             print(f'R19 {style:6} {f:6} the guard put back {back[f]}/{items} ({100 * back[f] / max(1, items):.1f}%; R7 {r7n}/{items}, {100 * r7n / max(1, items):.1f}%)' + (f'; held to R19\'s {cap} (Carried)' if (style, f) in GUARD_CEILING else ''))
             if not ok:
                 fail(f'R19 {style}: the guard put back {back[f]} of {items} text items under {f} ' + (f'(R19 gave {cap}; Carried)' if (style, f) in GUARD_CEILING else '(5% or more)'))
-    hashes = [pg.evaluate('(s) => window.__rstr.pixels(s)', spec) for spec in r7_cases(pg, ['glitch'])]
-    moved = [i for i, (a, b) in enumerate(zip(hashes, base7['glitch'])) if a != b]
-    if len(hashes) != len(base7['glitch']) or moved:
-        fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} test seeds (cases {moved[:8]})')
+    # R21: the R7 build drew with the core fonts only (no bundle, Google out of reach), so the comparison runs in a page
+    # that has only those; and the longer pairing lists of R21 send the type seed of five Brutalist cases to another
+    # pairing (34, 38, 42, 46: br-oswald, not loaded there, so br-anton, where R7 drew br-archivo-black; 89:
+    # br-archivo-black, where R7 drew br-anton; read on the Scene against commit 336ad3e). Their Scene moved, not Glitch.
+    GLITCH_MOVED_R21 = [34, 38, 42, 46, 89]
+    gctx = b.new_context(viewport={'width': 412, 'height': 915})
+    fontcheck.hide_bundle(gctx)
+    for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
+        gctx.route(h + '/**', lambda r: r.abort())
+    gpg, _ = open_app(b, url, ctx=gctx)
+    hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', spec) for spec in r7_cases(gpg, ['glitch'])]
+    gctx.close()
+    moved = [i for i, (a, b2) in enumerate(zip(hashes, base7['glitch'])) if a != b2]
+    if len(hashes) != len(base7['glitch']) or [i for i in moved if i not in GLITCH_MOVED_R21]:
+        fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} test seeds (cases {moved[:8]}; {GLITCH_MOVED_R21} moved with their pairing at R21)')
+    else:
+        print(f'R19: Glitch drew the R7 build\'s pixels on {len(hashes) - len(moved)} of {len(hashes)} cases; {len(moved)} moved with their pairing at R21 ({moved})')
     print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s test seeds' if not moved else 'R19: Glitch moved')
     # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
     # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
@@ -423,22 +438,48 @@ with served() as url, browser() as b:
             if style in ENFORCED and not all(v['pass'].values()):
                 fail(f'variety {style} {fmt}: {v["pass"]}')
     # review bundle 4 M5: spec 8.3's full-width rule (every title line of four words or fewer spans the inner width
-    # within 1%) with each bundled Brutalist face, as tests/brutal.test.ts checks it on the stub measure; a pairing
-    # whose fonts are not loaded is skipped and reported (the online ones: Carried R3)
+    # within 1%) with each Brutalist face, as tests/brutal.test.ts checks it on the stub measure. R21 (Carried R3 item
+    # 5): every pairing with its real fonts, N seed sets in every format, no fallback; the share of titles of two to
+    # four words that keep one word per line is reported per face. A pairing whose fonts are not loaded is skipped and
+    # reported, and with the bundle in place that is a failure.
     nwide = 0
+    t1 = time.time()
     for pid in pg.evaluate('() => window.__rstr.fonts.pairings("brutal")'):
         if not pg.evaluate('(id) => window.__rstr.fonts.available(id)', pid):
-            print(f'full width brutal {pid}: fonts not loaded, skipped (Carried R3)')
+            print(f'full width brutal {pid}: fonts not loaded, skipped')
+            if bundled:
+                fail(f'full width brutal {pid}: fonts not loaded though the bundle is in place')
             continue
-        r = pg.evaluate('(o) => window.__rstr.proof.brutalWidth(o)', {'n': max(30, N // 4), 'variants': 'cycle', 'pick': {'pairing': pid}})
-        print(f'full width brutal {pid}: {r["designs"]} designs, {r["lines"]} title lines, {len(r["off"])} off by 1% or more, {r["fallbacks"]} fallbacks, {r["skipped"]} not drawn with the pairing')
-        if r['designs'] == 0 or r['skipped']:
-            fail(f'full width brutal {pid}: nothing measured with its own faces ({r["designs"]} designs, {r["skipped"]} skipped)')
         nwide += 1
-        for x in r['off'][:3]:
-            fail(f'full width brutal {pid}: "{x["line"]}" {x["got"]:.1f} of {x["want"]:.1f} px', x['spec'])
+        tot = {'designs': 0, 'lines': 0, 'off': 0, 'fallbacks': 0, 'multi': 0, 'oneWord': 0}
+        for fmt in FORMATS:
+            r = pg.evaluate('(o) => window.__rstr.proof.brutalWidth(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle', 'pick': {'pairing': pid}})
+            for k in tot:
+                tot[k] += len(r[k]) if k == 'off' else r[k]
+            if r['designs'] == 0 or r['skipped']:
+                fail(f'full width brutal {pid} {fmt}: nothing measured with its own faces ({r["designs"]} designs, {r["skipped"]} skipped)')
+            for x in r['off'][:3]:
+                fail(f'full width brutal {pid} {fmt}: "{x["line"]}" {x["got"]:.1f} of {x["want"]:.1f} px', x['spec'])
+            for x in r['fallbackSpecs'][:2]:
+                fail(f'full width brutal {pid} {fmt}: fell back', x)
+            print(f'full width brutal {pid:18} {fmt:4}: {r["designs"]} designs, {r["lines"]} lines, {len(r["off"])} off by 1% or more, {r["fallbacks"]} fallbacks, one word per line {r["oneWord"]} of {r["multi"]}')
+        share = tot['oneWord'] / tot['multi'] if tot['multi'] else 0
+        print(f'full width brutal {pid:18} all : {tot["designs"]} designs, {tot["off"]} off, {tot["fallbacks"]} fallbacks; one word per line in {100 * share:.0f}% of titles of 2 to 4 words ({tot["oneWord"]} of {tot["multi"]})')
     if nwide < 2:
         fail(f'full width brutal: {nwide} pairings measured with their own faces, the bundled ones expected')
+    print(f'full width brutal: {nwide} pairings, {time.time() - t1:.0f} s')
+    # R21 (spec 10.3 type.weight): Swiss at every title weight its families offer, N seed sets in every format, real fonts
+    if bundled:
+        t1 = time.time()
+        for r in pg.evaluate('(o) => window.__rstr.proof.weights(o)', {'style': 'swiss', 'n': N}):
+            print(f'9.2 swiss weight {r["weight"]}: {r["count"]} designs over {len(r["pairings"])} pairings, {r["atWeight"]} titles at the weight, {r["fallbacks"]} fallbacks, {r["skipped"]} not drawn with the pairing, {len(r["failures"])} failing')
+            if r['skipped'] or r['atWeight'] != r['count']:
+                fail(f'9.2 swiss weight {r["weight"]}: {r["skipped"]} not drawn with the pairing, {r["count"] - r["atWeight"]} titles at another weight')
+            for x in r['fallbackSpecs'][:3]:
+                fail(f'9.2 swiss weight {r["weight"]}: fell back', x)
+            for f in r['failures'][:5]:
+                fail(f'9.2 swiss weight {r["weight"]}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        print(f'9.2 swiss weights: {time.time() - t1:.0f} s')
     # spec 8.2 (R6): each Postmodern dialect alone meets the 60-shuffle test (and is reported on the other two)
     for style in STYLES:
         for d in pg.evaluate('(s) => window.__rstr.proof.dialects(s)', style):
@@ -625,7 +666,7 @@ with served() as url, browser() as b:
     exportcheck.run(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face
     t0 = time.time()
-    skipped = fontcheck.run(b, url, pg, max(4, N // 25), fail)
+    skipped = fontcheck.run(b, url, pg, max(4, N // 25), fail, bundled=bundled)
     print(f'font checks took {time.time() - t0:.0f} s')
     if errors:
         fail('page errors: ' + '; '.join(errors[:3]))

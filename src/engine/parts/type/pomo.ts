@@ -184,8 +184,10 @@ function stripTitle(c: PartCtx, slant: number, text: string, maxW: number, maxH:
     if (w.length > 1 && w.length <= 3) text = w.join('\n');
     else if (w.length > 3) { const k = Math.ceil(w.length / 3); text = [0, 1, 2].map((i) => w.slice(i * k, i * k + k).join(' ')).filter(Boolean).join('\n'); }
   }
-  for (let px = Math.max(MIN.title, start); px >= MIN.title; px -= 2) {
-    const tt = fit(m, { text, font: T.display, maxW: maxW - px * (0.32 + step * 2) - W * 0.02, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: 3 });
+  // three strips at most; a fourth only where three cannot hold the title at the minimum size (R21: a wide display
+  // face, Syne 800, with an eight-word title in a 3:4, 9:16 or A zone), so every design three strips held is unchanged
+  for (const most of stairs ? [3] : [3, 4]) for (let px = Math.max(MIN.title, start); px >= MIN.title; px -= 2) {
+    const tt = fit(m, { text, font: T.display, maxW: maxW - px * (0.32 + step * 2) - W * 0.02, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: most });
     if (!tt) continue;
     const b = strips(c, slant, tt.lines, tt.size, d, A, stairs ? Math.max(1.2, Math.min(2.4, (maxH - tt.size) / Math.max(1, tt.lines.length - 1) / tt.size)) : 1.2, step);
     if (b.b.w <= maxW + 0.5 && b.b.h <= maxH + 0.5) return b;

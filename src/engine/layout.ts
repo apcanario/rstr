@@ -1,5 +1,5 @@
 /** layout(spec, measure) -> Scene. A solver: candidates from the layout stream, the first that passes 9.2 wins. */
-import { defaultPairing, faceKey, PAIRINGS, ROLES, type Pairing } from '../data/pairings';
+import { defaultPairing, faceKey, facesOf, PAIRINGS, ROLES, withWeight, type Pairing } from '../data/pairings';
 import { formOf, type Form, type Mode } from '../data/palettes';
 import { FORMATS } from './formats';
 import { check, type Failure } from './invariants';
@@ -28,10 +28,15 @@ export function choosePalette(spec: Spec): Form {
   const list = palettesOf(spec.style);
   return formOf(list.find((p) => p.id === spec.pick.palette) ?? pick(rng(spec.seeds.colour), list), spec.mode);
 }
-/** The pairing the spec asks for: pick.pairing, else the type seed over the style's allowed list. */
+/**
+ * The pairing the spec asks for: pick.pairing, else the type seed over the style's allowed list; in a style whose
+ * type part reads a title weight (Swiss, spec 10.3 `type.weight`), its title at that weight where the family offers
+ * it. The weighted face is one the app must fetch, so the 4 s wait of spec 6 covers it (fonts.ts loads by face).
+ */
 export function choosePairing(spec: Spec): Pairing {
   const list = PAIRINGS[spec.style];
-  return list.find((p) => p.id === spec.pick.pairing) ?? pick(rng(spec.seeds.type), list);
+  const p = list.find((x) => x.id === spec.pick.pairing) ?? pick(rng(spec.seeds.type), list);
+  return STYLES[spec.style].parts.type.titleWeight ? withWeight(p, spec.params['type.weight']) : p;
 }
 
 /**
@@ -205,7 +210,11 @@ function passesOnce(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, name
  */
 export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
   const P = choosePalette(spec);
-  const T = stepLight((use.pairing && PAIRINGS[spec.style].find((p) => p.id === use.pairing)) || choosePairing(spec), spec.finish);
+  // the pairing asked for (at its title weight), unless the app's font check gave another (the default, spec 6)
+  const want = choosePairing(spec);
+  const T0 = (use.pairing && use.pairing !== want.id && PAIRINGS[spec.style].find((p) => p.id === use.pairing)) || want;
+  // a light face steps up to a weight the pairing itself draws with, so the stepped face is loaded with it
+  const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b));
   // every face layout measures with is recorded on the Scene, so a test can prove none was a fallback
   const measured = new Map<string, FontRef>();
   const m: Measure = (s, f, px, tr) => { measured.set(faceKey(f), f); return m0(s, f, px, tr); };

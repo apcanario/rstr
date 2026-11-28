@@ -11,9 +11,21 @@ Reads src/data/pairings.json, asks Google Fonts' css2 API for exactly the faces 
                           fetched, from github.com/google/fonts
 
 Usage:
-  python3 tools/fetch_fonts.py [--out public/fonts/gf]   download everything
+  python3 tools/fetch_fonts.py [--out public/fonts/gf]   download everything from Google Fonts
   python3 tools/fetch_fonts.py --check                   only check that every family and face resolves
   python3 tools/fetch_fonts.py --urls                    print the css2 URLs, no network
+  python3 tools/fetch_fonts.py --from npm [--cache DIR]  the same faces from the @fontsource packages (row R21)
+  python3 tools/fetch_fonts.py --package FILE.tgz        read one packed @fontsource package: refused unless
+                                                         its metadata says type google (the test of the refusal)
+
+--from npm (spec 6, row R21): Google Fonts is not reachable from the build workspace; the npm registry is, and it
+carries the Google Fonts files republished as @fontsource/<id> (static faces) and @fontsource-variable/<id> (the
+variable file, for a face at a fixed width). Each package is fetched with `npm pack` into a temporary folder (or
+--cache, kept between runs), never installed and never named in package.json. A package whose metadata.json does
+not say "type": "google" is refused. Static faces are copied as they are (latin and latin-ext; a family with
+neither keeps the slices that cover A-Z). A face at a fixed width (an alias family of `sources`) is cut from the
+variable file at that width and weight with fontTools' instancer (needs fontTools and brotli). The licence of each
+family is the package's LICENSE. Writes the same <out> as the Google route, which the app and the tools read.
 
 The APK build runs it with --out pointing at the app's public/fonts/gf before building, then ships
 <out>/LICENSES.txt as public/LICENSES.txt. Needs fonts.googleapis.com, fonts.gstatic.com and
@@ -28,18 +40,27 @@ CSS_HOST = 'https://fonts.googleapis.com'
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
 KEEP = {'latin', 'latin-ext', ''}
 LICENCE_DIRS = [('ofl', 'OFL.txt'), ('apache', 'LICENSE.txt'), ('ufl', 'UFL.txt')]
-ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'heavy']
+# the roles a style draws with today, then the roles that are data until the dialects that use them (R25, R27):
+# every face of every role is written, so the tests and the APK have them all (src/data/pairings.ts, ROLES, DATA_ROLES)
+ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'heavy', 'labels', 'narrow', 'wide', 'plain', 'plainBold']
+# styles whose type part reads a title weight (spec 10.3, type.weight): every weight their display families offer
+WEIGHT_STYLES = ['swiss']
 
 
 def families(data):
-    """{family: set of (weight, italic)} over every pairing; aliases keep their own name."""
+    """{family: set of (weight, italic)} over every pairing and every role; aliases keep their own name. A style
+    whose type part reads a title weight also takes every weight its display families offer (`weights`)."""
     out = {}
-    for lst in data['pairings'].values():
+    for style, lst in data['pairings'].items():
         for p in lst:
             for r in ROLES:
                 f = p.get(r)
                 if f:
                     out.setdefault(f['family'], set()).add((f['weight'], bool(f.get('italic'))))
+            if style in WEIGHT_STYLES:
+                fam = p['display']['family']
+                for w in data.get('weights', {}).get(fam, []):
+                    out.setdefault(fam, set()).add((w, False))
     return out
 
 
@@ -121,8 +142,23 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'public', 'fonts', 'gf'))
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--urls', action='store_true')
+    ap.add_argument('--from', dest='source', choices=['google', 'npm'], default='google')
+    ap.add_argument('--cache', help='--from npm: keep the packed packages here between runs')
+    ap.add_argument('--package', help='read one packed @fontsource package and print what it holds')
     a = ap.parse_args()
+    if a.package:
+        import fontsource
+        try:
+            pk = fontsource.read(a.package)
+        except fontsource.Refused as e:
+            print('REFUSED', e)
+            return 1
+        print(f'ok   {pk.meta["family"]}: type {pk.meta["type"]}, weights {pk.meta.get("weights")}, {len(pk.files)} files')
+        return 0
     data = json.load(open(DATA, encoding='utf8'))
+    if a.source == 'npm':
+        import fontsource
+        return fontsource.fetch_all(families(data), data.get('sources', {}), core_families(), a.out, a.cache, slug)
     fams = families(data)
     sources = data.get('sources', {})
     if a.urls:

@@ -1,6 +1,6 @@
 # Font pairings
 
-The starting list for row R3, extended on 27 Nov 2026 for row R21 (Swiss 16 to 32, Brutalist 10 to 32; 80 pairings in all). Every family here is meant to be on Google Fonts (free to use). The R3 builder checks each one resolves from Google Fonts, drops or swaps any that does not, and records the change. Weights are the ones the styles use; load nothing else.
+The starting list for row R3, extended on 27 Nov 2026 for row R21 (Swiss 16 to 32, Brutalist 10 to 32; 80 pairings in all; R21 dropped five Brutalist faces, so 75: Swiss 32, Brutalist 27). Every family here is meant to be on Google Fonts (free to use). The R3 builder checks each one resolves from Google Fonts, drops or swaps any that does not, and records the change. Weights are the ones the styles use; load nothing else.
 
 Sources: Pedro's own picks (23 Nov 2026), Typewolf's "Five Fresh Headline & Body Text Pairings on Google Fonts" (https://www.typewolf.com/blog/google-fonts-combinations), the spike, and this plan's own additions. The Muzli article Pedro linked (https://medium.muz.li/15-google-font-pairings-every-designer-should-save-6468e3534a0e) could not be opened on 23 Nov 2026; add from it when someone can read it.
 
@@ -83,7 +83,6 @@ Heavy only. The display face carries the poster; everything else is mono.
 | br-archivo-black | Archivo Black 400 | DM Mono 400 | Spike, shown |
 | br-bebas | Bebas Neue 400 | IBM Plex Mono 400 | Plan |
 | br-big-shoulders | Big Shoulders Display 900 | JetBrains Mono 400 | Plan |
-| br-league | League Gothic 400 | Space Mono 400 | Plan |
 | br-oswald | Oswald 700 | IBM Plex Mono 400 | Plan |
 | br-alfa | Alfa Slab One 400 | Courier Prime 400 | Plan |
 | br-dela | Dela Gothic One 400 | Space Mono 400 | Plan |
@@ -94,7 +93,7 @@ Heavy only. The display face carries the poster; everything else is mono.
 
 Brutalist goes from 10 to 32 pairings. A Brutalist pairing now has three roles, so that one pairing serves every dialect of spec 8.3: **display** (Heavy and Neo titles), **mono**, and **plain** (the Raw dialect's face: a default-looking serif, sans or mono). Tinos, Arimo and Cousine are the free metric stand-ins for Times New Roman, Arial and Courier New.
 
-Plain for the 10 pairings above: `br-anton` DM Mono 400, 500 (core, so the default pairing still needs no fetch); `br-archivo-black` Instrument Serif 400 (core); `br-bebas`, `br-league`, `br-alfa` Tinos 400, 700; `br-big-shoulders`, `br-oswald`, `br-archivo-wide` Arimo 400, 700; `br-dela`, `br-bowlby` Cousine 400, 700.
+Plain for the 10 pairings above: `br-anton` DM Mono 400 (core, so the default pairing still needs no fetch; R21 set it without its 500, which is not in the core set); `br-archivo-black` Instrument Serif 400 (core); `br-bebas`, `br-alfa` Tinos 400, 700 (and `br-league`, dropped by R21); `br-big-shoulders`, `br-oswald`, `br-archivo-wide` Arimo 400, 700; `br-dela`, `br-bowlby` Cousine 400, 700.
 
 | Id | Display | Mono | Plain | Note |
 |---|---|---|---|---|
@@ -104,24 +103,30 @@ Plain for the 10 pairings above: `br-anton` DM Mono 400, 500 (core, so the defau
 | br-sofia-xc | Sofia Sans Extra Condensed 900 | IBM Plex Mono 400 | Tinos 400, 700 | |
 | br-saira-xc | Saira Extra Condensed 900 | Space Mono 400 | Arimo 400, 700 | |
 | br-barlow-c | Barlow Condensed 900 | Courier Prime 400 | Tinos 400, 700 | |
-| br-antonio | Antonio 700 | DM Mono 400 | Cousine 400, 700 | |
-| br-six | Six Caps 400 | Cousine 400 | Tinos 400, 700 | Ultra-condensed |
 | br-fjalla | Fjalla One 400 | IBM Plex Mono 400 | Arimo 400, 700 | |
 | br-chivo | Chivo 900 | Chivo Mono 400 | Tinos 400, 700 | |
-| br-lexend | Lexend Zetta 900 | Martian Mono 400 | Arimo 400, 700 | Ultra-wide |
-| br-unbounded | Unbounded 900 | DM Mono 400 | DM Mono 400, 500 | Core fonts only |
+| br-unbounded | Unbounded 900 | DM Mono 400 | DM Mono 400, 500 | Mono and plain are core; Unbounded 900 is fetched (the core set has Unbounded 800) |
 | br-stencil | Big Shoulders Stencil 900 | JetBrains Mono 400 | Cousine 400, 700 | Stencil |
 | br-saira-stencil | Saira Stencil One 400 | Space Mono 400 | Arimo 400, 700 | Stencil |
 | br-stardos | Stardos Stencil 700 | Courier Prime 400 | Tinos 400, 700 | Stencil serif |
 | br-ultra | Ultra 400 | Courier Prime 400 | Tinos 400, 700 | Heavy slab (Apache-2.0) |
 | br-abril | Abril Fatface 400 | DM Mono 400 | Tinos 400, 700 | Heavy didone |
-| br-martian | Martian Mono 800 | Martian Mono 400 | Cousine 400, 700 | A mono as the display |
 | br-space-mono | Space Mono 700 | Space Mono 400 | Cousine 400, 700 | A mono as the display |
 | br-tinos | Tinos 700 | Cousine 400 | Tinos 400, 700 | The default serif, stretched |
 | br-arimo | Arimo 700 | Cousine 400 | Arimo 400, 700 | The default sans, stretched |
 | br-doto | Doto 900 | DM Mono 400 | Cousine 400, 700 | Dot matrix |
 
 R21 measures every display face in the Heavy title (spec 8.3: every line at full width inside the 0.55 to 1.9 stretch, in every format) with its real font files. A face that cannot do it is dropped from this table with a changelog line; it is not kept with a fallback.
+
+Dropped by R21 (28 Nov 2026), measured with their real files (spec 9.2 over 200 seed sets per format, every text variant, light and dark: 2,800 designs per format; every face kept: no fallback in any format):
+
+| Id | Display | Why | Fallbacks in 1:1, 3:4, 9:16, A |
+|---|---|---|---|
+| br-six | Six Caps 400 | Ultra-condensed: a title of one to four words at full width is too tall for the title area even at the least stretch (0.55) | 18 of 72 designs in the first probe (20 seed sets per format) |
+| br-league | League Gothic 400 (from R3) | Condensed: the same, less often | 40, 50, 24, 54 |
+| br-antonio | Antonio 700 | Condensed: the same | 18, 26, 20, 34 |
+| br-lexend | Lexend Zetta 900 | Ultra-wide: an eight-word title's lines at full width fall under the 40 px minimum (rule 5), and three-word titles do not fit | 14, 10, 2, 14 |
+| br-martian | Martian Mono 800 | Wide mono: three-word titles do not fit | 0, 8, 2, 10 |
 
 ## Vaporwave
 

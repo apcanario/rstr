@@ -5,7 +5,7 @@
  * tools/fetch_fonts.py ships fonts/gf/manifest.json, and then every face comes from there instead.
  * Layout only ever runs with faces this registry reports loaded (see resolvePairing in the engine).
  */
-import { CORE_FONTS, UI_FONTS, facesOf, faceKey, PAIRINGS, type Pairing } from './data/pairings';
+import { CORE_FONTS, UI_FONTS, facesOf, faceKey, PAIRINGS, weightsOffered, withWeight, type Pairing } from './data/pairings';
 import { byFamily, cssUrl, parseCss, rulesFor } from './fontcss';
 import type { FontRef } from './engine/scene';
 
@@ -141,3 +141,12 @@ export function ensure(p: Pairing, ms = WAIT_MS): Promise<boolean> {
 }
 
 export const pairingById = (id: string) => Object.values(PAIRINGS).flat().find((p) => p.id === id);
+
+/** The pairing at every title weight its display family offers (spec 10.3 `type.weight`, R21): the tools' preload. */
+export const atEveryWeight = (p: Pairing): Pairing[] => weightsOffered(p.display.family).map((w) => withWeight(p, w));
+
+/** The faces of the bundle (fonts/gf/manifest.json: the APK's, or tools/fetch_fonts.py's in the workspace), by key; null without one. */
+export async function bundledFaces(): Promise<string[] | null> {
+  const m = await loadManifest();
+  return m ? Object.keys(m).sort() : null;
+}

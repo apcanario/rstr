@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 from common import ROOT, browser, idle, open_app, served
 from refs import ref_specs
 from sheet_lib import img, strip
-import appcheck
+import appcheck, fontcheck
 
 OUT = os.path.join(ROOT, 'shots')
 os.makedirs(OUT, exist_ok=True)
@@ -15,6 +15,8 @@ FORMATS = ['1:1', '3:4', '9:16', 'A']
 
 with served() as url, browser() as b:
     pg, errors = open_app(b, url)
+    # R21: every pairing's real fonts from the bundle (tools/fetch_fonts.py), so every sheet draws each pairing in its own faces
+    fontcheck.preload(pg, lambda m: print('WARN', m))
     # per style: 12 designs across the three formats, in light and in dark (the same seeds in both)
     for style in STYLES:
         for mode in ['light', 'dark']:
@@ -266,6 +268,9 @@ with served() as url, browser() as b:
                 appcheck.goto(pg, i)
                 if pg.query_selector('[data-layer][data-flagged]'):
                     break
+            else:
+                # no row flagged (R21: with every pairing's real fonts the design may draw all eight): the first page
+                appcheck.goto(pg, 0)
             pg.wait_for_timeout(150)
             pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-text8-{mode}.png'))
             lid = pg.evaluate('() => (document.querySelector("[data-layer][data-flagged]") || document.querySelector("[data-layer]")).dataset.layer')

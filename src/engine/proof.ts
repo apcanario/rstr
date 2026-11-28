@@ -2,7 +2,7 @@
 import { FORMAT_LIST, type Format } from './formats';
 import { check, type Failure } from './invariants';
 import { choosePairing, partCtx, solve, type Use } from './layout';
-import { PAIRINGS } from '../data/pairings';
+import { PAIRINGS, weightsOffered } from '../data/pairings';
 import type { Measure } from './measure';
 import { mix, rng } from './rng';
 import type { Item, Scene, TextItem } from './scene';
@@ -409,22 +409,28 @@ export function runAdvanced(m: Measure, o: Opts = {}, resolve?: Resolve): Advanc
  * `lines`: lines measured; `off`: lines off by 1% or more, with the spec; `skipped`: designs not drawn with the pairing.
  * `read`: the measure the lines are read with (the layout's own; another only for the test of the test).
  */
-export interface WidthReport { designs: number; lines: number; skipped: number; fallbacks: number; off: { spec: Spec; line: string; got: number; want: number }[]; }
+export interface WidthReport {
+  designs: number; lines: number; skipped: number; fallbacks: number; off: { spec: Spec; line: string; got: number; want: number }[];
+  /** Titles of two to four words (R21, Carried R3 item 5): how many, and how many kept one word per line (none joined). */
+  multi: number; oneWord: number;
+  fallbackSpecs: Spec[];
+}
 export function runBrutalWidth(m: Measure, o: Opts = {}, resolve?: Resolve, read: Measure = m): WidthReport {
-  const r: WidthReport = { designs: 0, lines: 0, skipped: 0, fallbacks: 0, off: [] };
+  const r: WidthReport = { designs: 0, lines: 0, skipped: 0, fallbacks: 0, off: [], multi: 0, oneWord: 0, fallbackSpecs: [] };
   for (const spec of specs({ ...o, styles: ['brutal'] })) {
-    const tt = slotsOf(spec.text).title;
-    if (!tt.on || tt.v.trim().split(/\s+/).length > 4) continue;
+    const tt = slotsOf(spec.text).title, words = tt.v.trim().split(/\s+/).length;
+    if (!tt.on || words > 4) continue;
     const use = resolve?.(spec);
     if (spec.pick.pairing && use?.pairing && use.pairing !== spec.pick.pairing) { r.skipped++; continue; }
     const sc = solve(spec, m, use).scene;
-    if (sc.layout === 'fallback') { r.fallbacks++; continue; }
+    if (sc.layout === 'fallback') { if (r.fallbacks++ < 10) r.fallbackSpecs.push(spec); continue; }
     const T = PAIRINGS.brutal.find((p) => p.id === sc.pairing)!;
     const plan = STYLES.brutal.parts.layout.plan(partCtx(spec, m, choosePalette(spec), T, Number(sc.layout.slice(1))));
     const ts = sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
     // every Brutalist layout promises it (FULL_WIDTH: all but title-up, whose lines span the strip's height)
     if (!plan || !ts.length) continue;
     r.designs++;
+    if (words > 1) { r.multi++; if (ts.length === words) r.oneWord++; }
     const box = plan.boxes.title!, want = plan.titleUp ? box.h : box.w;
     for (const t of ts) {
       const run = t.runs[0], mt = read(run.s, t.font, t.size), got = (mt.left + mt.right) * (run.sx ?? 1);
@@ -433,6 +439,42 @@ export function runBrutalWidth(m: Measure, o: Opts = {}, resolve?: Resolve, read
     }
   }
   return r;
+}
+
+/**
+ * Spec 10.3 Type, R21: the title weight. For each weight any display family of the style offers, n seed sets per
+ * format, each drawn with a pairing whose family offers that weight (cycling through them) and `type.weight` set,
+ * every text variant in turn, light and dark by turn: 9.2 on every Scene. `atWeight`: designs whose title was drawn
+ * at the weight asked; `skipped`: designs the resolve did not draw with the pairing (its fonts not loaded).
+ */
+export interface WeightReport { weight: number; pairings: string[]; count: number; atWeight: number; skipped: number; fallbacks: number; fallbackSpecs: Spec[]; failures: { spec: Spec; failures: Failure[] }[]; }
+export function runWeights(m: Measure, o: { style?: StyleId; formats?: Format[]; n?: number; start?: number; weights?: number[] } = {}, resolve?: Resolve): WeightReport[] {
+  const style = o.style ?? 'swiss', list = PAIRINGS[style], variants = textVariants();
+  const all = [...new Set(list.flatMap((p) => weightsOffered(p.display.family)))].sort((a, b) => a - b);
+  const out: WeightReport[] = [];
+  for (const w of o.weights ?? all) {
+    const ps = list.filter((p) => weightsOffered(p.display.family).includes(w));
+    const r: WeightReport = { weight: w, pairings: ps.map((p) => p.id), count: 0, atWeight: 0, skipped: 0, fallbacks: 0, fallbackSpecs: [], failures: [] };
+    out.push(r);
+    if (!ps.length) continue;
+    for (const format of o.formats ?? FORMAT_LIST) for (let i = o.start ?? 0; i < (o.start ?? 0) + (o.n ?? 200); i++) {
+      const s = defaultSpec(seedSet(i));
+      s.style = style; s.format = format; s.mode = i % 2 ? 'dark' : 'light';
+      s.text = structuredClone(variants[i % variants.length].text);
+      s.pick = { ...s.pick, pairing: ps[i % ps.length].id };
+      s.params = { 'type.weight': w };
+      const use = resolve?.(s);
+      if (use?.pairing && use.pairing !== s.pick.pairing) { r.skipped++; continue; }
+      r.count++;
+      const { scene } = solve(s, m, use);
+      if (scene.layout === 'fallback' && r.fallbacks++ < 10) r.fallbackSpecs.push(s);
+      const t = scene.items.find((x): x is TextItem => x.kind === 'text' && x.slot === 'title');
+      if (!t || t.font.weight === w) r.atWeight++;
+      const f = check(scene);
+      if (f.length && r.failures.length < 20) r.failures.push({ spec: s, failures: f });
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

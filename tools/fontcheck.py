@@ -1,9 +1,17 @@
-"""Font checks for npm run smoke (spec 6, row R3).
+"""Font checks for npm run smoke (spec 6, rows R3 and R21).
 
-Online checks need fonts.googleapis.com and fonts.gstatic.com. When headless Chrome cannot reach them, each
-online check prints SKIP with the check's name and nothing is claimed about Google Fonts.
+Real fonts (R21): where tools/fetch_fonts.py has written the bundle (public/fonts/gf, from Google or, in the build
+workspace, from the @fontsource packages with --from npm), the built app loads every face from it, as the APK does,
+and every pairing is checked under 9.2 and 9.3 with its real fonts; `preload` loads them all before the smoke run's
+first check, so every run of the smoke draws every pairing with its own faces. Without a bundle the same checks run
+against Google Fonts if headless Chrome can reach it, else they are SKIPPED.
 
-The offline checks run against a stub font host: Playwright answers requests to the two Google hosts with a
+What only Google itself can prove (that each family resolves from fonts.googleapis.com, and that a pairing used once
+is drawn offline from the service worker's cache of Google's files) needs fonts.googleapis.com and fonts.gstatic.com.
+When headless Chrome cannot reach them, that check prints SKIP with its name and nothing is claimed about Google Fonts.
+
+The offline checks run against a stub font host, with the bundle hidden from the page (so the app goes to the font
+hosts as the web app does): Playwright answers requests to the two Google hosts with a
 css2-shaped stylesheet and bundled font files, inside the browser, without any network. They prove the app's
 mechanism (fetch once, cache in the service worker, draw offline; the 4 s wait; the note), not that a family
 exists on Google Fonts.
@@ -54,6 +62,40 @@ class StubHost:
     def attach(self, ctx):
         ctx.route(CSS_HOST + '/**', self.css)
         ctx.route(FILE_HOST + '/**', self.file)
+
+
+def hide_bundle(ctx):
+    """The web app has no bundle: requests for fonts/gf/ answer 404, so faces come from the font hosts (R21)."""
+    ctx.route('**/fonts/gf/**', lambda r: r.fulfill(status=404, body='no bundle'))
+
+
+def preload(pg, fail):
+    """R21: load every face of every pairing, at every title weight offered, from the bundle, before any check runs.
+    Returns True if there is a bundle and everything loaded; without a bundle, False (the runs draw what is loaded)."""
+    t0 = time.time()
+    bundled = pg.evaluate('() => window.__rstr.fonts.bundled()')
+    if not bundled:
+        print('real fonts: no bundle at public/fonts/gf (run python3 tools/fetch_fonts.py --from npm); only loaded pairings take part')
+        return False
+    have, bad, missing, faces = set(bundled), [], [], 0
+    for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+        for pid in pg.evaluate('(s) => window.__rstr.fonts.pairings(s)', style):
+            # every family named in every role, drawn or data, resolves in the bundle (R21)
+            named = pg.evaluate('(id) => window.__rstr.fonts.named(id)', pid)
+            faces += len(named)
+            core = pg.evaluate('(ks) => ks.filter((k) => !window.__rstr.fonts.isCore(k))', named)
+            missing += [f'{pid} {k}' for k in core if k not in have]
+            if not pg.evaluate('(id) => window.__rstr.fonts.ensure(id, 30000)', pid):
+                bad.append(pid)
+            w = pg.evaluate('(id) => window.__rstr.fonts.ensureWeights(id, 30000)', pid)
+            if w:
+                bad.append(f'{pid} at {w}')
+    for x in missing[:10]:
+        fail(f'real fonts: a face named by a pairing is not in the bundle: {x}')
+    for x in bad[:10]:
+        fail(f'real fonts: {x} did not load from the bundle')
+    print(f'real fonts: {len(have)} bundled faces; {faces} faces named by the pairings, {len(missing)} missing from the bundle; every pairing and every title weight loaded' if not bad else f'real fonts: {len(bad)} did not load: {bad[:10]}', f'({time.time() - t0:.0f} s)')
+    return not bad and not missing
 
 
 def network_off(ctx, hits):
@@ -119,6 +161,7 @@ def offline_after_use(b, url, fail, stub=True):
     """Use a pairing once, cut the font hosts, reload: it still draws with its own fonts. Then an unused one."""
     ctx = b.new_context(service_workers='allow', viewport={'width': 412, 'height': 915})
     hits = []
+    hide_bundle(ctx)
     host = StubHost() if stub else None
     if host:
         host.attach(ctx)
@@ -187,6 +230,7 @@ def offline_after_use(b, url, fail, stub=True):
 def wait_four_seconds(b, url, fail):
     """Font hosts that never answer: the stage waits about 4 s, then draws the default with the note."""
     ctx = b.new_context(viewport={'width': 412, 'height': 915})
+    hide_bundle(ctx)
     held = []
     for h in (CSS_HOST, FILE_HOST):
         ctx.route(h + '/**', lambda r: held.append(r))
@@ -214,6 +258,88 @@ def wait_four_seconds(b, url, fail):
     ctx.close()
 
 
+def weight_wait(b, url, fail):
+    """R21 (spec 6, 10.3 type.weight): a title weight not yet fetched is fetched when picked, and the stage waits for it;
+    from hosts that never answer, the default draws after about 4 s with the note. The bundle is hidden (the web app)."""
+    probe = b.new_page()
+    probe.goto(url)
+    probe.wait_for_function('window.__rstr !== undefined')
+    def q(pid, w):
+        x = probe.evaluate('([p, w]) => { const x = window.__rstr.spec(); x.style = "swiss"; x.format = "3:4"; x.pick.pairing = p; x.params = {"type.weight": w}; x.seeds = {layout: 5, colour: 6, graphic: 7, type: 8}; return x; }', [pid, w])
+        return x, '?s=' + urllib.parse.quote(json.dumps(x))
+    # fetched when picked: the stub host answers, the title is drawn at 300 from a request that asked for 300
+    ctx = b.new_context(viewport={'width': 412, 'height': 915})
+    hide_bundle(ctx)
+    host = StubHost()
+    host.attach(ctx)
+    spec, query = q('sw-inter', 300)
+    pg, errors = open_app(b, url, ctx=ctx, query=query)
+    d = drawn(pg)
+    sc = pg.evaluate('(s) => window.__rstr.scene(s)', spec)
+    t = next((i for i in sc['items'] if i['kind'] == 'text' and i['slot'] == 'title'), None)
+    asked = [h for h in host.hits if 'family=Inter:' in h]
+    if d['pairing'] != 'sw-inter' or not t or t['font'] != {'family': 'Inter', 'weight': 300} or not any('300' in h for h in asked) or note(pg):
+        fail(f'fonts: a picked weight: drew {d}, title font {t and t["font"]}, requests {asked[:2]}, note {note(pg)!r}')
+    else:
+        print(f'fonts: weight 300 of sw-inter picked: fetched ({asked[0].split("?")[1][:40]}...) and drawn at 300, no note')
+    ctx.close()
+    # hosts that never answer: the default after about 4 s, with the note, and the spec keeps the weight
+    ctx = b.new_context(viewport={'width': 412, 'height': 915})
+    hide_bundle(ctx)
+    held = []
+    for h in (CSS_HOST, FILE_HOST):
+        ctx.route(h + '/**', lambda r: held.append(r))
+    spec, query = q('sw-inter', 300)
+    pg = ctx.new_page()
+    t0 = time.time()
+    pg.goto(url + query)
+    pg.wait_for_function('window.__rstr !== undefined')
+    d = drawn(pg)
+    dt = time.time() - t0
+    n = note(pg)
+    kept = pg.evaluate('() => window.__rstr.spec().params["type.weight"]')
+    if d['pairing'] != 'sw-inter-tight' or 'Inter 300' not in n or not (3.8 <= dt <= 7) or kept != 300:
+        fail(f'fonts: a weight from hosts that hang: drew {d} after {dt:.1f} s, note {n!r}, spec weight {kept} (want the default after about 4 s)')
+    else:
+        print(f'fonts: weight 300 from font hosts that never answer: the default drew after {dt:.1f} s with the note ({n!r}); the spec keeps the weight')
+    for r in held:
+        try:
+            r.abort()
+        except Exception:
+            pass
+    ctx.close()
+    probe.close()
+
+
+def defaults_offline(b, url, fail):
+    """R21 (spec 6): each style's default pairing draws offline with no fetch at all: no bundle, font hosts cut."""
+    ctx = b.new_context(viewport={'width': 412, 'height': 915})
+    hide_bundle(ctx)
+    hits = []
+    network_off(ctx, hits)
+    pg, errors = open_app(b, url, ctx=ctx)
+    ctx.set_offline(True)
+    # the design the app opened on (its own type seed) may have asked for its fonts: only what follows counts
+    hits.clear()
+    bad = []
+    for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+        dflt = pg.evaluate('(s) => window.__rstr.fonts.pairings(s)[0]', style)
+        spec = pg.evaluate('([s, p]) => { const x = window.__rstr.spec(); x.style = s; x.pick.pairing = p; x.params = {}; return x; }', [style, dflt])
+        pg.evaluate('(s) => window.__rstr.app.load(s)', spec)
+        d = drawn(pg)
+        sc = pg.evaluate('() => window.__rstr.scene(window.__rstr.spec())')
+        if d['pairing'] != dflt or note(pg) or sc['pairing'] != dflt or pg.evaluate('(sc) => window.__rstr.fonts.unloaded(sc).length', sc):
+            bad.append(f'{style}: drew {d}, note {note(pg)!r}')
+    if hits:
+        bad.append(f'font requests made: {hits[:3]}')
+    for x in bad:
+        fail('fonts: default pairing offline: ' + x)
+    if not bad:
+        print('fonts: each style\'s default pairing drew offline with no font request (no bundle, hosts cut)')
+    ctx.set_offline(False)
+    ctx.close()
+
+
 def core_font_fails(b, url, fail):
     """A bundled font that fails to load: the stage still draws and the note names the face (review R1 M10)."""
     ctx = b.new_context(viewport={'width': 412, 'height': 915})
@@ -236,6 +362,7 @@ def offline_preference(b, url, fail):
     """Offline (navigator.onLine false, font hosts aborted): a style tap and Shuffle land on a pairing whose
     fonts are here, so no note shows (review R3 M2)."""
     ctx = b.new_context(viewport={'width': 412, 'height': 915})
+    hide_bundle(ctx)
     hits = []
     network_off(ctx, hits)
     pg, errors = open_app(b, url, ctx=ctx)
@@ -259,17 +386,17 @@ def offline_preference(b, url, fail):
     ctx.close()
 
 
-def online_pairings(pg, n, fail):
-    """Online: every pairing's fonts load from Google Fonts, and every pairing passes 9.2 with them."""
+def online_pairings(pg, n, fail, where='Google Fonts'):
+    """Every pairing's fonts load (from the bundle, or from Google Fonts), and every pairing passes 9.2 and 9.3 with them."""
     bad = []
     for style in ['swiss', 'pomo', 'brutal', 'vapor']:
         for pid in pg.evaluate('(s) => window.__rstr.fonts.pairings(s)', style):
             if not pg.evaluate('(id) => window.__rstr.fonts.ensure(id, 30000)', pid):
                 bad.append(pid)
-                fail(f'fonts online: {pid} did not load from Google Fonts')
-    print(f'fonts online: every pairing loaded from Google Fonts' if not bad else f'fonts online: {len(bad)} pairings did not load: {bad}')
+                fail(f'fonts ({where}): {pid} did not load')
+    print(f'fonts ({where}): every pairing loaded' if not bad else f'fonts ({where}): {len(bad)} pairings did not load: {bad}')
     for style in ['swiss', 'pomo', 'brutal', 'vapor']:
-        for fmt in ['1:1', '3:4', '9:16']:
+        for fmt in ['1:1', '3:4', '9:16', 'A']:
             r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': n, 'pairings': True})
             print(f'9.2 {style:6} {fmt:4}  every pairing, real fonts: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing, pairings drawn {len(r["pairings"])}')
             for f in r['failures'][:5]:
@@ -292,22 +419,32 @@ def online_pairings(pg, n, fail):
 ONLINE_CHECKS = 3
 
 
-def run(b, url, pg, n, fail):
-    """Runs every font check. Returns the number of online checks skipped (0 when Google Fonts was reachable)."""
+def run(b, url, pg, n, fail, bundled=False):
+    """Runs every font check. Returns the number of online checks skipped: 0 when Google Fonts was reachable; with the
+    bundle in place (R21), at most 1, the check against Google's own servers."""
     never_fallback(pg, fail)
     ok, why = online(pg)
     skipped = 0
+    if bundled:
+        online_pairings(pg, n, fail, where='the bundle, real files')
     if ok:
-        online_pairings(pg, n, fail)
+        if not bundled:
+            online_pairings(pg, n, fail)
         offline_after_use(b, url, fail, stub=False)
+    elif bundled:
+        skipped = 1
+        print(f'SKIP online: Google Fonts not reachable from headless Chrome ({why}). Not verified, against Google\'s own servers only:')
+        print('SKIP   "every family resolves from Google Fonts, and a pairing used once draws offline from the service worker\'s cache of Google\'s files" (also tools/fetch_fonts.py --check); the stub-host run below covers the mechanism, the bundle run above every pairing under 9.2 and 9.3')
     else:
         skipped = ONLINE_CHECKS
-        print(f'SKIP online: Google Fonts not reachable from headless Chrome ({why}). Not verified:')
+        print(f'SKIP online: Google Fonts not reachable from headless Chrome ({why}), and no bundle. Not verified:')
         print('SKIP   "every pairing of every style passes 9.2 with its real fonts loaded (tested, online)", and 9.3 with them')
         print('SKIP   "every family resolves from Google Fonts" (also tools/fetch_fonts.py --check)')
         print('SKIP   "with the network off after one use, a used pairing still draws with its own fonts" against Google itself; the stub-host run below covers the mechanism')
     offline_after_use(b, url, fail, stub=True)
     wait_four_seconds(b, url, fail)
+    weight_wait(b, url, fail)
+    defaults_offline(b, url, fail)
     core_font_fails(b, url, fail)
     offline_preference(b, url, fail)
     return skipped

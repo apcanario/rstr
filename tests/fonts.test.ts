@@ -1,17 +1,65 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { CORE_FAMILIES, defaultPairing, facesOf, isCoreFace, PAIRINGS, SOURCES } from '../src/data/pairings';
+import { CORE_FAMILIES, DATA_ROLES, defaultPairing, faceKey, facesOf, isCoreFace, namedFaces, PAIRINGS, ROLES, SOURCES, WEIGHTS, weightsOffered, withWeight } from '../src/data/pairings';
 import { cssUrl, parseCss, rulesFor, covers } from '../src/fontcss';
 import { STYLE_IDS } from '../src/engine/spec';
 
 describe('pairings data (spec 6, docs/design/pairings.md)', () => {
   const all = Object.values(PAIRINGS).flat();
-  test('42 pairings, unique ids, every id in docs/design/pairings.md', () => {
-    expect(all.length).toBe(42);
-    expect(new Set(all.map((p) => p.id)).size).toBe(42);
+  // R21: the 80 of docs/design/pairings.md less the faces dropped by name (each with a changelog line)
+  const DROPPED = ['br-six', 'br-league', 'br-antonio', 'br-lexend', 'br-martian'];
+  test('80 pairings less the dropped ones, unique ids, every id in docs/design/pairings.md, the dropped ones listed there as dropped', () => {
+    expect(all.length).toBe(80 - DROPPED.length);
+    expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
+    expect({ swiss: PAIRINGS.swiss.length, pomo: PAIRINGS.pomo.length, brutal: PAIRINGS.brutal.length, vapor: PAIRINGS.vapor.length }).toEqual({ swiss: 32, pomo: 8, brutal: 27, vapor: 8 });
     const md = readFileSync(join(__dirname, '..', 'docs', 'design', 'pairings.md'), 'utf8');
     for (const p of all) expect(md, p.id).toContain('| ' + p.id + ' |');
+    const dropped = md.split('Dropped by R21')[1] ?? '';
+    for (const id of DROPPED) { expect(all.some((p) => p.id === id)).toBe(false); expect(md.split('Dropped by R21')[0]).not.toContain('| ' + id + ' |'); expect(dropped).toContain('| ' + id + ' |'); }
+  });
+  test('every Swiss pairing has labels, every Brutalist pairing plain (spec 6, R21); narrow and wide where pairings.md names them', () => {
+    for (const p of PAIRINGS.swiss) expect(p.labels, p.id).toBeTruthy();
+    for (const p of PAIRINGS.brutal) expect(p.plain, p.id).toBeTruthy();
+    expect(PAIRINGS.swiss.filter((p) => p.narrow).map((p) => p.id).sort()).toEqual(['sw-archivo', 'sw-archivo-widths', 'sw-barlow', 'sw-hubot', 'sw-mona', 'sw-sofia']);
+    expect(PAIRINGS.swiss.filter((p) => p.wide).map((p) => p.id).sort()).toEqual(['sw-archivo', 'sw-archivo-widths', 'sw-hubot', 'sw-mona']);
+    // the default pairings' new roles are core, so a default still needs no fetch when R25 and R27 draw them
+    expect(isCoreFace(PAIRINGS.swiss[0].labels!)).toBe(true);
+    expect(isCoreFace(PAIRINGS.brutal[0].plain!)).toBe(true);
+    expect(PAIRINGS.brutal[0].plainBold).toBeUndefined();
+  });
+  test('the data-only roles are never fetched: a pairing loads only the faces of the roles drawn today', () => {
+    for (const p of all) {
+      const drawn = new Set(ROLES.flatMap((r) => (p[r] ? [faceKey(p[r]!)] : [])));
+      expect(new Set(facesOf(p).map(faceKey)), p.id).toEqual(drawn);
+      for (const r of DATA_ROLES) if (p[r]) expect(namedFaces(p), p.id).toContain(faceKey(p[r]!));
+    }
+  });
+  test('weights: every display family lists the weights it offers, its own among them; withWeight takes only those', () => {
+    for (const p of all) {
+      expect(WEIGHTS[p.display.family], p.id).toBeTruthy();
+      expect(weightsOffered(p.display.family), p.id).toContain(p.display.weight);
+      for (const w of weightsOffered(p.display.family)) expect(w % 100).toBe(0);
+    }
+    const p = PAIRINGS.swiss.find((x) => x.id === 'sw-radio-canada')!;
+    expect(weightsOffered(p.display.family)).toEqual([400, 500, 600, 700]);
+    expect(withWeight(p, 500).display).toEqual({ family: 'Radio Canada Big', weight: 500 });
+    expect(withWeight(p, 500).id).toBe(p.id);
+    expect(withWeight(p, 900)).toBe(p);
+    expect(withWeight(p, '500')).toBe(p);
+    expect(withWeight(p, 700)).toBe(p);
+  });
+  // where tools/fetch_fonts.py has written the bundle (not committed; the smoke run checks it in the browser too)
+  const man = join(__dirname, '..', 'public', 'fonts', 'gf', 'manifest.json');
+  test.skipIf(!existsSync(man))('every face every pairing names, in every role, resolves in the bundle written by fetch_fonts.py', () => {
+    const faces = new Set((JSON.parse(readFileSync(man, 'utf8')).faces as { family: string; weight: number; italic?: boolean }[]).map(faceKey));
+    for (const p of all) for (const k of namedFaces(p)) if (!isCoreFace({ family: k.split('|')[0], weight: Number(k.split('|')[1]), italic: k.endsWith('|i') })) expect(faces.has(k), `${p.id} ${k}`).toBe(true);
+    // the Swiss title weights (type.weight) are all there
+    for (const p of PAIRINGS.swiss) for (const w of weightsOffered(p.display.family)) {
+      const f = { family: p.display.family, weight: w };
+      if (!isCoreFace(f)) expect(faces.has(faceKey(f)), `${p.id} ${w}`).toBe(true);
+    }
   });
   test('each style has its own prefix, and its default uses core fonts only', () => {
     const prefix = { swiss: 'sw-', pomo: 'pm-', brutal: 'br-', vapor: 'vp-' } as const;
@@ -30,6 +78,27 @@ describe('pairings data (spec 6, docs/design/pairings.md)', () => {
   });
   test('Brutalist has at least two pairings with bundled display faces (the band reference)', () => {
     expect(PAIRINGS.brutal.filter((p) => isCoreFace(p.display)).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('the npm route of tools/fetch_fonts.py (R21)', () => {
+  const tool = join(__dirname, '..', 'tools', 'fetch_fonts.py'), fx = join(__dirname, 'fixtures');
+  test('a package whose metadata does not say type google is refused; a google one is read', () => {
+    const bad = spawnSync('python3', [tool, '--package', join(fx, 'fontsource-fixture-other-1.0.0.tgz')], { encoding: 'utf8' });
+    expect(bad.status).toBe(1);
+    expect(bad.stdout).toContain('REFUSED');
+    expect(bad.stdout).toContain("'other'");
+    const good = spawnSync('python3', [tool, '--package', join(fx, 'fontsource-fixture-google-1.0.0.tgz')], { encoding: 'utf8' });
+    expect(good.status, good.stdout + good.stderr).toBe(0);
+    expect(good.stdout).toContain('type google');
+  });
+  test('nothing under src/ imports @fontsource, and package.json gains no dependency', () => {
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+    for (const f of walk(join(__dirname, '..', 'src'))) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(from\s*|import\s*\(\s*|require\s*\(\s*|url\(\s*)['"][^'"]*@fontsource/);
+    const pk = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
+    expect(Object.keys(pk.dependencies)).toEqual(['preact']);
+    expect(Object.keys(pk.devDependencies).sort()).toEqual(['@types/node', 'typescript', 'vite', 'vitest']);
+    expect(readFileSync(join(__dirname, '..', 'package-lock.json'), 'utf8')).not.toContain('@fontsource');
   });
 });
 

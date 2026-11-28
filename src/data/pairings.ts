@@ -17,6 +17,12 @@ export interface Pairing {
   mono: FontRef;
   pixel?: FontRef;
   heavy?: FontRef;      // a heavy display face (Postmodern photocopy title words, spec 8.2)
+  // roles that are data until the dialects that draw with them (spec 6, row R21): never fetched by the app today
+  labels?: FontRef;     // Swiss: a mono, or the grotesque itself, for labels (R25)
+  narrow?: FontRef;     // Swiss: a second, narrower width of the design (Now, R25)
+  wide?: FontRef;       // Swiss: a second, wider width (Now, R25)
+  plain?: FontRef;      // Brutalist: the Raw dialect's face (R27)
+  plainBold?: FontRef;  // Brutalist: its bold, where it has one
   from: string;
   notes: string;
 }
@@ -24,9 +30,22 @@ export interface Pairing {
 /** Where an alias family comes from on Google Fonts: the real family and a fixed width. */
 export interface FontSource { family: string; wdth?: number; }
 
-const raw = data as unknown as { sources: Record<string, FontSource>; pairings: Record<StyleId, (Omit<Pairing, 'notes'> & { notes?: string })[]> };
+const raw = data as unknown as { sources: Record<string, FontSource>; weights: Record<string, number[]>; pairings: Record<StyleId, (Omit<Pairing, 'notes'> & { notes?: string })[]> };
 
 export const SOURCES: Record<string, FontSource> = raw.sources;
+/** Every weight each display family offers (spec 6, R21: from its @fontsource metadata), upright. */
+export const WEIGHTS: Record<string, number[]> = raw.weights;
+/** The weights a family offers for its title (spec 10.3 Type, `type.weight`); empty if it is not a display family. */
+export const weightsOffered = (family: string): number[] => WEIGHTS[family] ?? [];
+
+/**
+ * The pairing with its title set in weight w (spec 10.3, `type.weight`), where its display family offers w; else the
+ * pairing as it is. Same id: it is the same pairing, drawn at another weight, so its other faces are its own.
+ */
+export function withWeight(p: Pairing, w: unknown): Pairing {
+  if (typeof w !== 'number' || w === p.display.weight || !weightsOffered(p.display.family).includes(w)) return p;
+  return { ...p, name: `${p.name} ${w}`, display: { ...p.display, weight: w } };
+}
 
 export const PAIRINGS: Record<StyleId, Pairing[]> = Object.fromEntries(
   Object.entries(raw.pairings).map(([s, list]) => [s, list.map((p) => ({ ...p, notes: p.notes ?? '' }))]),
@@ -35,9 +54,12 @@ export const PAIRINGS: Record<StyleId, Pairing[]> = Object.fromEntries(
 /** The style's default pairing: the first of its list. */
 export const defaultPairing = (style: StyleId): Pairing => PAIRINGS[style][0];
 
+/** The roles a style draws with today: only these are fetched and loaded for a pairing (spec 6). */
 export const ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'heavy'] as const;
+/** Roles that are data until R25 and R27 (spec 6): the app fetches a role's faces only when a dialect draws with them. */
+export const DATA_ROLES = ['labels', 'narrow', 'wide', 'plain', 'plainBold'] as const;
 
-/** Every face a pairing names, once each. */
+/** Every face a pairing draws with, once each (the data-only roles are not among them). */
 export function facesOf(p: Pairing): FontRef[] {
   const out = new Map<string, FontRef>();
   for (const r of ROLES) {
@@ -45,6 +67,13 @@ export function facesOf(p: Pairing): FontRef[] {
     if (f) out.set(faceKey(f), { family: f.family, weight: f.weight, ...(f.italic ? { italic: true } : {}) });
   }
   return [...out.values()];
+}
+
+/** Every face a pairing names in any role, drawn or data (R21: what the bundle of tools/fetch_fonts.py must hold), by key. */
+export function namedFaces(p: Pairing): string[] {
+  const out = new Set<string>();
+  for (const r of [...ROLES, ...DATA_ROLES]) { const f = p[r]; if (f) out.add(faceKey(f)); }
+  return [...out].sort();
 }
 
 export const faceKey = (f: FontRef) => `${f.family}|${f.weight}|${f.italic ? 'i' : 'n'}`;

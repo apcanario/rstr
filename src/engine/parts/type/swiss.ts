@@ -17,7 +17,8 @@ import { SLOTS } from '../../spec';
 import { fieldColour, inkOn } from '../shared/field';
 import { upper } from '../shared/text';
 import type { SizeClass, TypePart } from '../types';
-import { capControl, paramChoice, type Ranged } from '../../controls';
+import { capControl, paramChoice, withDrawn, type Choice, type ControlQuery, type Ranged } from '../../controls';
+import { PAIRINGS, weightsOffered } from '../../../data/pairings';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 /** Text layers beyond the slots (spec 8.6): flush left on the text area, as the slots of 8.1 are set, on ground plates. */
@@ -49,17 +50,30 @@ const titleTrack = (s: { params: Record<string, unknown> }) => {
   const v = s.params['type.track'];
   return typeof v === 'number' && Number.isFinite(v) ? Math.max(SWISS_TRACK.min, Math.min(SWISS_TRACK.max, v)) : SWISS_TRACK.def;
 };
+/**
+ * The title weight (spec 10.3 Type, R21): every weight the display family of the pairing drawn offers, as a stepper
+ * showing the weight drawn. Picking one asks the app for that face (spec 6: fetched with the 4 s wait).
+ */
+export function weightControl(q: ControlQuery): Choice | null {
+  const p = PAIRINGS.swiss.find((x) => x.id === q.scene.pairing);
+  const ws = p ? weightsOffered(p.display.family) : [];
+  if (ws.length < 2) return null;
+  const title = q.scene.items.find((i) => i.kind === 'text' && i.slot === 'title');
+  const drawn = title && title.kind === 'text' ? title.font.weight : p!.display.weight;
+  return withDrawn(paramChoice('type.weight', 'Weight', ws, (v) => String(v)), drawn);
+}
 const trackControl = (): Ranged => ({ kind: 'range', id: 'type.track', label: 'Tracking', where: { at: 'params', key: 'type.track' }, facet: 'type', min: SWISS_TRACK.min, max: SWISS_TRACK.max, step: 0.002, shown: SWISS_TRACK.def });
 
 export const swissType: TypePart = {
   levels: SWISS_LEVELS,
   // a second layer of a slot's level: the room is its text area, on the axis, over the field where the room is in it
   solo: (plan, slot, room) => soloPlan(plan, slot, room, { boxes: { text: room, title: room, ...(plan.boxes.field ? { field: plan.boxes.field } : {}) } }),
-  id: 'swiss', min: MIN,
-  controls: () => {
+  id: 'swiss', min: MIN, titleWeight: true,
+  controls: (q) => {
     const k = paramChoice('type.case', 'Case', ['upper', 'lower'], (v) => (v === 'upper' ? 'Upper' : 'Lower'));
     k.options[0].label = 'As typed';
-    return [k, capControl(), trackControl()];
+    const w = weightControl(q);
+    return [k, ...(w ? [w] : []), capControl(), trackControl()];
   },
   set(c, plan) {
     const { W, spec, m, P, T, story } = c;
