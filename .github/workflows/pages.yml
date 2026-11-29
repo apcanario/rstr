@@ -24,6 +24,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install fonttools brotli
+      - run: python3 tools/fetch_fonts.py --from npm
       - run: npm run check
       - uses: actions/upload-pages-artifact@v3
         with:
