@@ -18,6 +18,7 @@ A phone app in Simple and Advanced modes: pick a style (Swiss, Postmodern, Bruta
 - **One photo** you upload: Shuffle moves and crops it; monochrome, duotone, halftone and more.
 - **Text:** four slots at first, then layers you add, remove and rank.
 - **Sizes:** 1:1, 3:4, 9:16 and paper ratio; JPEG, PNG or WebP at 1x to 3x; a print file good for A3.
+- **Phase 2:** a full-size preview; Simple as moods (Clean, Geometric, Text only, Quirky, Raw, Dreamy) at three energies, with no style names; proposed palettes from a library built on Sanzo Wada's colour combinations, riso inks and chromotome; a logo you upload and recolour; Japanese text; then Bauhaus, De Stijl, Constructivist, Art Deco and Punk / Zine.
 - **Simple and Advanced** modes on one switch. Advanced has seven tabs (Style, Layout, Graphic, Type, Colour, Text, Photo) built from each style's own controls, and a colour edit for the design in hand (3 to 5 colours, contrast repaired and warned). Shuffle clears hand-set values except for the facets you locked.
 - **Mix (experimental):** crosses of two styles.
 - Then motion (MP4), then the APK.
@@ -36,10 +37,14 @@ A phone app in Simple and Advanced modes: pick a style (Swiss, Postmodern, Bruta
 | 8 | The graphics library: ten constructed graphics, topography in many renders and landforms | Queued (R22, R23) |
 | 9 | Swiss as a prime style: grids, constructive layouts, the Elements filter, 14 palettes; dialects Basel, Programme, Now | Queued (R24, R25) |
 | 10 | Brutalist as a prime style: cropped title, more Heavy layouts and fills, 14 palettes; dialects Raw, Neo | Queued (R26, R27) |
-| 11 | Mix | Queued (R18; was bundle 7 until 27 Nov 2026) |
-| 12 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge | Queued (R20; was bundle 9) |
+| 11 | Phase 2: full-size preview; the palette library (Wada, riso, chromotome, tagged pastel to fluoro) | Queued (R28, R29) |
+| 12 | Simple on six moods and three energies, proposed palettes, icons throughout; a logo in Advanced | Queued (R30, R31) |
+| 13 | Mix | Queued (R18; was bundle 7 until 27 Nov 2026, 11 until 29 Nov 2026) |
+| 14 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge | Queued (R20; was bundle 9, then 12) |
+| 15 | Japanese text | Queued (R32) |
+| 16 to 18 | Five more styles: Bauhaus / New Typography, De Stijl, Constructivist, Art Deco, Punk / Zine | Outlines only (R33 to R37); a design chat comes first |
 
-Bundles 7 to 12 were re-planned by a design chat on 27 Nov 2026 (`docs/CHANGELOG.md`); nothing in "What it does today" changed.
+Bundles 7 to 12 were re-planned by a design chat on 27 Nov 2026 (`docs/CHANGELOG.md`); nothing in "What it does today" changed. Phase 2 (bundles 11, 12 and 15 to 18) was planned by a design chat on 29 Nov 2026; Mix and the carried engineering moved to 13 and 14; nothing in "What it does today" changed then either.
 
 ## How it is built
 

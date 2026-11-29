@@ -14,15 +14,24 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 8 | R22, R23 | The graphics library grows for the prime styles: ten constructed graphics (graded grids, shaped gradients, arcs, rays, quarter tiles and more) on named progressions; topography in seven renders and seven landforms, with ridges, flow, relief and sections |
 | 9 | R24, R25 | Swiss as a prime style: grids of 4 to 12 columns, four constructive layouts, the Elements filter, 14 palettes; then three new dialects: Basel, Programme, Now. Pedro looks at Swiss before bundle 10 |
 | 10 | R26, R27 | Brutalist as a prime style: the cropped title, three more Heavy layouts, line fills, four graphics, 14 palettes; then two new dialects: Raw, Neo |
-| 11 | R18 | Mix: crosses of two styles (experimental, Advanced) |
-| 12 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks bar defect, Vaporwave's chrome title under Grain and Grunge |
+| 11 | R28, R29 | Phase 2 starts. A full-size preview with zoom; the palette library: Wada, riso and chromotome palettes imported by a tool, tagged pastel to fluoro. Pedro strikes palettes out before bundle 12 |
+| 12 | R30, R31 | Simple rebuilt: six moods and three energies in place of styles, five proposed palettes with New palettes, icons on every tab and option; a logo in Advanced (transparent PNG or SVG, recoloured) |
+| 13 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11 |
+| 14 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks bar defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12 |
+| 15 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist |
+| 16 | R33, R34 | Bauhaus / New Typography, De Stijl. Needs a Fable design chat first (spec 11, H12) |
+| 17 | R35, R36 | Constructivist, Art Deco. Needs a Fable design chat first |
+| 18 | R37 | Punk / Zine. Needs a Fable design chat first |
 | later | M | Motion, then the APK. Needs a Fable chat first (spec 11) |
+| later | | Styles, phase 3: Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for the phase 2 styles (spec 11) |
 
 Bundle numbers changed on 23 Nov 2026 when the old bundle 2 was split in two so Pedro can look at Swiss before Postmodern is built: old 2 is now 2 and 3, old 3 to 6 are now 4 to 7. Row ids did not change.
 
 Bundle numbers changed again on 27 Nov 2026 (design chat, Fable 5.2; Pedro's additions of that day made Swiss and Brutalist the prime styles). Old bundle 8 (R19, finishes) is now 7 and gains R21. New bundles 8 to 10 hold R22 to R27. Old bundle 7 (R18, Mix) is now 11: Mix tunes six pairs of styles part by part, five of the six pairs have Swiss or Brutalist as a parent, and bundles 8 to 10 replace or widen those parts, so tuning first would be done twice. Old bundle 9 (R20) is now 12, after the Brutalist type parts it touches have settled. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with (bundles 1 to 6 are unchanged).
 
-Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026.
+Bundle numbers changed a third time on 29 Nov 2026 (design chat, Fable 5.2; phase 2, from Pedro's requests of 28 Nov 2026). Bundles 8 to 10 are untouched. New bundles 11 and 12 hold R28 to R31: the preview, the palette library, Simple on moods and the logo are what Pedro asked for from using the app on his phone, and R30's recipes need the dialects bundles 9 and 10 build, so they run straight after bundle 10. Old bundle 11 (R18, Mix) is now 13 and old 12 (R20) is now 14; neither row changed. New bundles 15 to 18 hold R32 to R37. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
+
+Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026; R28 to R37 on 29 Nov 2026.
 
 ## Carried
 
@@ -57,6 +66,10 @@ Items named **Retouch** were targeted at R12, closed 27 Nov 2026 (review bundle 
 ## By hand (Pedro)
 
 - **H7. Judge the new dialects.** They have no reference image (spec 8). After bundle 9: `shots/sheet-swiss-zurich.jpg`, `-basel`, `-programme`, `-now`, and each on the phone through the Dialect control. After bundle 10: `sheet-brutal-heavy`, `-raw`, `-neo`. Say which to keep, which to change and which to drop; a dropped dialect is switched off in the data with a changelog line. Open until Pedro says done.
+- **H9. Strike palettes out.** After bundle 11: look at `shots/palettes-wada.jpg`, `-riso.jpg`, `-chromotome.jpg`, `-movement.jpg` and send the ids to drop in the bundle 12 starter's `Notes:` line; R30 switches them off before it builds the offers. No note means none dropped. Open until Pedro says done.
+- **H10. Judge the moods.** After bundle 12, on the phone in Simple: each of the six moods at each energy for a dozen shuffles. Say which mood draws the wrong thing, which name is wrong, and whether the five palette offers are any good; the recipe weights are data and are changed from the note. Open until Pedro says done.
+- **H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 18, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 11).
+- **H12. Start the design chat for the phase 2 styles** before bundle 16: a Fable chat (RUN 6) that researches the five movements, writes `docs/design/<style>.md` for each with sources, writes their sections of spec 8 and rewrites R33 to R37 with scope and Done-when lines. Until it has run, bundles 16 to 18 cannot start.
 - **H8. Add the font-bundle step to `CLAUDE.md`.** (R21; agents may not edit `CLAUDE.md`.) Under Stack and Commands: the tools need `pip install fonttools brotli`, and `python3 tools/fetch_fonts.py --from npm` must have run once (it fills `public/fonts/gf/`; `check` fails and `smoke` and `sheet` stop with a banner without it). README "How it is built" and RUN.md section 1 already say it. Open until done.
 - **H3. Run the online type checks.** (Once R21 has landed, only the two Google-only checks of Carried R3 are left for this.) Where Google Fonts is reachable (your computer): `npm ci`, `npm run smoke`, `python3 tools/fetch_fonts.py --check`, `npm run sheet`; report the output or send it as `Notes:`. Detail in Carried R3. Open until done.
 - **H4. Try the A3 export on the phone** once bundle 5 lands: export a design with a photo and Grunge at Print size, and say whether it saves and how long it takes; also say whether the Export sheet lags the first time it opens, and time a Print PNG (A3 with bleed, written in strips).
@@ -201,7 +214,92 @@ Read spec 5, 8.0, 8.3, 8.6, 9 and 10.3, and `docs/design/swiss-brutalist.md` sec
 - The Dialect control shows for Brutalist, Shuffle keeps it, a style change clears it (tested in smoke); each dialect's default pairing draws offline from the core fonts (tested).
 - `shots/sheet-brutal-heavy.jpg`, `-raw`, `-neo` exist. Which dialects stay is Pedro's call (H7).
 
-## Bundle 11: mix
+## Bundle 11: preview and the palette library
+
+Read spec 5, 5.1, 9.4 and 10.1 (the frame and the full-size preview). Look at `docs/design/refs/ui-p2-3-preview.jpg`.
+
+### R28. Full-size preview
+
+- The expand button on the stage (48 px, bottom right, both modes, with an icon); a tap on the design opens the preview too.
+- The preview: the design alone on black, a close button top right, the zoom level top left. Close and Android's back gesture leave it.
+- Pinch to 4x and drag to pan; at each zoom level the visible part is drawn again at that size from the spec.
+- Not zoomed: swipe left is Shuffle, swipe right is Back, locks as set.
+
+**Done when:**
+- The preview at 1x gives the same pixels as the export of that size (tested).
+- At 4x a title edge is as sharp as in a 4x render of the same region: the zoomed canvas is drawn, not scaled (tested on pixels).
+- A swipe left changes the seeds of the unlocked facets only; a swipe right returns the design before it (tested).
+- Android back closes the preview and does not leave the app (tested in the smoke).
+- Outside the preview nothing scrolls or pans, at 360 x 640 and 412 x 915 (tested, as today).
+- `shots/ui-preview.jpg` exists.
+
+### R29. The palette library
+
+- `tools/palettes.py`: takes `dictionary-of-colour-combinations`, `riso-colors` and `chromotome` from npm, writes `src/data/palettes/library/wada.ts`, `riso.ts`, `chromotome.ts` (committed), adds the three licences to `public/LICENSES.txt`. No runtime dependency is added.
+- Roles by tool, the light and dark forms as two role assignments, the completion rule for `accent2`, `accent3` and `gradient`, all as spec 5.1. A palette with no passing assignment is dropped; the tool prints kept and dropped per shelf.
+- 24 riso sets written by hand, at least 8 with a fluorescent ink.
+- Tags computed for every palette of every shelf, House included, by the figures of 5.1; the tool prints the count per tag.
+- The Movement shelf starts: a Flat set of at least 6 palettes, its values read from a source the changelog names.
+- Advanced, Colour tab: a shelf filter and the Any style switch.
+- The colour seed's draw in Advanced does not change: the style's own list. Nothing in this row changes a design already Kept.
+- A contact sheet per shelf: every palette as its light and dark form on one Swiss and one Brutalist design, with its id and tags.
+- Le Corbusier's Polychromie is not imported (5.1).
+
+**Done when:**
+- Every palette of every shelf passes the contrast rule of 5 in both forms with its roles completed (tested).
+- Every tag holds at least 12 palettes, or a threshold was moved with a changelog line saying from what to what (tested).
+- A palette's colours are the same under Swiss, Brutalist, Postmodern and Vaporwave (tested: the completion rule reads no style).
+- With Any style on, every library palette can be picked for every style and the design passes 9.2 over 100 seeds per shelf and style (tested).
+- The 9.3 tests pass unchanged and every Kept fixture draws the same pixels as before the row (tested).
+- The changelog gives the counts the tool printed: imported, kept and dropped per shelf, and palettes per tag.
+- `shots/palettes-<shelf>.jpg` exists for the four shelves. Which palettes are worth keeping is Pedro's call (H9).
+
+## Bundle 12: Simple on moods; the logo
+
+Read spec 3 (v4, the logo field), 5.1, 8.10, 9.4, 10.1 (icons), 10.2, 10.3 and 10.4. Look at `docs/design/refs/ui-p2-1-simple-mood.jpg`, `ui-p2-2-simple-colour.jpg` and `ui-p2-4-advanced-logo.jpg`: mock screens, the layout is the target, the posters inside them are old renders and the new icons are placeholders. Work Pedro's H9 note first: switch off the palettes he struck.
+
+### R30. Simple: mood and energy
+
+- Spec v4: `pick.mood`, `pick.energy`, the migration from v3, an empty `pick.elements` drawing no graphic.
+- `src/data/moods.ts`: the six recipes and three energies of spec 10.4. With a mood set, the layout stream draws style, dialect and Elements from the recipe and Shuffle writes them into the spec; Layout locked holds them.
+- Simple's five tabs: Mood (six live tiles, the energy row), Text, Photo, Colour (five proposed palettes, New palettes, Light/Dark), Look (Finish, Marks, New layout, New graphic, New type). Style tiles, Dialect and Elements leave Simple and stay in Advanced.
+- With a mood set the colour seed draws from the library by the energy's tags; the five offers are that draw's first five.
+- Icons (spec 10.1): every tab of both modes, every action button and every option of a segmented row; Material icons to match the set in `src/app/icons.tsx`, with a changelog line naming each new one and where it came from.
+- A sheet per mood: the three energies, four designs each, in the three formats.
+
+**Done when:**
+- The same seeds, mood and energy give the same design; a v3 design opens with no mood and the same pixels (tested).
+- With a mood set, 9.3 holds: the colour seed and the type seed move no box, and the layout seed changes no palette (tested).
+- Every mood at every energy passes 9.2 over 200 seeds in every format and mode, with and without a photo (tested).
+- Text only draws no graphic over 300 seeds (tested on the Scene).
+- A mood and its energy change neither finish, marks, format, mode, photo nor logo (tested).
+- New palettes changes the palette and no box, graphic or pairing; a chip tap sets `pick.palette`; Back returns the earlier offers (tested).
+- No style, dialect or movement name is in the DOM of any Simple tab (tested).
+- No tab, action button or segmented option is without an icon, in both modes (tested on the DOM).
+- In 300 shuffles of each mood every style and dialect of its recipe appears, and none takes more than its weight plus 10 points (tested).
+- `shots/mood-<name>.jpg` exists for the six and the screens are saved. Whether a mood draws what its name says is Pedro's call (H10).
+
+### R31. Logo (Advanced)
+
+- Needs H11 (the `CLAUDE.md` rule); if Pedro has not changed it, the row says so in its reply and builds anyway, since the spec is settled.
+- One logo per design, transparent PNG or SVG, stored on the device beside the photo; the spec's `logo` field (3, 8.10).
+- SVG cleaned on import and drawn as vector at every size.
+- Colour: Original, One colour (a role, white, black), By colour (each logo colour to a role, white or black), with the limits of 8.10.
+- Place (Auto, Corner, Footer) and Size (S, M, L); the logo as an item of the Scene with the rules of 8.10.
+- The Logo page of Advanced's Photo tab.
+- A sheet: one logo, each style, the three colour modes.
+
+**Done when:**
+- With a test PNG and a test SVG, 9.2 passes in every style over 300 seeds in every format, the logo inside the margins and over no text box (tested).
+- An SVG holding a `script`, a `foreignObject`, an `onload` and an outside `href` is stored with none of them and still draws (tested).
+- A red and blue logo set to One colour, white, has only white wherever it is fully opaque, and its transparency is unchanged (tested on pixels).
+- By colour maps two colours to two roles in an SVG exactly, and in a flat PNG with at most 2% of opaque pixels left unmapped at edges (tested); a gradient SVG offers no By colour (tested).
+- Against what is behind it the logo reads 3:1 on pixels or has a plate (tested).
+- An A3 export draws the SVG at the print size: its edge is as sharp as the title's (tested on pixels).
+- The same spec and logo give the same pixels; a design with a logo opens in Simple and draws it (tested).
+- `shots/logo.jpg` exists.
+
+## Bundle 13: mix
 
 Read spec 8.7 and 8.8.
 
@@ -213,7 +311,7 @@ Read spec 8.7 and 8.8.
 
 **Done when:** every allowed pair passes 9.2 over 200 seeds in every format (tested); a failed part falls back and the design still draws (tested); Mix is unreachable in Simple (tested); a sheet per pair exists. Which crosses are worth keeping is Pedro's call.
 
-## Bundle 12: carried engineering
+## Bundle 14: carried engineering
 
 ### R20. Carried engineering
 
@@ -222,6 +320,57 @@ Read spec 8.7 and 8.8.
 - Vaporwave's chrome title under a finish: keep about 3.3:1 per cell of the chrome title whenever a finish is on, so Grain and Grunge stop taking its cells under the 3:1 guard (Carried R20 (from R19); added by review bundle 7 S2).
 
 **Done when:** a tracking control for each of the three styles passes 9.2 over 200 seeds in every format with the real fonts of every pairing (tested); every Brutalist design gets three marks or the test names why not (tested); Vaporwave under Grain and under Grunge has the guard put back under 5% of text items over the R19 seeds (tested), `GUARD_CEILING` is removed from `tools/smoke.py` and the Vaporwave exception from spec 9.4.
+
+## Bundle 15: Japanese text
+
+Read spec 6, 8.11 and 9.4.
+
+### R32. Japanese text
+
+- Japanese runs in any layer set in the pairing's Japanese voice; four voices, the candidates of 8.11 checked on npm and measured, a swap allowed with a changelog line.
+- Fetched only when a layer holds Japanese; the 4 s rule of spec 6; none in the core set.
+- The line-break rule of 8.11; vertical titles in Swiss and Brutalist (`layout.vertical`).
+- A sheet: each voice, mixed and all-Japanese titles, horizontal and vertical.
+
+**Done when:**
+- Mixed Latin and Japanese titles, and all-Japanese titles, fit their boxes over 200 seeds in every format, in every style (tested).
+- No line starts or ends against the rule of 8.11 over those seeds (tested).
+- A design with no Japanese requests no Japanese font file (tested in the smoke).
+- A vertical title passes 9.2 in Swiss and in Brutalist over 200 seeds (tested).
+- The size on disk of each of the four families is in the changelog, for the APK chat.
+- `shots/japanese.jpg` exists. Whether the faces are right is Pedro's call.
+
+## Bundle 16: Bauhaus / New Typography, De Stijl
+
+**Not ready to build.** A Fable design chat comes first (H12, RUN 6): it writes `docs/design/bauhaus.md` and `docs/design/destijl.md` with sources, the two sections of spec 8, and replaces the outlines below with rows that have scope and Done-when lines. A build chat that finds this paragraph still here stops and says so.
+
+### R33. Bauhaus / New Typography (outline)
+
+- Five parts; at least 8 palettes on the Movement shelf, 8 pairings, 6 layouts, 8 graphics; joins the recipes of Clean, Geometric and Text only. Starting notes in spec 11.
+
+### R34. De Stijl (outline)
+
+- Five parts, the same floors; joins Geometric. Starting notes in spec 11.
+
+## Bundle 17: Constructivist, Art Deco
+
+**Not ready to build**, as bundle 16.
+
+### R35. Constructivist (outline)
+
+- Five parts, the same floors; joins Geometric, and Raw if the design chat says so. Starting notes in spec 11.
+
+### R36. Art Deco (outline)
+
+- Five parts, the same floors, and a centred layout family the app does not have yet; joins Geometric. Starting notes in spec 11.
+
+## Bundle 18: Punk / Zine
+
+**Not ready to build**, as bundle 16.
+
+### R37. Punk / Zine (outline)
+
+- Five parts, the same floors; takes the copier pass and the photocopy graphics; joins Raw. Postmodern keeps its photocopy dialect until Pedro rules (H11). Starting notes in spec 11.
 
 ## Done
 

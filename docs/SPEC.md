@@ -1,14 +1,15 @@
 # RSTR spec
 
-Settled on 23 Nov 2026, revised the same evening (plug and play, variety, photo, print, text layers, mix). Revised 27 Nov 2026 by a design chat: the finishes retouched (7.1), Swiss and Brutalist as the prime styles, each with dialects (8, 8.0, 8.1, 8.3), 80 pairings with roles (6), palettes that serve every dialect (5), the Elements filter (8.0), the cropped-title waiver (8.3). A builder follows this; a reviewer checks against it. Where it is silent, take the most reasonable reading and record the choice in the changelog.
+Settled on 23 Nov 2026, revised the same evening (plug and play, variety, photo, print, text layers, mix). Revised 27 Nov 2026 by a design chat: the finishes retouched (7.1), Swiss and Brutalist as the prime styles, each with dialects (8, 8.0, 8.1, 8.3), 80 pairings with roles (6), palettes that serve every dialect (5), the Elements filter (8.0), the cropped-title waiver (8.3). Revised 29 Nov 2026 by a design chat (phase 2): the full-size preview and icons (10.1), Simple rebuilt on moods and energy (10.2, 10.4), the palette library (5.1), a logo (8.10), Japanese text (8.11), five more styles in outline (11). A builder follows this; a reviewer checks against it. Where it is silent, take the most reasonable reading and record the choice in the changelog.
 
 ## 1. What it is
 
 A poster generator for a phone. Pick a style, tap Shuffle until something lands, type the words, export. The app composes type, colour and geometry inside a style's rules; a seed makes each result reproducible.
 
 - **User:** Pedro only. Android phone, Chrome, portrait.
+- **Who Simple is drawn for** (Pedro, 28 Nov 2026): someone who wants a caption on a photo of their cat on a good design instead of sending the plain picture, and a small business owner who knows no graphic design and shuffles until a poster fits. Simple and Advanced are two doors to the same designs, not a path from one to the other (10.2). The app is still installed for one person: no accounts, no sharing of anything but the exported file.
 - **Form:** a web app on GitHub Pages, later the same code in a Capacitor APK.
-- **This spec: stills**, including one uploaded photo and print-size export. Motion comes after (section 11, outline only).
+- **This spec: stills**, including one uploaded photo, from R31 one uploaded logo (8.10), and print-size export. Motion comes after (section 11, outline only).
 - **Plug and play.** Fonts, palettes, graphics and styles are fixed lists inside the app. Pedro never manages a library; he picks, shuffles, tweaks the design in front of him and exports.
 
 ## 2. What it is not
@@ -17,7 +18,7 @@ A poster generator for a phone. Pick a style, tap Shuffle until something lands,
 - **No figurative illustration.** Graphics are procedural: geometry, pattern, line, gradient, texture. The only picture is one photo Pedro uploads (8.9).
 - **No free-form editor.** Nothing is dragged. Pedro chooses and tunes rules; the engine places things.
 - **No licensed fonts.** Helvetica, Akzidenz and the like are never bundled.
-- **No libraries to manage.** No font upload, no saved palettes, no brand kits, no import or export of designs as data.
+- **No libraries to manage.** No font upload, no saved palettes, no brand kits, no import or export of designs as data. A logo (8.10) travels with one design as the photo does; it is not a kit and there is no list of logos.
 - **No accounts, no sync.** Everything lives on the phone.
 
 ## 3. The design is data
@@ -48,6 +49,8 @@ A design is one JSON document, the **spec**. The image is never stored; it is dr
 - **The same spec draws the same design** on the same device and build (tested).
 - From row R17 the spec is `"v": 2` and `text` is the layer list of 8.6; the shape above is v1, which migrates on load.
 - From row R24 the spec is `"v": 3`: `pick` gains `elements` (null, or a list of graphic ids), and `pick.dialect` takes a dialect of the design's own style (`icecream`, `photocopy`; `zurich`, `basel`, `programme`, `now`; `heavy`, `raw`, `neo`); an id of another style reads as null. A v2 design of Swiss or Brutalist migrates with `pick.dialect` set to `zurich` or `heavy`, the only manner those styles had, so a Kept design stays in its family. It is not promised the same pixels: new layouts, graphics, palettes and pairings join the rolls, as they did in every earlier row that re-recorded a style's snapshot. The row that lands v3 counts how many of the kept fixtures still draw the same Scene and records the number (settled 27 Nov 2026; Pedro may veto and ask for old designs to be frozen).
+- From row R30 the spec is `"v": 4`: `pick` gains `mood` (null, or `clean`, `geometric`, `textonly`, `quirky`, `raw`, `dreamy`) and `energy` (null, or `soft`, `bold`, `wild`), both settings like the dialect: Shuffle keeps them. With a mood set, Shuffle's new layout seed also draws `style`, `pick.dialect` and `pick.elements` from the mood's recipe (10.4) and writes them into the spec, so the document always names a real style and draws the same in Advanced. Locking Layout holds all three. `pick.elements` may be an empty list: no graphic is drawn. A v3 design migrates with both null and draws the same pixels.
+- From row R31 the spec may carry `"logo": null | { "id": "...", "colour": null, "place": null, "size": "m" }` (8.10). It needs no version step: an older build ignores the field.
 - A spec with an unknown field or an older `v` is migrated or the unknown part ignored; it never crashes the app.
 
 ### Formats
@@ -88,16 +91,38 @@ A **palette** is roles, not colours in fixed places:
 | `accent2`, `accent3` | Optional; styles that use many colours need them |
 | `gradient` | Optional list of stops; Vaporwave grounds |
 
-- **Every palette has a light and a dark form**, both written by hand in the data file. Dark is not an automatic inversion. Mode picks the form.
+- **Every palette has a light and a dark form**, both written by hand in the data file. Dark is not an automatic inversion. Mode picks the form. From R29 this binds the palettes a style lists itself (the House and Movement shelves, 5.1); an imported palette's two forms are two role assignments made by a tool (5.1).
 - **Contrast:** any text against what is directly behind it reaches 4.5:1, or 3:1 for text of 60 px and up at 1080 wide (tested, 9.2). A style may put a plate behind text to get there.
 - Each style lists its palettes in `src/data/palettes/<style>.ts`, at least 8 each by the end of phase 1. The spike's palettes are the starting set.
 - The prime styles list at least 14 each (Swiss at R24, Brutalist at R26). Swiss gains among others a black and white with the accent equal to ink, a red ground, a black ground with one colour, and two ink pairs chosen to overprint well; Brutalist a plain black on white, a newsprint, a link blue on white, a terminal green on black, and three clashing sets for Neo.
 - **A palette serves every dialect of its style**, so the colour seed never depends on the dialect (9.3). Every Swiss palette carries `accent2` and a `gradient` of two or three stops (used by the Now dialect only, 8.1); every Brutalist palette carries `accent2` and `accent3` (used by Neo only, 8.3). A dialect ignores the roles it does not use.
 - **Mixed and blended colour.** Where the `overprint` graphic overlaps two flat shapes, the overlap is the two roles multiplied, as two inks would print; a `shade` runs between two roles. Both are mixed again from edited roles, like every mixed colour (below). Text over a blend, an overprint or a graded grid is read on pixels as text over a photo is (8.9), or set on a plate.
-- **Palettes are a fixed list.** Nothing is added, saved or deleted by the user.
+- **Palettes are a fixed list.** Nothing is added, saved or deleted by the user. From R29 the list is the library of 5.1; what a style lists itself is its default.
 - **Edit for this design (Advanced):** the three to five colours of the design on screen can be changed one by one. The edit is stored in that design's spec as `pick.colours` and nowhere else. Shuffle clears it unless Colour is locked. Kept designs keep theirs.
 - An edited colour set must still pass contrast: the engine may swap a text item between ink and ground, or put a plate under it, to get there. If nothing passes, the text keeps its plate and the control shows a small warning; the edit is not refused.
 - Built at R10: `pick.colours` holds the edits per mode (`{ "light": { "<role>": "#rrggbb" } }`), because each palette's light and dark forms are written by hand; Light/Dark shows the other form's own edits or none. The design's colours are the palette roles its Scene paints with before any edit (roles of one colour together), the five most used. The layout is solved with the palette's own colours, so an edit never moves a box; then every role colour is swapped for its edit. A repair uses only the design's own colours. Colours a style mixes from two roles (a faint pattern, photocopy contours and tape, the photocopy info label's plate and the caption's two faded copies) are mixed again from the edited roles (R12).
+
+### 5.1 The palette library (row R29)
+
+Pedro, 28 Nov 2026: "instead of having them choose colors, we propose color palettes", from reputable sources, "from pastels to vibrant". The library is every palette the app holds, in shelves. It is data, built by a tool; the user never manages it.
+
+| Shelf | Source | In the source | Licence | Forms |
+|---|---|---|---|---|
+| House | The palettes each style lists (5) | 32 at R10; 14 each for Swiss and Brutalist after R24 and R26 | Own | By hand |
+| Movement | Written by hand from a movement's posters, one set per style, plus a Flat set (flat design of 2010 to 2014: bright, fully saturated, no shading) | Grows with each style row | Own | By hand |
+| Wada | Sanzo Wada, *A Dictionary of Colour Combinations*, as the npm package `dictionary-of-colour-combinations` 1.0.2 | 348 combinations of 159 colours: 120 pairs, 120 threes, 108 fours (counted 28 Nov 2026) | Dataset MIT | By tool |
+| Riso | Risograph inks, as the npm package `riso-colors` 1.0.1 (from stencil.wiki) | 78 inks with hex and Pantone match (counted 28 Nov 2026) | List MIT | By tool |
+| Chromotome | Kjetil Golid's `chromotome` 1.21.4 on npm | About 170 palettes, most with a background and a stroke colour (172 names counted in one build file; R29 prints the exact count) | MIT | By tool |
+
+- **Not shipped: Le Corbusier's Polychromie architecturale** (63 colours: 43 of 1931, 20 of 1959). Pedro approved it as a source on 28 Nov 2026. Les Couleurs Suisse AG holds the worldwide licensing rights to the colours under that name, so no palette, name or value is taken from it; it may be looked at when the Movement shelf is tuned by eye. Pedro may overrule this while the app has one user.
+- **The tool.** `tools/palettes.py` takes the three packages from the npm registry (reachable from the build workspace, as for fonts, 6) and writes `src/data/palettes/library/<shelf>.ts`. Nothing from npm ships but the colour values and names; licence texts go to `public/LICENSES.txt`. The generated files are committed, so the app never depends on the tool having run.
+- **Riso sets.** A riso palette is paper and one to three inks. The row writes 24 sets by hand from the 78 inks, at least 8 holding a fluorescent ink; paper is the Swiss House paper `#F2EFE8`. Overlaps of two inks are the two multiplied, as `overprint` already mixes (5).
+- **Roles by tool.** For every imported palette the tool tries each colour as `ground`, then picks `ink` as the colour with the highest contrast against it and `accent` as the most chromatic colour left (the ink again where the palette has two colours). The light form takes the lightest ground that gives ink 4.5:1; the dark form the darkest. A palette with no passing assignment in either form is dropped, and the tool prints the count kept per shelf. No number of survivors is promised here.
+- **Completing a palette for a style.** A style needs roles an imported palette may lack (5: Swiss `accent2` and a `gradient`, Brutalist `accent2` and `accent3`, Vaporwave a `gradient`). They are filled by one fixed rule, the same for every style: `accent2` is the next most chromatic colour, or the accent; `accent3` the next, or `accent2`; `gradient` runs from accent to `accent2`, or from accent to accent mixed half with ground where they are equal. So a palette is the same palette under every style and the colour seed never depends on the style (9.3).
+- **Tags.** Every palette of every shelf carries tags computed from its light form in OKLCH, never written by hand. *pastel*: every colour but ink has L of 0.80 or more and C of 0.10 or less. *muted*: no colour has C above 0.10, and not pastel. *vibrant*: some colour has C of 0.15 or more. *fluoro*: some colour has C of 0.22 or more with L of 0.65 or more, or is a riso ink named Fluorescent. *mono*: at most one colour besides ground and ink has C above 0.04. *clash*: two colours with C of 0.15 or more whose hues are 120 to 240 degrees apart. A palette may carry several. These figures come from no measurement: R29 prints the count per tag, and may move a threshold, with a changelog line, where a tag holds fewer than 12 palettes.
+- **Who draws from what.** In Advanced the colour seed draws from the style's own list (House and its Movement set) as before, and the palette picker can show every shelf (10.3). With a mood set (10.4) the colour seed draws from the whole library by the energy's tags. **Anachronism is allowed** (Pedro, 28 Nov 2026: "that's the whole beauty of this, is to mix and match"): any palette may sit on any style.
+- **Pedro's eyes are the last filter.** R29 writes a contact sheet per shelf. Pedro strikes palettes out (H9); a struck palette is switched off in the data with a changelog line, as a dropped dialect is.
+- **What the movements used, as sourced on 28 Nov 2026.** Swiss: black and white, or one or two colours added, red recurring, photographs mostly in black and white (Swiss National Library, "The International style 1950-1970"; International Poster Gallery). The 1950s brutalism carried no colour; neo-brutalism is bright flat colour, thick black outlines, hard offset shadows, no gradients (Envato Tuts+ and two other trade blogs: weaker sources than the first two). Flat design: Microsoft's Metro in 2010, iOS 7 in 2013 (Wikipedia, The Next Web). Vaporwave: pink and cyan pastels, pink-to-teal gradients (AIGA Eye on Design); it and flat design appeared in the same years and it takes its colour from 1980s interiors, Memphis and 1990s web pages, not from flat design, so the Flat set and Vaporwave's palettes are written separately. Exact values for Flat UI Colors and the 2014 Material palette were not read in a source; R29 reads them before using any.
 
 ## 6. Type
 
@@ -423,6 +448,27 @@ One photo per design, chosen from the phone. It never leaves the phone.
 - Graphics still draw: a photo is one more graphic the combination rule of 8.0 can use, not a replacement for them.
 - Print: a photo smaller than the export needs is drawn anyway; the export sheet says how many pixels it has against how many the size wants.
 
+### 8.10 Logo (row R31)
+
+Pedro, 28 Nov 2026: "in advanced mode we should add an option to upload logo if a brand wants to create a poster with a transparent logo", PNG and SVG, colours changeable after upload ("Lets say it's black or red and blue and I want it white").
+
+- **One logo per design**, a transparent PNG or an SVG, chosen from the phone in Advanced (the Photo tab's Logo page, 10.3). Kept on the device beside the photo (IndexedDB); the spec holds its id. It never leaves the phone. A design that carries a logo draws it in Simple too; Simple has no logo control.
+- **SVG is cleaned on import:** `script`, `foreignObject`, event attributes, `image` elements and every reference outside the file are removed; what is left is stored. It is drawn as vector at every size, so an A3 export is not a scaled bitmap. A PNG is drawn like a photo and the export sheet says how many pixels it has against what the size wants.
+- **Colour, `logo.colour`:** `null` or `"original"` leaves it as uploaded. `{ "one": "<role>" }` paints every visible pixel in one colour, keeping its transparency: a palette role, or `white` or `black`. `{ "map": { "#rrggbb": "<role>" } }` maps each of the logo's own colours to a role, `white` or `black`. An SVG's colours are its fills and strokes; an SVG with a gradient or a pattern, and a PNG with more than four flat colours after its edges are set aside, offer Original and One colour only.
+- **Place, `logo.place`:** `null` lets the layout stream place it in room the layout leaves; `corner` and `footer` pin it. **Size, `logo.size`:** `s`, `m`, `l`: its longer side 14%, 20% or 28% of the canvas width. These three figures are a first pick, moved on the sheet.
+- **It is one more item in the Scene.** It stays inside the margins, overlaps no text box, and against what is behind it reaches 3:1 measured on pixels, or sits on a plate (9.2). Finishes and the copier pass apply to it. The layout is solved first; the logo takes room that is left and never moves a text box.
+- Shuffle moves an unpinned logo with the layout seed and keeps the logo itself, as it keeps the photo (3).
+
+### 8.11 Japanese text (row R32)
+
+Pedro, 28 Nov 2026: Latin type only, "and probably Japanese characters as well, because I also use that a lot". Other scripts are out.
+
+- Any text layer may hold Japanese (kana, kanji, Japanese punctuation). A run of Japanese is set in a Japanese face paired with the design's own pairing; Latin runs keep the pairing's face.
+- **Four voices**, each one free family on Google Fonts, taken for the tools from npm as in 6: a neutral gothic, a heavy display, a mincho, a rounded. Candidates, none measured or looked at: Noto Sans JP, Dela Gothic One, Shippori Mincho, M PLUS Rounded 1c. R32 checks each on npm (`type: google`), measures it, and may swap one with a changelog line. Each pairing names the voice it takes; a Swiss grotesque takes the gothic, a Brutalist display the heavy one.
+- **Fetched only when needed.** A Japanese family is several megabytes. The web app fetches one only when a layer holds Japanese, with the 4 s rule of 6; none is in the core set. What the APK bundles is for the APK chat; R32 records each family's size on disk.
+- **Line breaks** follow Japanese rules: no line starts with a closing bracket, a full stop, a comma, a long vowel mark or a small kana; none ends with an opening bracket. Text is measured and fitted as Latin is (9.2).
+- **Vertical setting** is a layout option in Swiss and Brutalist for a title that is all Japanese: columns read top to bottom, right to left. Advanced, `layout.vertical`; the layout stream may pick it.
+
 ## 9. Proof
 
 ### 9.1 Scripts
@@ -456,6 +502,11 @@ Any failure prints the spec that caused it, so it can be opened in the app.
 - Finishes (R19), at strength 1 over 100 seeds per style, against Clean on the same design. Grain: the mean change in brightness is at least 9 levels of 255 over the seeds and at least 7 on every one. Grunge: at least 14; and in the middle 60% of the page (by width and by height) at least 6% of pixels change by more than 24 levels, and that share is at least half the share in the rest of the page. VHS: outside the held text, at least 1.8 times what the R7 build gives on the same seeds. Every finish: the guard puts back fewer than 5% of text items. The four thresholds were set on 27 Nov 2026 from R7's code (its Grain is noise of up to 16 levels, a mean of about 5), not from a measurement: the R19 builder measures the R7 build first, and where a figure here is under 1.5 times that measurement the figure is raised to 1.5 times and the change recorded. R19 measured the R7 build (commit e41f8ef, `tests/fixtures/finish-r7.json`) and raised five figures, so the bars are: Grain at least 9.62 on Swiss (R7 6.42), 9.23 on Postmodern (6.15), 9.08 on Brutalist (6.05) and 9.80 on Vaporwave (6.53), 7 on every seed unchanged; Grunge at least 14.43 on Swiss (9.62), 14 on the other three (R7 8.87, 9.05, 9.26, all under 14 / 1.5). VHS's bar is relative and was not raised. The guard's limit is per style and per finish. Exception until a Carried row deals with it: Vaporwave's chrome title has cells Clean reads at 3.00 to 3.10, which any texture takes under, so Vaporwave under Grain and Grunge is held to a measured figure, not 5%: 16 of 286 text items under Grain (5.6%) and 20 of 286 under Grunge (7.0%), measured with the real fonts by the bundle 7 viewer on 28 Nov 2026 (R19, before the pairings were loaded, gave 21 and 32; R7's build put back 16 and 25 of the same 286 items). R20 removes the exception.
 - Dialects: every dialect of every style passes 9.2 alone, and 9.3 holds with the dialect left to the layout stream (the colour seed and the type seed move no box and change neither palette nor pairing when the dialect changes).
 - Export: every size and file type gives a file of exactly the stated pixels (tested); the A3 print size completes in headless Chrome and its time and peak memory are recorded.
+- Preview (R28): the full-size preview at 1x gives the same pixels as the export of that size (tested); zoomed, the design is drawn again at the zoomed size, not scaled from a smaller canvas (tested on a title edge).
+- Palette library (R29): every palette of every shelf passes the contrast rule of 5 in both forms with its roles completed (tested); every tag holds at least 12 palettes (tested).
+- Moods (R30): the same seeds, mood and energy give the same design (tested); the colour seed and the type seed move no box and the layout seed changes no palette, with a mood set (tested, as 9.3); Text only draws no graphic over 300 seeds (tested); no style, dialect or movement name is in Simple's DOM (tested).
+- Logo (R31): 9.2 passes with a test logo in every style over 300 seeds; an SVG with a script draws with the script gone (tested); a two-colour logo set to one colour has pixels of that colour only wherever it is fully opaque (tested).
+- Japanese (R32): mixed Latin and Japanese titles fit their boxes over 200 seeds in every format (tested); the line-break rule holds (tested); no Japanese font is requested for a design with no Japanese (tested).
 
 ### 9.5 What the scripts cannot say
 
@@ -468,7 +519,7 @@ Whether it looks good. The reviewer looks at the sheets and lists seeds that are
 Same on every tab, both modes, nothing scrolls:
 
 1. **Header:** the wordmark, set in lower case as `rstr` (Pedro, 26 Nov 2026; the browser tab title too), the seed as a chip (tap copies it), Kept, the Simple/Advanced switch.
-2. **Stage:** the design, as large as fits.
+2. **Stage:** the design, as large as fits. From R28 an expand button, 48 px, sits on its bottom right corner in both modes (below).
 3. **Format** (1:1, 3:4, 9:16, A) and, once motion exists, Still/Motion.
 4. **Locks:** Layout, Colour, Graphic, Type. A locked facet survives Shuffle.
 5. **Panel:** the current tab's controls, fixed height, page chips when they do not fit; a short last page keeps a full page's row height, room left at its foot (review bundle 7 M4).
@@ -480,7 +531,16 @@ Same on every tab, both modes, nothing scrolls:
 - **Keep** saves the spec to Kept. Kept is a sheet of thumbnails; tap opens one, hold deletes.
 - The current design, Back steps and Kept are saved on the phone and return on reload.
 - Controls at least 48 px. Text on a tile or button never wraps and never overflows: it shrinks to fit, then shortens.
-- Look of the app: dark and quiet so the poster is the only colour on screen. `docs/design/refs/ui-*.jpg` is the reference. DM Sans only, bundled. Material Symbols outlined as SVG for icons.
+- Look of the app: dark and quiet so the poster is the only colour on screen. `docs/design/refs/ui-*.jpg` is the reference. DM Sans only, bundled. Material Symbols outlined as SVG for icons. From R30 (Pedro, 28 Nov 2026: "The interface itself is all text, can't we have more icons to guide? In the bottom bar, options, etc"): every tab, every button of the action row and every option of a segmented row carries an icon; a label is never the only cue. Back, Keep and Export may be an icon alone, with an accessible name.
+
+**Full-size preview (row R28)**
+
+Pedro, 28 Nov 2026: "we need an option to make the image full size for preview".
+
+- The expand button, or a tap on the design, opens the preview: the design alone on black, as large as the screen allows, with a close button at the top right and the zoom level at the top left. Close, or Android's back gesture, leaves it.
+- Pinch zooms to 4x and a drag pans. At each zoom level the engine draws the visible part at that size from the spec, so type and grain are sharp. This is the one place a finger moves the picture; nothing else in the app scrolls.
+- Not zoomed, a swipe left is Shuffle and a swipe right is Back, with the locks as set.
+- `docs/design/refs/ui-p2-3-preview.jpg` is the reference.
 
 **Export sheet (row R16 completes it)**
 
@@ -500,7 +560,22 @@ Same on every tab, both modes, nothing scrolls:
 
 ### 10.2 Simple
 
-For zero-thinking use. Four tabs.
+**From row R30, Simple is the five tabs below.** Pedro, 28 Nov 2026: "even the simple mode is too advanced because it still has the styles in it. I think probably the styles, like the classical styles, should go in the advanced, and in the simple mode we could go with like in the Groovebox, more of a vibey approach". And: "simple never says where a result came from"; "you either go simple or advanced. It's not meant for you to go from simple to advanced. It's just two different doors".
+
+| Tab | Controls |
+|---|---|
+| Mood | Six mood tiles, each a small live render with its name; the energy row: Soft, Bold, Wild (10.4) |
+| Text | As before |
+| Photo | As before |
+| Colour | Five proposed palettes as chips; **New palettes**; Light/Dark |
+| Look | Finish, Marks, three reroll buttons: New layout, New graphic, New type |
+
+- No style tile, no Dialect, no Elements page, and no style, dialect or movement name anywhere in Simple (tested, 9.4). They are in Advanced.
+- **Proposed palettes.** The five chips are the palette the colour seed drew and the next four from the same draw. A tap on a chip sets `pick.palette`. **New palettes** makes a new colour seed and clears `pick.palette`: five new offers, and nothing else in the design moves (Pedro, 28 Nov 2026: "We need to be able to re shuffle color palettes if the offers are not to our liking in simple mode"). It replaces Look's New colours. Back steps through earlier offers.
+- The switch in the header still opens Advanced on the design in hand, which shows its real style. Opening Advanced leaves `pick.mood` set; choosing a style there clears it.
+- `docs/design/refs/ui-p2-1-simple-mood.jpg` and `ui-p2-2-simple-colour.jpg` are the reference for layout. Pedro called the version without icons "Perfect!" and then asked for icons; the files are the version with icons, which he has seen and not judged. They are mock screens: the posters in them are earlier reference renders and the new icons are placeholders.
+
+**Until R30** Simple is as first built: for zero-thinking use, four tabs.
 
 | Tab | Controls |
 |---|---|
@@ -519,14 +594,39 @@ Everything Simple has, plus the parameters. Seven tabs: Style, Layout, Graphic, 
 | Layout | Layout picker (the style's layouts by name, those of the dialect drawn), transform (none, tilt, quarter turn), margin (Swiss, Brutalist), columns (Swiss), crop (Brutalist `cropped`), graphic share, title size class, axis column or tilt or horizon (whatever the style has) |
 | Graphic | First and second graphic pickers, how the second is cut in, density, scale, line weight, angle, progression and module where the graphic has them, Elements (every graphic of the style, on or off), New graphic |
 | Type | Pairing picker, title case (as typed, upper, lower: Swiss, and Brutalist's Raw dialect), title weight where the family has it (Swiss, R21), line fill (Brutalist Heavy), tracking, size cap |
-| Colour | Palette picker; the design's three to five colours, each editable for this design only |
+| Colour | Palette picker (from R29: a shelf filter, and an Any style switch: off, the style's own palettes; on, the whole library); the design's three to five colours, each editable for this design only |
 | Text | Each slot or layer: field, on/off, position, and from R17 level, add, remove, reorder |
-| Photo | Role, scale, offset, treatment and its parameters (duotone roles, halftone screen, threshold level) |
+| Photo | Role, scale, offset, treatment and its parameters (duotone roles, halftone screen, threshold level); from R31 a second page, Logo: add or replace, remove, Colour (Original, One colour, By colour), the role tiles, Place (Auto, Corner, Footer), Size (S, M, L) (8.10; reference `refs/ui-p2-4-advanced-logo.jpg`) |
 
 - Every Advanced control writes a `pick` or a `params` value. A value set by hand survives Shuffle only if its facet is locked; otherwise Shuffle clears it.
 - A style shows only the controls it has. Controls are generated from the parts' parameter lists, not written per style.
 - Built at R10. Keys: `layout.transform`, `layout.size`, Swiss `layout.axis` and `layout.flag` (where the layout reads them), Swiss `layout.share` (the graphic's share in graphic-above and graphic-below, 0.6 to 1 of the style's own; Brutalist's band is set by its size class, 8.3), Vaporwave `layout.horizon` (with a horizon, 0.56 to 0.64 of the height), Postmodern's dialect; `pick.motif` (the first graphic), Vaporwave `vapor.first`, `vapor.second`, `vapor.extras`, `graphics.cut`, Swiss and Brutalist `graphics.second` and `graphics.cutShape` (the first cut-in's graphic and its shape; picking one cuts one in), and `g.<graphic>.<param>` for each graphic the design draws (a Tune stepper picks whose); `pick.pairing` by full name, `type.case` (Swiss), `type.track` (Swiss, the title's tracking, -0.06 to 0.04 em), `type.cap` (0.6 to 1, every style whose type reads the size cap: not Brutalist), the Paper edge (photocopy); `pick.palette` and `pick.colours`; `text.<slot>.pos` (Swiss, Postmodern); `finish.<name>.strength` and `marks.no.<kind>` (which marks are allowed); from R15 `photo.treatment` and the treatment's parameters `photo.duo` (the two roles), `photo.contrast` (mono), `photo.screen` and `photo.angle` (halftone), `photo.level` (threshold), `photo.levels` (posterise) and `photo.dot` (dither), each offered for the treatment drawn. Facets: `layout.*` and the positions are Layout's, `g.*`, `graphics.*`, `vapor.*`, `photo.treatment` and the `photo.*` treatment parameters Graphic's (the photo's role, scale and offset are Layout's), and a style change clears the treatment and its parameters, `type.*` and the Paper edge Type's, the colours Colour's. The finish strength and the marks allowed belong to no facet: Shuffle keeps them, as it keeps the finish and the marks (spec 3). A choice of up to four options is a row of segments with Auto first; a longer one is a stepper, which shows what the design draws while it is unset. A control is shown only on a design it changes: a part names the ones its design ignores, and the size class and size cap, whose effect hangs on how the text fits, are tried with the fonts in use. A transform a layout's rules refuse is not offered there. Open items of this table are in Carried (`docs/BACKLOG.md`).
 - Settled 27 Nov 2026, from Carried R10 (from R10). **Margin:** Advanced may move the margin in Swiss and Brutalist, `layout.margin`, 0.5 to 1.5 of the style's own (36 to 108 px and 24 to 72 px at 1080), with its 9.2 test; Postmodern and Vaporwave have no single margin and get no control. **Title case:** the case belongs to the dialect. `type.case` is offered in Swiss (every dialect but Programme, which is lower case by rule) and in Brutalist's Raw dialect; Heavy and Neo are upper case by rule. Whether Postmodern and Vaporwave may be overridden stays open in Carried. **Title weight:** built at R21 for Swiss (6). New keys: `layout.margin`, `layout.cols` (Swiss: 4, 6, 8, 12), `layout.crop` (Brutalist `cropped`: side, amount), `type.fill` (Brutalist Heavy), `type.weight` (Swiss), `g.<graphic>.progression` and `g.<graphic>.module`. `pick.elements` and `pick.dialect` belong to no facet (3).
+
+### 10.4 Moods and energy (row R30)
+
+A mood is a recipe in data, `src/data/moods.ts`: weights over style and dialect, an Elements list, and weights over the layout transform. The layout stream draws from it (3). Adding a style later means adding it to recipes; no screen changes.
+
+| Mood | Styles and dialects, weights | Elements | Draws |
+|---|---|---|---|
+| Clean | Swiss Zurich 50, Programme 30, Basel 20 | The style's own | Grid, air, one graphic or none |
+| Geometric | Swiss Zurich 40, Now 20, Basel 20, Brutalist Heavy 20 | Lines, Dots, Circles, Shapes | Shapes carry the design |
+| Text only | Brutalist Heavy 45, Swiss Zurich 25, Brutalist Raw 15, Swiss Programme 15 | Empty: no graphic | Type and colour |
+| Quirky | Postmodern ice cream 60, Brutalist Neo 40 | The style's own | Scattered shapes, odd colour |
+| Raw | Postmodern photocopy 60, Brutalist Raw 25, Brutalist Heavy 15 | The style's own | Photocopy, tape, rough edges |
+| Dreamy | Vaporwave 60, Swiss Now 40 | The style's own | Gradients, glow, a soft horizon |
+
+| Energy | Palette tags the colour seed draws from (5.1) | Layout transform |
+|---|---|---|
+| Soft | pastel, muted | None |
+| Bold | vibrant, mono | The style's own weights |
+| Wild | fluoro, clash | Tilt and quarter turn at twice the style's own weights |
+
+- The six names: Pedro named "simple, geometric, text only, quirky"; Clean stands for his "simple" (a mood called Simple inside a mode called Simple reads as a fault); Raw and Dreamy are the design chat's, so the photocopy and Vaporwave work has a door in Simple.
+- **A mood and its energy never touch finish, marks, format, mode, the photo or the logo** (3): those stay the user's settings. Raw gets its photocopy from the styles it draws, not from a finish.
+- The weights are a first pick; they are tuned on the sheets and are Pedro's call (H10). A style switched off, or not built yet, is left out and the rest are scaled up.
+- A new design in Simple starts with mood Clean, energy Bold. A v3 design opened in Simple has no mood: the Mood tab shows none chosen and Shuffle keeps its style until one is tapped.
+- Every mood works with a photo; Photo is a tab, not a mood.
 
 ## 11. Later, outline only
 
@@ -534,4 +634,8 @@ Each needs a Fable chat to specify before it is built.
 
 - **Motion:** a device test of MP4 export first (WebCodecs with an MP4 muxer; MediaRecorder as the fallback), then entrances and loops per style, 6 s default, 30 fps, silent. The motion vocabulary to start from is at the end of `docs/design/elements.md`.
 - **The APK.**
-- **More styles:** Bauhaus, Constructivist, Y2K. Not before the first four hold up.
+- **More styles, phase 2** (Pedro, 28 Nov 2026: "everything looks good. We just need more"): Bauhaus and the New Typography, De Stijl, Constructivist, Art Deco, Punk / Zine (rows R33 to R37). Each needs its design chat first, which writes `docs/design/<style>.md` with sources, as `swiss-brutalist.md` was written, and the style's section of 8. Starting notes, from general design history and not sourced: *Bauhaus / New Typography*: circle, square and triangle; heavy rules and bars; lower case; red and black on paper; asymmetry. *De Stijl*: right angles only; black bars dividing the page; primaries with white and grey. *Constructivist*: diagonals at fixed angles; wedge and circle; red, black and cream; condensed capitals; a duotone photo cut into shapes. *Art Deco*: symmetry on a centre axis; sunburst rays; stepped forms; chevrons; tall capitals; gold and black. *Punk / Zine*: cut-out letters in mixed faces; torn paper; tape; typewriter text; black and white with one fluorescent. Pedro: what he had in mind as postmodern is this cut-and-paste look, so Punk / Zine becomes its own style and takes the copier pass and the photocopy graphics; Postmodern keeps its photocopy dialect until he has seen Punk on the phone (H11).
+- **Neo-brutalism** needs no new style: it is Brutalist's Neo dialect (8.3, R27).
+- **Styles, phase 3:** Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for the phase 2 styles.
+- **Illustration-led movements** (the Polish school, Push Pin, psychedelia): out, because the engine draws no figures (2). A shapes-only imitation may be tried in a later phase; psychedelia, through warped type and vibrating colour pairs, is the most reachable.
+- **Scripts:** Latin and, from R32, Japanese. No other script and no other non-Western canon for now (Pedro, 28 Nov 2026).
