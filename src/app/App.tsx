@@ -506,11 +506,13 @@ export function App({ ready }: { ready: Promise<void> }) {
       <button class="icon wide" data-add={addLevel} disabled={spec.text.length >= MAX_LAYERS} aria-label={`Add ${LEVEL_NAME[addLevel]}`} onClick={() => { commit((s) => addLayer(s, addLevel)); setPages((p) => ({ ...p, text: 99 })); }}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add layer'} /></button>
     </div>
   );
-  /** Rows two to a page, or all on one page where four 48 px rows fit (spec 10.1: page chips only when they do not fit). */
+  /** Rows two to a page, or all on one page where four 48 px rows fit (spec 10.1: page chips only when they do not fit).
+   *  A short last page keeps a full page's row height and leaves room at its foot, so no control is stretched to twice
+   *  the height of the rest (review bundle 7 M4: the Advanced Type tab's page 2 at 412 x 915). */
   const paged = (rows: ComponentChildren[]) => {
     const per = tall ? 4 : 2, out: ComponentChildren[][] = [];
     for (let i = 0; i < rows.length; i += per) out.push(rows.slice(i, i + per));
-    return out.map((r) => <div class="rows">{r}</div>);
+    return out.map((r) => <div class="rows" style={out.length > 1 ? { gridTemplateRows: `repeat(${per}, minmax(0, 1fr))` } : undefined}>{r}</div>);
   };
   const pomo = spec.style === 'pomo';
   // a picked layout of the other dialect would win over the Dialect control (review R6 M4): it goes

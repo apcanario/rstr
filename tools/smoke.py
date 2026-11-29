@@ -31,8 +31,10 @@ R19_MIN = {'grain': 9, 'grain_each': 7, 'grunge': 14, 'grunge_mid': 0.06, 'vhs':
 # Review R19 E1: the guard's limit (under 5% of text items put back) is tested per style and per finish. Vaporwave's
 # chrome title has cells Clean reads at 3.00 to 3.10 (its type part sets the chrome just over 3:1), and any texture on
 # them takes some under; R7's own Grain and Grunge put back 16 and 25 of these 286 items. Until a row deals with it
-# (Carried), Vaporwave under Grain and Grunge is held to what R19 gives, so it cannot get worse unseen.
-GUARD_CEILING = {('vapor', 'grain'): 21, ('vapor', 'grunge'): 32}
+# (Carried), Vaporwave under Grain and Grunge is held to what R19 gives, so it cannot get worse unseen. R19 measured 21
+# and 32 when Vaporwave's pairings were not loaded; with the real fonts (R21) the bundle 7 viewer measured 16 and 20 of
+# 286, and the ceilings are those figures (review bundle 7 S3).
+GUARD_CEILING = {('vapor', 'grain'): 16, ('vapor', 'grunge'): 20}
 # Review bundle 6 M3: the most of a style's layers the layer run may flag with real fonts, per format (spec 8.6).
 FLAG_CEILING = {'swiss': 0.09, 'pomo': 0.09, 'brutal': 0.12, 'vapor': 0.11}
 

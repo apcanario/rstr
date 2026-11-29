@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from 'vitest';
 import { PAIRINGS } from '../src/data/pairings';
-import { corruptionAvoid, dilate, finishSeed, FINISH_MIN_RATIO, grainKernel, grungeKernel, holdMask, keepOf, LOW_KEEP, strength, strengthKey, tooLow, valueNoise, vhsKernel, glitchKernel, type Reading, GRAIN_TERMS, GRUNGE_TERMS, VHS_TERMS, only, grungePlan, vhsPlan, grungeTerms, SECOND_GEN, RESTAMP, paperOf, Lattice, PAPER, QUIET_SMALL, QUIET_TYPE, grungeArgs, type Keep } from '../src/engine/finish';
+import { corruptionAvoid, dilate, finishSeed, FINISH_MIN_RATIO, grainKernel, grungeKernel, holdMask, keepOf, LOW_KEEP, strength, strengthKey, tooLow, valueNoise, vhsKernel, glitchKernel, type Reading, GRAIN_TERMS, GRUNGE_TERMS, VHS_TERMS, only, grungePlan, vhsPlan, grungeTerms, SECOND_GEN, RESTAMP, paperOf, Lattice, PAPER, QUIET_SMALL, QUIET_TYPE, grungeArgs, dropoutsOff, type Keep } from '../src/engine/finish';
 import { solve, stepLight, weightsOf } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { rng } from '../src/engine/rng';
@@ -311,6 +311,21 @@ describe('R19: a finish at 3x differs from the stage only by scale (spec 7.1)', 
       const m1 = marks(a, 1080, 1080), m3 = marks(b, 3240, 3240);
       expect(m1.cols + m1.rows, `seed ${seed}`).toBeGreaterThan(0);
       expect(m3, `seed ${seed}`).toEqual(m1);
+    }
+  });
+  test('VHS dropouts keep off text boxes (review bundle 7 M2)', () => {
+    for (const seed of [3, 8, 21]) {
+      const P = vhsPlan(1080, 1920, seed), q = P.dropouts[0];
+      const box = { x: q.x + 2, y: q.y - 1, w: 4, h: 4 };
+      expect(dropoutsOff(P.dropouts, [box]).includes(q)).toBe(false);
+      expect(dropoutsOff(P.dropouts, []).length).toBe(P.dropouts.length);
+      for (const r of dropoutsOff(P.dropouts, [box])) expect(r.x < box.x + box.w && r.x + r.len > box.x && r.y < box.y + box.h && r.y + Math.max(1, r.h) > box.y).toBe(false);
+      // with the whole page off, the dropout term alone changes nothing; with nothing off, it does
+      const a = flat(1080, 1920), b = flat(1080, 1920);
+      vhsKernel(a, 1080, 1920, seed, 1, 0, only(VHS_TERMS, 'dropout'), [{ x: 0, y: 0, w: 1080, h: 1920 }]);
+      vhsKernel(b, 1080, 1920, seed, 1, 0, only(VHS_TERMS, 'dropout'));
+      expect(a.every((v, i) => v === flat(1, 1)[i % 4])).toBe(true);
+      expect(b.some((v, i) => v !== a[i])).toBe(true);
     }
   });
   test('VHS tracking alone draws as many bands at 3x as at 1x', () => {

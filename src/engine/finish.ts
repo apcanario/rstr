@@ -420,6 +420,14 @@ export function vhsPlan(W: number, H: number, seed: number): VhsPlan {
 }
 
 /**
+ * The dropouts that touch none of `off` (text items' boxes with a pad, image px): a white dash in a word space reads
+ * as a dash in the text (review bundle 7 M2), so dropouts keep off text items' boxes, not only their ink.
+ */
+export function dropoutsOff(ds: VhsPlan['dropouts'], off: Rect[]): VhsPlan['dropouts'] {
+  return ds.filter((q) => !off.some((b) => q.x < b.x + b.w && q.x + q.len > b.x && q.y < b.y + b.h && q.y + Math.max(1, q.h) > b.y));
+}
+
+/**
  * VHS (spec 7.1), the eight steps in order: colour (the picture's colour, not its brightness, blurred 8 px sideways
  * and shifted 4 px, red and blue 2 px apart), scanlines (every other row at 0.80), streak grain (noise blurred 11 x 1,
  * up to 45 levels at three standard deviations, at any size), two or three tracking bands (rows jittered up to 30 px, 12% white noise), a ghost (10 to 14 px to
@@ -427,8 +435,8 @@ export function vhsPlan(W: number, H: number, seed: number): VhsPlan {
  * switching (the bottom 56 px skewed by up to 90 px, with noise). Every step works within its row, so a strip draws
  * the rows of the whole. `d`: rows y0 on of a W x H image.
  */
-export function vhsKernel(d: Uint8ClampedArray, W: number, H: number, seed: number, k: number, y0 = 0, t: Terms<VhsTerm> = {}): void {
-  const u = W / 1080, P = vhsPlan(W, H, seed), ns = mix(seed, 1), nb = mix(seed, 3), nh = mix(seed, 4), nj = mix(seed, 5), rows = rowsOf(d, W), y1 = y0 + rows;
+export function vhsKernel(d: Uint8ClampedArray, W: number, H: number, seed: number, k: number, y0 = 0, t: Terms<VhsTerm> = {}, off: Rect[] = []): void {
+  const u = W / 1080, P0 = vhsPlan(W, H, seed), P = off.length ? { ...P0, dropouts: dropoutsOff(P0.dropouts, off) } : P0, ns = mix(seed, 1), nb = mix(seed, 3), nh = mix(seed, 4), nj = mix(seed, 5), rows = rowsOf(d, W), y1 = y0 + rows;
   const kc = Math.min(1, k * on(t, 'colour')), scan = 1 - 0.2 * Math.min(1, k) * on(t, 'scan'), amp = 45 * k * on(t, 'grain');
   const kt = on(t, 'tracking'), kg = 0.12 * k * on(t, 'ghost'), kd = Math.min(1, k * on(t, 'dropout')), lift = 18 * k * on(t, 'tone'), sat = 0.1 * k * on(t, 'tone'), kh = on(t, 'head');
   const blur = Math.max(1, Math.round(8 * u)), shift = Math.round(4 * u), split = Math.max(1, Math.round(u)), rad = Math.max(1, Math.round(5 * u)), step = Math.max(1, Math.round(u));
@@ -910,7 +918,11 @@ export function finishBody(ctx: Ctx, sc: Scene, spec: Spec, t: Time | null, rep:
     rep.paint = now() - t0; t0 = now();
     const r = rng(mix(seed, 2)), held = heldMask(sc, ctx);
     // the effect, then pass one's pixels held under and round every glyph: plates stay under their text (review R7 E1)
-    if (f === 'vhs') pixels(ctx, (d, V) => { const keep = d.slice(); vhsKernel(d, V.W, V.H, seed, k, V.top); holdMask(d, keep, held); });
+    if (f === 'vhs') {
+      // dropouts keep off every text item's box and HOLD px round it, in image px (review bundle 7 M2)
+      const off = textBoxes(sc).map((b) => { const q = pad(b, HOLD * sc.w / 1080); return { x: q.x * v.sx + v.ox, y: q.y * v.sy + v.oy, w: q.w * v.sx, h: q.h * v.sy }; });
+      pixels(ctx, (d, V) => { const keep = d.slice(); vhsKernel(d, V.W, V.H, seed, k, V.top, {}, off); holdMask(d, keep, held); });
+    }
     else {
       const sm = smearIn(smearOf(sc, r), v);
       pixels(ctx, (d, V) => { const keep = d.slice(); glitchKernel(d, V.W, V.H, seed, k, sm, V.top); holdMask(d, keep, held); });

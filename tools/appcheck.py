@@ -285,7 +285,12 @@ def run_advanced(pg, at, fail):
     # review R21 M6: the Weight stepper on a Swiss design reaches the spec, and the stage's title is drawn at it
     # (under a finish a light weight steps up to the next one its family offers, spec 7.1)
     if find(pg, 'type', '[data-ctl-next="type.weight"]'):
-        tapped('title weight stepper', '[data-ctl-next="type.weight"]', lambda x: isinstance(x['params'].get('type.weight'), (int, float)))
+        # where the stepper shows its family's last weight, Next steps round to Auto and the spec does not change: step
+        # back instead (bundle 7 fixer: the shown weight hangs on the face the stage drew, 700, 800 or 900 over runs)
+        wc = [c for c in pg.evaluate('(x) => window.__rstr.advanced(x)', spec(pg))['tabs']['type'] if c['id'] == 'type.weight']
+        shown_w = pg.evaluate('() => { const e = document.querySelector(\'[data-row="type.weight"] .value\'); return e ? e.dataset.fit : null; }')
+        last = wc and wc[0]['options'] and str(wc[0]['options'][-1]['label']) == shown_w
+        tapped('title weight stepper', '[data-ctl-prev="type.weight"]' if last else '[data-ctl-next="type.weight"]', lambda x: isinstance(x['params'].get('type.weight'), (int, float)))
         x = spec(pg)
         w = x['params'].get('type.weight')
         got = pg.evaluate('(x) => window.__rstr.scene(x).items.find((i) => i.kind === "text" && i.slot === "title").font.weight', x)
