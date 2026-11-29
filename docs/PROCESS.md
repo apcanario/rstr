@@ -10,6 +10,7 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - **Pedro's words go in verbatim** where he gave an instruction, a note or a verdict: the starter's `Notes:` line in full, and any message during the chat. Paraphrase is marked as paraphrase.
 - **Failures stay in.** A rebuild verdict, a flaky script, a wrong turn, a finding that was rejected: each is a line. Nothing is tidied out afterwards. An entry is corrected by adding a dated correction under it, not by rewriting it.
 - Entries are facts in short lines. No assessment of how well it went; that is for whoever analyses the log.
+- A row that changes anything stated in portfolio/ updates it in the same commit; a decision worth telling goes into portfolio/notes.md.
 
 ## Entry format
 
@@ -30,6 +31,22 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 ```
 
 ## Entries
+
+### 29 Nov 2026 · Portfolio · chat 1 (one Opus 5.5 agent; first session clock reading 08:27 WET, last 10:47)
+- Started from: the portfolio repo's main chat, not Pedro directly. Task as given, paraphrase: run the case prompt (`docs/CASE-PROMPT.md` of apcanario/portfolio) here for rows A1 and A4 of the portfolio's Bundle 4: create `portfolio/` from the portfolio repo's `content/rstr/` keeping its wording, change only what the record contradicts, keep the field limits and the three fields Pedro shortened on 28 Nov, add the run-rule line, run the setup, check and smoke, keep the records, commit on main without pushing (the main chat pushes). Repos already cloned; no clone, fetch or push allowed.
+- Main chat model: this agent, Opus 5.5. The launching chat's model is not visible here.
+- Rows: none of rstr's (no rstr row). Portfolio rows A1 and A4 worked.
+- Agents: none launched.
+- Reviews: none. Nothing in this chat was checked by a second reader; the portfolio's `tools/check.py` judged the folder's shape.
+- Read: README, CLAUDE.md, docs/RUN.md, docs/SPEC.md 10 and 11, docs/BACKLOG.md (table, Carried, By hand, Done), docs/CHANGELOG.md (every row), this file (rules, every heading, design chat 3, bundle 7 and design chat 2 in full), the verdict lines of every review file and the finding headings of R19 and R21, `src/app/App.tsx` (tabs), `src/engine/proof.ts` (Shuffle's guard), `src/data/palettes/` (eight per style). `git log` holds one commit (the clone is shallow), so nothing before f75e9b0 was read from it.
+- Scripts: setup ran (`pip install fonttools brotli`, `npm ci`, `python3 tools/fetch_fonts.py --from npm`: 95 families, 290 faces, 0 problems). check passed, 390 passed, 1 skipped, 23 files, vitest 2504 s. smoke passed on the first run, 0 FAIL, 1 online check SKIPPED; nothing flaky seen. sheet not run. Portfolio `tools/check.py` on a temporary copy: first run 0 errors, 3 warnings (shows.sentence: strategy, product, ai); fixed; second run 0 errors, 0 warnings.
+- Wrong turn: the first commit left out `portfolio/shots/` (ignored by `.gitignore`'s `shots/`); `.gitignore` now reads `/shots/` and the commit was amended before any push.
+- Choices taken without asking: shots kept, not recaptured; the old Grunge poster renamed `v1-`; facts.json not copied; the run rule in this file's Rules, not CLAUDE.md; [shows] sentences joined.
+- Human input during the chat: none from Pedro.
+- Stopped: finished.
+- Commits: one on main, not pushed by this chat (it cannot name its own hash).
+- Usage: not visible.
+- Carried out of this chat: none.
 
 ### 28 to 29 Nov 2026 · Design · chat 3 (Fable 5.2; a claude.ai chat on Pedro's phone, first message Sat 28 Nov 09:06 Lisbon, pushed Sun 29 Nov after his message of 08:04)
 - Started from: Pedro's request verbatim (dictated; "raster" is rstr): "Let's spec out phase 2 for raster, where we need an option to make the image full size for preview, and also just, I don't know, it seems like even the simple mode is too advanced because it still has the styles in it. I think probably the styles, like the classical styles, should go in the advanced, and in the simple mode we could go with like in the Groovebox, more of a vibey approach, like do you want this simple, geometric, text only, quirky, something like that. I don't know, that just gives the people moods, and then instead of having them choose colors, we propose color palettes. And for that I need you to research color palettes, from pastels to vibrant, all of them, like from reputable sources that have color palettes for posters and images. But also ask me questions about how can we make this truly an image generator that has true foundations on graphic design history. What other movements could we be adding that we are not, especially from the 20th century and the 21st? And how can we improve this? Really drill me on this."

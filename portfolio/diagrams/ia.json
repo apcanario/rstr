@@ -1,0 +1,123 @@
+{
+  "kind": "sitemap",
+  "caption": "Every screen of rstr. One screen that never scrolls: the tabs change the panel under the poster, and two sheets slide over it. Planned and cut screens marked.",
+  "source": "src/app/App.tsx (tabs and sheets), docs/SPEC.md §10 to §11 and docs/BACKLOG.md, read at f75e9b0 on 29 Nov 2026",
+  "root": {
+    "label": "Stage",
+    "note": "the poster, the format, four locks, Back, Shuffle, Keep, Export",
+    "state": "live",
+    "children": [
+      {
+        "label": "Simple",
+        "note": "four tabs; five from bundle 12",
+        "state": "live",
+        "children": [
+          {
+            "label": "Style",
+            "note": "four styles as live tiles; leaves Simple in bundle 12",
+            "state": "live"
+          },
+          {
+            "label": "Text",
+            "note": "up to eight layers in six levels",
+            "state": "live"
+          },
+          {
+            "label": "Look",
+            "note": "light and dark, five finishes, marks, dialect, four rerolls",
+            "state": "live"
+          },
+          {
+            "label": "Photo",
+            "note": "one photo from the phone, seven treatments, new crop",
+            "state": "live"
+          },
+          {
+            "label": "Mood",
+            "note": "six moods, three energies; bundle 12",
+            "state": "planned"
+          },
+          {
+            "label": "Colour",
+            "note": "five proposed palettes, New palettes; bundle 12",
+            "state": "planned"
+          }
+        ]
+      },
+      {
+        "label": "Advanced",
+        "note": "seven tabs, generated from each style's own controls",
+        "state": "live",
+        "children": [
+          {
+            "label": "Style",
+            "note": "finish strength, which marks are allowed",
+            "state": "live"
+          },
+          {
+            "label": "Layout",
+            "state": "live"
+          },
+          {
+            "label": "Graphic",
+            "state": "live"
+          },
+          {
+            "label": "Type",
+            "state": "live",
+            "note": "pairing, case, title weight for Swiss, tracking, size cap"
+          },
+          {
+            "label": "Colour",
+            "note": "three to five colours, this design only",
+            "state": "live"
+          },
+          {
+            "label": "Text",
+            "state": "live"
+          },
+          {
+            "label": "Photo",
+            "note": "role, scale, offsets, treatment parameters; a Logo page from bundle 12",
+            "state": "live"
+          },
+          {
+            "label": "Mix",
+            "note": "two styles crossed, experimental; bundle 13",
+            "state": "planned"
+          }
+        ]
+      },
+      {
+        "label": "Kept sheet",
+        "note": "saved designs, redrawn from their seeds",
+        "state": "live"
+      },
+      {
+        "label": "Export sheet",
+        "note": "four formats, 1x to 3x, A3 print, JPEG, PNG, WebP",
+        "state": "live"
+      },
+      {
+        "label": "Full-size preview",
+        "note": "pinch to zoom, swipe to shuffle; bundle 11",
+        "state": "planned"
+      },
+      {
+        "label": "Elements filter",
+        "note": "which graphics Shuffle may use; bundle 9",
+        "state": "planned"
+      },
+      {
+        "label": "Motion, then the Android app",
+        "note": "need a design chat first",
+        "state": "planned"
+      },
+      {
+        "label": "My fonts, my palettes, designs in and out",
+        "note": "dropped 23 Nov: plug and play",
+        "state": "cut"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "decision",
+  "caption": "What one tap on Shuffle does, in the order the app does it. Unlocked facets get new seeds and lose their picks and hand-set values; locked ones keep all. The repeat check went in after a review found the variety tests had passed on lucky seeds.",
+  "source": "src/app/state.ts (shuffle, shuffleFresh) and src/engine/proof.ts (freshDraw), docs/CHANGELOG.md R9 and R10 rows, read at f75e9b0 on 29 Nov 2026",
+  "tree": {
+    "ask": "Are all four facets locked: layout, colour, graphic, type?",
+    "yes": {
+      "end": "Nothing changes"
+    },
+    "no": {
+      "ask": "Does the new draw repeat one of the session's last 59 designs?",
+      "yes": {
+        "ask": "Drawn again eight times already?",
+        "yes": {
+          "end": "Shown anyway"
+        },
+        "no": {
+          "end": "Draw again"
+        }
+      },
+      "no": {
+        "end": "Shown",
+        "note": "the same seeds always draw the same poster"
+      }
+    }
+  }
+}

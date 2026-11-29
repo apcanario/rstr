@@ -1,0 +1,29 @@
+{
+  "kind": "decision",
+  "caption": "What a review verdict does to a row. In 25 reviews the verdict was fix every time: never a clean pass, never a rebuild.",
+  "source": "docs/RUN.md §3; verdict lines of docs/reviews/*.md, read at f75e9b0 on 29 Nov 2026",
+  "tree": {
+    "ask": "Is the verdict pass, with no findings?",
+    "yes": {
+      "end": "Skip the fixer",
+      "note": "never happened"
+    },
+    "no": {
+      "ask": "Is the verdict rebuild?",
+      "no": {
+        "end": "Fixer applies every finding",
+        "note": "25 of 25 reviews"
+      },
+      "yes": {
+        "ask": "Is it the row's first rebuild?",
+        "yes": {
+          "end": "Discard the build, build again with the review, review again",
+          "note": "never happened"
+        },
+        "no": {
+          "end": "The chat stops with a report"
+        }
+      }
+    }
+  }
+}

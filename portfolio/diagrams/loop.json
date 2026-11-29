@@ -1,0 +1,39 @@
+{
+  "kind": "loop",
+  "caption": "How one build chat runs. The same two-line starter begins and resumes it; my only input is an optional one-line note, and my vetoes afterwards.",
+  "source": "docs/RUN.md §1 to §6 and CLAUDE.md, read at f75e9b0 on 29 Nov 2026",
+  "roles": [
+    {
+      "who": "Me",
+      "job": "Starts the work package; an optional one-line note with what I saw on the phone; vetoes the chat's choices afterwards"
+    },
+    {
+      "who": "Design chat (most capable model)",
+      "job": "Only when the spec changes shape: rewrites the spec and the task list, builds nothing"
+    },
+    {
+      "who": "Main chat (Sonnet 5.5)",
+      "job": "Thin. Reads the rules and the work package's tasks, never the source; launches one agent at a time; keeps the records"
+    },
+    {
+      "who": "Builder",
+      "job": "A fresh Opus 5.5 agent: builds the task, runs the scripts, commits without pushing"
+    },
+    {
+      "who": "Reviewer",
+      "job": "A fresh agent that has not seen the build: grades every finding as an error, worth fixing or minor; pass, fix or rebuild"
+    },
+    {
+      "who": "Fixer",
+      "job": "A fresh agent: applies every finding, minor ones included, or says why one is wrong"
+    },
+    {
+      "who": "Scripts",
+      "job": "The check script and the end-to-end test must pass before a push; a third script draws contact sheets to look at"
+    },
+    {
+      "who": "Viewer",
+      "job": "At the end of a work package: every task's written test of done again, every contact sheet and screen, on the final build"
+    }
+  ]
+}

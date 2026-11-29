@@ -3,6 +3,6 @@ dist
 dist-single
 *.log
 __pycache__
-shots/
+/shots/
 public/fonts/gf/
 .watchdog
