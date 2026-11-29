@@ -40,6 +40,7 @@ Before any row: Pedro's `Notes:` line if there is one, then the **Carried** list
 1. The chat runs `npm run check`, `npm run smoke` and `npm run sheet` itself. The first two must pass.
 2. Update `docs/BACKLOG.md`: move the row to Done as one line (id, title, date closed, how many chats it took, link to its review file). Add anything found but not fixed to **Carried**, with an id, the date, the row that found it and the row that should fix it. A Carried item is removed only by the row that fixes it, and that row's changelog entry names it. Nothing leaves the backlog without a trace in the changelog.
 3. Update `README.md` as `CLAUDE.md` says.
+   - A row that changes anything stated in portfolio/ updates it in the same commit; a decision worth telling goes into portfolio/notes.md.
 4. Add the row to `docs/CHANGELOG.md`: date, row, the model each agent actually ran as, what changed (files and behaviour), the review (verdict, counts of error, should-fix and minor, how many applied, each one rejected and why, rebuilds), script results with test counts and anything flaky, choices taken, and which Carried items the row cleared or added, by id. Do not shorten an entry to save room; a thin entry is a defect.
 5. Commit and push `main`. Check the Pages deploy if the session can see it; if it cannot, say it is unverified.
 6. Start the next row. Each row is pushed before the next begins.

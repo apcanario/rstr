@@ -12,6 +12,7 @@ A rule-based generator. It never invents a photograph. It composes type, colour 
 ![Postmodern ice cream poster](shots/poster-icecream.jpg "Postmodern, ice cream | Tilted strips, hard shadows, pattern ground.")
 ![Postmodern photocopy poster](shots/poster-photocopy.jpg "Postmodern, photocopy | Every word its own face and size. Copier noise.")
 ![Brutalist poster with the first Grunge finish, no longer live](shots/v1-poster-brutalist-grunge.jpg "Brutalist, first Grunge finish | Heavy type, hard rules. The Grunge I rejected: a ragged border, not a photocopy. Rebuilt in session 7.")
+![Brutalist poster, rebuilt Grunge](shots/poster-brutalist-grunge.jpg "Brutalist, rebuilt Grunge | A photocopy since session 7, not yet judged by my eye.")
 ![Vaporwave poster with the VHS finish](shots/poster-vaporwave.jpg "Vaporwave, VHS finish | Sun, grid, chrome.")
 
 ## Strategy
@@ -56,7 +57,7 @@ The image is never stored. It is redrawn from a style, a format and **four indep
 ia
 ```
 
-Captured headless from the app on 27 Nov 2026. "Offline" above each poster: the capture machine cannot reach Google Fonts, so bundled faces stand in. The lessons from Groovebox carried over directly: one screen, the big action in thumb reach, Simple and Advanced.
+Captured headless from the app on 29 Nov 2026 with real fonts; the first Grunge on 27 Nov. The lessons from Groovebox carried over directly: one screen, the big action in thumb reach, Simple and Advanced.
 
 ## Leadership
 

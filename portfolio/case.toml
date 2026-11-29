@@ -92,7 +92,7 @@ text = "Design chat: Swiss and Brutalist become the prime styles. Sessions 7 to 
 
 [[timeline]]
 at = "Sat 28 Nov 20:08"
-text = "Session 7's last task pushed: Grunge as a photocopy, real font files, 75 pairings. Its deploy failed, unseen until the session closed."
+text = "Session 7's last deploy ran: Grunge as a photocopy, real font files, 75 pairings. It failed, unseen until the session closed."
 
 [[timeline]]
 at = "Sun 29 Nov 08:10"
@@ -117,7 +117,7 @@ my_test = "By eye"
 
 [outcome]
 result = "A poster generator on my phone: four styles, my own words, one photo, and export from a story to an A3 print."
-evidence = "The live web app, deployed on every task's push, and 18 tasks closed after review. One user: me. My looks at it are on record three times: the Grunge verdict of 24 Nov, the lower-case wordmark of 26 Nov and the phase 2 requests of 28 Nov."
+evidence = "The live web app, deployed from main, and 18 tasks closed after review. One user: me. My looks at it are on record three times: the Grunge verdict of 24 Nov, the lower-case wordmark of 26 Nov and the phase 2 requests of 28 Nov."
 not_measured = "Whether I post what it makes: nothing counts exports. Nobody has tried the A3 export on a phone, and no check has seen a font load from Google."
 next = "Session 8: ten constructed graphics and topography for the prime styles. Then Swiss and Brutalist finished as prime styles, then phase 2: preview, palette library, moods, logo."
 
@@ -190,9 +190,9 @@ title = "Plug and play"
 key = true
 verdict = "held"
 section = "Strategy"
-what = "No screen for managing fonts, palettes or libraries. 42 font pairings and eight palettes per style, in light and dark, built in."
+what = "No screen for managing fonts, palettes or libraries. 75 font pairings and eight palettes per style, in light and dark, built in."
 tradeoff = "I cannot bring my own fonts or colours. The only colour edit is for the design on screen."
-evidence = "Row R11 (my palettes, own fonts, designs in and out) was dropped on 23 Nov (docs/BACKLOG.md). The rule held when the 27 Nov design chat added 38 pairings and an Elements filter: both built in, nothing to manage (docs/CHANGELOG.md). R21 built the pairings on 28 Nov: 75 after five were dropped by measurement. The 29 Nov plan adds a palette library filled by a tool and one logo per design, with no screen to manage either (docs/SPEC.md 5.1, 8.10)."
+evidence = "Row R11 (my palettes, own fonts, designs in and out) was dropped on 23 Nov (docs/BACKLOG.md). The rule held when the 27 Nov design chat added 38 pairings and an Elements filter: both built in, nothing to manage (docs/CHANGELOG.md). R21 built the pairings on 28 Nov: 75 after five were dropped by measurement. The 29 Nov plan adds a palette library filled by a tool and one logo per design, with no screen to manage either; the rule's 'text and one photo' becomes 'and one logo' (H11) (docs/SPEC.md 5.1, 8.10)."
 insight = "The biggest scope decision was a deletion. A rule stated as what the user never has to do kept later additions in line."
 
 [[decisions]]
