@@ -14,7 +14,8 @@
  */
 import type { Form } from '../../../data/palettes/types';
 import type { Rect } from '../../geom';
-import { GRAPHICS } from '../../graphics';
+import { GRAPHICS, prepare } from '../../graphics';
+import { SWISS_RENDERS, allowRender } from '../../graphics/shade';
 import { FILLS, blockCells } from '../../graphics/blocks';
 import { discGeom } from '../../graphics/disc';
 import { chooseParams, paramKey } from '../../graphics/params';
@@ -25,9 +26,16 @@ import { fieldColour } from '../shared/field';
 import type { GraphicsPart, PartCtx, Plan } from '../types';
 import { cutControls } from '../../controls';
 
-export const SWISS_GRAPHICS = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves'];
+/** Zurich, as built (spec 8.1): the twelve of R5 and the ten constructed graphics of R22 (spec 8.0). */
+export const SWISS_GRAPHICS = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves', 'gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint'];
 /** Graphics that read as a field, so they may be drawn reversed out of a plate (shapes are, beside a panel). */
-const FIELDS = ['topo', 'dots', 'lines', 'bars', 'rules', 'lattice', 'rings', 'waves'];
+const FIELDS = ['topo', 'dots', 'lines', 'bars', 'rules', 'lattice', 'rings', 'waves', 'gradgrid', 'arcs', 'rays', 'quarter', 'steps', 'moire'];
+/**
+ * A graphic's parameters as Swiss may draw them: `shade` only in steps, halftone or line screen (spec 8.1: a blend only
+ * in Now, R25). A render value set by hand that Swiss does not allow is moved to one it does.
+ */
+export const swissParams = (name: string, p: Record<string, number>): Record<string, number> =>
+  name === 'shade' ? { ...p, render: allowRender(p.render ?? GRAPHICS.shade.params.render.def, SWISS_RENDERS) } : p;
 /** Graphics that read as one shape: under a panel they go where the panel leaves room. */
 const SHAPES = ['disc', 'numeral', 'blocks', 'crosshairs'];
 export const CUTS = ['disc', 'column', 'band', 'block'] as const;
@@ -89,7 +97,7 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   const first = spec.pick.motif && SWISS_GRAPHICS.includes(spec.pick.motif) ? spec.pick.motif : pick(rg, SWISS_GRAPHICS);
   // a shape beside a full-bleed panel sits on an accent plate, so the page is not left a field of bare ground (tuning)
   const reversed = (rg() < 0.3 && FIELDS.includes(first)) || (!!panel && SHAPES.includes(first));
-  const p1 = chooseParams(GRAPHICS[first], spec.params, rg);
+  const p1 = swissParams(first, chooseParams(GRAPHICS[first], spec.params, rg));
   // the visible part of the graphic's box: inside the page, and out of the text panel's rows or columns
   const pg = plan.page;
   const V = freeOf(clip(MR0, pg), panel);
@@ -158,7 +166,7 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
       const cells = blockCells(MR, { sx: p1.sx, sy: p1.sy, side: p1.side }, mod);
       box = clip(cells.slice().sort((p, q) => q.w * q.h - p.w * p.h)[0], V);
     }
-    out.cuts.push({ name, shape, role, box, params: chooseParams(GRAPHICS[name], spec.params, rg) });
+    out.cuts.push({ name, shape, role, box, params: swissParams(name, chooseParams(GRAPHICS[name], spec.params, rg)) });
   }
   // a disc cut into blocks takes the place of the blocks' own disc (review R5 S6): the blocks draw none then
   if (first === 'blocks' && typeof spec.params[paramKey('blocks', 'disc')] !== 'number' && out.cuts.some((k) => k.shape === 'disc')) out.params.disc = 0;
@@ -195,17 +203,20 @@ export const swissGraphics: GraphicsPart = {
       avoid['avoidX' + i] = g ? g.cx : k.box.x + k.box.w / 2; avoid['avoidY' + i] = g ? g.cy : k.box.y + k.box.h / 2;
       avoid['avoidR' + i] = Math.min(k.box.w, k.box.h) * (g ? k.params.radius : 0.5);
     });
-    const g1 = mkGraphic(d.first, d.box, seed(0), 0, C1, fillsOf(C1, plate1), { W, mod, ...d.params, ...avoid });
+    let g1 = mkGraphic(d.first, d.box, seed(0), 0, C1, fillsOf(C1, plate1), { W, mod, ...d.params, ...avoid });
     if (plate1) g1.plate = plate1;
+    // a constructed graphic's mixed colours and the colours it shows (R22, spec 5)
+    g1 = prepare(g1, GRAPHICS[d.first]);
     g1.layer = 'back';
     // a shape (disc, numeral, crosshairs) stands in front of what is cut in, so a cut never hides it (tuning)
     const shapeFront = SHAPES.includes(d.first) && d.first !== 'blocks';
     const cuts: Item[] = [];
     d.cuts.forEach((cut, k) => {
       const C = coloursOn(P, cut.role);
-      const g = mkGraphic(cut.name, cut.box, seed(k + 1), 0, C, fillsOf(C, P[cut.role]), { W, mod, ...cut.params });
+      let g = mkGraphic(cut.name, cut.box, seed(k + 1), 0, C, fillsOf(C, P[cut.role]), { W, mod, ...cut.params });
       g.cut = cut.shape === 'disc' ? 'disc' : 'rect';
       g.plate = P[cut.role];
+      g = prepare(g, GRAPHICS[cut.name]);
       g.layer = shapeFront ? 'back' : 'front';
       cuts.push(g);
     });

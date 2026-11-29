@@ -377,6 +377,9 @@ with served() as url, browser() as b:
     for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
         gctx.route(h + '/**', lambda r: r.abort())
     gpg, _ = open_app(b, url, ctx=gctx)
+    # R22: the ten constructed graphics joined the Swiss and Brutalist lists, so the graphic stream of most of R7's
+    # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
+    gpg.evaluate('() => window.__rstr.graphic.before22(true)')
     gcases = r7_cases(gpg, ['glitch'])
     gpairs = base7.get('glitchPairings', [])
     if len(gpairs) != len(gcases):

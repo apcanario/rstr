@@ -1,0 +1,95 @@
+/**
+ * A small software 2D context for the unit tests (R22): enough of CanvasRenderingContext2D for the constructed
+ * graphics' draw path (paths of lines and arcs, nonzero fill, clip, save and restore, translate and scale, linear and
+ * radial gradients) to rasterise in Node, one sample per pixel centre, no antialiasing. Pixels are RGB, starting at
+ * the `bg` colour. Not a canvas: it exists so a test can read what a graphic paints.
+ */
+import { parseHex } from '../src/engine/colour';
+
+type Pt = [number, number];
+interface Grad { kind: 'lin' | 'rad'; a: number[]; stops: [number, string][]; addColorStop(t: number, c: string): void; }
+
+export class Raster {
+  w: number; h: number; px: Uint8ClampedArray;
+  fillStyle: string | Grad = '#000000';
+  private paths: Pt[][] = [];
+  private clip0: Uint8Array | null = null;
+  private m = [1, 0, 0, 1, 0, 0];
+  private stack: { clip: Uint8Array | null; m: number[]; fill: string | Grad }[] = [];
+  constructor(w: number, h: number, bg = '#FFFFFF') {
+    this.w = w; this.h = h; this.px = new Uint8ClampedArray(w * h * 3);
+    const [r, g, b] = parseHex(bg);
+    for (let i = 0; i < w * h; i++) { this.px[i * 3] = r; this.px[i * 3 + 1] = g; this.px[i * 3 + 2] = b; }
+  }
+  private tf(x: number, y: number): Pt { const m = this.m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+  save() { this.stack.push({ clip: this.clip0, m: [...this.m], fill: this.fillStyle }); }
+  restore() { const s = this.stack.pop(); if (s) { this.clip0 = s.clip; this.m = s.m; this.fillStyle = s.fill; } }
+  translate(x: number, y: number) { const m = this.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; }
+  scale(x: number, y: number) { const m = this.m; m[0] *= x; m[1] *= x; m[2] *= y; m[3] *= y; }
+  rotate(a: number) { const m = this.m, c = Math.cos(a), s = Math.sin(a); this.m = [m[0] * c + m[2] * s, m[1] * c + m[3] * s, -m[0] * s + m[2] * c, -m[1] * s + m[3] * c, m[4], m[5]]; }
+  beginPath() { this.paths = []; }
+  moveTo(x: number, y: number) { this.paths.push([this.tf(x, y)]); }
+  lineTo(x: number, y: number) { if (!this.paths.length) this.paths.push([]); this.paths[this.paths.length - 1].push(this.tf(x, y)); }
+  closePath() { const p = this.paths[this.paths.length - 1]; if (p?.length) this.paths.push([p[0]]); }
+  rect(x: number, y: number, w: number, h: number) { this.moveTo(x, y); this.lineTo(x + w, y); this.lineTo(x + w, y + h); this.lineTo(x, y + h); this.closePath(); }
+  arc(x: number, y: number, r: number, a0: number, a1: number, ccw = false) {
+    let span = ccw ? a0 - a1 : a1 - a0;
+    if (span < 0) span += Math.PI * 2 * Math.ceil(-span / (Math.PI * 2));
+    if (Math.abs(a1 - a0) >= Math.PI * 2 - 1e-9) span = Math.PI * 2;
+    const n = Math.max(8, Math.ceil(span * Math.max(4, r) / 2));
+    for (let k = 0; k <= n; k++) { const a = a0 + (ccw ? -1 : 1) * span * (k / n); this.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  }
+  createLinearGradient(x0: number, y0: number, x1: number, y1: number): Grad { return this.grad('lin', [x0, y0, x1, y1]); }
+  createRadialGradient(x0: number, y0: number, r0: number, _x1: number, _y1: number, r1: number): Grad { return this.grad('rad', [x0, y0, r0, r1]); }
+  private grad(kind: 'lin' | 'rad', a: number[]): Grad { const g: Grad = { kind, a, stops: [], addColorStop(t, c) { g.stops.push([t, c]); } }; return g; }
+  /** Every run of covered pixels (nonzero winding at the pixel centres): cb(y, x0, x1), x1 inclusive. */
+  private spans(cb: (y: number, x0: number, x1: number) => void) {
+    const edges: [number, number, number, number][] = [];
+    for (const p of this.paths) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (a[1] !== b[1]) edges.push([a[0], a[1], b[0], b[1]]); }
+    if (!edges.length) return;
+    let y0 = Infinity, y1 = -Infinity;
+    for (const e of edges) { y0 = Math.min(y0, e[1], e[3]); y1 = Math.max(y1, e[1], e[3]); }
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(this.h, Math.ceil(y1) + 1); y++) {
+      const sy = y + 0.5, xs: [number, number][] = [];
+      for (const [ax, ay, bx, by] of edges) {
+        if ((ay <= sy && by > sy) || (by <= sy && ay > sy)) xs.push([ax + ((sy - ay) * (bx - ax)) / (by - ay), by > ay ? 1 : -1]);
+      }
+      xs.sort((p, q) => p[0] - q[0]);
+      let wind = 0;
+      for (let k = 0; k < xs.length - 1; k++) {
+        wind += xs[k][1];
+        if (wind === 0) continue;
+        const from = Math.max(0, Math.ceil(xs[k][0] - 0.5)), to = Math.min(this.w - 1, Math.ceil(xs[k + 1][0] - 0.5) - 1);
+        if (to >= from) cb(y, from, to);
+      }
+    }
+  }
+  clip() {
+    const c = new Uint8Array(this.w * this.h);
+    this.spans((y, a, b) => c.fill(1, y * this.w + a, y * this.w + b + 1));
+    if (this.clip0) for (let i = 0; i < c.length; i++) c[i] &= this.clip0[i];
+    this.clip0 = c;
+  }
+  fill() {
+    const f = this.fillStyle, solid = typeof f === 'string' ? parseHex(f) : null, clip = this.clip0;
+    this.spans((y, a, b) => {
+      for (let x = a; x <= b; x++) {
+        const i = y * this.w + x;
+        if (clip && !clip[i]) continue;
+        const rgb = solid ?? this.gradAt(f as Grad, x + 0.5, y + 0.5);
+        this.px[i * 3] = rgb[0]; this.px[i * 3 + 1] = rgb[1]; this.px[i * 3 + 2] = rgb[2];
+      }
+    });
+  }
+  fillRect(x: number, y: number, w: number, h: number) { this.beginPath(); this.rect(x, y, w, h); this.fill(); }
+  private gradAt(g: Grad, x: number, y: number): [number, number, number] {
+    let t: number;
+    if (g.kind === 'lin') { const [x0, y0, x1, y1] = g.a, dx = x1 - x0, dy = y1 - y0; t = ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1); }
+    else { const [cx, cy, r0, r1] = g.a; t = (Math.hypot(x - cx, y - cy) - r0) / (r1 - r0 || 1); }
+    t = Math.max(0, Math.min(1, t));
+    const a = parseHex(g.stops[0][1]), b = parseHex(g.stops[g.stops.length - 1][1]);
+    return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * t)) as [number, number, number];
+  }
+  /** The RGB of one pixel. */
+  at(x: number, y: number): [number, number, number] { const i = (Math.floor(y) * this.w + Math.floor(x)) * 3; return [this.px[i], this.px[i + 1], this.px[i + 2]]; }
+}

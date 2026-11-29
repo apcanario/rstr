@@ -1,6 +1,7 @@
 import { FORMAT_LIST } from '../src/engine/formats';
 import { describe, expect, test } from 'vitest';
 import { GRAPHICS } from '../src/engine/graphics';
+import { BRUTAL_RENDERS, SWISS_RENDERS, allowRender } from '../src/engine/graphics/shade';
 import { chooseParams, lerpRange, paramKey } from '../src/engine/graphics/params';
 import { check } from '../src/engine/invariants';
 import { solve } from '../src/engine/layout';
@@ -11,6 +12,7 @@ import type { GraphicItem } from '../src/engine/scene';
 import { STYLES } from '../src/engine/styles';
 import { STYLE_IDS, type StyleId } from '../src/engine/spec';
 
+const RENDERS: Partial<Record<StyleId, number[]>> = { swiss: SWISS_RENDERS, brutal: BRUTAL_RENDERS };
 const show = (fs: unknown[]) => fs.slice(0, 3).map((f) => JSON.stringify(f)).join('\n');
 const usesOf = (s: StyleId) => [...STYLES[s].parts.ground.uses, ...STYLES[s].parts.graphics.uses];
 
@@ -66,7 +68,8 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
           if (f.length) fails.push({ spec: s, f });
           const gs = sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.name === name);
           if (!gs.length) absent++;
-          else if (gs.every((g) => g.params[k] === v)) reached++;
+          // R22: a shade render the style does not draw (the blend, in Swiss and Brutalist) is moved to one it does
+          else if (gs.every((g) => g.params[k] === (name === 'shade' && k === 'render' && RENDERS[style] ? allowRender(v, RENDERS[style]!) : v))) reached++;
         }
         const label = `${style} ${name}.${k} = ${v}`;
         expect(fails, label + '\n' + show(fails)).toEqual([]);

@@ -29,6 +29,10 @@ import { exportName, forgetFailures, makeExport, photoNeed, workingSizes, type F
 import { exportBench, exportPaths, scaleProof, stripsSame } from './engine/pixels';
 import { seedCode } from './engine/spec';
 import { finishStats } from './engine/finishstats';
+import { SWISS_GRAPHICS } from './engine/parts/graphics/swiss';
+import { BRUTAL_GRAPHICS } from './engine/parts/graphics/brutal';
+const SWISS_ALL = [...SWISS_GRAPHICS], BRUTAL_ALL = [...BRUTAL_GRAPHICS];
+import { graphicCanvas, graphicTime, type Roles3 } from './engine/graphicsheet';
 
 /** Every tool call lays out the way the app does: with the wanted pairing only if its fonts are loaded (spec 6). */
 const useOf = (spec: Spec) => resolvePairing(spec, available);
@@ -93,6 +97,25 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     marks: (raw: unknown) => { const s = migrate(raw); const sc = scene(s, browserMeasure(), useOf(s)); return { overlaps: markOverlaps(sc), badLabels: labelsOf(sc, s).filter((l) => !l.ok), labels: labelsOf(sc, s).length, marks: sc.items.filter((i) => i.kind === 'graphic' && i.layer === 'mark').length }; },
     /** Row R7: one render timed by stage, plus its JPEG encode (ms). */
     bench: (raw: unknown) => { const s = migrate(raw); return bench(s, useOf(s)); },
+    /** Row R22: one library graphic alone, for its contact sheet (a JPEG data URL), and its 1080 x 1920 draw time (ms). */
+    graphic: {
+      names: () => Object.keys(GRAPHICS),
+      params: (name: string) => GRAPHICS[name].params,
+      image(name: string, params: Record<string, number>, P: Roles3, w = 1080, h = 1440) {
+        const c = graphicCanvas(name, params, P, w, h), out = document.createElement('canvas');
+        out.width = w; out.height = h;
+        (out.getContext('2d') as CanvasRenderingContext2D).drawImage(c as CanvasImageSource, 0, 0);
+        return out.toDataURL('image/jpeg', 0.9);
+      },
+      time: (name: string, params: Record<string, number>, P: Roles3, n?: number) => graphicTime(name, params, P, n),
+      /**
+       * For the smoke's Glitch comparison with the R7 build only (as R21 pins the pairings): the Swiss and Brutalist
+       * lists as they were before R22 (`true`), or as built (`false`), in this page. Never called by the app.
+       */
+      before22(on: boolean) {
+        for (const [list, all] of [[SWISS_GRAPHICS, SWISS_ALL], [BRUTAL_GRAPHICS, BRUTAL_ALL]] as const) list.splice(0, list.length, ...(on ? all.slice(0, 12) : all));
+      },
+    },
     /** Row R7: the Style tab's four tile renders for a spec, timed (ms each), drawn as the app draws them. */
     tiles(raw: unknown, w = 160): number[] {
       const s = migrate(raw), out: number[] = [];

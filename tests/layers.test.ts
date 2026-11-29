@@ -30,7 +30,10 @@ import { FORMAT_LIST } from '../src/engine/formats';
  * them R12's) were recorded again then. R21 (28 Nov 2026) grows the Swiss pairings from 16 to 32 and the Brutalist from
  * 10 to 27 (and sets a small line's ink on the accent bar at its own ratio), so the type seed picks another pairing for
  * most of them: every Swiss entry (168 of 168) and 112 of 168 Brutalist entries were recorded again then, marked
- * `since: "R21"`; the Postmodern and Vaporwave entries are unchanged.
+ * `since: "R21"`; the Postmodern and Vaporwave entries are unchanged. R22 (29 Nov 2026) adds the ten constructed
+ * graphics to the Swiss list (12 to 22) and eight to the Brutalist (12 to 20), so the graphic stream picks another first
+ * graphic or cut-in for most designs that draw one: 112 of 168 Swiss entries (the rest draw no graphic) and 166 of 168
+ * Brutalist entries were recorded again then, marked `since: "R22"`; the Postmodern and Vaporwave entries are unchanged.
  */
 const FIX: { spec: Record<string, unknown>; fp: string; frame: string }[] = JSON.parse(readFileSync(new URL('./fixtures/v1-kept.json', import.meta.url), 'utf8'));
 const strip = (k: string, v: unknown) => (k === 'lid' || k === 'flagged' || k === 'mixed' || k === 'boxed' ? undefined : v);

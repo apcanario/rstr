@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 from common import ROOT, browser, idle, open_app, served
 from refs import ref_specs
 from sheet_lib import img, strip
-import appcheck, fontcheck
+import appcheck, fontcheck, graphicsheet
 
 OUT = os.path.join(ROOT, 'shots')
 os.makedirs(OUT, exist_ok=True)
@@ -18,6 +18,8 @@ with served() as url, browser() as b:
     pg, errors = open_app(b, url)
     # R21: every pairing's real fonts from the bundle (tools/fetch_fonts.py), so every sheet draws each pairing in its own faces
     fontcheck.preload(pg, lambda m: print('WARN', m))
+    # row R22: a sheet per constructed graphic, twelve cells across its parameter extremes
+    graphicsheet.sheets(pg, OUT)
     # per style: 12 designs across the three formats, in light and in dark (the same seeds in both)
     for style in STYLES:
         for mode in ['light', 'dark']:

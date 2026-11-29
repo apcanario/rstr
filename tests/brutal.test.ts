@@ -38,8 +38,8 @@ describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
     expect(Math.abs(quarter / N - 1 / 6)).toBeLessThan(0.06);
     for (const p of plans) if (p.plan.frame === 'title-up') expect(p.plan.transform).not.toBe('quarter');
   });
-  test('twelve graphics from the shared library, arrow included', () => {
-    expect(BRUTAL_GRAPHICS).toHaveLength(12);
+  test('20 graphics from the shared library (twelve from R8, eight from R22), arrow included', () => {
+    expect(BRUTAL_GRAPHICS).toHaveLength(20);
     for (const g of BRUTAL_GRAPHICS) expect(GRAPHICS[g], g).toBeDefined();
     for (const g of ['barcode', 'slab', 'asterisks', 'arrow', 'numeral']) expect(BRUTAL_GRAPHICS).toContain(g);
     expect(Object.keys(GRAPHICS.arrow.params).length).toBeGreaterThanOrEqual(3);
@@ -72,7 +72,8 @@ describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
   };
   test('heavy asterisks stay asterisks: the arms fill under 0.75 of the circle at every draw (review R8 S4)', () => {
     let n = 0;
-    for (let i = 0; i < N; i++) {
+    // R22: with 20 graphics an asterisk is drawn about half as often as with 12, so twice the draws keep n over 50
+    for (let i = 0; i < 2 * N; i++) {
       const d = brutalDraw(brutal(i), choosePalette(brutal(i)), counted(rng(i * 7 + 1)), { x: 0, y: 0, w: 982, h: 300 });
       for (const p of [d.first === 'asterisks' ? d.params : null, ...d.cuts.filter((k) => k.name === 'asterisks').map((k) => k.params)]) {
         if (!p) continue;

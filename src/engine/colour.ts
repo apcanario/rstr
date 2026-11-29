@@ -38,10 +38,15 @@ export function fadeTo(a: string, b: string, ratio: number): string {
  * A colour a style mixes from two palette colours (Carried R10 from R10, review R12 S1): `k`, the share of b
  * (`mixHex`); or `fade`, b faded toward a until it is that ratio against a (`fadeTo`).
  */
-export interface Mix { a: string; b: string; k?: number; fade?: number; }
+export interface Mix { a: string; b: string; k?: number; fade?: number; /** the colours multiplied, as inks overprint (R22, spec 5) */ mul?: true; c?: string; }
+/** Colours multiplied channel by channel, as inks print over each other (spec 5, `overprint`). */
+export function mulHex(...cs: string[]): string {
+  const ps = cs.map(parseHex);
+  return toHex([0, 1, 2].map((i) => ps.reduce((v, p) => (v * p[i]) / 255, 255)) as [number, number, number]);
+}
 /** The colour a recipe makes, from its two colours as `f` maps them (an edit). */
 export const mixOf = (m: Mix, f: (c: string) => string = (c) => c): string =>
-  m.fade !== undefined ? fadeTo(f(m.a), f(m.b), m.fade) : mixHex(f(m.a), f(m.b), m.k ?? 0);
+  m.mul ? mulHex(f(m.a), f(m.b), ...(m.c ? [f(m.c)] : [])) : m.fade !== undefined ? fadeTo(f(m.a), f(m.b), m.fade) : mixHex(f(m.a), f(m.b), m.k ?? 0);
 /** Size at and above which 3:1 is enough (spec 5), in px at 1080 wide. */
 export const LARGE_TEXT_PX = 60;
 export const needRatio = (px: number) => (px >= LARGE_TEXT_PX ? 3 : 4.5);

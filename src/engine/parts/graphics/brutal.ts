@@ -7,7 +7,8 @@
  */
 import type { Form } from '../../../data/palettes/types';
 import type { Rect } from '../../geom';
-import { GRAPHICS } from '../../graphics';
+import { GRAPHICS, prepare } from '../../graphics';
+import { BRUTAL_RENDERS, allowRender } from '../../graphics/shade';
 import { numeralGeom } from '../../graphics/numeral';
 import { chooseParams, clampTo } from '../../graphics/params';
 import { mkGraphic } from '../../items';
@@ -17,7 +18,8 @@ import type { GraphicsPart } from '../types';
 import { cutControls } from '../../controls';
 import { pinnedCut } from './swiss';
 
-export const BRUTAL_GRAPHICS = ['barcode', 'slab', 'asterisks', 'arrow', 'numeral', 'bars', 'lines', 'rules', 'dots', 'blocks', 'disc', 'lattice'];
+/** Heavy, as built (spec 8.3): the twelve of R8 and eight constructed graphics of R22 (not moire, not overprint). */
+export const BRUTAL_GRAPHICS = ['barcode', 'slab', 'asterisks', 'arrow', 'numeral', 'bars', 'lines', 'rules', 'dots', 'blocks', 'disc', 'lattice', 'gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares'];
 export const BRUTAL_CUTS = ['disc', 'column', 'strip'] as const;
 type Role = 'accent' | 'ink' | 'ground';
 
@@ -36,6 +38,15 @@ const HEAVY: Record<string, Record<string, 'hi' | 'lo'>> = {
   dots: { pitch: 'hi' },
   lattice: { weight: 'hi', filled: 'hi', cols: 'lo' },
   rings: { weight: 'hi', count: 'lo' },
+  // R22: the constructed graphics at their heaviest: fewer, bigger elements, coarse screens
+  gradgrid: { cols: 'lo', hi: 'hi' },
+  shade: { screen: 'hi', steps: 'lo' },
+  arcs: { count: 'lo', gap: 'lo' },
+  rays: { count: 'lo', weight: 'hi' },
+  quarter: { cols: 'lo' },
+  tri: { count: 'lo' },
+  steps: { count: 'lo', gap: 'lo' },
+  squares: { count: 'lo' },
 };
 function heavyParams(name: string, specParams: Record<string, unknown>, rg: () => number): Record<string, number> {
   const G = GRAPHICS[name], out = chooseParams(G, {}, rg), h = HEAVY[name] ?? {};
@@ -50,8 +61,9 @@ function heavyParams(name: string, specParams: Record<string, unknown>, rg: () =
     out.weight = 0.14 + 0.1 * Math.max(0, Math.min(1, (t - 0.55) / 0.45));
     out.arms = Math.max(G.params.arms.min, Math.min(out.arms, Math.floor(0.7 / out.weight)));
   }
-  // Advanced values win (chooseParams without a stream returns only those)
-  return { ...out, ...chooseParams(G, specParams) };
+  // Advanced values win (chooseParams without a stream returns only those); `shade` never blends (spec 8.3)
+  const all = { ...out, ...chooseParams(G, specParams) };
+  return name === 'shade' ? { ...all, render: allowRender(all.render, BRUTAL_RENDERS) } : all;
 }
 
 /** Colours of a graphic on a plate of one colour: ink and accent that show on it, and the plate itself. */
@@ -157,15 +169,17 @@ export const brutalGraphics: GraphicsPart = {
     const seed = (k: number) => mix(spec.seeds.graphic, 101 + k);
     const under = d.plate ? P[d.plate] : P.ground;
     const C1 = coloursOn(P, under);
-    const g1 = mkGraphic(d.first, d.box, seed(0), 0, C1, [...new Set(Object.values(C1))], { W, mod, ...d.params });
+    let g1 = mkGraphic(d.first, d.box, seed(0), 0, C1, [...new Set(Object.values(C1))], { W, mod, ...d.params });
     if (d.plate) g1.plate = P[d.plate];
+    g1 = prepare(g1, GRAPHICS[d.first]);
     g1.layer = 'back';
     const out: Item[] = [g1];
     d.cuts.forEach((cut, k) => {
       const C = coloursOn(P, P[cut.role]);
-      const g = mkGraphic(cut.name, cut.box, seed(k + 1), 0, C, [...new Set(Object.values(C))], { W, mod, ...cut.params });
+      let g = mkGraphic(cut.name, cut.box, seed(k + 1), 0, C, [...new Set(Object.values(C))], { W, mod, ...cut.params });
       g.cut = cut.shape === 'disc' ? 'disc' : 'rect';
       g.plate = P[cut.role];
+      g = prepare(g, GRAPHICS[cut.name]);
       g.layer = 'front';
       out.push(g);
     });

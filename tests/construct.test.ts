@@ -1,0 +1,247 @@
+/**
+ * Row R22: the constructed graphics of spec 8.0. Pixels are read on a small software rasteriser (`tests/raster.ts`)
+ * that runs each graphic's own draw; geometry is read from the data each graphic exposes.
+ */
+import { describe, expect, test } from 'vitest';
+import type { Form } from '../src/data/palettes/types';
+import { mulHex } from '../src/engine/colour';
+import { CONSTRUCTED, GRAPHICS, prepare } from '../src/engine/graphics';
+import { arcsGeom } from '../src/engine/graphics/arcs';
+import { clock } from '../src/engine/graphics/clock';
+import { MODULES, SERIES, paramsOf, term, type Constructed } from '../src/engine/graphics/construct';
+import { gradgridGeom } from '../src/engine/graphics/gradgrid';
+import { chooseParams } from '../src/engine/graphics/params';
+import { raysGeom } from '../src/engine/graphics/rays';
+import { BRUTAL_RENDERS, SHADE_RENDERS, SWISS_RENDERS } from '../src/engine/graphics/shade';
+import { squaresGeom } from '../src/engine/graphics/squares';
+import { stepsGeom } from '../src/engine/graphics/steps';
+import { mkGraphic } from '../src/engine/items';
+import { solve } from '../src/engine/layout';
+import { stubMeasure } from '../src/engine/measure';
+import { BRUTAL_GRAPHICS } from '../src/engine/parts/graphics/brutal';
+import { SWISS_GRAPHICS } from '../src/engine/parts/graphics/swiss';
+import { specs } from '../src/engine/proof';
+import { applyColourEdits } from '../src/engine/recolour';
+import { rng, skip } from '../src/engine/rng';
+import type { GraphicItem, Item, Scene } from '../src/engine/scene';
+import { defaultSpec } from '../src/engine/spec';
+import { Raster } from './raster';
+
+const W = 540, BOX = { x: 30, y: 40, w: 480, h: 640 }, OUT = '#FFFFFF';
+const C = { a: '#E4002B', ink: '#1B3FAB', bg: '#F2EFE8' };
+const G = (n: string) => GRAPHICS[n] as Constructed;
+const item = (name: string, params: Record<string, number> = {}, seed = 7, colours: Record<string, string> = C): GraphicItem =>
+  prepare(mkGraphic(name, BOX, seed, 0, colours, [], { W, mod: 80, ...params }), GRAPHICS[name]);
+function draw(g: GraphicItem): Raster {
+  const R = new Raster(W, 720, OUT);
+  GRAPHICS[g.name].draw(R as unknown as CanvasRenderingContext2D, g, skip(rng(g.seed), g.skip), clock(null));
+  return R;
+}
+/** Pixels changed outside the box, and inside it. */
+function where(R: Raster): { out: number; in: number } {
+  let out = 0, inn = 0;
+  for (let y = 0; y < R.h; y++) for (let x = 0; x < R.w; x++) {
+    const i = (y * R.w + x) * 3, painted = R.px[i] !== 255 || R.px[i + 1] !== 255 || R.px[i + 2] !== 255;
+    if (!painted) continue;
+    const inside = x >= BOX.x && x < BOX.x + BOX.w && y >= BOX.y && y < BOX.y + BOX.h;
+    if (inside) inn++; else out++;
+  }
+  return { out, in: inn };
+}
+/**
+ * Where a parameter only acts with another set (the module of an axis, not of a focus; a screen's pitch, not steps),
+ * its extremes are compared with that one set; every other parameter is compared at the defaults.
+ */
+const CONTEXT: Record<string, Record<string, Record<string, number>>> = {
+  gradgrid: { module: { grade: 0 }, dir: { grade: 0 } },
+  shade: { screen: { render: 1 } },
+  rays: { module: { count: 6 } },
+};
+const same = (a: Raster, b: Raster) => a.px.length === b.px.length && a.px.every((v, i) => v === b.px[i]);
+
+describe('the ten constructed graphics (row R22, spec 8.0)', () => {
+  test('all ten are in the library, constructed, and take t', () => {
+    expect(CONSTRUCTED).toEqual(['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint']);
+    for (const n of CONSTRUCTED) {
+      expect(typeof G(n).geom, n).toBe('function');
+      expect(GRAPHICS[n].draw.length, n).toBe(4);
+      expect(Object.keys(GRAPHICS[n].params).length, n).toBeGreaterThanOrEqual(3);
+    }
+  });
+  for (const name of CONSTRUCTED) {
+    test(`${name}: inside its box, deterministic, every parameter's two extremes differ in pixels`, () => {
+      const base = draw(item(name)), w0 = where(base);
+      expect(w0.out, `${name} default: pixels outside its box`).toBe(0);
+      expect(w0.in, `${name} default: draws nothing`).toBeGreaterThan(500);
+      // deterministic: the same item twice, and its geometry twice
+      expect(same(base, draw(item(name))), `${name}: two draws differ`).toBe(true);
+      const g = item(name), p = paramsOf(g, GRAPHICS[name]);
+      expect(JSON.stringify(G(name).geom(BOX, p, rng(5)))).toBe(JSON.stringify(G(name).geom(BOX, p, rng(5))));
+      for (const [k, R] of Object.entries(GRAPHICS[name].params)) {
+        const ctx = CONTEXT[name]?.[k] ?? {}, lo = draw(item(name, { ...ctx, [k]: R.min })), hi = draw(item(name, { ...ctx, [k]: R.max }));
+        for (const [v, r] of [[R.min, lo], [R.max, hi]] as const) {
+          const w = where(r);
+          expect(w.out, `${name}.${k} = ${v}: pixels outside its box`).toBe(0);
+          expect(w.in, `${name}.${k} = ${v}: draws nothing`).toBeGreaterThan(0);
+        }
+        expect(same(lo, hi), `${name}.${k}: ${R.min} and ${R.max} give the same pixels`).toBe(false);
+      }
+    }, 60000);
+  }
+  test('a centre off the box is clipped to the box (arcs, rays)', () => {
+    for (const [n, k] of [['arcs', { cx: -0.3, cy: 1.3, reach: 1.2 }], ['rays', { cx: 1.2, cy: -0.2 }]] as const) expect(where(draw(item(n, k))).out, n).toBe(0);
+  });
+});
+
+/** The named progressions, written out independently of the helper (spec 8.0). */
+const NAMED: Record<string, number[]> = {
+  arithmetic: Array.from({ length: 24 }, (_, i) => i + 1),
+  doubling: Array.from({ length: 24 }, (_, i) => 2 ** i),
+  fibonacci: [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946, 17711, 28657, 46368, 75025],
+  root2: Array.from({ length: 24 }, (_, i) => Math.SQRT2 ** i),
+};
+const seq = (s: string, n: number, P = n) => Array.from({ length: n }, (_, i) => NAMED[s][i % P]);
+const onModule = (a: number, m: number) => Math.abs(a - Math.round(a / m) * m) <= 0.1;
+const BIG = { x: 0, y: 0, w: 1080, h: 1440 };
+const drawn = (name: string, i: number): Record<string, number> => ({ ...chooseParams(GRAPHICS[name], {}, rng(1000 + i)), W: 1080, mod: 160 });
+
+describe('progressions and modules read from the geometry (row R22, spec 8.0: within 1 px or 0.1 degree)', () => {
+  test('the helper\'s terms are the named progressions', () => {
+    for (const s of SERIES) for (let i = 0; i < 20; i++) expect(term(s, i) / NAMED[s][i], `${s} ${i}`).toBeCloseTo(1, 9);
+    expect([...MODULES]).toEqual([11.25, 15, 22.5, 30, 45]);
+  });
+  test('arcs: widths follow the progression, ends of every arc sit on the module', () => {
+    for (let i = 0; i < 300; i++) {
+      const p = drawn('arcs', i), d = arcsGeom(BIG, p, rng(i)), t = seq(d.series, d.arcs.length, d.period);
+      expect(d.arcs.length).toBe(p.count);
+      const w = d.arcs.map((a) => a.r1 - a.r0), unit = w[0] / t[0];
+      w.forEach((x, k) => expect(Math.abs(x - unit * t[k]), `arcs ${i} arc ${k}`).toBeLessThanOrEqual(1));
+      for (const a of d.arcs) { expect(onModule(a.a0, d.module), `a0 ${a.a0}`).toBe(true); expect(onModule(a.a1, d.module), `a1 ${a.a1}`).toBe(true); }
+    }
+  });
+  test('rays: the step is the module halved, every ray on it; weights follow the progression', () => {
+    for (let i = 0; i < 300; i++) {
+      const p = drawn('rays', i), d = raysGeom(BIG, p, rng(i)), t = seq(d.series, d.angles.length, d.period);
+      expect(d.step * 2 ** d.halvings).toBeCloseTo(d.module, 9);
+      expect(onModule(d.angles[0], d.module)).toBe(true);
+      d.angles.forEach((a, k) => expect(onModule(a - d.angles[0], d.step), `rays ${i} ray ${k}`).toBe(true));
+      for (let k = 1; k < d.angles.length; k++) expect(Math.abs(d.angles[k] - d.angles[k - 1] - d.step)).toBeLessThanOrEqual(0.1);
+      const top = Math.max(...t), wmax = Math.max(...d.weights);
+      d.weights.forEach((x, k) => expect(Math.abs(x - (wmax * t[k]) / top), `rays ${i} weight ${k}`).toBeLessThanOrEqual(d.wedge ? 0.1 : 1));
+    }
+  });
+  test('steps: lengths (stairs, skyline) or widths (ramp) follow the progression', () => {
+    let forms = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const p = drawn('steps', i), d = stepsGeom(BIG, p, rng(i)), t = seq(d.series, d.bars.length, d.period);
+      forms.add(d.form);
+      if (d.form === 'ramp') {
+        const unit = d.widths[0] / t[0];
+        d.widths.forEach((x, k) => expect(Math.abs(x - unit * t[k]), `ramp ${i} ${k}`).toBeLessThanOrEqual(1));
+      } else {
+        const L = d.form === 'skyline' ? [...d.lengths].sort((a, b) => a - b) : d.lengths, T = d.form === 'skyline' ? [...t].sort((a, b) => a - b) : t;
+        const unit = Math.max(...L) / Math.max(...T);
+        L.forEach((x, k) => expect(Math.abs(x - unit * T[k]), `${d.form} ${i} ${k}`).toBeLessThanOrEqual(1));
+        const gap = d.gaps[0];
+        d.gaps.forEach((g) => expect(Math.abs(g - gap)).toBeLessThanOrEqual(1));
+      }
+    }
+    expect([...forms].sort()).toEqual(['ramp', 'skyline', 'stairs']);
+  });
+  test('squares: insets follow the progression (largest outside), turns sit on the module', () => {
+    for (let i = 0; i < 300; i++) {
+      const p = drawn('squares', i), d = squaresGeom(BIG, p, rng(i)), t = seq(d.series, d.insets.length, d.period).reverse();
+      const unit = d.insets[0] / t[0];
+      d.insets.forEach((x, k) => expect(Math.abs(x - unit * t[k]), `squares ${i} inset ${k}`).toBeLessThanOrEqual(1));
+      d.sides.slice(1).forEach((s, k) => expect(Math.abs(d.sides[k] - s - 2 * d.insets[k])).toBeLessThanOrEqual(1e-6));
+      d.angles.forEach((a) => expect(onModule(a, d.module), `squares ${i} angle ${a}`).toBe(true));
+    }
+  });
+  test('gradgrid: every element\'s size (or weight, or tint step) is its step\'s term of the progression', () => {
+    for (let i = 0; i < 300; i++) {
+      const p = drawn('gradgrid', i), d = gradgridGeom(BIG, p, rng(i)), v = Math.round(p.vanish) ? 1 : 0;
+      const t = seq(d.series, d.factors.length - v), top = Math.max(...t);
+      if (v) expect(d.factors[0]).toBe(0);
+      t.forEach((x, k) => expect(d.factors[k + v], `gradgrid ${i} step ${k}`).toBeCloseTo(x / top, 9));
+      for (const e of d.elems) {
+        if (d.what === 'size') expect(Math.abs(e.size - d.big * d.factors[e.level])).toBeLessThanOrEqual(1);
+        if (d.what === 'weight') expect(Math.abs(e.weight - (d.big / 2) * d.factors[e.level])).toBeLessThanOrEqual(1);
+      }
+      expect(Math.abs(d.cell * p.cols - 1080)).toBeLessThanOrEqual(1e-6);
+    }
+  });
+});
+
+const SMOOTH = ['gradbars', 'grid', 'horizon', 'mountains', 'sphere', 'sun', 'tunnel'];
+const isShade = (i: Item): i is GraphicItem => i.kind === 'graphic' && i.name === 'shade';
+function scenes(style: 'swiss' | 'brutal', motif: string | null): Scene[] {
+  const out: Scene[] = [];
+  for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16', 'A'], modes: ['light', 'dark'], n: 38, variants: 'cycle', ...(motif ? { pick: { motif } } : {}) })) out.push(solve(s, stubMeasure).scene);
+  return out;
+}
+
+describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1, 8.3; tested on the Scene)', () => {
+  test('the style lists: Swiss 22 with all ten, Brutalist 20 without moire and overprint; the render lists', () => {
+    expect(SWISS_GRAPHICS).toHaveLength(22);
+    for (const n of CONSTRUCTED) expect(SWISS_GRAPHICS).toContain(n);
+    expect(BRUTAL_GRAPHICS).toHaveLength(20);
+    for (const n of CONSTRUCTED) expect(BRUTAL_GRAPHICS.includes(n)).toBe(n !== 'moire' && n !== 'overprint');
+    expect(SWISS_RENDERS.map((r) => SHADE_RENDERS[r])).toEqual(['steps', 'halftone', 'screen']);
+    expect(BRUTAL_RENDERS.map((r) => SHADE_RENDERS[r])).toEqual(['steps', 'halftone', 'screen', 'dither']);
+  });
+  test('Swiss: over 304 shuffles, and 304 with shade picked, no shade draws its blend', () => {
+    const renders = new Set<string>();
+    let shades = 0;
+    for (const motif of [null, 'shade']) for (const sc of scenes('swiss', motif)) for (const it of sc.items.filter(isShade)) {
+      shades++;
+      renders.add(SHADE_RENDERS[it.params.render as number]);
+      expect(it.params.render, JSON.stringify(it.params)).not.toBe(SHADE_RENDERS.indexOf('blend'));
+    }
+    expect(shades).toBeGreaterThan(300);
+    expect([...renders].sort()).toEqual(['halftone', 'screen', 'steps']);
+  }, 120000);
+  test('Brutalist: over 304 shuffles, and 304 with shade picked, no blend, no smooth graphic, no gradient paint', () => {
+    const renders = new Set<string>();
+    let shades = 0;
+    for (const motif of [null, 'shade']) for (const sc of scenes('brutal', motif)) for (const it of sc.items) {
+      if (it.kind === 'graphic') {
+        expect(SMOOTH, it.name).not.toContain(it.name);
+        if (it.name === 'shade') { shades++; renders.add(SHADE_RENDERS[it.params.render as number]); expect(it.params.render).not.toBe(SHADE_RENDERS.indexOf('blend')); }
+      } else if (it.kind === 'rect') expect(typeof it.fill).toBe('string');
+      else {
+        expect(typeof it.fill).toBe('string');
+        if (it.stroke) expect(typeof it.stroke.paint).toBe('string');
+        for (const e of it.echoes ?? []) expect(typeof e.paint).toBe('string');
+      }
+    }
+    expect(shades).toBeGreaterThan(300);
+    expect([...renders].sort()).toEqual(['dither', 'halftone', 'screen', 'steps']);
+  }, 120000);
+  test('a blend set by hand is moved to an allowed render (Swiss and Brutalist)', () => {
+    for (const style of ['swiss', 'brutal'] as const) for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: 20, variants: 'cycle', pick: { motif: 'shade' }, params: { 'g.shade.render': 4 } })) {
+      for (const it of solve(s, stubMeasure).scene.items.filter(isShade)) expect(it.params.render).not.toBe(4);
+    }
+  });
+});
+
+describe('overprint (row R22, spec 5): the overlap is the two roles multiplied, before and after a colour edit', () => {
+  const P: Form = { id: 't', name: 'T', mode: 'light', ground: '#FFFFFF', ink: '#00A0E0', accent: '#F0C000' };
+  const scOf = (g: GraphicItem): Scene => ({ w: 1080, h: 1440, style: 'swiss', format: '3:4', palette: 't', pairing: '', layout: '', frame: '', transform: 'none', graphics: ['overprint'], ground: P.ground, items: [g], fonts: [], faces: [] });
+  const hex = (rgb: number[]) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const cx = BOX.x + BOX.w / 2, cy = BOX.y + BOX.h / 2;
+  for (const count of [2, 3]) test(`${count} shapes`, () => {
+    const g = item('overprint', { count, overlap: 0.6 }, 7, { a: P.accent, ink: P.ink, bg: P.ground });
+    // the centre of the box lies in every shape (they step about it by less than their size)
+    const want = count === 2 ? mulHex(P.accent, P.ink) : mulHex(P.accent, P.ink, P.accent);
+    expect(hex(draw(g).at(cx, cy))).toBe(want);
+    expect(g.fills).toContain(want);
+    // a point in shape 0 only, on the axis beyond the overlap
+    const s = { ...defaultSpec(), pick: { ...defaultSpec().pick, colours: { light: { accent: '#E0109A', ink: '#20C040' } } } };
+    const edited = applyColourEdits(scOf(g), P, s).items[0] as GraphicItem;
+    const want2 = count === 2 ? mulHex('#E0109A', '#20C040') : mulHex('#E0109A', '#20C040', '#E0109A');
+    expect(hex(draw(edited).at(cx, cy))).toBe(want2);
+    expect(edited.colours[count === 2 ? 'x01' : 'x012']).toBe(want2);
+    expect(edited.fills).toContain(want2);
+    expect(edited.fills).not.toContain(want);
+  });
+});
