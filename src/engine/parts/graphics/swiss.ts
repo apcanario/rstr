@@ -26,8 +26,19 @@ import { fieldColour } from '../shared/field';
 import type { GraphicsPart, PartCtx, Plan } from '../types';
 import { cutControls } from '../../controls';
 
+/** Zurich as R5 built it: the twelve graphics before R22. */
+export const SWISS_GRAPHICS_R5: readonly string[] = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves'];
+/** The ten constructed graphics R22 adds to Swiss (spec 8.0). */
+export const SWISS_GRAPHICS_R22: readonly string[] = ['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint'];
 /** Zurich, as built (spec 8.1): the twelve of R5 and the ten constructed graphics of R22 (spec 8.0). */
-export const SWISS_GRAPHICS = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves', 'gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint'];
+export const SWISS_GRAPHICS: string[] = [...SWISS_GRAPHICS_R5, ...SWISS_GRAPHICS_R22];
+/**
+ * The list the graphic stream picks from: SWISS_GRAPHICS, or SWISS_GRAPHICS_R5 while the smoke's Glitch comparison
+ * with the R7 build runs (`swissBefore22`, review R22 M1: by name, and no exported list is changed).
+ */
+let PICK: readonly string[] = SWISS_GRAPHICS;
+/** For the smoke's Glitch comparison with the R7 build only (api.ts `graphic.before22`); never called by the app. */
+export const swissBefore22 = (on: boolean) => { PICK = on ? SWISS_GRAPHICS_R5 : SWISS_GRAPHICS; };
 /** Graphics that read as a field, so they may be drawn reversed out of a plate (shapes are, beside a panel). */
 const FIELDS = ['topo', 'dots', 'lines', 'bars', 'rules', 'lattice', 'rings', 'waves', 'gradgrid', 'arcs', 'rays', 'quarter', 'steps', 'moire'];
 /**
@@ -36,13 +47,15 @@ const FIELDS = ['topo', 'dots', 'lines', 'bars', 'rules', 'lattice', 'rings', 'w
  */
 export const swissParams = (name: string, p: Record<string, number>): Record<string, number> =>
   name === 'shade' ? { ...p, render: allowRender(p.render ?? GRAPHICS.shade.params.render.def, SWISS_RENDERS) } : p;
+/** Library ranges Swiss draws less of (review R22 S2): shade's renders (SWISS_RENDERS, contiguous from steps). */
+export const SWISS_RANGES: Record<string, Record<string, [number, number]>> = { shade: { render: [Math.min(...SWISS_RENDERS), Math.max(...SWISS_RENDERS)] } };
 /** Graphics that read as one shape: under a panel they go where the panel leaves room. */
 const SHAPES = ['disc', 'numeral', 'blocks', 'crosshairs'];
 export const CUTS = ['disc', 'column', 'band', 'block'] as const;
 type Role = 'accent' | 'ink' | 'ground';
 
 /** The graphic's three colours on a plate of one colour: a loud colour, a second mark colour and the colour it cuts with. */
-function coloursOnHex(P: Form, g: string): Record<string, string> {
+export function coloursOnHex(P: Form, g: string): Record<string, string> {
   const a = [P.accent, P.ink, P.ground].find((x) => x !== g) ?? P.ink;
   return { a, ink: [P.ink, P.ground, P.accent].find((x) => x !== g && x !== a) ?? a, bg: g };
 }
@@ -74,7 +87,7 @@ type Shape = (typeof CUTS)[number];
  * The first cut-in's graphic and shape set by hand (spec 10.3 Graphic: the second graphic picker and how it is cut
  * in): `graphics.second` and `graphics.cutShape`, where they are of the style's lists and the second is not the first.
  */
-export function pinnedCut(params: Record<string, unknown>, first: string, list: readonly string[] = SWISS_GRAPHICS, cuts: readonly string[] = CUTS): { name: string | null; shape: string | null } {
+export function pinnedCut(params: Record<string, unknown>, first: string, list: readonly string[] = PICK, cuts: readonly string[] = CUTS): { name: string | null; shape: string | null } {
   const n = params['graphics.second'], sh = params['graphics.cutShape'];
   return {
     name: typeof n === 'string' && list.includes(n) && n !== first ? n : null,
@@ -94,7 +107,7 @@ export interface SwissDraw { first: string; reversed: boolean; params: Record<st
 export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   const { spec, rg } = c, MR0 = plan.boxes.graphic, mod = plan.module, M = plan.margin, panel = plan.boxes.panel;
   if (!MR0) return null;
-  const first = spec.pick.motif && SWISS_GRAPHICS.includes(spec.pick.motif) ? spec.pick.motif : pick(rg, SWISS_GRAPHICS);
+  const first = spec.pick.motif && PICK.includes(spec.pick.motif) ? spec.pick.motif : pick(rg, PICK);
   // a shape beside a full-bleed panel sits on an accent plate, so the page is not left a field of bare ground (tuning)
   const reversed = (rg() < 0.3 && FIELDS.includes(first)) || (!!panel && SHAPES.includes(first));
   const p1 = swissParams(first, chooseParams(GRAPHICS[first], spec.params, rg));
@@ -124,7 +137,7 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   const roles = (['accent', 'ink', 'ground'] as Role[]).filter((r) => c.P[r] !== under);
   const used = new Set([first]);
   for (let k = 0; k < out.drawn; k++) {
-    let name = pick(rg, SWISS_GRAPHICS.filter((n) => !used.has(n)));
+    let name = pick(rg, PICK.filter((n) => !used.has(n)));
     // the first cut-in's graphic and shape picked by hand win (the stream is read as it would be, so nothing else moves)
     if (k === 0 && pin.name) name = pin.name;
     used.add(name);
@@ -179,7 +192,9 @@ export const swissGraphics: GraphicsPart = {
   treatments: { allow: ['colour', 'mono', 'duotone', 'halftone', 'threshold'], favourite: 'duotone' },
   // spec 10.3 Graphic: the first graphic, how many cut into it, the second (the first cut-in) and how it is cut in,
   // and the parameters of each graphic drawn; none of them where the design draws no graphic (review R10 S1)
-  controls: (q) => cutControls(q, SWISS_GRAPHICS, CUTS, (first) => (first === 'blocks' ? CUTS : CUTS.filter((x) => x !== 'block')), { disc: 'Disc', column: 'Column', band: 'Band', block: 'Block' }),
+  // Advanced offers only the shade renders Swiss draws (review R22 S2)
+  ranges: SWISS_RANGES,
+  controls: (q) => cutControls(q, SWISS_GRAPHICS, CUTS, (first) => (first === 'blocks' ? CUTS : CUTS.filter((x) => x !== 'block')), { disc: 'Disc', column: 'Column', band: 'Band', block: 'Block' }, SWISS_RANGES),
   place(c, plan) {
     const { spec, P, W } = c, mod = plan.module;
     const out: Item[] = [];

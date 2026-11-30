@@ -4,7 +4,9 @@
  */
 import { describe, expect, test } from 'vitest';
 import type { Form } from '../src/data/palettes/types';
-import { mulHex } from '../src/engine/colour';
+import { contrast, mixHex, mulHex, type Mix } from '../src/engine/colour';
+import { PALETTES, formOf } from '../src/data/palettes';
+import { fieldColour } from '../src/engine/parts/shared/field';
 import { CONSTRUCTED, GRAPHICS, prepare } from '../src/engine/graphics';
 import { arcsGeom } from '../src/engine/graphics/arcs';
 import { clock } from '../src/engine/graphics/clock';
@@ -19,7 +21,7 @@ import { mkGraphic } from '../src/engine/items';
 import { solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { BRUTAL_GRAPHICS } from '../src/engine/parts/graphics/brutal';
-import { SWISS_GRAPHICS } from '../src/engine/parts/graphics/swiss';
+import { SWISS_GRAPHICS, coloursOnHex } from '../src/engine/parts/graphics/swiss';
 import { specs } from '../src/engine/proof';
 import { applyColourEdits } from '../src/engine/recolour';
 import { rng, skip } from '../src/engine/rng';
@@ -153,9 +155,29 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
       const p = drawn('squares', i), d = squaresGeom(BIG, p, rng(i)), t = seq(d.series, d.insets.length, d.period).reverse();
       const unit = d.insets[0] / t[0];
       d.insets.forEach((x, k) => expect(Math.abs(x - unit * t[k]), `squares ${i} inset ${k}`).toBeLessThanOrEqual(1));
-      d.sides.slice(1).forEach((s, k) => expect(Math.abs(d.sides[k] - s - 2 * d.insets[k])).toBeLessThanOrEqual(1e-6));
+      // each side is the last less twice its inset, shrunk by 1 / (|cos D| + |sin D|) for the turn D (review R22 S3)
+      const D = ((d.angles[1] - d.angles[0]) * Math.PI) / 180;
+      d.sides.slice(1).forEach((s, k) => expect(Math.abs((d.sides[k] - 2 * d.insets[k]) / (Math.abs(Math.cos(D)) + Math.abs(Math.sin(D))) - s)).toBeLessThanOrEqual(1e-6));
       d.angles.forEach((a) => expect(onModule(a, d.module), `squares ${i} angle ${a}`).toBe(true));
     }
+  });
+  test('squares: every corner of square i + 1 lies inside square i, over 300 draws (review R22 S3)', () => {
+    let turned = 0;
+    for (let i = 0; i < 300; i++) {
+      const p = drawn('squares', i), d = squaresGeom(BIG, p, rng(i));
+      if (Math.round(p.turn) > 0) turned++;
+      const polys = d.prims.map((q) => (q as { pts: number[] }).pts);
+      for (let k = 0; k + 1 < polys.length; k++) {
+        // square k's frame: its centre, its two edge directions and its half side
+        const P = polys[k], cx = (P[0] + P[4]) / 2, cy = (P[1] + P[5]) / 2, h = d.sides[k] / 2;
+        const ux = (P[2] - P[0]) / d.sides[k], uy = (P[3] - P[1]) / d.sides[k], vx = -uy, vy = ux;
+        for (let j = 0; j < 8; j += 2) {
+          const x = polys[k + 1][j] - cx, y = polys[k + 1][j + 1] - cy, a = x * ux + y * uy, b = x * vx + y * vy;
+          expect(Math.max(Math.abs(a), Math.abs(b)) - h, `squares ${i}: square ${k + 1} corner ${j / 2} outside square ${k}`).toBeLessThanOrEqual(1e-6);
+        }
+      }
+    }
+    expect(turned).toBeGreaterThan(100);
   });
   test('gradgrid: every element\'s size (or weight, or tint step) is its step\'s term of the progression', () => {
     for (let i = 0; i < 300; i++) {
@@ -166,6 +188,16 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
       for (const e of d.elems) {
         if (d.what === 'size') expect(Math.abs(e.size - d.big * d.factors[e.level])).toBeLessThanOrEqual(1);
         if (d.what === 'weight') expect(Math.abs(e.weight - (d.big / 2) * d.factors[e.level])).toBeLessThanOrEqual(1);
+      }
+      // independently of the code's formula (review R22 M4): taken in order of level the sizes (or weights) never
+      // fall, and against the highest level drawn their ratios are the named progression's
+      if (d.what !== 'tint' && d.elems.length && Math.max(...d.elems.map((e) => e.level)) >= v) {
+        const val = (e: { size: number; weight: number }) => (d.what === 'size' ? e.size : e.weight);
+        const want = (level: number) => (level < v ? 0 : t[level - v]);
+        const byLevel = [...d.elems].sort((a, b) => a.level - b.level);
+        byLevel.slice(1).forEach((e, k) => expect(val(e) - val(byLevel[k]), `gradgrid ${i}: level ${e.level} smaller than ${byLevel[k].level}`).toBeGreaterThanOrEqual(-1e-9));
+        const ref = byLevel[byLevel.length - 1];
+        for (const e of d.elems) expect(Math.abs(val(e) - (val(ref) * want(e.level)) / want(ref.level)), `gradgrid ${i}: level ${e.level} against ${ref.level}`).toBeLessThanOrEqual(1);
       }
       expect(Math.abs(d.cell * p.cols - 1080)).toBeLessThanOrEqual(1e-6);
     }
@@ -224,24 +256,69 @@ describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1,
   });
 });
 
-describe('overprint (row R22, spec 5): the overlap is the two roles multiplied, before and after a colour edit', () => {
+describe('overprint (row R22, spec 5): the overlap is the two inks multiplied, before and after a colour edit', () => {
   const P: Form = { id: 't', name: 'T', mode: 'light', ground: '#FFFFFF', ink: '#00A0E0', accent: '#F0C000' };
   const scOf = (g: GraphicItem): Scene => ({ w: 1080, h: 1440, style: 'swiss', format: '3:4', palette: 't', pairing: '', layout: '', frame: '', transform: 'none', graphics: ['overprint'], ground: P.ground, items: [g], fonts: [], faces: [] });
   const hex = (rgb: number[]) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
   const cx = BOX.x + BOX.w / 2, cy = BOX.y + BOX.h / 2;
+  // an ink's recipe, mixed again by hand from the colours as `f` maps them
+  const inkOf = (m: Mix, f: (c: string) => string) => mixHex(f(m.a), f(m.b), m.k ?? 0);
   for (const count of [2, 3]) test(`${count} shapes`, () => {
     const g = item('overprint', { count, overlap: 0.6 }, 7, { a: P.accent, ink: P.ink, bg: P.ground });
+    const m0 = g.mixed!.o0, m1 = g.mixed!.o1, id = (c: string) => c;
+    // the inks are mixed from the palette's own colours
+    for (const m of [m0, m1]) for (const c of [m.a, m.b]) expect([P.accent, P.ink, P.ground]).toContain(c);
     // the centre of the box lies in every shape (they step about it by less than their size)
-    const want = count === 2 ? mulHex(P.accent, P.ink) : mulHex(P.accent, P.ink, P.accent);
+    const i0 = inkOf(m0, id), i1 = inkOf(m1, id), want = count === 2 ? mulHex(i0, i1) : mulHex(i0, i1, i0);
     expect(hex(draw(g).at(cx, cy))).toBe(want);
     expect(g.fills).toContain(want);
-    // a point in shape 0 only, on the axis beyond the overlap
     const s = { ...defaultSpec(), pick: { ...defaultSpec().pick, colours: { light: { accent: '#E0109A', ink: '#20C040' } } } };
+    const edit = (c: string) => (c === P.accent ? '#E0109A' : c === P.ink ? '#20C040' : c);
     const edited = applyColourEdits(scOf(g), P, s).items[0] as GraphicItem;
-    const want2 = count === 2 ? mulHex('#E0109A', '#20C040') : mulHex('#E0109A', '#20C040', '#E0109A');
+    const j0 = inkOf(m0, edit), j1 = inkOf(m1, edit), want2 = count === 2 ? mulHex(j0, j1) : mulHex(j0, j1, j0);
     expect(hex(draw(edited).at(cx, cy))).toBe(want2);
+    expect(edited.colours.o0).toBe(j0);
+    expect(edited.colours.o1).toBe(j1);
     expect(edited.colours[count === 2 ? 'x01' : 'x012']).toBe(want2);
     expect(edited.fills).toContain(want2);
     expect(edited.fills).not.toContain(want);
+  });
+  test('on every Swiss palette, both forms, every plate it may sit on: the overlap shows against each ink (review R22 S1)', () => {
+    const low: string[] = [];
+    let n = 0;
+    for (const pal of PALETTES.swiss) for (const mode of ['light', 'dark'] as const) {
+      const F = formOf(pal, mode);
+      const plates = [...new Set([F.ground, F.ink, F.accent, fieldColour(F)])];
+      for (const plate of plates) {
+        const g = item('overprint', { count: 2, overlap: 0.6 }, 7, coloursOnHex(F, plate)), C = g.colours;
+        n++;
+        // the pixel at the centre is the overlap, so what is checked is what is drawn
+        expect(hex(draw(g).at(cx, cy))).toBe(C.x01);
+        const r = Math.min(contrast(C.x01, C.o0), contrast(C.x01, C.o1));
+        if (r < 1.25) low.push(`${pal.id} ${mode} on ${plate}: ${C.o0} x ${C.o1} = ${C.x01}, ${r.toFixed(2)}`);
+      }
+    }
+    // ground, ink and accent in each form, and the field colour where it is not one of them (one palette, yellow
+    // with a black accent, has the accent equal to ink: two plates)
+    expect(n).toBeGreaterThanOrEqual(PALETTES.swiss.length * 2 * 3 - 2);
+    expect(low).toEqual([]);
+  });
+});
+
+describe('an accent equal to ink (review R22 S4): every two-colour constructed graphic still shows two colours', () => {
+  const BW = { a: '#111111', ink: '#111111', bg: '#F2EFE8' };
+  const TWO: [string, Record<string, number>][] = [
+    ['squares', { fill: 1 }], ['squares', { fill: 2 }], ['arcs', { inkEvery: 2 }], ['rays', { inkEvery: 2 }], ['steps', { inkEvery: 2 }],
+    ['tri', { form: 1, inkEvery: 2 }], ['quarter', { roles: 3 }], ['shade', { to: 1, render: 0 }], ['moire', {}], ['overprint', {}],
+  ];
+  for (const [name, p] of TWO) test(`${name} ${JSON.stringify(p)}`, () => {
+    const g = item(name, p, 7, BW), R = draw(g), seen = new Set<string>();
+    for (let y = BOX.y; y < BOX.y + BOX.h; y++) for (let x = BOX.x; x < BOX.x + BOX.w; x++) {
+      const i = (y * R.w + x) * 3;
+      if (R.px[i] === 255 && R.px[i + 1] === 255 && R.px[i + 2] === 255) continue;
+      seen.add(`${R.px[i]},${R.px[i + 1]},${R.px[i + 2]}`);
+    }
+    expect(seen.size, `${name}: painted colours ${[...seen].join(' ')}`).toBeGreaterThanOrEqual(2);
+    expect(g.colours.ink).toBe(BW.bg);
   });
 });

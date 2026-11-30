@@ -7,8 +7,12 @@ ground at 3:4, across its parameter extremes (cell i: parameter i mod n at its l
 end for the second, the rest drawn from a seeded stream, so each cell is one extreme in a different setting; the label
 names the extreme and the key settings). times() draws each graphic over a 1080 x 1920 box (the whole 9:16 canvas)
 with each parameter at each end in turn, the others at their defaults, and reports the slowest: the graphic's
-densest setting, found by measuring rather than by guessing. Every graphic of the library is timed, so the new ten
-compare with the R9 ones on the same machine and run.
+densest setting, found by measuring rather than by guessing. Every graphic of the library but `shape` is timed (it
+draws only with the choices its style's layout makes for it, so it is left out and the run says so), so the new ten
+compare with the older graphics as this build draws them, on the same machine and run. That is the bar: the R9 build
+itself cannot be timed from this clone (its history is squashed; review R22 E1).
+
+    python3 tools/graphicsheet.py --time --runs 5   # five timing runs in one page: each graphic's median and range
 """
 import base64, io, os, random, sys
 from PIL import Image
@@ -79,16 +83,23 @@ def sheets(pg, out_dir):
 
 # what the other styles' graphics read from their part, not from a ranged parameter (the sun's place, the horizon)
 EXTRA = {'sun': {'x': 540, 'y': 900, 'r': 420}, 'stars': {'hz': 1500}}
+# drawn only with its layout's choices (Postmodern's shape), so not timed alone (review R22 M3)
+SKIP = {'shape': "draws only with its layout's choices of a shape"}
 # the densest settings of the ten, by hand, timed as well as each parameter's ends
 DENSE = {'moire': {'kind': 1, 'pitch': 0.004, 'weight': 0.7}, 'gradgrid': {'cols': 40, 'prim': 3, 'what': 1, 'hi': 1.6, 'vanish': 0},
          'shade': {'render': 3, 'screen': 0, 'size': 1, 'shape': 4}, 'rays': {'count': 64, 'kind': 1}, 'tri': {'form': 3, 'count': 80},
          'quarter': {'cols': 12, 'roles': 3, 'tiles': 1}, 'arcs': {'count': 16, 'length': 1}, 'squares': {'count': 14},
-         'steps': {'count': 24}, 'overprint': {'count': 3, 'shape': 2, 'overlap': 0.9}}
+         'steps': {'count': 24}, 'overprint': {'count': 3, 'shape': 2, 'overlap': 0.9},
+         # the bar of E1 at its worst (review R22 M3): every parameter at its costly end
+         'copier': {'grain': 1.6, 'streaks': 0.08, 'edges': 1, 'contrast': 1.3}}
 
 
 def times(pg):
     rows = []
     for name in pg.evaluate('() => window.__rstr.graphic.names()'):
+        if name in SKIP:
+            print(f'time {name}: left out ({SKIP[name]})')
+            continue
         ranges = pg.evaluate('(n) => window.__rstr.graphic.params(n)', name)
         worst, at = 0.0, 'defaults'
         cases = [('defaults', {})] + [(fmt(name, k, R[end]), {k: R[end]}) for k, R in ranges.items() for end in ('min', 'max')]
@@ -118,13 +129,30 @@ if __name__ == '__main__':
         if want_sheets:
             sheets(pg, out)
         if want_time:
-            rows = times(pg)
-            for name, ms, at in sorted(rows, key=lambda r: -r[1]):
-                print(f'time {name:12s} {ms:8.1f} ms  ({at}){"  NEW R22" if name in CONSTRUCTED else ""}')
-            old = max((r for r in rows if r[0] not in CONSTRUCTED), key=lambda r: r[1])
-            new = max((r for r in rows if r[0] in CONSTRUCTED), key=lambda r: r[1])
-            print(f'slowest older graphic: {old[0]} {old[1]:.1f} ms; slowest R22 graphic: {new[0]} {new[1]:.1f} ms; '
-                  + ('OVER' if new[1] > old[1] else 'under'))
+            runs = int(sys.argv[sys.argv.index('--runs') + 1]) if '--runs' in sys.argv else 1
+            all_runs = []
+            for k in range(runs):
+                rows = times(pg)
+                all_runs.append(rows)
+                print(f'run {k + 1} of {runs}')
+                for name, ms, at in sorted(rows, key=lambda r: -r[1]):
+                    print(f'time {name:12s} {ms:8.1f} ms  ({at}){"  NEW R22" if name in CONSTRUCTED else ""}')
+                old = max((r for r in rows if r[0] not in CONSTRUCTED), key=lambda r: r[1])
+                new = max((r for r in rows if r[0] in CONSTRUCTED), key=lambda r: r[1])
+                print(f'slowest older graphic: {old[0]} {old[1]:.1f} ms; slowest R22 graphic: {new[0]} {new[1]:.1f} ms; '
+                      + ('OVER' if new[1] > old[1] else 'under'))
+            if runs > 1:
+                names = [r[0] for r in all_runs[0]]
+                print(f'over {runs} runs (each run a median of 5 draws at the slowest setting): median [min, max] ms')
+                stat = []
+                for name in names:
+                    xs = sorted(dict((r[0], r[1]) for r in rows)[name] for rows in all_runs)
+                    stat.append((name, xs[len(xs) // 2], xs[0], xs[-1]))
+                for name, med, lo, hi in sorted(stat, key=lambda r: -r[1]):
+                    print(f'runs {name:12s} {med:8.1f} [{lo:.1f}, {hi:.1f}]{"  NEW R22" if name in CONSTRUCTED else ""}')
+                over = sum(1 for rows in all_runs
+                           if max(r[1] for r in rows if r[0] in CONSTRUCTED) > max(r[1] for r in rows if r[0] not in CONSTRUCTED))
+                print(f'runs where the slowest R22 graphic was over the slowest older one: {over} of {runs}')
         if errors:
             print('page errors:', errors)
             sys.exit(1)

@@ -61,10 +61,11 @@ function mapItem(it: Item, f: (c: string) => string, ground: string): Item {
   }
   const colours = Object.fromEntries(Object.entries(it.colours).map(([k, v]) => [k, f(v)]));
   // a colour mixed from two palette colours is mixed again from them as edited (Carried R10 from R10), and its
-  // recorded fill with it
-  const remix = new Map<string, string>();
+  // recorded fill with it; a recipe may name a colour mixed by an earlier one (the overprint's overlap of its two
+  // mixed inks, review R22 S1), which is read as mixed again
+  const remix = new Map<string, string>(), g = (c: string) => remix.get(c.toLowerCase()) ?? f(c);
   for (const [k, m] of Object.entries(it.mixed ?? {})) {
-    const c = mixOf(m, f);
+    const c = mixOf(m, g);
     if (it.colours[k]) remix.set(it.colours[k].toLowerCase(), c);
     colours[k] = c;
   }

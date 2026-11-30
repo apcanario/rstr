@@ -136,7 +136,7 @@ export const cutControl = () => paramChoice('graphics.cut', 'Cut in', [0, 1, 2],
  * first cut-in, never the first graphic) and its shape, unless Advanced set no cut-in; and the library parameters.
  * The first graphic is hidden only where a picked layout draws none: unpicked, a picked graphic can move the layout.
  */
-export function cutControls(q: ControlQuery, list: readonly string[], cuts: readonly string[], shapesFor: (first: string) => readonly string[], labels: Record<string, string>): Control[] {
+export function cutControls(q: ControlQuery, list: readonly string[], cuts: readonly string[], shapesFor: (first: string) => readonly string[], labels: Record<string, string>, ranges?: Ranges): Control[] {
   const first = q.scene.graphics[0], drawn = !!first && list.includes(first);
   if (!drawn) return q.spec.pick.layout ? [] : [motifPicker(list, 'Graphic')];
   const none = q.spec.params['graphics.cut'] === 0;
@@ -148,7 +148,7 @@ export function cutControls(q: ControlQuery, list: readonly string[], cuts: read
       withDrawn(paramChoice('graphics.second', 'Second', list.filter((n) => n !== first)), cutIn?.kind === 'graphic' ? cutIn.name : undefined),
       paramChoice('graphics.cutShape', 'Cut as', shapesFor(first).filter((x) => cuts.includes(x)), (v) => labels[String(v)] ?? human(String(v))),
     ]),
-    ...libraryControls(q, list),
+    ...libraryControls(q, list, ranges),
   ];
 }
 /** A choice that shows `v` while unset (spec 10.3: a stepper shows what the design draws), where `v` is one of its options. */
@@ -170,6 +170,8 @@ export function positionControls(pos: Partial<Record<Slot, string[]>>): Choice[]
   return (Object.entries(pos) as [Slot, string[]][]).map(([slot, list]) => choice('pos.' + slot, 'Place', { at: 'pos', slot }, 'layout', list));
 }
 
+/** A style's narrower ranges of library parameters: graphic -> parameter -> [min, max] (GraphicsPart.ranges). */
+export type Ranges = Record<string, Record<string, [number, number]>>;
 /** Labels for the library's parameter names that do not read as words. */
 const PARAM_LABEL: Record<string, string> = { fx: 'Centre x', fy: 'Centre y', cx: 'Centre x', cy: 'Centre y', inv: 'Invert', sat: 'Fill', prog: 'Progress', arms: 'Arms', kind: 'Pattern' };
 const paramLabel = (k: string) => PARAM_LABEL[k] ?? human(k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
@@ -179,12 +181,14 @@ const paramLabel = (k: string) => PARAM_LABEL[k] ?? human(k.replace(/([a-z])([A-
  * parameter of each graphic drawn in the design on screen, writing `g.<graphic>.<param>` (every placement of that
  * graphic takes it). `uses` is the part's list; a graphic it does not draw has no control.
  */
-export function libraryControls(q: ControlQuery, uses: readonly string[]): Ranged[] {
+export function libraryControls(q: ControlQuery, uses: readonly string[], ranges?: Ranges): Ranged[] {
   const out: Ranged[] = [], seen = new Set<string>();
   for (const it of q.scene.items) {
     if (it.kind !== 'graphic' || it.layer === 'mark' || !uses.includes(it.name) || seen.has(it.name) || !GRAPHICS[it.name]) continue;
     seen.add(it.name);
-    for (const [k, R] of Object.entries(GRAPHICS[it.name].params)) {
+    for (const [k, R0] of Object.entries(GRAPHICS[it.name].params)) {
+      // the style's own range where it draws less than the library's (review R22 S2)
+      const n = ranges?.[it.name]?.[k], R = n ? { ...R0, min: n[0], max: n[1] } : R0;
       const key = paramKey(it.name, k), v = it.params[k];
       out.push({ kind: 'range', id: key, label: paramLabel(k), where: { at: 'params', key }, facet: 'graphic', min: R.min, max: R.max,
         step: R.int ? 1 : (R.max - R.min) / 100, shown: typeof v === 'number' ? v : R.def, ...(R.log && R.min > 0 && !R.int ? { log: true } : {}) });

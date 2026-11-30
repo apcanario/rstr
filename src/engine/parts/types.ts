@@ -180,6 +180,11 @@ export interface GraphicsPart {
   pickFor?: PickFor;
   /** What the variety tests count, per dialect, where the style has more than one. */
   vocabOf?: Partial<Record<Dialect, string[]>>;
+  /**
+   * A library parameter's range as this style draws it, where narrower than the library's (review R22 S2: Swiss and
+   * Brutalist draw only some of shade's renders): graphic -> parameter -> [min, max]. Advanced offers only this range.
+   */
+  ranges?: Record<string, Record<string, [number, number]>>;
   /** Its Advanced controls (spec 10.3), shown on the Graphic tab. */
   controls?(q: ControlQuery): Control[];
   /** The photo treatments it allows and its favourite (spec 8.9, R15): what the graphic stream draws from. */

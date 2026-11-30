@@ -1,7 +1,8 @@
 import { FORMAT_LIST } from '../src/engine/formats';
+import { advancedOf, allControls } from '../src/engine/advanced';
 import { describe, expect, test } from 'vitest';
 import { GRAPHICS } from '../src/engine/graphics';
-import { BRUTAL_RENDERS, SWISS_RENDERS, allowRender } from '../src/engine/graphics/shade';
+import { BRUTAL_RENDERS, SWISS_RENDERS } from '../src/engine/graphics/shade';
 import { chooseParams, lerpRange, paramKey } from '../src/engine/graphics/params';
 import { check } from '../src/engine/invariants';
 import { solve } from '../src/engine/layout';
@@ -47,6 +48,20 @@ describe('the shared graphics library (spec 8.0)', () => {
   });
 });
 
+describe('Advanced offers only the shade renders a style draws (review R22 S2)', () => {
+  for (const style of ['swiss', 'brutal'] as const) test(style, () => {
+    let seen = 0;
+    for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: 12, variants: 'cycle', pick: { motif: 'shade' } })) {
+      const sc = solve(s, stubMeasure).scene, c = allControls(advancedOf(s, sc)).find((x) => x.id === paramKey('shade', 'render'));
+      if (!c || c.kind !== 'range') continue;
+      seen++;
+      expect(c.min).toBe(RENDERS[style]![0]);
+      expect(c.max, 'the control ends at the style\'s last allowed render').toBe(RENDERS[style]![RENDERS[style]!.length - 1]);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
 describe('9.2 with every graphic parameter at both ends of its range, per style', () => {
   // On the Scene this can only fail through placement: boxes and fills are set before parameters matter and
   // every draw is clipped to its box. What an extreme can break in pixels is checked in smoke (graphicLeak).
@@ -55,7 +70,9 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
     test(style, () => {
       let ends = 0;
       const missing: string[] = [];
-      for (const name of usesOf(style)) for (const [k, R] of Object.entries(GRAPHICS[name].params)) for (const v of [R.min, R.max]) {
+      // a parameter's ends as the style draws it: its own range where it draws less than the library (review R22 S2)
+      const own = STYLES[style].parts.graphics.ranges ?? {};
+      for (const name of usesOf(style)) for (const [k, R0] of Object.entries(GRAPHICS[name].params)) for (const v of own[name]?.[k] ?? [R0.min, R0.max]) {
         ends++;
         const pick = pickForGraphic(style, name);
         let reached = 0, absent = 0, n = 0, fallbacks = 0;
@@ -68,8 +85,7 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
           if (f.length) fails.push({ spec: s, f });
           const gs = sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.name === name);
           if (!gs.length) absent++;
-          // R22: a shade render the style does not draw (the blend, in Swiss and Brutalist) is moved to one it does
-          else if (gs.every((g) => g.params[k] === (name === 'shade' && k === 'render' && RENDERS[style] ? allowRender(v, RENDERS[style]!) : v))) reached++;
+          else if (gs.every((g) => g.params[k] === v)) reached++;
         }
         const label = `${style} ${name}.${k} = ${v}`;
         expect(fails, label + '\n' + show(fails)).toEqual([]);

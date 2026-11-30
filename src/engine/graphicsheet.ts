@@ -13,8 +13,8 @@ export interface Roles3 { ground: string; ink: string; accent: string; }
 
 function item(name: string, params: Record<string, number>, P: Roles3, w: number, h: number, margin: number, seed: number): GraphicItem {
   const box = { x: margin, y: margin, w: w - 2 * margin, h: h - 2 * margin };
-  // the extra keys let the other styles' graphics (sun, gradbars) draw for the timing
-  const C = { a: P.accent, accent: P.accent, ink: P.ink, bg: P.ground, b: P.ink, accent2: P.ink, accent3: P.ink, sky1: P.ground };
+  // the extra keys let the other styles' graphics (sun, gradbars, stars) draw for the timing
+  const C = { a: P.accent, accent: P.accent, ink: P.ink, bg: P.ground, ground: P.ground, b: P.ink, accent2: P.ink, accent3: P.ink, sky1: P.ground };
   return prepare(mkGraphic(name, box, seed, 0, C, Object.values(C), { W: w, mod: (w - 2 * margin) / 6, ...params }), GRAPHICS[name]);
 }
 

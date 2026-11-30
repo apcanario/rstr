@@ -189,7 +189,8 @@ export interface KeyMix { a: string; b: string; c?: string; k?: number; mul?: tr
 export interface Constructed extends Graphic {
   geom: (box: Rect, p: Record<string, number>, r: () => number) => { prims: Prim[] };
   shows: (p: Record<string, number>) => string[];
-  mixes?: (p: Record<string, number>) => Record<string, KeyMix>;
+  /** In order: a later recipe may name an earlier one's key. `C` is the item's colours (the overprint chooses its inks). */
+  mixes?: (p: Record<string, number>, C: Record<string, string>) => Record<string, KeyMix>;
 }
 export const isConstructed = (G: Graphic | undefined): G is Constructed => !!G && typeof (G as Constructed).geom === 'function';
 
@@ -202,7 +203,10 @@ export const isConstructed = (G: Graphic | undefined): G is Constructed => !!G &
 export function prepare(g: GraphicItem, G: Graphic | undefined): GraphicItem {
   if (!isConstructed(G)) return g;
   const p = paramsOf(g, G), colours = { ...g.colours }, mixed: NonNullable<GraphicItem['mixed']> = { ...(g.mixed ?? {}) };
-  for (const [k, m] of Object.entries(G.mixes?.(p) ?? {})) {
+  // where the accent is the ink (a black and white palette, spec 5 at R24), the second colour is the ground (or the
+  // plate), so a two-colour graphic does not collapse into one flat mass (review R22 S4)
+  if (colours.ink && colours.a && colours.bg && colours.ink.toLowerCase() === colours.a.toLowerCase()) colours.ink = colours.bg;
+  for (const [k, m] of Object.entries(G.mixes?.(p, colours) ?? {})) {
     const a = colours[m.a], b = colours[m.b], c = m.c ? colours[m.c] : undefined;
     if (!a || !b) continue;
     mixed[k] = m.mul ? { a, b, mul: true, ...(c ? { c } : {}) } : { a, b, k: m.k ?? 0.5 };

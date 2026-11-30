@@ -18,8 +18,18 @@ import type { GraphicsPart } from '../types';
 import { cutControls } from '../../controls';
 import { pinnedCut } from './swiss';
 
+/** Heavy as R8 built it: the twelve graphics before R22. */
+export const BRUTAL_GRAPHICS_R8: readonly string[] = ['barcode', 'slab', 'asterisks', 'arrow', 'numeral', 'bars', 'lines', 'rules', 'dots', 'blocks', 'disc', 'lattice'];
+/** The eight constructed graphics R22 adds to Brutalist (spec 8.0; not moire, not overprint). */
+export const BRUTAL_GRAPHICS_R22: readonly string[] = ['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares'];
 /** Heavy, as built (spec 8.3): the twelve of R8 and eight constructed graphics of R22 (not moire, not overprint). */
-export const BRUTAL_GRAPHICS = ['barcode', 'slab', 'asterisks', 'arrow', 'numeral', 'bars', 'lines', 'rules', 'dots', 'blocks', 'disc', 'lattice', 'gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares'];
+export const BRUTAL_GRAPHICS: string[] = [...BRUTAL_GRAPHICS_R8, ...BRUTAL_GRAPHICS_R22];
+/** The list the graphic stream picks from (as Swiss's, review R22 M1): BRUTAL_GRAPHICS_R8 only for the smoke's Glitch run. */
+let PICK: readonly string[] = BRUTAL_GRAPHICS;
+/** For the smoke's Glitch comparison with the R7 build only (api.ts `graphic.before22`); never called by the app. */
+export const brutalBefore22 = (on: boolean) => { PICK = on ? BRUTAL_GRAPHICS_R8 : BRUTAL_GRAPHICS; };
+/** Library ranges Brutalist draws less of (review R22 S2): shade's renders (BRUTAL_RENDERS, contiguous from steps). */
+export const BRUTAL_RANGES: Record<string, Record<string, [number, number]>> = { shade: { render: [Math.min(...BRUTAL_RENDERS), Math.max(...BRUTAL_RENDERS)] } };
 export const BRUTAL_CUTS = ['disc', 'column', 'strip'] as const;
 type Role = 'accent' | 'ink' | 'ground';
 
@@ -95,15 +105,15 @@ export const numeralFits = (box: Rect, W: number): boolean => numeralHeight(box,
  * no cut-in unless Advanced asks for one, so a short title is not set under a pile of graphics (review bundle 4 S4).
  */
 export function brutalDraw(spec: { pick: { motif: string | null }; params: Record<string, unknown> }, P: Form, rg: () => number, band: Rect, o: { W?: number; title?: number } = {}): BrutalDraw {
-  const W = o.W ?? 1080, hand = !!spec.pick.motif && BRUTAL_GRAPHICS.includes(spec.pick.motif);
-  let first = hand ? spec.pick.motif! : pick(rg, BRUTAL_GRAPHICS);
+  const W = o.W ?? 1080, hand = !!spec.pick.motif && PICK.includes(spec.pick.motif);
+  let first = hand ? spec.pick.motif! : pick(rg, PICK);
   // a numeral the band cannot hold huge gives way to another band graphic (one more draw, only then); a hand pick wins
-  if (!hand && first === 'numeral' && !numeralFits(band, W)) first = pick(rg, BRUTAL_GRAPHICS.filter((n) => n !== 'numeral'));
+  if (!hand && first === 'numeral' && !numeralFits(band, W)) first = pick(rg, PICK.filter((n) => n !== 'numeral'));
   const up = rg();
   // reversed out of a plate of ink or accent, about one roll in four
   const plate: Role | null = up < 0.13 ? 'ink' : up < 0.26 ? 'accent' : null;
   const params = heavyParams(first, spec.params, rg);
-  const u = rg(), set = spec.params['graphics.cut'], pin = pinnedCut(spec.params, first, BRUTAL_GRAPHICS, BRUTAL_CUTS);
+  const u = rg(), set = spec.params['graphics.cut'], pin = pinnedCut(spec.params, first, PICK, BRUTAL_CUTS);
   let drawn = typeof set === 'number' ? Math.max(0, Math.min(2, Math.round(set))) : u < 0.1 ? 2 : u < 0.62 ? 1 : 0;
   // a second graphic or a cut shape picked by hand (spec 10.3) is cut in: at least one, unless Advanced set none
   if ((pin.name || pin.shape) && typeof set !== 'number') drawn = Math.max(1, drawn);
@@ -118,7 +128,7 @@ export function brutalDraw(spec: { pick: { motif: string | null }; params: Recor
   const used = new Set([first]), shapes = new Set<string>();
   const { x, y, w, h } = band;
   for (let k = 0; k < drawn; k++) {
-    let name = pick(rg, BRUTAL_GRAPHICS.filter((n) => !used.has(n)));
+    let name = pick(rg, PICK.filter((n) => !used.has(n)));
     // the first cut-in's graphic and shape picked by hand win (the stream is read as it would be, so nothing else moves)
     if (k === 0 && pin.name) name = pin.name;
     used.add(name);
@@ -142,7 +152,7 @@ export function brutalDraw(spec: { pick: { motif: string | null }; params: Recor
     }
     // a numeral cut in where its box cannot hold it huge gives way to another graphic (S2); the hand-picked second wins
     if (name === 'numeral' && !(k === 0 && pin.name) && !numeralFits(box, W)) {
-      name = pick(rg, BRUTAL_GRAPHICS.filter((n) => !used.has(n) && n !== 'numeral' && !(shape === 'disc' && n === 'disc')));
+      name = pick(rg, PICK.filter((n) => !used.has(n) && n !== 'numeral' && !(shape === 'disc' && n === 'disc')));
       used.add(name);
     }
     cuts.push({ name, shape, role, box, params: heavyParams(name, spec.params, rg) });
@@ -158,7 +168,9 @@ export const brutalGraphics: GraphicsPart = {
   // spec 10.3 Graphic: the first graphic, how many cut into it, the second (the first cut-in) and how it is cut in,
   // and the parameters of each graphic drawn (a value set by hand wins over the heavy end); only the first graphic
   // where the design has no band (a picked one can still bring a band, review R10 S1)
-  controls: (q) => cutControls(q, BRUTAL_GRAPHICS, BRUTAL_CUTS, () => BRUTAL_CUTS, { disc: 'Disc', column: 'Column', strip: 'Strip' }),
+  // Advanced offers only the shade renders Brutalist draws (review R22 S2)
+  ranges: BRUTAL_RANGES,
+  controls: (q) => cutControls(q, BRUTAL_GRAPHICS, BRUTAL_CUTS, () => BRUTAL_CUTS, { disc: 'Disc', column: 'Column', strip: 'Strip' }, BRUTAL_RANGES),
   place(c, plan) {
     const { spec, P, W } = c, band = plan.boxes.graphic;
     if (!band) return [];

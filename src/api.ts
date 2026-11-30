@@ -29,9 +29,8 @@ import { exportName, forgetFailures, makeExport, photoNeed, workingSizes, type F
 import { exportBench, exportPaths, scaleProof, stripsSame } from './engine/pixels';
 import { seedCode } from './engine/spec';
 import { finishStats } from './engine/finishstats';
-import { SWISS_GRAPHICS } from './engine/parts/graphics/swiss';
-import { BRUTAL_GRAPHICS } from './engine/parts/graphics/brutal';
-const SWISS_ALL = [...SWISS_GRAPHICS], BRUTAL_ALL = [...BRUTAL_GRAPHICS];
+import { swissBefore22 } from './engine/parts/graphics/swiss';
+import { brutalBefore22 } from './engine/parts/graphics/brutal';
 import { graphicCanvas, graphicTime, type Roles3 } from './engine/graphicsheet';
 
 /** Every tool call lays out the way the app does: with the wanted pairing only if its fonts are loaded (spec 6). */
@@ -110,10 +109,12 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       time: (name: string, params: Record<string, number>, P: Roles3, n?: number) => graphicTime(name, params, P, n),
       /**
        * For the smoke's Glitch comparison with the R7 build only (as R21 pins the pairings): the Swiss and Brutalist
-       * lists as they were before R22 (`true`), or as built (`false`), in this page. Never called by the app.
+       * lists the graphic stream picks from as they were before R22 (`true`: SWISS_GRAPHICS_R5 and BRUTAL_GRAPHICS_R8,
+       * by name), or as built (`false`), in this page. No exported list is changed (review R22 M1). Never called by the app.
        */
       before22(on: boolean) {
-        for (const [list, all] of [[SWISS_GRAPHICS, SWISS_ALL], [BRUTAL_GRAPHICS, BRUTAL_ALL]] as const) list.splice(0, list.length, ...(on ? all.slice(0, 12) : all));
+        swissBefore22(on);
+        brutalBefore22(on);
       },
     },
     /** Row R7: the Style tab's four tile renders for a spec, timed (ms each), drawn as the app draws them. */
