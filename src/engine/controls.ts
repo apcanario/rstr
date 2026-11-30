@@ -14,6 +14,13 @@ import { GRAPHICS } from './graphics';
 import { paramKey } from './graphics/params';
 import { LANDFORMS, isTopoFamily } from './graphics/field';
 import { RENDERS } from './graphics/topo';
+import { MODULES, SERIES } from './graphics/construct';
+import { GG_GRADES, GG_PRIMS, GG_WHAT } from './graphics/gradgrid';
+import { OP_SHAPES } from './graphics/overprint';
+import { QUARTER_RULES } from './graphics/quarter';
+import { SHADE_RENDERS, SHADE_SHAPES } from './graphics/shade';
+import { STEP_FORMS } from './graphics/steps';
+import { TRI_FORMS } from './graphics/tri';
 import type { Scene } from './scene';
 import { COLOUR_ROLES, type ColourRole, type Facet, type Slot, type Spec } from './spec';
 import { isTreatment, paletteColours, TREAT_PARAMS, TREAT_RANGE, TREATMENT_LABEL, treatOffered, TREATMENTS, treatPairs, TWO_COLOUR, type Treatment } from './treat';
@@ -183,11 +190,29 @@ const paramLabel = (k: string) => PARAM_LABEL[k] ?? human(k.replace(/([a-z])([A-
 const ORD = (n: number) => (n === 1 ? 'Every line' : `Every ${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`);
 const accentNames = (max: number) => Array.from({ length: max + 1 }, (_, i) => (i === 0 ? 'None' : ORD(i)));
 /** The values of integer parameters that name a thing, by graphic and parameter (review R23 M1). */
+const SERIES_NAMES = SERIES.map((s) => (s === 'root2' ? 'Root 2' : human(s)));
+const MODULE_NAMES = MODULES.map((m) => `${m}°`);
+/** The progression and the module, on every constructed graphic that has them (bundle 8 M1). */
+const shared = (name: string) => ({
+  ...(GRAPHICS[name]?.params.series ? { series: SERIES_NAMES } : {}),
+  ...(GRAPHICS[name]?.params.module ? { module: MODULE_NAMES } : {}),
+});
 export const VALUE_NAMES: Record<string, Record<string, string[]>> = {
   topo: { render: RENDERS.map(human), landform: LANDFORMS.map(human) },
   relief: { by: ['Height', 'Slope'] },
   flow: { accent: accentNames(GRAPHICS.flow.params.accent.max) },
   ridges: { accent: accentNames(GRAPHICS.ridges.params.accent.max) },
+  // the R22 graphics (bundle 8 M1)
+  overprint: { ...shared('overprint'), shape: OP_SHAPES.map(human) },
+  gradgrid: { ...shared('gradgrid'), prim: GG_PRIMS.map((x) => (x === 'half' ? 'Half disc' : human(x))), grade: GG_GRADES.map((x) => ({ axis: 'Along an axis', corner: 'From a corner', out: 'Out from a focus', in: 'In toward a focus', wave: 'Wave' })[x]), what: GG_WHAT.map(human) },
+  shade: { ...shared('shade'), shape: SHADE_SHAPES.map((x) => (x === 'half' ? 'Half disc' : human(x))), render: SHADE_RENDERS.map((x) => (x === 'screen' ? 'Line screen' : human(x))), radial: ['Straight', 'Radial'], to: ['Ground', 'Ink'] },
+  tri: { ...shared('tri'), form: TRI_FORMS.map((x) => (x === 'tess' ? 'Tessellation' : human(x))) },
+  steps: { ...shared('steps'), form: STEP_FORMS.map(human), side: ['Bottom', 'Left', 'Top', 'Right'] },
+  arcs: shared('arcs'),
+  rays: { ...shared('rays'), kind: ['Lines', 'Wedges'], fan: ['Full turn', 'Half', 'Quarter'] },
+  quarter: { rule: QUARTER_RULES.map((x) => (x === 'seed' ? 'By the seed' : x === 'row' ? 'By row' : human(x))) },
+  squares: { ...shared('squares'), fill: ['Accent and ground', 'Accent and ink', 'Ink and accent'] },
+  moire: { ...shared('moire'), kind: ['Lines', 'Rings'] },
 };
 
 /**

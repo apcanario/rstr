@@ -28,6 +28,7 @@ import { applyColourEdits } from '../src/engine/recolour';
 import { rng, skip } from '../src/engine/rng';
 import type { GraphicItem, Item, Scene } from '../src/engine/scene';
 import { defaultSpec } from '../src/engine/spec';
+import { VALUE_NAMES } from '../src/engine/controls';
 import { Raster } from './raster';
 
 const W = 540, BOX = { x: 30, y: 40, w: 480, h: 640 }, OUT = '#FFFFFF';
@@ -401,4 +402,18 @@ describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form,
     }
     expect(low).toEqual([]);
   }, 1200000);
+});
+
+describe('bundle 8 M1: Advanced names the values of the R22 parameters', () => {
+  test('every named parameter has one name per value; series, module and each form, shape and kind are named', () => {
+    for (const [g, ks] of Object.entries(VALUE_NAMES)) for (const [k, names] of Object.entries(ks)) {
+      const R = GRAPHICS[g]?.params[k];
+      expect(R?.int, `${g}.${k}`).toBe(true);
+      expect(names, `${g}.${k}`).toHaveLength(R.max - R.min + 1);
+      expect(names.every((x) => typeof x === 'string' && x.length > 0 && !/^\d+$/.test(x)), `${g}.${k}`).toBe(true);
+    }
+    for (const g of CONSTRUCTED) for (const k of ['series', 'module', 'form', 'shape', 'kind', 'prim', 'grade', 'what', 'rule'])
+      if (GRAPHICS[g].params[k]) expect(VALUE_NAMES[g]?.[k], `${g}.${k}`).toBeDefined();
+    expect(VALUE_NAMES.arcs.module[0]).toBe('11.25°');
+  });
 });

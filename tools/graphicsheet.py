@@ -74,8 +74,8 @@ def cells(name, ranges):
         if name == 'shade' and k != 'render' and p['render'] == 4:
             p['render'] = 2
         main = [kk for kk in ('form', 'shape', 'render', 'prim', 'what', 'kind', 'count', 'cols', 'rows', 'by') if kk in p and kk != k][:2]
-        label = f'{fmt(name, k, p[k])} ({end}); ' + ', '.join(fmt(name, kk, p[kk]) for kk in main)
-        out.append((p, label))
+        rest = ', '.join(fmt(name, kk, p[kk]) for kk in main)
+        out.append((p, f'{fmt(name, k, p[k])} ({end})', rest))
     return out
 
 
@@ -102,11 +102,13 @@ def sheets(pg, out_dir):
     for name in CONSTRUCTED + TOPOGRAPHY:
         ranges = pg.evaluate('(n) => window.__rstr.graphic.params(n)', name)
         row = []
-        for i, (p, label) in enumerate(cells(name, ranges)):
+        for i, (p, head, rest) in enumerate(cells(name, ranges)):
             if name in TOPOGRAPHY:
                 # R23: each cell on another landform of the same field seed
                 p = {**p, 'landform': i % len(LANDFORMS)}
-                label += f', {LANDFORMS[i % len(LANDFORMS)]}'
+                rest = ', '.join(x for x in (rest, LANDFORMS[i % len(LANDFORMS)]) if x)
+            # the key list may be empty: no trailing ';' (bundle 8 M2)
+            label = f'{head}; {rest}' if rest else head
             url = pg.evaluate('([n, p, P]) => window.__rstr.graphic.image(n, p, P)', [name, p, PALETTES[i % len(PALETTES)]])
             row.append((Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB'), label))
         strip([row[:6], row[6:]], h=460).save(os.path.join(out_dir, f'graphics-{name}.jpg'), quality=85)
