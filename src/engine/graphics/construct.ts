@@ -216,6 +216,8 @@ export interface Constructed extends Graphic {
    */
   keepInk?: true;
 }
+/** Where the accent is the ink, the share of the ground in the ink's tint (bundle 8 E1). */
+export const INK_TINT = 0.5;
 export const isConstructed = (G: Graphic | undefined): G is Constructed => !!G && typeof (G as Constructed).geom === 'function';
 
 /**
@@ -227,10 +229,15 @@ export const isConstructed = (G: Graphic | undefined): G is Constructed => !!G &
 export function prepare(g: GraphicItem, G: Graphic | undefined): GraphicItem {
   if (!isConstructed(G)) return g;
   const p = paramsOf(g, G), colours = { ...g.colours }, mixed: NonNullable<GraphicItem['mixed']> = { ...(g.mixed ?? {}) };
-  // where the accent is the ink (a black and white palette, spec 5 at R24), the second colour is the ground (or the
-  // plate), so a two-colour graphic does not collapse into one flat mass (review R22 S4); not for the topo family,
-  // whose ink is its main mark (keepInk, review R23 E1)
-  if (!G.keepInk && colours.ink && colours.a && colours.bg && colours.ink.toLowerCase() === colours.a.toLowerCase()) colours.ink = colours.bg;
+  // where the accent is the ink (Swiss Yellow light; a black and white palette, spec 5 at R24), the ink becomes a flat
+  // tint of the accent toward the ground (or the plate): a two-colour graphic does not collapse into one flat mass
+  // (review R22 S4), and a graphic that paints only ink still paints (bundle 8 E1: moving the ink to the ground left
+  // arcs, rays, steps, tri and quarter empty). The tint is mixed again from edited colours like every mixed colour.
+  // Not for the topo family, whose ink is its main mark: it draws a one-colour map (keepInk, review R23 E1).
+  if (!G.keepInk && colours.ink && colours.a && colours.bg && colours.ink.toLowerCase() === colours.a.toLowerCase()) {
+    mixed.ink = { a: colours.a, b: colours.bg, k: INK_TINT };
+    colours.ink = mixHex(colours.a, colours.bg, INK_TINT);
+  }
   for (const [k, m] of Object.entries(G.mixes?.(p, colours) ?? {})) {
     const a = colours[m.a], b = colours[m.b], c = m.c ? colours[m.c] : undefined;
     if (!a || !b) continue;

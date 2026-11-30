@@ -6,7 +6,8 @@
 import { describe, expect, test } from 'vitest';
 import { GRAPHICS, prepare } from '../src/engine/graphics';
 import { clock } from '../src/engine/graphics/clock';
-import { paintPrims, paramsOf } from '../src/engine/graphics/construct';
+import { INK_TINT, paintPrims, paramsOf } from '../src/engine/graphics/construct';
+import { mixHex } from '../src/engine/colour';
 import { FIELD_KEYS, LANDFORMS, TOPO_FAMILY, fieldOf, fieldParams, gridAt, isTopoFamily, type FieldSpec } from '../src/engine/graphics/field';
 import { RELIEF_MIN_DOT, reliefGeom } from '../src/engine/graphics/relief';
 import { SECTION_MIN_STRIP, sectionsGeom } from '../src/engine/graphics/sections';
@@ -267,8 +268,8 @@ describe('review R23 fixes', () => {
       expect(a, id).toBeGreaterThan(100);
       expect(b / a, id + ': pixels with accent = ink against a distinct accent').toBeGreaterThanOrEqual(0.9);
     }
-    // the R22 rule still holds for the graphics it was made for: a constructed graphic outside the family moves its ink
-    expect(withColours('arcs', {}, one).colours.ink).toBe(C.bg);
+    // outside the family the ink becomes a tint of the accent toward the ground (R22 S4, bundle 8 E1)
+    expect(withColours('arcs', {}, one).colours.ink).toBe(mixHex(C.ink, C.bg, INK_TINT));
   }, 120000);
   test('E1: Swiss Yellow light, each topo family graphic picked: its ink is not its ground, and it paints ink', () => {
     for (const motif of TOPO_FAMILY) {

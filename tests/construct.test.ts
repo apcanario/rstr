@@ -10,7 +10,8 @@ import { fieldColour } from '../src/engine/parts/shared/field';
 import { CONSTRUCTED, GRAPHICS, prepare } from '../src/engine/graphics';
 import { arcsGeom } from '../src/engine/graphics/arcs';
 import { clock } from '../src/engine/graphics/clock';
-import { MODULES, SERIES, paramsOf, term, type Constructed } from '../src/engine/graphics/construct';
+import { INK_TINT, MODULES, SERIES, isConstructed, paramsOf, term, type Constructed } from '../src/engine/graphics/construct';
+import { TOPO_FAMILY, fieldParams, isTopoFamily } from '../src/engine/graphics/field';
 import { gradgridGeom } from '../src/engine/graphics/gradgrid';
 import { chooseParams } from '../src/engine/graphics/params';
 import { raysGeom } from '../src/engine/graphics/rays';
@@ -319,6 +320,85 @@ describe('an accent equal to ink (review R22 S4): every two-colour constructed g
       seen.add(`${R.px[i]},${R.px[i + 1]},${R.px[i + 2]}`);
     }
     expect(seen.size, `${name}: painted colours ${[...seen].join(' ')}`).toBeGreaterThanOrEqual(2);
-    expect(g.colours.ink).toBe(BW.bg);
+    // the ink is a flat tint of the accent toward the ground (bundle 8 E1), mixed again from edited colours
+    expect(g.colours.ink).toBe(mixHex(BW.a, BW.bg, INK_TINT));
+    expect(g.mixed?.ink).toEqual({ a: BW.a, b: BW.bg, k: INK_TINT });
   });
+});
+
+describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form, accent = ink included', () => {
+  const W2 = 200, BOX2 = { x: 10, y: 10, w: 180, h: 240 };
+  const ALL = Object.keys(GRAPHICS).filter((n) => isConstructed(GRAPHICS[n]));
+  const fp = (name: string, land: number) => (isTopoFamily(name) ? fieldParams({ seed: 4242, land, crop: 0, page: BOX2 }) : {});
+  const mk = (name: string, p: Record<string, number>, C2: Record<string, string>) =>
+    prepare(mkGraphic(name, BOX2, 7, 0, C2, [], { W: W2, mod: 30, ...p }), GRAPHICS[name]);
+  /** Pixels of the box off the item's ground, the graphic drawn over that ground (no antialiasing). */
+  const off = (g: GraphicItem, bg: string) => {
+    const R = new Raster(W2, 260, bg);
+    GRAPHICS[g.name].draw(R as unknown as CanvasRenderingContext2D, g, skip(rng(g.seed), g.skip), clock(null));
+    const b = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+    let n = 0;
+    for (let y = BOX2.y; y < BOX2.y + BOX2.h; y++) for (let x = BOX2.x; x < BOX2.x + BOX2.w; x++) {
+      const i = (y * R.w + x) * 3;
+      if (R.px[i] !== b[0] || R.px[i + 1] !== b[1] || R.px[i + 2] !== b[2]) n++;
+    }
+    return n;
+  };
+  /** An accent distinct from the ground and the ink: the reference the item's own colours are measured against. */
+  const distinct = (ink: string, bg: string) =>
+    ['#E4002B', '#1B3FAB', '#00A651', '#F6C700'].map((x) => [x, Math.min(contrast(x, bg), contrast(x, ink))] as const).sort((p, q) => q[1] - p[1])[0][0];
+  /** Defaults, each integer parameter at both ends, and three seeded rolls. */
+  const cases = (name: string): Record<string, number>[] => {
+    const G2 = GRAPHICS[name], out: Record<string, number>[] = [{}];
+    for (const [k, R] of Object.entries(G2.params)) if (R.int) out.push({ [k]: R.min }, { [k]: R.max });
+    for (const sd of [11, 22, 33]) out.push(chooseParams(G2, {}, rng(sd)));
+    return out;
+  };
+  test('every constructed graphic, every Swiss palette, both forms, every plate: at least 0.9 of the pixels a distinct accent paints', () => {
+    expect(ALL.length).toBe(CONSTRUCTED.length + TOPO_FAMILY.length);
+    const low: string[] = [];
+    let n = 0, eq = 0;
+    for (const name of ALL) {
+      const cs = cases(name);
+      for (const pal of PALETTES.swiss) for (const mode of ['light', 'dark'] as const) {
+        const F = formOf(pal, mode);
+        for (const plate of [...new Set([F.ground, F.ink, F.accent, fieldColour(F)])]) {
+          const C2 = coloursOnHex(F, plate), ref = { ...C2, a: distinct(C2.ink, C2.bg) };
+          if (C2.a.toLowerCase() === C2.ink.toLowerCase()) eq++;
+          cs.forEach((p0, i) => {
+            const p = { ...p0, ...fp(name, i % 7) }, a = off(mk(name, p, ref), C2.bg), b = off(mk(name, p, C2), C2.bg);
+            n++;
+            if (b < 0.9 * a) low.push(`${name} ${JSON.stringify(p0)} ${pal.id} ${mode} on ${plate}: ${b} of ${a}`);
+          });
+        }
+      }
+    }
+    // Yellow light has the accent equal to the ink, on its ground and on its ink plate
+    expect(eq).toBeGreaterThanOrEqual(2);
+    expect(n).toBeGreaterThan(1000);
+    expect(low).toEqual([]);
+  }, 1200000);
+  test('Swiss Yellow light, each constructed graphic pinned: every constructed item on the Scene paints, its ink is not its ground', () => {
+    const swiss = SWISS_GRAPHICS.filter((n) => isConstructed(GRAPHICS[n]));
+    expect(swiss.length).toBeGreaterThanOrEqual(10);
+    const low: string[] = [];
+    for (const motif of swiss) {
+      let seen = 0;
+      for (const s of specs({ styles: ['swiss'], formats: ['3:4'], n: 8, variants: 'cycle', pick: { motif, palette: 'yellow' } })) {
+        s.mode = 'light';
+        for (const g of solve(s, stubMeasure).scene.items) {
+          if (g.kind !== 'graphic' || !isConstructed(GRAPHICS[g.name])) continue;
+          expect(g.colours.ink.toLowerCase(), `${g.name}: ink is the ground`).not.toBe(g.colours.bg.toLowerCase());
+          // the item's parameters and colours redrawn in the test box, against the same with a distinct accent
+          const p = { ...Object.fromEntries(Object.entries(g.params).filter(([k, v]) => typeof v === 'number' && k in GRAPHICS[g.name].params)), ...fp(g.name, Number(g.params.land) || 0) } as Record<string, number>;
+          const ink0 = g.mixed?.ink?.a ?? g.colours.ink, own = { a: g.colours.a, ink: ink0, bg: g.colours.bg };
+          const a = off(mk(g.name, p, { ...own, a: distinct(ink0, own.bg) }), own.bg), b = off(mk(g.name, p, own), own.bg);
+          if (!(b > 0) || b < 0.9 * a) low.push(`${g.name} ${JSON.stringify(p)} seed ${g.seed}: ${b} of ${a}`);
+          if (g.name === motif) seen++;
+        }
+      }
+      expect(seen, motif).toBeGreaterThan(0);
+    }
+    expect(low).toEqual([]);
+  }, 1200000);
 });
