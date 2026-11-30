@@ -11,7 +11,7 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 5 | R14, R15, R16 | Photo with shuffled placement, photo treatments, export sizes and file types, the A format and A3 print. Closed 26 Nov 2026 |
 | 6 | R17, R12 | Text layers with hierarchy; retouch from notes. R17 closed 27 Nov 2026, R12 closed 27 Nov 2026 |
 | 7 | R19, R21 | Closed 28 Nov 2026 (R19 and R21). Finishes retouched: Grunge as a real photocopy, stronger Grain, stronger VHS (Pedro, 24 Nov 2026, from bundle 3). Real font files in the workspace through npm; Swiss and Brutalist go from 16 and 10 pairings to 32 and 27 (five Brutalist faces dropped by measurement, 75 in all); title weight for Swiss |
-| 8 | R22, R23 | The graphics library grows for the prime styles: ten constructed graphics (graded grids, shaped gradients, arcs, rays, quarter tiles and more) on named progressions; topography in seven renders and seven landforms, with ridges, flow, relief and sections |
+| 8 | R22, R23 | R22 closed 30 Nov 2026. The graphics library grows for the prime styles: ten constructed graphics (graded grids, shaped gradients, arcs, rays, quarter tiles and more) on named progressions; topography in seven renders and seven landforms, with ridges, flow, relief and sections |
 | 9 | R24, R25 | Swiss as a prime style: grids of 4 to 12 columns, four constructive layouts, the Elements filter, 14 palettes; then three new dialects: Basel, Programme, Now. Pedro looks at Swiss before bundle 10 |
 | 10 | R26, R27 | Brutalist as a prime style: the cropped title, three more Heavy layouts, line fills, four graphics, 14 palettes; then two new dialects: Raw, Neo |
 | 11 | R28, R29 | Phase 2 starts. A full-size preview with zoom; the palette library: Wada, riso and chromotome palettes imported by a tool, tagged pastel to fluoro. Pedro strikes palettes out before bundle 12 |
@@ -88,24 +88,6 @@ Read spec 5, 8.0, 8.3, 8.4 and 10.3.
 ## Bundle 8: the graphics library
 
 Read spec 5, 8.0 (Construction, Topography), 8.1 and 8.3 (the graphics lists and what each style may render) and `docs/design/swiss-brutalist.md`. Look at `docs/design/refs/v2-swiss-*.jpg` and `swiss-topo-*.jpg` for how dots, lines and topo are drawn today.
-
-### R22. Constructed graphics
-
-- The progression and module helpers of spec 8.0, shared by every graphic that repeats an element, and the ten graphics of its table: `gradgrid`, `shade`, `arcs`, `rays`, `quarter`, `tri`, `steps`, `squares`, `moire`, `overprint`. Each is a small pure function in `src/engine/graphics/` with at least three parameters taken to their extremes, takes `t`, and exposes its geometry as data a test can read.
-- `shade` has five renders; a style lists the ones it may draw. Swiss: steps, halftone, line screen (blend waits for the Now dialect, R25). Brutalist: steps, halftone, line screen, dither.
-- `overprint` mixes its overlap from two roles, and the mix is made again from edited colours (spec 5).
-- Text over a graded grid, a shade or an overprint is read on pixels as text over a photo is, or set on a plate.
-- All ten join Swiss's list (Zurich, as built) and eight join Brutalist's (not `moire`, not `overprint`), so they show on the phone at once; cut-ins and Advanced controls come from the parts as for every graphic.
-- A sheet per graphic: twelve cells across its parameter extremes.
-
-**Done when:**
-- Each of the ten draws inside its box, is deterministic, and for every parameter its two extremes give different pixels (tested).
-- Sizes, widths, gaps or angles read from the geometry of `arcs`, `rays`, `steps`, `squares` and `gradgrid` follow the named progression and module to within 1 px or 0.1 degree (tested).
-- Over 300 shuffles Swiss draws no blend and Brutalist draws neither a blend nor a smooth gradient of any kind (tested on the Scene).
-- An `overprint` overlap equals the two roles multiplied, before and after a colour edit (tested).
-- Swiss with 22 graphics and Brutalist with 20 pass the three variety tests of spec 8.0 and 9.2 over 200 seeds in every format and mode, with and without a photo (tested).
-- A 1080 render of each graphic at its densest setting is timed and recorded; none takes longer than the slowest graphic of the R9 build without a changelog line.
-- `shots/graphics-<id>.jpg` exists for the ten. Whether they look right is Pedro's call.
 
 ### R23. Topography
 
@@ -376,6 +358,7 @@ Read spec 6, 8.11 and 9.4.
 
 One line per closed row: id, title, date closed, chats it took, review file.
 
+- **R22. Constructed graphics.** 30 Nov 2026, 1 chat (bundle 8; the builder, reviewer and fixer ran as separate Opus 5.5 agents). Review R22 applied (fix: 1 error, 4 should-fix, 5 minor; all 10 applied by the fixer, 0 rejected, 0 rebuilds); `docs/reviews/R22.md`. Ten graphics, Swiss 22 and Brutalist 20; see `docs/CHANGELOG.md`.
 - **R21. Real fonts in the workspace; more faces for Swiss and Brutalist.** 28 Nov 2026, 1 chat (bundle 7; the builder, reviewer and fixer ran as separate Opus 5.5 agents). Review R21 applied (fix: 0 errors, 9 should-fix, 8 minor; all 17 applied by the fixer, none rejected, 0 rebuilds); 75 pairings kept of 80 (five Brutalist faces dropped by name in the changelog); Carried R3 (1), (3), (4), (5) and R21 (from R10) cleared, R3 (2) and the Google-only skip stay; see `docs/CHANGELOG.md` and `docs/reviews/R21.md`.
 - **R19. Finishes retouched.** 28 Nov 2026, 1 chat (bundle 7; the builder, reviewer and fixer ran as separate Opus 5.5 agents). Review R19 applied (fix: 1 error, 6 should-fix, 4 minor; 9 applied, E1 in part (the Vaporwave guard share is tested per style and recorded in spec 9.4, not removed), M4 rejected and recorded as an exception in spec 7.1, S6 left to Pedro, M1 recorded as a Choice; none rebuilt); see `docs/CHANGELOG.md` and `docs/reviews/R19.md`.
 - **Bundle 6 viewer check.** 27 Nov 2026. Fix: 0 errors, 4 should-fix, 8 minor; all 12 applied by the fixer (an Opus 5.5 agent), 0 rejected: S1 in the engine (later words' paper halos kept off the boxed word's letters, tested; smoke fails on any photo copier cell under its ratio before the pass), M8 as Carried Retouch (from bundle 6), the changelog notes of S3 and M6 left to the main chat's entry. `docs/reviews/bundle-6.md`.
