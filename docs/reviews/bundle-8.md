@@ -7,7 +7,7 @@ DRAFT, scripts still running. Viewer: one fresh Opus 5.5 agent. Build reviewed: 
 Run on 12c2ddd plus this review file only, one detached chain (check, then smoke, then sheet), logs in `/tmp/b8/`.
 
 - check: exit 0, 25 files, 456 passed, 1 skipped, vitest 2010.8 s (13:02:56 to 13:36:29 UTC); photo type-seed moves Swiss 0, Postmodern 0, Brutalist 12 of 256, Vaporwave 0, as the changelog records.
-- smoke: (pending)
+- smoke: exit 0, passed, 0 FAIL, 1 online check SKIPPED (Google Fonts, Carried R3), 778 graphic parameter ends and 6224 pixel checks passed, 13:36:29 to 14:54:40 UTC (78 min). Two WARN: clean Swiss 9:16 export 2.13 x the R7 build (55 ms, JPEG 42; Carried R20 (from R23)), and **grunge Brutalist 9:16 export 2.30 x the R7 build** (434 ms against 189; effect 288, paint 18, JPEG 60), which no earlier run recorded (S3).
 - sheet: (pending)
 
 ## Findings
@@ -20,6 +20,8 @@ Run on 12c2ddd plus this review file only, one detached chain (check, then smoke
 
 - **S1. `README.md` line 7: "a numeral is never drawn on a map unless picked by hand" is false.** `src/engine/parts/graphics/swiss.ts` lines 100 to 110 and 251 refuse a hand-picked second graphic that would put the numeral on a topo-family graphic, and the second picker does not offer it (review R23 M2; changelog R23: "a hand pick never puts the numeral on a map"; `tests/topo.test.ts` "M2"). Fix: "a numeral is never drawn on a map, by Shuffle or by hand".
 - **S2. The Swiss topo refs no longer match their comparison cells.** `shots/refs-compare.jpg` rows 1 and 3: `ref-swiss-topo-1x1` (organic hairline contours, one accent line) is now drawn as hachure ticks, `-3x4` and `-9x16` as dashed concentric rings, and `ref-swiss-notext-1x1` (organic orange and white contours) as a close crop of a few dashed rings over an almost empty page. R23 gave topo its own render, landform and crop stream, so the designs that recreate the approved refs draw whatever that stream rolls. Spec 8.1 keeps the `v2-swiss-*` and `swiss-*` refs as Zurich's target, and the comparison sheet no longer shows that the target look is still drawn. Fix: in the refs comparison of `tools/sheet.py` pin the topo field to what each ref shows (hairline or index render, summit or twin, crop 0, an interval near the ref's) so the cells compare like with like; Pedro judges from the phone whether hachure, dashed and close crops belong in Zurich (add to Retouch (from R23)).
+
+- **S3. A second export WARN, grunge Brutalist 9:16 at 2.30 x the R7 build, is in no record.** `/tmp/b8/smoke.log` line 231. The R22 and R23 entries and every main-chat, builder, reviewer and fixer run they cite report one WARN (clean Swiss); the bundle 7 viewer and fixer runs report none. Brutalist's graphic list grew from 12 to 20 at R22, and this design's paint is 18 ms against 7 for clean Brutalist; the Grunge effect itself is 288 ms of the 434. One run cannot say whether it is the new graphics or the machine. Fix: time `bench` for that design five times on 12c2ddd and on 8e95350's parent (7975941), then either fix or widen Carried R20 (from R23) to name it with its figures, and a changelog line (row R19's rule).
 
 ### Minor
 
