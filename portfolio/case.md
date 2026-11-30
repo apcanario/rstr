@@ -78,7 +78,7 @@ Captured headless from the app on 29 Nov 2026 with real fonts; the first Grunge 
 | Design chat | Three chats with the most capable model, the first one long. Built the throwaway prototype, turned decisions into a spec with testable rules, wrote the backlog. Wrote no app code. |
 | Build chats | A cheaper model, one chat per session, started from the same two lines. Deliberately thin: reads the rules, launches agents, runs the scripts, keeps the records. |
 | Agents | A fresh one for each job. Builder writes. Reviewer, who has not seen the build, audits against the spec. Fixer applies every finding. A viewer checks the session. |
-| Scripts | The judge. Type check, 390 unit tests, and a browser run that fails on any text that overflows, overlaps or lacks contrast. |
+| Scripts | The judge. Type check, 459 unit tests, and a browser run that fails on any text that overflows, overlaps or lacks contrast. |
 
 **The split is the method.** The expensive model thinks once about what to build. Cheaper models do the volume. No model marks its own work. A person decides what is good.
 

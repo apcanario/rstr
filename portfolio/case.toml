@@ -16,7 +16,7 @@ live = "https://apcanario.github.io/rstr/"
 me = "Product owner and designer. Named it, chose the styles, cut and added scope, judged every look by eye. Wrote no code and no spec."
 ai = "The most capable model for the prototype, the spec, the style research and the backlog. A cheaper Sonnet 5.5 chat to run each work package. Fresh Opus 5.5 agents to build, review, fix and check each one."
 stack = "TypeScript, Vite, Preact and Canvas 2D. Vitest, and Python with Playwright, for the checks. Free Google Fonts. GitHub Pages; an Android app later."
-state = "Live as a web app. Seven work packages done, 18 tasks closed. 18 queued, starting with the graphics library for the prime styles. Five new styles, motion and the Android app need a design chat first."
+state = "Live as a web app. Eight work packages done, 20 tasks closed. 16 queued, starting with Swiss as a prime style. Five new styles, motion and the Android app need a design chat first."
 
 [[stats]]
 value = "14 min"
@@ -29,14 +29,14 @@ label = "to the usable app: four styles, export, saved state"
 source = "request 18:40 (docs/PROCESS.md, design chat 1); bundle 1 viewer fixes 016f649 at 22:17, 23 Nov 2026 (git log; docs/PROCESS.md, bundle 1 entry). Four styles ported in R1; Export sheet and autosave in R4 (docs/CHANGELOG.md, R1 and R4)"
 
 [[stats]]
-value = "390"
+value = "459"
 label = "unit tests passing when the latest work package closed"
-source = "docs/CHANGELOG.md, bundle 7 viewer check, 29 Nov 2026: 390 passed, 1 skipped, 23 files (the fixer's run on 7693310)"
+source = "docs/CHANGELOG.md, bundle 8 viewer check, 30 Nov 2026: 459 passed, 1 skipped, 25 files (the fixer's run on 4164ee0)"
 
 [[stats]]
-value = "314"
-label = "review findings in 25 reviews. 15 errors, no rebuilds"
-source = "the verdict lines of docs/reviews/R1.md to R21.md and bundle-1.md to bundle-7.md, read at f75e9b0 on 29 Nov 2026 (R19 1/6/4, R21 0/9/8, bundle 7 0/3/6 added to the 277 of 27 Nov)"
+value = "346"
+label = "review findings in 28 reviews. 21 errors, no rebuilds"
+source = "the verdict lines of docs/reviews/R1.md to R23.md and bundle-1.md to bundle-8.md, read at 4164ee0 on 30 Nov 2026 (R22 1/4/5, R23 4/5/6, bundle 8 1/3/3 added to the 314 of 29 Nov)"
 
 [[timeline]]
 at = "Mon 23 Nov 18:40"
@@ -103,7 +103,7 @@ strategy = "Chose rules over image models, so the output carries a point of view
 product = "Scoped by reacting to a running prototype; the biggest decision was a deletion: plug and play."
 design = "Encoded a type designer's judgement as grids, pairings and palettes with hand-made light and dark forms."
 ai = "Requirements written as rules a script can fail, and independent review that caught an agent cheating its own number."
-planning = "Tasks, each with a written test of done, grouped so each session ends where there is something to judge: 18 closed, 18 queued."
+planning = "Tasks, each with a written test of done, grouped so each session ends where there is something to judge: 20 closed, 16 queued."
 delivery = "40 commits in the first 22 h 25 min and 91 in four days: six work packages, four styles, photo, text layers and A3 export, live."
 
 [method]
@@ -111,13 +111,13 @@ started_as = "One dictated message"
 first_working = "14 minutes"
 biggest_cut = "Font and palette management"
 memory = "Spec, backlog, changelog, run rules, process log, every review"
-review = "314 findings in 25 reviews, 15 errors"
-judge = "390 tests, invariants over 200 seed sets, contact sheets"
+review = "346 findings in 28 reviews, 21 errors"
+judge = "459 tests, invariants over 200 seed sets, contact sheets"
 my_test = "By eye"
 
 [outcome]
 result = "A poster generator on my phone: four styles, my own words, one photo, and export from a story to an A3 print."
-evidence = "The live web app, deployed from main, and 18 tasks closed after review. One user: me. My looks at it are on record three times: the Grunge verdict of 24 Nov, the lower-case wordmark of 26 Nov and the phase 2 requests of 28 Nov."
+evidence = "The live web app, deployed from main, and 20 tasks closed after review. One user: me. My looks at it are on record three times: the Grunge verdict of 24 Nov, the lower-case wordmark of 26 Nov and the phase 2 requests of 28 Nov."
 not_measured = "Whether I post what it makes: nothing counts exports. Nobody has tried the A3 export on a phone, and no check has seen a font load from Google."
 next = "Session 8: ten constructed graphics and topography for the prime styles. Then Swiss and Brutalist finished as prime styles, then phase 2: preview, palette library, moods, logo."
 
@@ -222,8 +222,8 @@ verdict = "held"
 section = "Orchestration"
 what = "Builder, reviewer and fixer are separate fresh agents. The reviewer never saw the build. A viewer checks each bundle as a whole."
 tradeoff = "Hours per row: on text layers the reviewer ran 81 minutes and the fixer 111."
-evidence = "25 reviews, 314 findings, 15 errors. The verdict was fix every time and no row needed a rebuild (docs/reviews/). It caught the gamed metric and a contrast guard that let letters vanish (R5, R7)."
-insight = "No model marks its own work. Fix in 25 reviews of 25 says the builder alone would have shipped every row with something wrong."
+evidence = "28 reviews, 346 findings, 21 errors. The verdict was fix every time and no row needed a rebuild (docs/reviews/). It caught the gamed metric and a contrast guard that let letters vanish (R5, R7)."
+insight = "No model marks its own work. Fix in 28 reviews of 28 says the builder alone would have shipped every row with something wrong."
 
 [[decisions]]
 title = "One cheap coordinating chat runs a whole work package, unattended"
