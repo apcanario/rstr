@@ -6,7 +6,7 @@ DRAFT, scripts still running. Viewer: one fresh Opus 5.5 agent. Build reviewed: 
 
 Run on 12c2ddd plus this review file only, one detached chain (check, then smoke, then sheet), logs in `/tmp/b8/`.
 
-- check: (pending)
+- check: exit 0, 25 files, 456 passed, 1 skipped, vitest 2010.8 s (13:02:56 to 13:36:29 UTC); photo type-seed moves Swiss 0, Postmodern 0, Brutalist 12 of 256, Vaporwave 0, as the changelog records.
 - smoke: (pending)
 - sheet: (pending)
 
@@ -24,5 +24,5 @@ Run on 12c2ddd plus this review file only, one detached chain (check, then smoke
 ### Minor
 
 - **M1. Advanced shows bare indices for R22 parameters.** `shots/screen-360x640-adv-swiss-graphic-4.png` to `-6.png` (overprint): "Shape 0", "Module 2", "Dir 0". R23 M1 named topo's, relief's, flow's and ridges' values in `VALUE_NAMES` (`src/engine/controls.ts` lines 186 to 191); overprint's shape, every constructed graphic's module (11.25 to 45 degrees) and series, gradgrid's prim, grade and what, tri's and steps' form still read as numbers. Fix: add them to `VALUE_NAMES` (the names are in `tools/graphicsheet.py`'s `NAMES`, `SERIES`, `MODULES`).
-- **M2. Sheet labels with an empty key list end in ";" or ";,".** `tools/graphicsheet.py` line 77 and the topography label at line 108: `graphics-arcs.jpg` "count 4 (min);", `graphics-ridges.jpg` "rows 12 (min);, summit". Fix: join the parts only when they are not empty.
+- **M2. Sheet labels with an empty key list end in ";" or ";,".** `tools/graphicsheet.py` line 77 and the topography label at line 109: `graphics-arcs.jpg` "count 4 (min);", `graphics-ridges.jpg` "rows 12 (min);, summit". Fix: join the parts only when they are not empty.
 - **M3. Spec 8.0's "3 in 28" goes stale at R24.** `docs/SPEC.md` line 254: it matches the 26 graphics built now (26 + 2 = 28) and `TOPO_WEIGHT` 3, but 8.1 lists 27 (`arrow` joins at R24), and then topo is 3 in 29. Fix: write it as "topo three times, every other graphic once", or R24 updates the figure.
