@@ -37,7 +37,10 @@ import { FORMAT_LIST } from '../src/engine/formats';
  * R23 (30 Nov 2026) adds the four topography graphics to the Swiss list (22 to 26), weights topo for the first graphic
  * and gives the topo family the design's height field, so the graphic stream picks another graphic for most Swiss
  * designs that draw one: 112 of 168 Swiss entries (every one that draws a graphic; no frame changed) were recorded
- * again then, marked `since: "R23"`; the Postmodern, Brutalist and Vaporwave entries are unchanged.
+ * again then; they had been recorded again at R22 too, so they are marked `since: ["R22", "R23"]` (review R23 M4: the
+ * single mark `R23` had overwritten `R22`). The R23 review fixes give every topo family graphic the box its crop counts
+ * lines in and the interval it counts by (E2), so the 56 Swiss entries that draw one (of the 112 that draw a graphic; no
+ * frame changed) were recorded again then, `"R23 review"` added to their marks; nothing else changed.
  */
 const FIX: { spec: Record<string, unknown>; fp: string; frame: string }[] = JSON.parse(readFileSync(new URL('./fixtures/v1-kept.json', import.meta.url), 'utf8'));
 const strip = (k: string, v: unknown) => (k === 'lid' || k === 'flagged' || k === 'mixed' || k === 'boxed' ? undefined : v);
