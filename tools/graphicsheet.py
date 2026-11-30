@@ -13,7 +13,7 @@ compare with the older graphics as this build draws them, on the same machine an
 itself cannot be timed from this clone (its history is squashed; review R22 E1).
 
     python3 tools/graphicsheet.py --time --runs 5   # five timing runs in one page: each graphic's median and range
-    python3 tools/graphicsheet.py --topo --runs 5   # row R23: each topo render against R5's topo
+    python3 tools/graphicsheet.py --topo --runs 5   # row R23: every render of the field against R5's topo and the slowest older graphic
 
 `sheets()` also writes `shots/topo-variety.jpg` (every render against every landform, and a row of crops) and a sheet
 for each of R23's four topography graphics, each cell on another landform.
@@ -152,26 +152,53 @@ def times(pg):
     return rows
 
 
+# row R23 (review R23 E3): each render of the field at its default, its densest one-parameter setting and its densest
+# combination; each the slowest of the seven landforms
+R5_CASES = [('R5 topo, defaults (16 levels)', {}), ('R5 topo, 40 levels', {'levels': 40}),
+            ('R5 topo, worst (40 levels, 9 hills, scale 0.08, weight 12)', {'levels': 40, 'hills': 9, 'scale': 0.08, 'weight': 12})]
+FIELD_CASES = {
+    'ridges': [('defaults', {}), ('rows 90', {'rows': 90}), ('rows 90, weight 12, height 0.6, accent 1', {'rows': 90, 'weight': 12, 'height': 0.6, 'accent': 1})],
+    'flow': [('defaults', {}), ('count 900', {'count': 900}), ('count 900, length 0.8, weight 12, accent 1', {'count': 900, 'length': 0.8, 'weight': 12, 'accent': 1})],
+    'relief': [('defaults', {}), ('cols 110', {'cols': 110}), ('cols 110, size 1.4, gamma 0.4', {'cols': 110, 'size': 1.4, 'gamma': 0.4}),
+               ('cols 110, by slope, size 1.4, gamma 0.4', {'cols': 110, 'by': 1, 'size': 1.4, 'gamma': 0.4})],
+    'sections': [('defaults', {}), ('count 6, height 1, rule 4', {'count': 6, 'height': 1, 'rule': 4})],
+}
+
+
 def topo_times(pg, runs=5):
-    """Row R23: each topo render drawn over a 1080 x 1920 box against R5's topo (an item with no render), at the default
-    line count (16) and at the densest (R5: 40 levels; R23: interval 60, the slowest of the seven landforms), each a
-    median of 5 draws, then the median and range over `runs` runs. The bar (row R23): none over twice R5's topo."""
+    """Row R23 (review R23 E3): every render of the field drawn over a 1080 x 1920 box: topo's seven renders at
+    intervals 16, 40 and 60 and at their densest combination (interval 60, weight 12, an index line every 2nd), and
+    ridges, flow, relief and sections at their defaults, densest one-parameter and densest combination; each the
+    slowest of the seven landforms, each a median of 5 draws, then the median and range over `runs` runs. Against R5's
+    topo (an item with no render) like for like (40 lines against 40 levels) and worst against worst, and against the
+    slowest graphic of the library before R23 in the same runs (times(), without topo and R23's four). The bar (row
+    R23): none over twice R5's topo without a changelog line."""
     P = PALETTES[0]
-    t = lambda p: pg.evaluate('([p, P]) => window.__rstr.graphic.time("topo", p, P, 5)', [p, P])
-    res = {}
+    t = lambda n, p: pg.evaluate('([n, p, P]) => window.__rstr.graphic.time(n, p, P, 5)', [n, p, P])
+    worst = lambda n, p: max(t(n, {**p, 'landform': l}) for l in range(len(LANDFORMS)))
+    res, older = {}, []
     for k in range(runs):
-        res.setdefault('R5 topo, 16 levels', []).append(t({}))
-        res.setdefault('R5 topo, 40 levels', []).append(t({'levels': 40}))
+        for label, p in R5_CASES:
+            res.setdefault(label, []).append(t('topo', p))
         for ri, name in enumerate(RENDERS):
-            res.setdefault(f'{name}, interval 16', []).append(t({'render': ri, 'interval': 16, 'landform': 0}))
-            res.setdefault(f'{name}, interval 60 (worst landform)', []).append(max(t({'render': ri, 'interval': 60, 'landform': l}) for l in range(len(LANDFORMS))))
-        print(f'run {k + 1} of {runs}')
-    base16, base40 = sorted(res['R5 topo, 16 levels'])[runs // 2], sorted(res['R5 topo, 40 levels'])[runs // 2]
+            for iv in (16, 40, 60):
+                res.setdefault(f'topo {name}, interval {iv}', []).append(worst('topo', {'render': ri, 'interval': iv}))
+            res.setdefault(f'topo {name}, interval 60, weight 12, every 2', []).append(worst('topo', {'render': ri, 'interval': 60, 'weight': 12, 'every': 2}))
+        for name, cases in FIELD_CASES.items():
+            for label, p in cases:
+                res.setdefault(f'{name} {label}', []).append(worst(name, p))
+        rows = [r for r in times(pg) if r[0] not in TOPOGRAPHY and r[0] != 'topo']
+        older.append(max(rows, key=lambda r: r[1]))
+        print(f'run {k + 1} of {runs}: slowest older graphic {older[-1][0]} {older[-1][1]:.1f} ms ({older[-1][2]})', flush=True)
+    med = lambda xs: sorted(xs)[len(xs) // 2]
+    b40, bw, bo = med(res['R5 topo, 40 levels']), med(res['R5 topo, worst (40 levels, 9 hills, scale 0.08, weight 12)']), med([o[1] for o in older])
+    print(f'bars: R5 topo at 40 levels {b40:.1f} ms; R5 topo at its worst {bw:.1f} ms; slowest older graphic (median of the runs) {bo:.1f} ms')
+    print(f'{"case":62s} {"median":>8s} {"[range]":>18s} {"x R5@40":>8s} {"x R5 worst":>10s} {"x older":>8s}')
     for name, xs in res.items():
         xs = sorted(xs)
-        med = xs[len(xs) // 2]
-        bar = base16 if 'interval 16' in name or '16 levels' in name else base40
-        print(f'topo {name:38s} {med:7.1f} ms [{xs[0]:.1f}, {xs[-1]:.1f}]  {med / bar:4.2f} x R5' + ('  OVER 2x' if med > 2 * bar else ''))
+        m = med(xs)
+        flag = '  OVER 2x R5 (both readings)' if m > 2 * bw else '  OVER 2x R5 at 40 levels' if m > 2 * b40 else ''
+        print(f'{name:62s} {m:8.1f} [{xs[0]:7.1f}, {xs[-1]:7.1f}] {m / b40:8.2f} {m / bw:10.2f} {m / bo:8.2f}{flag}')
 
 
 if __name__ == '__main__':
