@@ -51,7 +51,7 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Human input during the chat: the starter above; "[Request interrupted by user] Continue from where you left off." six times as counted by the main chat (each followed by a session restart notice from the harness; further restarts came without it); "Status" (Sun 29 Nov 20:54 Lisbon), answered with a short state report; "Still r22???" (Mon 30 Nov 07:33 Lisbon), answered: R22 had closed and been pushed, R23 was in review.
 - Stopped: finished the bundle.
 - Commits: 1cec50a..4164ee0 on main (builders, reviewers, fixers), plus the close commits 8e95350 (R22), 12c2ddd (R23) and this close's; Pages runs for 8e95350 and 12c2ddd succeeded (checked with `gh run list`); this close's run is named in the reply if seen.
-- Usage: not visible for the main chat. Agent figures as above. The session server restarted at least ten times over the chat (agent stop notices: R22 builder 1, R22 fixer 2, R23 builder 1, R23 reviewer 2, bundle 8 fixer 1, plus main-chat-only interruptions).
+- Usage: not visible for the main chat. Agent figures as above. Agent stops by a session restart: 7 (R22 builder 1, R22 fixer 2, R23 builder 1, R23 reviewer 2, bundle 8 fixer 1); the interruptions of the main chat above came with further restarts that stopped no agent. Correction, 30 Nov 2026: the first version of this line said "at least ten restarts", which the log did not support.
 - Carried out of this chat: Retouch (from R23), R20 (from R23) (widened by the viewer to the Brutalist Grunge export). Cleared: none of the older Carried items.
 
 ### 29 Nov 2026 · Portfolio · chat 1 (one Opus 5.5 agent; first session clock reading 08:27 WET, last 10:47)
