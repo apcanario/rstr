@@ -22,17 +22,29 @@ export const isTopoFamily = (n: string) => (TOPO_FAMILY as readonly string[]).in
 /** The field's two parameters (topo's `landform` and `crop`, spec 8.0): they belong to the design, not to one graphic. */
 export const LANDFORM_RANGE: Range = { min: 0, max: 6, def: 0, int: true, own: true };
 export const CROP_RANGE: Range = { min: 0, max: 1, def: 0, own: true };
-/** The zoom at the closest crop: the whole massif at crop 0, a close-up of three or four lines at crop 1. */
-export const MAX_ZOOM = 6;
+/** The furthest the crop may zoom (review R23 E2: the zoom is searched, this only bounds the search). */
+export const MAX_ZOOM = 400;
+/** Lines a close-up holds (spec 8.0: "a close-up of three or four lines"). */
+export const CLOSE_LINES = 3.5;
+/** The interval a field counts its lines by when no topo names one (a ridges, flow, relief or sections drawn alone). */
+export const DEFAULT_INTERVAL = 16;
 
-export interface FieldSpec { seed: number; land: number; crop: number; page: Rect; }
+/**
+ * A field: its seed, landform, crop and page; `frame`, the box whose lines the crop counts (the topo's own box, or the
+ * first graphic of the family; the page when drawn alone), and `n`, the interval it counts them by (review R23 E2).
+ */
+export interface FieldSpec { seed: number; land: number; crop: number; page: Rect; frame?: Rect; n?: number; }
 interface Hill { x: number; y: number; a: number; sx: number; sy: number; c: number; s: number; }
 export interface Field {
   spec: FieldSpec;
   /** Height at a point of the item's frame. */
   at(x: number, y: number): number;
-  /** The lowest and highest heights over the whole page at crop 0 (contour levels are spaced over these). */
+  /** The lowest and highest heights over the whole page at crop 0 (the profiles and screens are scaled by these). */
   lo: number; hi: number;
+  /** The lowest and highest heights over the frame at crop 0: topo's levels are spaced over these (review R23 E2). */
+  llo: number; lhi: number;
+  /** The zoom the crop chose (1: the whole massif). */
+  zoom: number;
   /** The landmark, in the frame: summit, basin floor or saddle point; the zoom keeps it in place. */
   mark: [number, number];
   /** A coast or islands: heights at the sea are 0 exactly, and the shoreline is drawn heavy. */
@@ -41,18 +53,27 @@ export interface Field {
 
 /** The field's parameters as an item's params carry them. */
 export function fieldParams(fs: FieldSpec): Record<string, number> {
-  return { fs: fs.seed, land: fs.land, crop: fs.crop, fx: fs.page.x, fy: fs.page.y, fw: fs.page.w, fh: fs.page.h };
+  const q = fs.frame;
+  return { fs: fs.seed, land: fs.land, crop: fs.crop, fx: fs.page.x, fy: fs.page.y, fw: fs.page.w, fh: fs.page.h,
+    ...(q ? { qx: q.x, qy: q.y, qw: q.w, qh: q.h } : {}), ...(typeof fs.n === 'number' ? { fn: fs.n } : {}) };
 }
+/** The keys a field writes into an item's params. */
+export const FIELD_KEYS = ['fs', 'land', 'crop', 'fx', 'fy', 'fw', 'fh', 'qx', 'qy', 'qw', 'qh', 'fn'] as const;
 /** The field an item's params name, or (drawn alone) one from the stream over the box. */
 export function fieldSpecOf(p: Record<string, number>, box: Rect, r: () => number): FieldSpec {
-  if (typeof p.fs === 'number' && typeof p.fw === 'number') return { seed: p.fs, land: p.land ?? 0, crop: p.crop ?? 0, page: { x: p.fx, y: p.fy, w: p.fw, h: p.fh } };
-  return { seed: Math.floor(r() * 4294967296), land: p.landform ?? p.land ?? 0, crop: p.crop ?? 0, page: box };
+  const n = typeof p.fn === 'number' ? p.fn : typeof p.interval === 'number' ? p.interval : DEFAULT_INTERVAL;
+  if (typeof p.fs === 'number' && typeof p.fw === 'number') {
+    const page = { x: p.fx, y: p.fy, w: p.fw, h: p.fh };
+    return { seed: p.fs, land: p.land ?? 0, crop: p.crop ?? 0, page, frame: typeof p.qw === 'number' ? { x: p.qx, y: p.qy, w: p.qw, h: p.qh } : page, n };
+  }
+  return { seed: Math.floor(r() * 4294967296), land: p.landform ?? p.land ?? 0, crop: p.crop ?? 0, page: box, frame: box, n };
 }
 
 const memo = new Map<string, Field>();
 /** The field of a spec (memoised: every graphic of a design asks for the same one). */
 export function fieldOf(fs: FieldSpec): Field {
-  const key = `${fs.seed}|${fs.land}|${fs.crop}|${fs.page.x}|${fs.page.y}|${fs.page.w}|${fs.page.h}`;
+  const q = fs.frame ?? fs.page;
+  const key = `${fs.seed}|${fs.land}|${fs.crop}|${fs.page.x}|${fs.page.y}|${fs.page.w}|${fs.page.h}|${q.x}|${q.y}|${q.w}|${q.h}|${fs.n ?? DEFAULT_INTERVAL}`;
   let f = memo.get(key);
   if (!f) {
     f = build(fs);
@@ -65,9 +86,11 @@ export function fieldOf(fs: FieldSpec): Field {
 function build(fs: FieldSpec): Field {
   const r = rng(fs.seed), P = fs.page, S = Math.max(1, Math.min(P.w, P.h));
   const land = Math.max(0, Math.min(LANDFORMS.length - 1, Math.round(fs.land))), form = LANDFORMS[land];
-  const U = P.w / S, V = P.h / S;
-  // the landmark, in page units (the shorter side is 1), well inside the page
-  const mx = U * (0.3 + 0.4 * r()), my = V * (0.3 + 0.4 * r());
+  const U = P.w / S, V = P.h / S, Q = fs.frame ?? P;
+  // the landmark, in page units (the shorter side is 1), well inside the frame (the page when drawn alone), so a zoom
+  // about it keeps it in the frame and the frame's regions nest as the crop closes in (review R23 E2)
+  const qx = (Q.x - P.x) / S, qy = (Q.y - P.y) / S, qw = Q.w / S, qh = Q.h / S;
+  const mx = qx + qw * (0.3 + 0.4 * r()), my = qy + qh * (0.3 + 0.4 * r());
   const th = r() * Math.PI, dx = Math.cos(th), dy = Math.sin(th);
   const hills: Hill[] = [];
   const hill = (x: number, y: number, a: number, sx: number, sy = sx, ang = 0) => hills.push({ x, y, a, sx, sy, c: Math.cos(ang), s: Math.sin(ang) });
@@ -121,10 +144,11 @@ function build(fs: FieldSpec): Field {
       sea = 0.3;
       break;
     case 'islands': {
-      hill(mx, my, 1, 0.11 + 0.05 * r());
+      // large enough to read as land (review R23 S5: at 0.11 to 0.16 the page was nine tenths sea)
+      hill(mx, my, 1, 0.18 + 0.08 * r());
       const n = 3 + Math.floor(r() * 5);
-      for (let i = 0; i < n; i++) hill(U * (0.08 + 0.84 * r()), V * (0.08 + 0.84 * r()), 0.45 + 0.4 * r(), 0.05 + 0.08 * r());
-      sea = 0.28;
+      for (let i = 0; i < n; i++) hill(U * (0.08 + 0.84 * r()), V * (0.08 + 0.84 * r()), 0.45 + 0.4 * r(), 0.08 + 0.08 * r());
+      sea = 0.2;
       break;
     }
   }
@@ -137,17 +161,57 @@ function build(fs: FieldSpec): Field {
     if (slope) z += slope.k * ((u - mx) * dx + (v - my) * dy + 0.32);
     return sea ? Math.max(0, z - sea) : z;
   };
-  const Z = Math.pow(MAX_ZOOM, Math.max(0, Math.min(1, fs.crop)));
-  // levels over the whole massif at crop 0: a close-up shows a few of them, not a new set
+  // the profiles and screens are scaled over the whole page at crop 0
   let lo = Infinity, hi = -Infinity;
   for (let j = 0; j <= 48; j++) for (let i = 0; i <= 48; i++) { const z = raw((U * i) / 48, (V * j) / 48); if (z < lo) lo = z; if (z > hi) hi = z; }
   if (sea) lo = 0;
   if (hi - lo < 1e-6) hi = lo + 1;
+  // topo's levels are spaced over what the frame holds at crop 0, so the whole massif shows every line in the frame
+  const span = (Z: number): [number, number] => {
+    let a = Infinity, b = -Infinity;
+    const N = 32;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const z = raw(mx + (qx + (qw * i) / N - mx) / Z, my + (qy + (qh * j) / N - my) / Z);
+      if (z < a) a = z; if (z > b) b = z;
+    }
+    return [a, b];
+  };
+  // (a frame on the sea's edge holds height 0 itself; one inland is spaced over its own land, review R23 E2)
+  let [llo, lhi] = span(1);
+  if (lhi - llo < 1e-6) lhi = llo + (hi - lo);
+  const zoom = zoomFor(fs.crop, Math.max(2, Math.round(fs.n ?? DEFAULT_INTERVAL)), llo, lhi, span);
   const mxW = P.x + mx * S, myW = P.y + my * S;
   return {
-    spec: fs, lo, hi, sea: sea > 0, mark: [mxW, myW],
-    at: (x, y) => raw(mx + ((x - P.x) / S - mx) / Z, my + ((y - P.y) / S - my) / Z),
+    spec: fs, lo, hi, llo, lhi, zoom, sea: sea > 0, mark: [mxW, myW],
+    at: (x, y) => raw(mx + ((x - P.x) / S - mx) / zoom, my + ((y - P.y) / S - my) / zoom),
   };
+}
+
+/**
+ * The zoom for a crop (review R23 E2): the crop sets how many of the n - 1 levels the frame holds, from all of them at
+ * crop 0 to three or four at crop 1 (geometrically between), and the zoom is searched to hold that many. The frame's
+ * regions nest as the zoom grows (it zooms about a point inside the frame), so the count only falls: the zoom is
+ * the middle (in log) of the zooms that hold exactly that count, so no line grazes the frame's edge.
+ */
+export function zoomFor(crop: number, n: number, llo: number, lhi: number, span: (Z: number) => [number, number]): number {
+  const c = Math.max(0, Math.min(1, crop));
+  if (c <= 0) return 1;
+  const all = n - 1, want = Math.max(Math.min(3, all), Math.min(all, Math.round(Math.pow(all, 1 - c) * Math.pow(CLOSE_LINES, c))));
+  const count = (Z: number) => {
+    const [a, b] = span(Z);
+    let k = 0;
+    for (let i = 1; i < n; i++) { const L = llo + ((lhi - llo) * i) / n; if (L > a && L < b) k++; }
+    return k;
+  };
+  // in log zoom: the largest zoom that still holds `want` or more (top), the smallest that holds `want` or fewer (bottom)
+  const L = Math.log(MAX_ZOOM);
+  let top: number, bottom: number;
+  if (count(MAX_ZOOM) >= want) top = MAX_ZOOM;
+  else { let a = 0, b = L; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (count(Math.exp(m)) >= want) a = m; else b = m; } top = Math.exp(a); }
+  if (count(1) <= want) bottom = 1;
+  else if (count(MAX_ZOOM) > want) bottom = MAX_ZOOM;
+  else { let a = 0, b = L; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (count(Math.exp(m)) <= want) b = m; else a = m; } bottom = Math.exp(b); }
+  return bottom <= top ? Math.sqrt(bottom * top) : top * 0.98;
 }
 
 /** The field sampled on a lattice over a box: heights at (x0 + i step, y0 + j step), for the marching and the screens. */

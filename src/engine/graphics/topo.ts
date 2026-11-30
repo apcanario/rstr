@@ -64,7 +64,7 @@ export function topoGeom(box: Rect, p: Record<string, number>, r: () => number):
   const n = Math.max(2, Math.round(p.interval)), wt = p.weight, every = Math.max(2, Math.round(p.every));
   const g = sample(f, box, W / 135);
   const levels: number[] = [];
-  for (let k = 1; k < n; k++) levels.push(f.lo + ((f.hi - f.lo) * k) / n);
+  for (let k = 1; k < n; k++) levels.push(f.llo + ((f.lhi - f.llo) * k) / n);
   const hair = W * 0.0019 * wt, heavy = W * 0.0046 * wt;
   const prims: Prim[] = [], lines: TopoGeom['lines'] = [];
   const isIndex = (k: number) => (k + 1) % every === 0;
@@ -109,7 +109,7 @@ export function topoGeom(box: Rect, p: Record<string, number>, r: () => number):
     if (idx.length) prims.push({ t: 'multi', parts: idx, c: 'a' });
   } else {
     // hachure: short ticks down the slope from each line, as long as the gap to the next line below (capped)
-    const ticks: number[][] = [], dz = (f.hi - f.lo) / n, sp = Math.max(W * 0.011, hair * 4), cap = W * 0.025;
+    const ticks: number[][] = [], dz = (f.lhi - f.llo) / n, sp = Math.max(W * 0.011, hair * 4), cap = W * 0.025;
     levels.forEach((_, k) => {
       for (const l of contourOf(k)) for (const q of along(l, sp)) {
         const [gx, gy] = gridGrad(g, q.x, q.y), m = Math.hypot(gx, gy);
@@ -180,6 +180,7 @@ export const isR5Topo = (g: GraphicItem) => typeof g.params.render !== 'number';
 
 export const topo: Constructed = {
   name: 'topo',
+  keepInk: true,
   params: {
     levels: { min: 5, max: 40, def: 16, int: true },     // R5's line count (the R5 draw only)
     weight: { min: 0.4, max: 12, def: 1, log: true },    // x the hairline

@@ -7,10 +7,14 @@ import type { Rect } from '../geom';
 import { paintPrims, paramsOf, type Constructed, type Prim } from './construct';
 import { fieldOf, fieldSpecOf, type Field } from './field';
 
+/** The least height of one strip at 1080 wide (review R23 S4: under it a section reads as a stripe). */
+export const SECTION_MIN_STRIP = 90;
+
 export interface Section { at: number; base: number; xs: number[]; ys: number[]; }
 
 export function sectionsGeom(box: Rect, p: Record<string, number>, r: () => number): { prims: Prim[]; sections: Section[]; field: Field } {
-  const W = p.W, f = fieldOf(fieldSpecOf(p, box, r)), n = Math.max(1, Math.round(p.count)), span = f.hi - f.lo;
+  // no more strips than give each at least SECTION_MIN_STRIP px at 1080 (review R23 S4)
+  const W = p.W, f = fieldOf(fieldSpecOf(p, box, r)), n = Math.max(1, Math.min(Math.round(p.count), Math.floor(box.h / (SECTION_MIN_STRIP * (W / 1080))))), span = f.hi - f.lo;
   const strip = box.h / n, gap = strip * p.gap, H = (strip - gap) * p.height, dx = Math.max(2, W / 240), nx = Math.ceil(box.w / dx) + 1;
   const rule = W * 0.0019 * p.rule;
   const sections: Section[] = [], prims: Prim[] = [];
@@ -35,6 +39,7 @@ export function sectionsGeom(box: Rect, p: Record<string, number>, r: () => numb
 
 export const sections: Constructed = {
   name: 'sections',
+  keepInk: true,
   params: {
     count: { min: 2, max: 6, def: 3, int: true },
     height: { min: 0.25, max: 1, def: 0.85 },               // a full peak, share of its strip

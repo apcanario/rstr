@@ -575,7 +575,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         <div class="captioned ranged" data-row={c.id}><L t={c.label} c="cap" />
           <input type="range" class="range" min={lg ? 0 : c.min} max={lg ? LOG_STEPS : c.max} step={lg ? 1 : c.step} value={lg ? toT(v) : v} aria-label={c.label} data-ctl={c.id}
             onInput={(e) => { const x = Number((e.target as HTMLInputElement).value); setCtl(c, lg ? fromT(x) : x, true); }} />
-          <L t={num(v, c.step)} c={cur === null ? 'value unset' : 'value'} />
+          <L t={c.names?.[Math.round(v - c.min)] ?? num(v, c.step)} c={cur === null ? 'value unset' : 'value'} />
           <button class={cur === null ? 'auto on' : 'auto'} aria-pressed={cur === null} aria-label={`${c.label}: auto`} data-ctl-auto={c.id} onClick={() => setCtl(c, null)}><L t="Auto" /></button>
         </div>
       );

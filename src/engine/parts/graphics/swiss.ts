@@ -20,12 +20,13 @@ import { FILLS, blockCells } from '../../graphics/blocks';
 import { discGeom } from '../../graphics/disc';
 import { chooseParams, clampTo, lerpRange, paramKey } from '../../graphics/params';
 import { fieldParams, isTopoFamily, type FieldSpec } from '../../graphics/field';
+import { SECTION_MIN_STRIP } from '../../graphics/sections';
 import { mkGraphic, mkRect } from '../../items';
 import { mix, pick, rng } from '../../rng';
 import type { Item } from '../../scene';
 import { fieldColour } from '../shared/field';
 import type { GraphicsPart, PartCtx, Plan } from '../types';
-import { cutControls } from '../../controls';
+import { cutControls, fieldControls } from '../../controls';
 
 /** Zurich as R5 built it: the twelve graphics before R22. */
 export const SWISS_GRAPHICS_R5: readonly string[] = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves'];
@@ -96,6 +97,9 @@ export function freeOf(V: Rect, B?: Rect): Rect {
 
 type Shape = (typeof CUTS)[number];
 
+/** A figure on a map (spec 8.0): the numeral with a topo family graphic, either way round. A hand pick of one is not drawn (review R23 M2). */
+export const figureOnMap = (a: string, b: string) => (isTopoFamily(a) && b === NO_FIGURES) || (a === NO_FIGURES && isTopoFamily(b));
+
 /**
  * The first cut-in's graphic and shape set by hand (spec 10.3 Graphic: the second graphic picker and how it is cut
  * in): `graphics.second` and `graphics.cutShape`, where they are of the style's lists and the second is not the first.
@@ -103,7 +107,7 @@ type Shape = (typeof CUTS)[number];
 export function pinnedCut(params: Record<string, unknown>, first: string, list: readonly string[] = PICK, cuts: readonly string[] = CUTS): { name: string | null; shape: string | null } {
   const n = params['graphics.second'], sh = params['graphics.cutShape'];
   return {
-    name: typeof n === 'string' && list.includes(n) && n !== first ? n : null,
+    name: typeof n === 'string' && list.includes(n) && n !== first && !(list === SWISS_GRAPHICS && figureOnMap(first, n)) ? n : null,
     shape: typeof sh === 'string' && cuts.includes(sh) ? sh : null,
   };
 }
@@ -198,13 +202,20 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
       const cells = blockCells(MR, { sx: p1.sx, sy: p1.sy, side: p1.side }, mod);
       box = clip(cells.slice().sort((p, q) => q.w * q.h - p.w * p.h)[0], V);
     }
-    out.cuts.push({ name, shape, role, box, params: swissParams(name, chooseParams(GRAPHICS[name], spec.params, rg)) });
+    const params = swissParams(name, chooseParams(GRAPHICS[name], spec.params, rg));
+    // sections need two strips of SECTION_MIN_STRIP px at 1080 to read as sections: a lower cut-in is dropped (review R23
+    // S4; the stream is read as it would be, so nothing else moves), unless it was picked by hand
+    if (r23 && name === 'sections' && !(k === 0 && pin.name) && box.h < 2 * SECTION_MIN_STRIP * (c.W / 1080)) continue;
+    out.cuts.push({ name, shape, role, box, params });
   }
   // a disc cut into blocks takes the place of the blocks' own disc (review R5 S6): the blocks draw none then
   if (first === 'blocks' && typeof spec.params[paramKey('blocks', 'disc')] !== 'number' && out.cuts.some((k) => k.shape === 'disc')) out.params.disc = 0;
   // every graphic of the topo family reads the one field; topo takes its render and interval from the field's stream
   if (out.field) {
-    const F = out.field;
+    const F = out.field, fam = [{ name: first, params: out.params, box: out.box }, ...out.cuts].filter((g) => isTopoFamily(g.name));
+    // the crop counts its lines in the topo's own box (else the first graphic of the family), by topo's interval (review R23 E2)
+    const frame = (fam.find((g) => g.name === 'topo') ?? fam[0])?.box;
+    if (frame) F.spec = { ...F.spec, frame: { ...frame }, n: F.interval };
     for (const g of [{ name: first, params: out.params }, ...out.cuts]) {
       if (!isTopoFamily(g.name)) continue;
       Object.assign(g.params, fieldParams(F.spec));
@@ -233,7 +244,13 @@ export const swissGraphics: GraphicsPart = {
   // and the parameters of each graphic drawn; none of them where the design draws no graphic (review R10 S1)
   // Advanced offers only the shade renders Swiss draws (review R22 S2)
   ranges: SWISS_RANGES,
-  controls: (q) => cutControls(q, SWISS_GRAPHICS, CUTS, (first) => (first === 'blocks' ? CUTS : CUTS.filter((x) => x !== 'block')), { disc: 'Disc', column: 'Column', band: 'Band', block: 'Block' }, SWISS_RANGES),
+  // the second graphic picker leaves out what would put a figure on a map (review R23 M2); the field's landform and
+  // crop are offered whichever graphic of the family draws it (review R23 M3)
+  controls: (q) => [
+    ...cutControls(q, SWISS_GRAPHICS, CUTS, (first) => (first === 'blocks' ? CUTS : CUTS.filter((x) => x !== 'block')), { disc: 'Disc', column: 'Column', band: 'Band', block: 'Block' }, SWISS_RANGES,
+      (first) => SWISS_GRAPHICS.filter((n) => n !== first && !figureOnMap(first, n))),
+    ...fieldControls(q),
+  ],
   place(c, plan) {
     const { spec, P, W } = c, mod = plan.module;
     const out: Item[] = [];

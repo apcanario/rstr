@@ -38,6 +38,7 @@ export function ridgesGeom(box: Rect, p: Record<string, number>, r: () => number
 
 export const ridges: Constructed = {
   name: 'ridges',
+  keepInk: true,
   params: {
     rows: { min: 12, max: 90, def: 36, int: true },
     height: { min: 0.03, max: 0.6, def: 0.18, log: true },  // a full peak, share of the box height

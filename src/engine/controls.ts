@@ -12,6 +12,8 @@ import { PAIRINGS } from '../data/pairings';
 import type { Form } from '../data/palettes';
 import { GRAPHICS } from './graphics';
 import { paramKey } from './graphics/params';
+import { LANDFORMS, isTopoFamily } from './graphics/field';
+import { RENDERS } from './graphics/topo';
 import type { Scene } from './scene';
 import { COLOUR_ROLES, type ColourRole, type Facet, type Slot, type Spec } from './spec';
 import { isTreatment, paletteColours, TREAT_PARAMS, TREAT_RANGE, TREATMENT_LABEL, treatOffered, TREATMENTS, treatPairs, TWO_COLOUR, type Treatment } from './treat';
@@ -49,7 +51,9 @@ interface Base {
 /** One of a list; `null` among the options is Auto. `drawn`: the option the design draws while unset (review R10 M6). */
 export interface Choice extends Base { kind: 'choice'; options: { v: Value; label: string }[]; drawn?: Value; }
 /** A number between two ends; unset draws `shown` (what the design has now), if known. `log`: the slider runs in log space (scale-like parameters, review R10 M2). */
-export interface Ranged extends Base { kind: 'range'; min: number; max: number; step: number; shown?: number; log?: boolean; }
+export interface Ranged extends Base { kind: 'range'; min: number; max: number; step: number; shown?: number; log?: boolean;
+  /** Integer steps that name a thing (a render, a landform): the name of each value from min (review R23 M1). */
+  names?: string[]; }
 /** On while unset; off writes `off`. */
 export interface Switch extends Base { kind: 'switch'; off: Value; onLabel: string; offLabel: string; }
 export type Control = Choice | Ranged | Switch;
@@ -136,7 +140,8 @@ export const cutControl = () => paramChoice('graphics.cut', 'Cut in', [0, 1, 2],
  * first cut-in, never the first graphic) and its shape, unless Advanced set no cut-in; and the library parameters.
  * The first graphic is hidden only where a picked layout draws none: unpicked, a picked graphic can move the layout.
  */
-export function cutControls(q: ControlQuery, list: readonly string[], cuts: readonly string[], shapesFor: (first: string) => readonly string[], labels: Record<string, string>, ranges?: Ranges): Control[] {
+export function cutControls(q: ControlQuery, list: readonly string[], cuts: readonly string[], shapesFor: (first: string) => readonly string[], labels: Record<string, string>, ranges?: Ranges,
+  secondsFor: (first: string) => readonly string[] = (first) => list.filter((n) => n !== first)): Control[] {
   const first = q.scene.graphics[0], drawn = !!first && list.includes(first);
   if (!drawn) return q.spec.pick.layout ? [] : [motifPicker(list, 'Graphic')];
   const none = q.spec.params['graphics.cut'] === 0;
@@ -145,7 +150,7 @@ export function cutControls(q: ControlQuery, list: readonly string[], cuts: read
   return [
     motifPicker(list, 'Graphic'), cutControl(),
     ...(none ? [] : [
-      withDrawn(paramChoice('graphics.second', 'Second', list.filter((n) => n !== first)), cutIn?.kind === 'graphic' ? cutIn.name : undefined),
+      withDrawn(paramChoice('graphics.second', 'Second', secondsFor(first)), cutIn?.kind === 'graphic' ? cutIn.name : undefined),
       paramChoice('graphics.cutShape', 'Cut as', shapesFor(first).filter((x) => cuts.includes(x)), (v) => labels[String(v)] ?? human(String(v))),
     ]),
     ...libraryControls(q, list, ranges),
@@ -175,6 +180,15 @@ export type Ranges = Record<string, Record<string, [number, number]>>;
 /** Labels for the library's parameter names that do not read as words. */
 const PARAM_LABEL: Record<string, string> = { fx: 'Centre x', fy: 'Centre y', cx: 'Centre x', cy: 'Centre y', inv: 'Invert', sat: 'Fill', prog: 'Progress', arms: 'Arms', kind: 'Pattern' };
 const paramLabel = (k: string) => PARAM_LABEL[k] ?? human(k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
+const ORD = (n: number) => (n === 1 ? 'Every line' : `Every ${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`);
+const accentNames = (max: number) => Array.from({ length: max + 1 }, (_, i) => (i === 0 ? 'None' : ORD(i)));
+/** The values of integer parameters that name a thing, by graphic and parameter (review R23 M1). */
+export const VALUE_NAMES: Record<string, Record<string, string[]>> = {
+  topo: { render: RENDERS.map(human), landform: LANDFORMS.map(human) },
+  relief: { by: ['Height', 'Slope'] },
+  flow: { accent: accentNames(GRAPHICS.flow.params.accent.max) },
+  ridges: { accent: accentNames(GRAPHICS.ridges.params.accent.max) },
+};
 
 /**
  * The library parameters of the graphics a part draws (spec 10.3: density, scale, line weight, angle): one range per
@@ -193,10 +207,26 @@ export function libraryControls(q: ControlQuery, uses: readonly string[], ranges
       const n = ranges?.[it.name]?.[k], R = n ? { ...R0, min: n[0], max: n[1] } : R0;
       const key = paramKey(it.name, k), v = it.params[k];
       out.push({ kind: 'range', id: key, label: paramLabel(k), where: { at: 'params', key }, facet: 'graphic', min: R.min, max: R.max,
-        step: R.int ? 1 : (R.max - R.min) / 100, shown: typeof v === 'number' ? v : R.def, ...(R.log && R.min > 0 && !R.int ? { log: true } : {}) });
+        step: R.int ? 1 : (R.max - R.min) / 100, shown: typeof v === 'number' ? v : R.def, ...(R.log && R.min > 0 && !R.int ? { log: true } : {}),
+        ...(VALUE_NAMES[it.name]?.[k] && R.int ? { names: VALUE_NAMES[it.name][k].slice(R.min - R0.min, R.max - R0.min + 1) } : {}) });
     }
   }
   return out;
+}
+
+/**
+ * The design's height field (spec 8.0 Topography) where a graphic of the topo family draws it and no topo shows its
+ * controls (review R23 M3): landform and crop, writing topo's keys, which the field reads whichever graphic draws it.
+ */
+export function fieldControls(q: ControlQuery): Ranged[] {
+  const fam = q.scene.items.filter((g) => g.kind === 'graphic' && g.layer !== 'mark' && isTopoFamily(g.name) && typeof g.params.fs === 'number');
+  if (!fam.length || fam.some((g) => g.kind === 'graphic' && g.name === 'topo')) return [];
+  const g = fam[0], T = GRAPHICS.topo.params;
+  const at = (k: string) => (g.kind === 'graphic' && typeof g.params[k] === 'number' ? (g.params[k] as number) : undefined);
+  return [
+    { kind: 'range', id: paramKey('topo', 'landform'), label: 'Landform', where: { at: 'params', key: paramKey('topo', 'landform') }, facet: 'graphic', min: T.landform.min, max: T.landform.max, step: 1, shown: at('land') ?? T.landform.def, names: VALUE_NAMES.topo.landform },
+    { kind: 'range', id: paramKey('topo', 'crop'), label: 'Crop', where: { at: 'params', key: paramKey('topo', 'crop') }, facet: 'graphic', min: T.crop.min, max: T.crop.max, step: (T.crop.max - T.crop.min) / 100, shown: at('crop') ?? T.crop.def },
+  ];
 }
 
 /**
