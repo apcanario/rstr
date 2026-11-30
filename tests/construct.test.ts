@@ -213,8 +213,8 @@ function scenes(style: 'swiss' | 'brutal', motif: string | null): Scene[] {
 }
 
 describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1, 8.3; tested on the Scene)', () => {
-  test('the style lists: Swiss 22 with all ten, Brutalist 20 without moire and overprint; the render lists', () => {
-    expect(SWISS_GRAPHICS).toHaveLength(22);
+  test('the style lists: Swiss 26 with all ten (22 at R22, four more at R23), Brutalist 20 without moire and overprint; the render lists', () => {
+    expect(SWISS_GRAPHICS).toHaveLength(26);
     for (const n of CONSTRUCTED) expect(SWISS_GRAPHICS).toContain(n);
     expect(BRUTAL_GRAPHICS).toHaveLength(20);
     for (const n of CONSTRUCTED) expect(BRUTAL_GRAPHICS.includes(n)).toBe(n !== 'moire' && n !== 'overprint');

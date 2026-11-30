@@ -152,8 +152,8 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
     expect([...n.keys()].sort()).toEqual([...SWISS_LAYOUTS].sort());
     for (const [k, v] of n) expect(v / N, k).toBeLessThan(0.2);
   });
-  test('22 graphics (twelve from R5, ten from R22), every one in the shared library', () => {
-    expect(SWISS_GRAPHICS).toHaveLength(22);
+  test('26 graphics (twelve from R5, ten from R22, four from R23), every one in the shared library', () => {
+    expect(SWISS_GRAPHICS).toHaveLength(26);
     for (const g of SWISS_GRAPHICS) expect(GRAPHICS[g], g).toBeDefined();
   });
   test('no small title on a tilted or turned page or in type only; no quarter turn with the vertical title (review R13 item 2)', () => {

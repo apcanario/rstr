@@ -44,12 +44,20 @@ import { steps } from './steps';
 import { squares } from './squares';
 import { moire } from './moire';
 import { overprint } from './overprint';
+import { ridges } from './ridges';
+import { flow } from './flow';
+import { relief } from './relief';
+import { sections } from './sections';
 import type { Graphic } from './types';
 
 export const GRAPHICS: Record<string, Graphic> = Object.fromEntries(
-  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint].map((g) => [g.name, g]),
+  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections].map((g) => [g.name, g]),
 );
 export type { Graphic, Range } from './types';
 /** The ten constructed graphics of spec 8.0 (R22), in the spec's order. */
 export const CONSTRUCTED = ['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint'];
 export { prepare } from './construct';
+/** The four graphics R23 adds to the topo family (spec 8.0 Topography); with topo they read one height field. */
+export const TOPOGRAPHY = ['ridges', 'flow', 'relief', 'sections'];
+export { TOPO_FAMILY, LANDFORMS } from './field';
+export { RENDERS } from './topo';

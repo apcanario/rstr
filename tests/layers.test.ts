@@ -34,6 +34,10 @@ import { FORMAT_LIST } from '../src/engine/formats';
  * graphics to the Swiss list (12 to 22) and eight to the Brutalist (12 to 20), so the graphic stream picks another first
  * graphic or cut-in for most designs that draw one: 112 of 168 Swiss entries (the rest draw no graphic) and 166 of 168
  * Brutalist entries were recorded again then, marked `since: "R22"`; the Postmodern and Vaporwave entries are unchanged.
+ * R23 (30 Nov 2026) adds the four topography graphics to the Swiss list (22 to 26), weights topo for the first graphic
+ * and gives the topo family the design's height field, so the graphic stream picks another graphic for most Swiss
+ * designs that draw one: 112 of 168 Swiss entries (every one that draws a graphic; no frame changed) were recorded
+ * again then, marked `since: "R23"`; the Postmodern, Brutalist and Vaporwave entries are unchanged.
  */
 const FIX: { spec: Record<string, unknown>; fp: string; frame: string }[] = JSON.parse(readFileSync(new URL('./fixtures/v1-kept.json', import.meta.url), 'utf8'));
 const strip = (k: string, v: unknown) => (k === 'lid' || k === 'flagged' || k === 'mixed' || k === 'boxed' ? undefined : v);

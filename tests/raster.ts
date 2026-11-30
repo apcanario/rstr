@@ -12,6 +12,10 @@ interface Grad { kind: 'lin' | 'rad'; a: number[]; stops: [number, string][]; ad
 export class Raster {
   w: number; h: number; px: Uint8ClampedArray;
   fillStyle: string | Grad = '#000000';
+  strokeStyle = '#000000';
+  lineWidth = 1;
+  lineCap = 'butt';
+  lineJoin = 'miter';
   private paths: Pt[][] = [];
   private clip0: Uint8Array | null = null;
   private m = [1, 0, 0, 1, 0, 0];
@@ -43,7 +47,7 @@ export class Raster {
   createRadialGradient(x0: number, y0: number, r0: number, _x1: number, _y1: number, r1: number): Grad { return this.grad('rad', [x0, y0, r0, r1]); }
   private grad(kind: 'lin' | 'rad', a: number[]): Grad { const g: Grad = { kind, a, stops: [], addColorStop(t, c) { g.stops.push([t, c]); } }; return g; }
   /** Every run of covered pixels (nonzero winding at the pixel centres): cb(y, x0, x1), x1 inclusive. */
-  private spans(cb: (y: number, x0: number, x1: number) => void) {
+  private spans(cb: (y: number, x0: number, x1: number) => void, evenodd = false) {
     const edges: [number, number, number, number][] = [];
     for (const p of this.paths) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (a[1] !== b[1]) edges.push([a[0], a[1], b[0], b[1]]); }
     if (!edges.length) return;
@@ -58,7 +62,7 @@ export class Raster {
       let wind = 0;
       for (let k = 0; k < xs.length - 1; k++) {
         wind += xs[k][1];
-        if (wind === 0) continue;
+        if (evenodd ? (k + 1) % 2 === 0 : wind === 0) continue;
         const from = Math.max(0, Math.ceil(xs[k][0] - 0.5)), to = Math.min(this.w - 1, Math.ceil(xs[k + 1][0] - 0.5) - 1);
         if (to >= from) cb(y, from, to);
       }
@@ -70,7 +74,7 @@ export class Raster {
     if (this.clip0) for (let i = 0; i < c.length; i++) c[i] &= this.clip0[i];
     this.clip0 = c;
   }
-  fill() {
+  fill(rule?: string) {
     const f = this.fillStyle, solid = typeof f === 'string' ? parseHex(f) : null, clip = this.clip0;
     this.spans((y, a, b) => {
       for (let x = a; x <= b; x++) {
@@ -79,7 +83,28 @@ export class Raster {
         const rgb = solid ?? this.gradAt(f as Grad, x + 0.5, y + 0.5);
         this.px[i * 3] = rgb[0]; this.px[i * 3 + 1] = rgb[1]; this.px[i * 3 + 2] = rgb[2];
       }
-    });
+    }, rule === 'evenodd');
+  }
+  /**
+   * Stroke the current path (R23): each segment as a rectangle of the line's width, with a disc at every point (round
+   * caps and joins), all in the stroke colour. Not closed: a stroked shape here is an open polyline.
+   */
+  stroke() {
+    const m = this.m, k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])), hw = (this.lineWidth * k) / 2, paths = this.paths, fill = this.fillStyle;
+    const saved = this.m;
+    this.m = [1, 0, 0, 1, 0, 0];
+    this.fillStyle = this.strokeStyle;
+    for (const p of paths) for (let i = 0; i < p.length; i++) {
+      const [ax, ay] = p[i];
+      if (hw >= 0.5) { this.paths = []; const n = 12; for (let q = 0; q <= n; q++) this.lineTo(ax + Math.cos((q / n) * Math.PI * 2) * hw, ay + Math.sin((q / n) * Math.PI * 2) * hw); this.fill(); }
+      if (i === 0) continue;
+      const [bx, by] = p[i - 1], L = Math.hypot(ax - bx, ay - by);
+      if (L === 0) continue;
+      const nx = (-(ay - by) / L) * hw, ny = ((ax - bx) / L) * hw;
+      this.paths = [[[bx + nx, by + ny], [ax + nx, ay + ny], [ax - nx, ay - ny], [bx - nx, by - ny]]];
+      this.fill();
+    }
+    this.paths = paths; this.m = saved; this.fillStyle = fill;
   }
   fillRect(x: number, y: number, w: number, h: number) { this.beginPath(); this.rect(x, y, w, h); this.fill(); }
   private gradAt(g: Grad, x: number, y: number): [number, number, number] {

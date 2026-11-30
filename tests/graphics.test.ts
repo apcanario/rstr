@@ -38,6 +38,8 @@ describe('the shared graphics library (spec 8.0)', () => {
   test('drawn values cover each range end to end; an Advanced value wins and is clamped', () => {
     for (const G of Object.values(GRAPHICS)) for (const [k, R] of Object.entries(G.params)) {
       expect(lerpRange(R, 0)).toBeCloseTo(R.min, 9);
+      // an `own` parameter is drawn by the part that places the graphic, not here (topo's four, R23: tests/topo.test.ts)
+      if (R.own) { expect(chooseParams(G, {}, rng(7)).hasOwnProperty(k), `${G.name}.${k} drawn by the graphic stream`).toBe(false); expect(chooseParams(G, { [paramKey(G.name, k)]: R.max + 1000 }, rng(1))[k]).toBe(R.max); continue; }
       expect(lerpRange(R, 0.999999)).toBeCloseTo(R.max, 3);
       const r = rng(7), xs = Array.from({ length: 400 }, () => chooseParams(G, {}, r)[k]);
       expect(Math.min(...xs) - R.min, `${G.name}.${k} low end`).toBeLessThan((R.max - R.min) * 0.1 + (R.int ? 1 : 0));

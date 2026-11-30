@@ -17,13 +17,13 @@ export function lerpRange(R: Range, u: number): number {
 
 /**
  * The parameter values for one placement of a graphic. With r, every parameter is drawn from it in declared
- * order (one draw each); without r, nothing is drawn and only Advanced values are returned (the graphic's draw
+ * order (one draw each; an `own` parameter takes no draw, R23); without r, nothing is drawn and only Advanced values are returned (the graphic's draw
  * takes its default for the rest). Advanced values (`g.<name>.<param>` in spec.params) win either way.
  */
 export function chooseParams(G: Graphic, specParams: Record<string, unknown>, r?: Rng): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, R] of Object.entries(G.params)) {
-    if (r) out[k] = lerpRange(R, r());
+    if (r && !R.own) out[k] = lerpRange(R, r());
     const set = specParams[paramKey(G.name, k)];
     if (typeof set === 'number' && Number.isFinite(set)) out[k] = clampTo(R, set);
   }

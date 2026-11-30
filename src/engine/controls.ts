@@ -186,7 +186,9 @@ export function libraryControls(q: ControlQuery, uses: readonly string[], ranges
   for (const it of q.scene.items) {
     if (it.kind !== 'graphic' || it.layer === 'mark' || !uses.includes(it.name) || seen.has(it.name) || !GRAPHICS[it.name]) continue;
     seen.add(it.name);
+    const inert = GRAPHICS[it.name].inert?.(it.params) ?? [];
     for (const [k, R0] of Object.entries(GRAPHICS[it.name].params)) {
+      if (inert.includes(k)) continue;
       // the style's own range where it draws less than the library's (review R22 S2)
       const n = ranges?.[it.name]?.[k], R = n ? { ...R0, min: n[0], max: n[1] } : R0;
       const key = paramKey(it.name, k), v = it.params[k];

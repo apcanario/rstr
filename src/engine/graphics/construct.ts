@@ -51,6 +51,8 @@ export const snap = (deg: number, module: number) => Math.round(deg / module) * 
 /** Every parameter of a placed item, its value or the default, plus W (the canvas width) and mod (the grid unit). */
 export function paramsOf(g: GraphicItem, G: Graphic): Record<string, number> {
   const out: Record<string, number> = {};
+  // every number the item carries (the topo family's field: fs, land, crop, fx, fy, fw, fh), then each parameter
+  for (const [k, v] of Object.entries(g.params)) if (typeof v === 'number') out[k] = v;
   for (const [k, R] of Object.entries(G.params)) out[k] = typeof g.params[k] === 'number' ? (g.params[k] as number) : R.def;
   out.W = Number(g.params.W) || 1080;
   out.mod = Number(g.params.mod) || g.box.w / 6;
@@ -73,8 +75,10 @@ export type Shape =
    * Several shapes filled as one path (nonzero), for speed where a field repeats one colour many times: the parts
    * must not cancel each other (no part's hole over another part's body).
    */
-  | { t: 'multi'; parts: Shape[] };
-export type Prim = (Shape & { c: Col }) | { t: 'clip'; shape: Shape; items: Prim[] };
+  | { t: 'multi'; parts: Shape[]; /** even-odd: nested rings cut holes (the topo bands, R23) */ evenodd?: true };
+/** Open polylines (flat x, y lists) stroked at width w with round caps (mitred joins: contours turn gently), one stroke for them all (R23). */
+export interface Line { t: 'line'; paths: number[][]; w: number; c: string; }
+export type Prim = (Shape & { c: Col }) | Line | { t: 'clip'; shape: Shape; items: Prim[] };
 
 const DEG = Math.PI / 180;
 /** A rectangle of width w and length L from (x0, y0) along the angle a (degrees), centred on that axis. */
@@ -139,9 +143,24 @@ function paintList(ctx: Ctx, list: Prim[], C: Record<string, string>) {
       ctx.restore();
       continue;
     }
+    if (p.t === 'line') {
+      if (!p.paths.length || p.w <= 0) continue;
+      ctx.strokeStyle = C[p.c] ?? p.c;
+      ctx.lineWidth = p.w;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'miter';
+      ctx.beginPath();
+      for (const q of p.paths) {
+        if (q.length < 4) continue;
+        ctx.moveTo(q[0], q[1]);
+        for (let i = 2; i < q.length; i += 2) ctx.lineTo(q[i], q[i + 1]);
+      }
+      ctx.stroke();
+      continue;
+    }
     ctx.fillStyle = fillOf(ctx, p.c, C);
     path(ctx, p);
-    ctx.fill();
+    if (p.t === 'multi' && p.evenodd) ctx.fill('evenodd'); else ctx.fill();
   }
 }
 /**
@@ -168,7 +187,7 @@ export function paintPrims(ctx: Ctx, box: Rect, prims: Prim[], C: Record<string,
 export function merged(items: Prim[]): Prim[] {
   const out: Prim[] = [], by = new Map<string, Shape[]>();
   for (const p of items) {
-    if (p.t === 'clip' || typeof p.c !== 'string') { out.push(p); continue; }
+    if (p.t === 'clip' || p.t === 'line' || (p.t === 'multi' && p.evenodd) || typeof p.c !== 'string') { out.push(p); continue; }
     const { c, ...shape } = p;
     if (!by.has(c)) by.set(c, []);
     by.get(c)!.push(shape as Shape);

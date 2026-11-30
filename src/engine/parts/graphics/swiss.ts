@@ -18,9 +18,10 @@ import { GRAPHICS, prepare } from '../../graphics';
 import { SWISS_RENDERS, allowRender } from '../../graphics/shade';
 import { FILLS, blockCells } from '../../graphics/blocks';
 import { discGeom } from '../../graphics/disc';
-import { chooseParams, paramKey } from '../../graphics/params';
+import { chooseParams, clampTo, lerpRange, paramKey } from '../../graphics/params';
+import { fieldParams, isTopoFamily, type FieldSpec } from '../../graphics/field';
 import { mkGraphic, mkRect } from '../../items';
-import { mix, pick } from '../../rng';
+import { mix, pick, rng } from '../../rng';
 import type { Item } from '../../scene';
 import { fieldColour } from '../shared/field';
 import type { GraphicsPart, PartCtx, Plan } from '../types';
@@ -30,17 +31,29 @@ import { cutControls } from '../../controls';
 export const SWISS_GRAPHICS_R5: readonly string[] = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves'];
 /** The ten constructed graphics R22 adds to Swiss (spec 8.0). */
 export const SWISS_GRAPHICS_R22: readonly string[] = ['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint'];
-/** Zurich, as built (spec 8.1): the twelve of R5 and the ten constructed graphics of R22 (spec 8.0). */
-export const SWISS_GRAPHICS: string[] = [...SWISS_GRAPHICS_R5, ...SWISS_GRAPHICS_R22];
+/** The four topography graphics R23 adds (spec 8.0 Topography). */
+export const SWISS_GRAPHICS_R23: readonly string[] = ['ridges', 'flow', 'relief', 'sections'];
+/** Zurich, as built (spec 8.1): the twelve of R5, the ten constructed graphics of R22 and the four of R23 (spec 8.0). */
+export const SWISS_GRAPHICS: string[] = [...SWISS_GRAPHICS_R5, ...SWISS_GRAPHICS_R22, ...SWISS_GRAPHICS_R23];
+/**
+ * The first graphic is drawn from the list with topo three times over (R23): Pedro asked for more emphasis on
+ * topography (spec 8), and with one chance in 26 its seven renders would not all show in 300 shuffles.
+ */
+export const TOPO_WEIGHT = 3;
 /**
  * The list the graphic stream picks from: SWISS_GRAPHICS, or SWISS_GRAPHICS_R5 while the smoke's Glitch comparison
  * with the R7 build runs (`swissBefore22`, review R22 M1: by name, and no exported list is changed).
  */
 let PICK: readonly string[] = SWISS_GRAPHICS;
-/** For the smoke's Glitch comparison with the R7 build only (api.ts `graphic.before22`); never called by the app. */
+/**
+ * For the smoke's Glitch comparison with the R7 build only (api.ts `graphic.before22`); never called by the app. With
+ * the R5 list nothing of R23 is drawn either: no topo weight, no field (topo draws as R5 did), no numeral rule.
+ */
 export const swissBefore22 = (on: boolean) => { PICK = on ? SWISS_GRAPHICS_R5 : SWISS_GRAPHICS; };
 /** Graphics that read as a field, so they may be drawn reversed out of a plate (shapes are, beside a panel). */
-const FIELDS = ['topo', 'dots', 'lines', 'bars', 'rules', 'lattice', 'rings', 'waves', 'gradgrid', 'arcs', 'rays', 'quarter', 'steps', 'moire'];
+const FIELDS = ['topo', 'dots', 'lines', 'bars', 'rules', 'lattice', 'rings', 'waves', 'gradgrid', 'arcs', 'rays', 'quarter', 'steps', 'moire', 'ridges', 'flow', 'relief'];
+/** No figures on a map (spec 8.0 Topography): the numeral (one huge figure) is never drawn with a topo family graphic. */
+export const NO_FIGURES = 'numeral';
 /**
  * A graphic's parameters as Swiss may draw them: `shade` only in steps, halftone or line screen (spec 8.1: a blend only
  * in Now, R25). A render value set by hand that Swiss does not allow is moved to one it does.
@@ -97,7 +110,7 @@ export function pinnedCut(params: Record<string, unknown>, first: string, list: 
 /** One graphic cut into the first: which, its shape, the plate role it sits on, its box, its parameters. */
 export interface Cut { name: string; shape: Shape; role: Role; box: Rect; params: Record<string, number>; }
 /** Everything Swiss graphics decides, in stream order, before any item is made. */
-export interface SwissDraw { first: string; reversed: boolean; params: Record<string, number>; box: Rect; /** cut-ins decided (0, 1 or 2) */ drawn: number; cuts: Cut[]; }
+export interface SwissDraw { first: string; reversed: boolean; params: Record<string, number>; box: Rect; /** cut-ins decided (0, 1 or 2) */ drawn: number; cuts: Cut[]; /** the topo family's field (R23) */ field?: FieldDraw; }
 
 /**
  * The combination rule (spec 8.0, 8.1), pure on the graphic stream: the first graphic and its parameters,
@@ -107,7 +120,9 @@ export interface SwissDraw { first: string; reversed: boolean; params: Record<st
 export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   const { spec, rg } = c, MR0 = plan.boxes.graphic, mod = plan.module, M = plan.margin, panel = plan.boxes.panel;
   if (!MR0) return null;
-  const first = spec.pick.motif && PICK.includes(spec.pick.motif) ? spec.pick.motif : pick(rg, PICK);
+  const r23 = PICK === SWISS_GRAPHICS;
+  const pool = r23 ? [...PICK, ...Array(TOPO_WEIGHT - 1).fill('topo')] : PICK;
+  const first = spec.pick.motif && PICK.includes(spec.pick.motif) ? spec.pick.motif : pick(rg, pool);
   // a shape beside a full-bleed panel sits on an accent plate, so the page is not left a field of bare ground (tuning)
   const reversed = (rg() < 0.3 && FIELDS.includes(first)) || (!!panel && SHAPES.includes(first));
   const p1 = swissParams(first, chooseParams(GRAPHICS[first], spec.params, rg));
@@ -125,6 +140,8 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
     p1.fill = two[p1.fill % two.length];
   }
   const out: SwissDraw = { first, reversed, params: p1, box: MR, drawn: 0, cuts: [] };
+  // the topo family's one height field (R23), whatever else happens below (a stream of its own, so nothing moves)
+  if (r23) out.field = fieldDraw(c, plan);
   // how many cut in: Advanced sets it, else the stream (about 6 in 10 one, 1 in 10 two)
   const u = rg(), set = spec.params['graphics.cut'], pin = pinnedCut(spec.params, first);
   out.drawn = typeof set === 'number' ? Math.max(0, Math.min(2, Math.round(set))) : u < 0.1 ? 2 : u < 0.62 ? 1 : 0;
@@ -137,7 +154,9 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   const roles = (['accent', 'ink', 'ground'] as Role[]).filter((r) => c.P[r] !== under);
   const used = new Set([first]);
   for (let k = 0; k < out.drawn; k++) {
-    let name = pick(rg, PICK.filter((n) => !used.has(n)));
+    // no figures on a map (spec 8.0): no numeral with a topo family graphic, either way round
+    const map = [...used].some(isTopoFamily), fig = used.has(NO_FIGURES);
+    let name = pick(rg, PICK.filter((n) => !used.has(n) && !(r23 && ((map && n === NO_FIGURES) || (fig && isTopoFamily(n))))));
     // the first cut-in's graphic and shape picked by hand win (the stream is read as it would be, so nothing else moves)
     if (k === 0 && pin.name) name = pin.name;
     used.add(name);
@@ -183,8 +202,28 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   }
   // a disc cut into blocks takes the place of the blocks' own disc (review R5 S6): the blocks draw none then
   if (first === 'blocks' && typeof spec.params[paramKey('blocks', 'disc')] !== 'number' && out.cuts.some((k) => k.shape === 'disc')) out.params.disc = 0;
+  // every graphic of the topo family reads the one field; topo takes its render and interval from the field's stream
+  if (out.field) {
+    const F = out.field;
+    for (const g of [{ name: first, params: out.params }, ...out.cuts]) {
+      if (!isTopoFamily(g.name)) continue;
+      Object.assign(g.params, fieldParams(F.spec));
+      if (g.name === 'topo') Object.assign(g.params, { landform: F.spec.land, crop: F.spec.crop, render: F.render, interval: F.interval });
+    }
+  }
   return out;
 }
+
+/** The design's height field and topo's own two parameters, from the field stream (Advanced values win). */
+export interface FieldDraw { spec: FieldSpec; render: number; interval: number; }
+export function fieldDraw(c: PartCtx, plan: Plan): FieldDraw {
+  const { spec } = c, rf = rng(mix(spec.seeds.graphic, FIELD_SALT)), T = GRAPHICS.topo.params;
+  const set = (k: string, u: number) => { const v = spec.params[paramKey('topo', k)]; return typeof v === 'number' && Number.isFinite(v) ? clampTo(T[k], v) : lerpRange(T[k], u); };
+  const seed = Math.floor(rf() * 4294967296), land = set('landform', rf()), crop = set('crop', rf()), render = set('render', rf()), interval = set('interval', rf());
+  return { spec: { seed, land, crop, page: plan.page }, render, interval };
+}
+/** The salt of the field stream (from the graphic seed). */
+export const FIELD_SALT = 0x70b0;
 
 export const swissGraphics: GraphicsPart = {
   id: 'swiss', uses: SWISS_GRAPHICS, vocab: SWISS_GRAPHICS, motifs: SWISS_GRAPHICS,

@@ -42,7 +42,18 @@ export function coverOf(g: GraphicItem): number {
     case 'tape': return Math.min(1, (p('count') * W * p('length') * W * p('width')) / A);
     case 'xmarks': case 'register': return 0.1;
     case 'dots': return tone(0.785 / (1 + 2 * p('falloff')));
-    case 'topo': return tone((p('levels') * W * 0.0019 * p('weight') * 3) / m);
+    case 'topo': {
+      // R5's draw (no render on the item), else by render: filled intervals cover their box, lines by their ink
+      if (typeof g.params.render !== 'number') return tone((p('levels') * W * 0.0019 * p('weight') * 3) / m);
+      const k = Math.round(p('render'));
+      if (k === 2 || k === 3) return 1;
+      return tone((p('interval') * W * 0.0019 * p('weight') * (k === 6 ? 1.5 : k === 4 || k === 5 ? 1.8 : 3)) / m);
+    }
+    // R23's topography: profile lines and streamlines by their ink, a dot screen by its dots, silhouettes by their share
+    case 'ridges': return tone((p('rows') * W * 0.0019 * p('weight') * 1.5) / Math.max(1, R.h));
+    case 'flow': return tone((p('count') * p('length') * m * W * 0.0019 * p('weight')) / A);
+    case 'relief': return tone(0.4 * p('size') * p('size') / (1 + p('gamma')));
+    case 'sections': return Math.min(1, 0.45 * p('height') * (1 - p('gap')));
     default: return 1;
   }
 }
