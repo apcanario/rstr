@@ -52,6 +52,16 @@ def ref_specs():
         # graphic's parameters that reproduce the approved look (refs.json; review R13 S3)
         params = {"layout.transform": "none", "layout.size": "normal", "graphics.cut": 0, "layout.axis": 0} if r['style'] == 'swiss' else {}
         params.update(r.get('params', {}))
+        if r['style'] == 'swiss':
+            # review R24 S4: R24's lower-case roll (type stream) and grid draw (the layout stream's second) moved the
+            # refs. Pin the case as typed and the 6-column grid the refs were drawn on, and the flag where the ref does
+            # not set it, to the layout stream's third draw, which is where R5 to R23 read it (the ref's title place)
+            params.setdefault('type.case', 'typed')
+            params.setdefault('layout.cols', 6)
+            if 'layout.flag' not in params:
+                r3 = mulberry32(seeds['layout'])
+                r3(), r3()
+                params['layout.flag'] = 1 if r3() < 0.5 else 0
         spec = {"v": 1, "style": r['style'], "format": r['format'], "mode": r.get("mode", "light"), "finish": "clean", "marks": "off",
                 "seeds": seeds, "pick": pick, "params": params, "text": text(r['text'])}
         if r['style'] == 'swiss':

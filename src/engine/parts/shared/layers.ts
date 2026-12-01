@@ -95,6 +95,16 @@ function regionOf(c: PartCtx, plan: Plan): Rect {
 
 export interface Placed { items: Item[]; flagged: string[]; }
 
+/**
+ * The first column line of the plan's grid at or right of x, in the local page (`margin + k × module`), or null where
+ * the plan has no grid or no line before the right margin. Every layer placed here starts on it (spec 8.1, review R24 E1).
+ */
+export function lineFrom(plan: Plan, x: number): number | null {
+  if (!plan.cols) return null;
+  const k = Math.max(0, Math.ceil((x - plan.margin) / plan.module - 1e-6));
+  return k < plan.cols ? plan.margin + k * plan.module : null;
+}
+
 /** The levels a style's type part sets as slots: a second layer of one of these goes through the part's own setter. */
 export const SLOT_LEVELS: Level[] = ['headline', 'subhead', 'data', 'caption'];
 /** The levels' treatments for the plan's dialect. */
@@ -254,7 +264,8 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
           for (const k of [1, 0.8, 0.64, 0.5, 0.4, 0.3, 0.22]) {
             const h = (b - a) * k;
             if (h < W * 0.03) break;
-            const room = { x: R.x, y: fromTop ? a : b - h, w: R.w, h };
+            const gx = lineFrom(plan, R.x) ?? R.x;
+            const room = { x: gx, y: fromTop ? a : b - h, w: R.x + R.w - gx, h };
             const t = test(room, clear);
             if (t === 'ok') return room;
             if (t === 'null' || t === 'small') break;
@@ -268,8 +279,10 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
       // a block on its plate reads against the plate alone, wherever it sits: a ban holds for its size
       if (bans.has(`${pre}|${curId}#${b.size}`)) return null;
       const pw = b.w + 2 * pad, ph = b.h + 2 * pad;
-      if (pw > R.w + 1e-6 || ph > R.h + 1e-6) return null;
-      const x = s.align === 'centre' ? R.x + (R.w - pw) / 2 : R.x;
+      // on a grid the text starts on the first column line in the region and its plate reaches a pad left of the line
+      // (review R24 E1); else the plate starts at the region's edge
+      const x = grid !== null ? grid - pad : s.align === 'centre' ? R.x + (R.w - pw) / 2 : R.x;
+      if ((grid !== null ? grid + b.w + pad - R.x : pw) > R.w + 1e-6 || ph > R.h + 1e-6) return null;
       const n = Math.floor((R.h - ph) / step);
       for (let i = 0; i <= n; i++) {
         const y = fromTop ? R.y + i * step : R.y + R.h - ph - i * step;
@@ -281,6 +294,8 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
       }
       return null;
     };
+    // the first column line at or right of the region's left edge, where the plan has a grid (Swiss, spec 8.1)
+    const grid = lineFrom(plan, R.x);
     const overOk = (s: LevelSet) => s.over === true || (Array.isArray(s.over) && s.over.includes(plan.frame));
     // the size a layer of a lower level may start at: never above a higher level placed before it (lowest shrink first)
     let ceil = Infinity, ceilRank = -1, lowest = Infinity, curId = '';
@@ -304,7 +319,7 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
       const sizes: number[] = [];
       for (let px = start; px >= s.min; px -= px > 60 ? 4 : 2) sizes.push(px);
       if (sizes[sizes.length - 1] !== s.min) sizes.push(s.min);
-      const blocks = sizes.map((px) => block(c, L, s, px, R.w - 2 * pad));
+      const blocks = sizes.map((px) => block(c, L, s, px, grid !== null ? R.x + R.w - grid - pad : R.w - 2 * pad));
       const fromTop = head(L, s);
       let hit: { x: number; y: number; plate: Rect; b: Block } | null = null;
       // clear of the graphics down to the level's minimum; then over them, on its plate, where the style sets text

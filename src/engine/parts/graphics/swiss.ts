@@ -123,6 +123,8 @@ export interface SwissDraw {
   /** Swiss `bands` (R24): each field's colour role, in the plan's order, and the graphic of a second field. */
   fields?: Role[];
   second?: { name: string; params: Record<string, number>; box: Rect };
+  /** Advanced controls this draw ignores (spec 10.3); the part's `place` adds them to the plan (review R24 M7). */
+  inert?: string[];
 }
 
 /**
@@ -190,6 +192,10 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
       const role = turn.find((r) => c.P[r] !== textHex && c.P[r] !== prev) ?? turn.find((r) => c.P[r] !== textHex) ?? turn[0];
       out.fields.push(role);
     }
+    // the one field left without a graphic is a flat accent where the accent is neither the text field's colour nor a
+    // neighbour's (review R24 S3)
+    const flat = plan.fields.findIndex((f) => f !== MR0 && f !== plan.boxes.graphic2);
+    if (flat >= 0 && c.P.accent !== textHex && [flat - 1, flat + 1].every((j) => j < 0 || j >= out.fields!.length || c.P[out.fields![j]] !== c.P.accent)) out.fields[flat] = 'accent';
     out.reversed = false;
   }
   // the topo family's one height field (R23), whatever else happens below (a stream of its own, so nothing moves)
@@ -202,7 +208,7 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   // a box too small to cut into takes no cut-in (the rest below still applies: the field, a second graphic)
   const room = V.w >= mod && V.h >= mod;
   // there the cut-in controls change nothing: they are not shown (spec 10.3)
-  if (!room) plan.inert = [...(plan.inert ?? []), 'graphics.cut', 'graphics.second', 'graphics.cutShape'];
+  if (!room) out.inert = ['graphics.cut', 'graphics.second', 'graphics.cutShape'];
   // the colour the first graphic sits on: a cut-in plate of that colour would only erase it, so it takes another
   const F = plan.boxes.field, fcx = MR.x + MR.w / 2, fcy = MR.y + MR.h / 2;
   const fi = plan.fields && out.fields ? plan.fields.indexOf(MR0) : -1;
@@ -322,6 +328,8 @@ export const swissGraphics: GraphicsPart = {
     const F = plan.boxes.field, fc = F ? fieldColour(P) : null;
     if (F && fc) out.push(mkRect(F, fc));
     const d = swissDraw(c, plan);
+    // what the draw ignores goes on the plan, the channel every part adds the controls only it can tell through (types.ts)
+    if (d?.inert) plan.inert = [...(plan.inert ?? []), ...d.inert];
     // bands (spec 8.1): the fields of flat colour, each in the role the graphic stream gave it
     const fillOf = (i: number) => P[d?.fields?.[i] ?? (i % 2 ? 'ink' : 'accent')];
     plan.fields?.forEach((f, i) => out.push(mkRect(f, fillOf(i))));

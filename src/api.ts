@@ -1,5 +1,6 @@
 /** window.__rstr: the hook the tools use (spec 4). */
 import { PALETTES } from './data/palettes';
+import { filterable } from './engine/elements';
 import { GRAPHICS } from './engine/graphics';
 import { FORMATS } from './engine/formats';
 import { choosePairing, render, resolvePairing, scene } from './engine';
@@ -210,8 +211,10 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     },
     /** Palette ids of a style, in list order. */
     palettes: (style: StyleId) => PALETTES[style].map((p) => p.id),
+    /** A palette's form in a mode, role by role (the palettes sheet draws its swatches, review R24 S5). */
+    form: (style: StyleId, id: string, mode: 'light' | 'dark') => { const p = PALETTES[style].find((x) => x.id === id); return p ? p[mode] : null; },
     /** The graphics a style lists, what its Elements filter switches (spec 8.0, R24). */
-    elements: (style: StyleId) => [...STYLES[style].parts.graphics.vocab],
+    elements: (style: StyleId) => filterable(STYLES[style].parts.graphics),
     /** Ids and names of a style's palettes and pairings, for the longest-name checks on the controls. */
     /** A text layer list of the 9.2 run over layers (spec 8.6, R17), for the sheets and the smoke run. */
     layerMix: (i: number) => layerMix(i),

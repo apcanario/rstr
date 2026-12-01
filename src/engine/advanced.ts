@@ -10,6 +10,7 @@ import { marksControls } from './marks';
 import type { Scene } from './scene';
 import type { Slot, Spec } from './spec';
 import { STYLES } from './styles';
+import { filterable } from './elements';
 
 export interface Advanced {
   /** The generated controls of each tab (the app adds the style tiles, Finish, Marks, Light/Dark, rerolls and text fields). */
@@ -75,7 +76,7 @@ export function advancedOf(spec: Spec, scene: Scene, trial?: Trial): Advanced {
     tabs: {
       style: [...finishControls(spec), ...(spec.marks === 'off' ? [] : marksControls(spec))],
       layout: (P.layout.controls?.(q) ?? []).filter(live).map(mark),
-      graphic: [...(P.graphics.controls?.(q) ?? []), ...(P.ground.controls?.(q) ?? [])].filter(live).map(mark).concat(elementControls(P.graphics.vocab)),
+      graphic: [...(P.graphics.controls?.(q) ?? []), ...(P.ground.controls?.(q) ?? [])].filter(live).map(mark).concat(elementControls(filterable(P.graphics))),
       type: [pairingPicker(spec), ...(P.type.controls?.(q) ?? [])].filter(live).map(mark),
       colour: [palettePicker(P.palette.list)].map(mark),
       text: [...Object.values(positions), ...Object.values(layerPlaces)] as Control[],

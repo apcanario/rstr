@@ -11,7 +11,7 @@
  * vertical layout's and the row split's graphic bleed (review R5 S2).
  */
 import { bleed, frameFor } from '../frame';
-import { SIZE_CLASSES, TRANSFORMS, type LayoutPart, type Plan, type SizeClass, type Transform } from '../types';
+import { SIZE_CLASSES, TRANSFORMS, type LayoutPart, type PartCtx, type Plan, type SizeClass, type Transform } from '../types';
 import type { Rect } from '../../geom';
 import { SLOTS, type Slot } from '../../spec';
 import { layoutPicker, paramChoice, sizeControl, transformControl, withDrawn, type Ranged } from '../../controls';
@@ -76,6 +76,77 @@ const snap = (v: number, mod: number) => Math.max(mod, Math.round(v / mod) * mod
 const marginControl = (): Ranged => ({ kind: 'range', id: 'layout.margin', label: 'Margin', where: { at: 'params', key: 'layout.margin' }, facet: 'layout', min: SWISS_MARGIN.min, max: SWISS_MARGIN.max, step: 0.05, shown: 1 });
 /** The layouts that refuse a transform: `diagonal` keeps every text item level while its graphic runs at the angle. */
 const LEVEL_ONLY = ['diagonal'];
+
+/**
+ * `diagonal`'s axis (spec 8.1): at theta degrees, a gutter from the text block's corner nearest the graphic; the graphic
+ * is the whole side of it away from the block, as a box in the axis's frame. `area` is that side's area on the page.
+ */
+export function diagonalCut(pg: Rect, TR: Rect, theta: number, atTop: boolean, gap: number): { box: Rect; frame: Xf; area: number } {
+  const t = (theta * Math.PI) / 180, phi = atTop ? -t : t, ux = Math.cos(phi), uy = Math.sin(phi);
+  const nx = atTop ? -uy : uy, ny = atTop ? ux : -ux;
+  const cx = TR.x + TR.w, cy = atTop ? TR.y + TR.h : TR.y;
+  const px = cx + nx * gap, py = cy + ny * gap, e = 4;
+  const pts = [[0, 0], [pg.w, 0], [pg.w, pg.h], [0, pg.h]];
+  const cs = pts.map(([x, y]) => ({ s: (x - px) * ux + (y - py) * uy, d: (x - px) * nx + (y - py) * ny }));
+  const s0 = Math.min(...cs.map((q) => q.s)) - e, s1 = Math.max(...cs.map((q) => q.s)) + e, D = Math.max(1, ...cs.map((q) => q.d)) + e;
+  // the page clipped to the graphic's side (d > 0 is away from the block: the box's frame has it at y < 0 at the foot)
+  const side = atTop ? 1 : -1, poly: number[][] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = pts[i], b = pts[(i + 1) % 4], da = cs[i].d, db = cs[(i + 1) % 4].d;
+    if (da > 0) poly.push(a);
+    if (da > 0 !== db > 0) { const f = da / (da - db); poly.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+  }
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  return { box: side > 0 ? { x: s0, y: 0, w: s1 - s0, h: D } : { x: s0, y: -D, w: s1 - s0, h: D }, frame: { x: px, y: py, rot: phi }, area: Math.abs(area) / 2 };
+}
+
+/**
+ * `centre`'s construction (spec 8.1, review R24 S2): a square box on a grid crossing (a column line by a row line, the
+ * rows half a module apart from the text area's top) that keeps a gutter off the text block and bleeds off no more than two edges (never
+ * past both sides of an axis). Of the crossings whose largest such box has a radius of at least 0.42 of the page's short
+ * side, the ones covering the most page are kept and `u` picks among them; the radius is that largest, less up to a
+ * tenth by `v`, never below the 0.42. With none that large, the crossing with the largest box.
+ */
+export function centreOf(pg: Rect, TR: Rect, M: number, top: number, mod: number, cols: number, gap: number, atTop: boolean, v: number, u: number): Rect {
+  const short = Math.min(pg.w, pg.h), want = 0.42 * short;
+  const rows = Math.max(1, Math.floor((2 * (pg.h - top)) / mod));
+  const R = TR.x + TR.w + gap, T = TR.y - gap, B = TR.y + TR.h + gap;
+  const cands: { x: number; y: number; r: number; a: number }[] = [];
+  for (let i = 0; i <= cols; i++) for (let j = 0; j <= rows; j++) {
+    const x = M + i * mod, y = top + (j * mod) / 2;
+    // a box of radius r keeps off the block where it is right of it, or below it (above it, the block at the foot)
+    let r = Math.max(x - R, atTop ? y - B : T - y);
+    if (x <= R && (atTop ? y <= B : y >= T)) continue;
+    r = Math.min(r, Math.max(x, pg.w - x) - 1, Math.max(y, pg.h - y) - 1);
+    if (r < mod / 2) continue;
+    const a = (Math.min(pg.w, x + r) - Math.max(0, x - r)) * (Math.min(pg.h, y + r) - Math.max(0, y - r));
+    cands.push({ x, y, r, a });
+  }
+  if (!cands.length) return { x: pg.w - M - mod, y: atTop ? pg.h - M - mod : M, w: mod, h: mod };
+  const big = cands.filter((q) => q.r >= want);
+  const pool = (big.length ? big : cands).sort((p, q) => q.a - p.a || p.x - q.x || p.y - q.y);
+  const top4 = pool.slice(0, Math.min(pool.length, 4)), q = top4[Math.floor(u * top4.length)];
+  const r = Math.max(Math.min(q.r, want), q.r * (1 - 0.1 * v));
+  return { x: q.x - r, y: q.y - r, w: 2 * r, h: 2 * r };
+}
+
+/**
+ * How tall the four slots' text is, estimated from the words alone (never a face, so the type seed moves no graphic,
+ * 9.3): a title of up to three lines at a tenth of the width, the subtitle's two lines, info's label and two value
+ * lines, the caption and its rule, with a gutter between each. Swiss `bands` sizes the text's field by it.
+ */
+export function textNeed(tx: PartCtx['tx'], W: number, inner: number, G: number, title = 0.1): number {
+  let h = 0, n = 0;
+  if (tx.title.on && tx.title.v.trim()) {
+    const px = W * title, per = Math.max(4, Math.floor(inner / (px * 0.55)));
+    h += Math.min(3, Math.ceil(tx.title.v.trim().length / per)) * px * 0.94; n++;
+  }
+  if (tx.subtitle.on && tx.subtitle.v.trim()) { h += Math.min(2, Math.ceil(tx.subtitle.v.trim().length / Math.max(8, Math.floor(inner / (W * 0.036 * 0.5))))) * W * 0.036 * 1.18; n++; }
+  if (tx.info.on && tx.info.v.slice(0, 3).some((p) => p.k.trim() || p.v.trim())) { h += W * (0.017 * 1.4 + 0.026 * 1.2 * 2); n++; }
+  if (tx.caption.on && tx.caption.v.trim()) { h += W * 0.0185 * 1.3 + G; n++; }
+  return h + Math.max(0, n - 1) * G;
+}
 
 export const swissLayout: LayoutPart = {
   id: 'swiss', layouts: SWISS_LAYOUTS, margin: 72, positions: SWISS_POS,
@@ -257,53 +328,67 @@ export const swissLayout: LayoutPart = {
         }
         case 'diagonal': {
           // the graphic built on an axis of 30, 45 or 60 degrees across the page, bleeding off, the text level in a
-          // block at the foot (or the head) on the grid; the steeper the axis, the narrower the block, so the graphic
-          // keeps a large part of the page (spec 8.1)
-          const theta = [30, 45, 60][Math.floor(k1 * 3)], t = (theta * Math.PI) / 180, atTop = k2 < 0.35;
-          const fracs = theta === 30 ? [2 / 3, 3 / 4, 1] : theta === 45 ? [1 / 2, 2 / 3, 3 / 4] : [1 / 2, 1 / 2, 2 / 3];
-          const tc = Math.max(Math.min(cols, 3), cn(fracs[Math.floor(k3 * 3)]));
-          const th = Math.min(innerH, snap(innerH * (tall ? 0.48 : 0.54), ru));
+          // block at the foot (or the head) on the grid (spec 8.1). The block takes at most two thirds of the measure
+          // (three of a 4-column grid's four) and 0.4 of the text area's height; the axis passes a gutter from its corner nearest the graphic, and the
+          // graphic's side holds at least 45% of the page (review R24 S1): where the drawn angle and width leave
+          // less, the block gives up a column at a time, then the other angles are tried
+          const t0 = Math.floor(k1 * 3), atTop = k2 < 0.35;
+          const fracs = [1 / 2, 2 / 3, 2 / 3];
+          // three columns at least, so info's three pairs keep whole columns on the grid (a 4-column grid: three of four)
+          const least = Math.min(cols, Math.max(3, Math.ceil(cols / 3 - 1e-9))), most = Math.max(least, Math.floor((2 * cols) / 3 + 1e-9));
+          const tc0 = Math.min(most, Math.max(least, cn(fracs[Math.floor(k3 * 3)])));
+          // the block's height: 0.4 of the text area (0.54, as R24 had it, with text layers beyond the slots, which are
+          // set in the block too), or, where that is more, what its words need at its width with the
+          // title near its least size, to the nearest row (an eight-word title fell back at 0.4; words only, so the type
+          // seed moves no graphic, 9.3)
+          const thOf = (tc: number) => Math.min(innerH, Math.max(ru, Math.floor((innerH * (c.keep > 0 ? 0.54 : 0.4)) / ru + 1e-9) * ru, Math.round(textNeed(c.tx, W, tc * mod, G, 0.045) / ru) * ru));
+          const area = pg.w * pg.h;
+          // the drawn width first, then narrower, then wider; with text layers beyond the slots (spec 8.6), which are set
+          // in the block's width, the widest first
+          const widths = c.keep > 0 ? Array.from({ length: most - least + 1 }, (_, i) => most - i)
+            : [...Array.from({ length: tc0 - least + 1 }, (_, i) => tc0 - i), ...Array.from({ length: most - tc0 }, (_, i) => tc0 + 1 + i)];
+          let best: { theta: number; tc: number; a: number } | null = null;
+          for (let j = 0; j < 3 && !(best && best.a >= 0.45 * area); j++) {
+            const theta = [30, 45, 60][(t0 + j) % 3];
+            for (const tc of widths) {
+              const th = thOf(tc), g = diagonalCut(pg, { x: M, y: atTop ? top : bot - th, w: tc * mod, h: th }, theta, atTop, G1);
+              if (!best || g.area > best.a) best = { theta, tc, a: g.area };
+              if (g.area >= 0.45 * area) { best = { theta, tc, a: g.area }; break; }
+            }
+          }
+          const theta = best!.theta, tc = best!.tc, th = thOf(tc);
           // at the head, the block also takes the room kept for the layers beyond the slots (spec 8.6), which the foot of
           // the text area would otherwise give to the graphic
           TR = { x: M, y: atTop ? top : bot - th, w: tc * mod, h: atTop ? Math.min(pg.h - top - M, th + c.keep) : th };
-          // the axis passes a gutter from the block's corner nearest the graphic; the graphic is the whole side of it
-          const phi = atTop ? -t : t, ux = Math.cos(phi), uy = Math.sin(phi);
-          const nx = atTop ? -uy : uy, ny = atTop ? ux : -ux;
-          const cx = TR.x + TR.w, cy = atTop ? TR.y + TR.h : TR.y;
-          const px = cx + nx * G1, py = cy + ny * G1, e = 4;
-          const cs = [[0, 0], [pg.w, 0], [0, pg.h], [pg.w, pg.h]].map(([x, y]) => ({ s: (x - px) * ux + (y - py) * uy, d: (x - px) * nx + (y - py) * ny }));
-          const s0 = Math.min(...cs.map((q) => q.s)) - e, s1 = Math.max(...cs.map((q) => q.s)) + e, D = Math.max(mod, ...cs.map((q) => q.d)) + e;
-          MR = atTop ? { x: s0, y: 0, w: s1 - s0, h: D } : { x: s0, y: -D, w: s1 - s0, h: D };
-          gframe = { x: px, y: py, rot: phi };
+          const g = diagonalCut(pg, TR, theta, atTop, G1);
+          MR = g.box;
+          gframe = g.frame;
           axis = 0;
           break;
         }
         case 'centre': {
-          // one construction large on a grid crossing, bleeding off up to two edges; the text small in a corner block.
-          // The crossing is set off from the block along the axis with more room, by the construction's radius and a
-          // gutter, so the construction never reaches the text
-          // a tilted page is smaller: the block takes more of it, the construction pays (spec 8.1)
-          const atTop = k1 < 0.5, tw = Math.max(Math.min(cols, 3), Math.round(cols * (turned ? 1 : 1 / 2)));
-          const th = Math.min(innerH, snap(innerH * (tall ? 0.36 : turned ? 0.62 : 0.42), ru));
-          // at the head, the block also takes the room kept for the layers beyond the slots (spec 8.6), which the foot of
-          // the text area would otherwise give to the graphic
-          TR = { x: M, y: atTop ? top : bot - th, w: tw * mod, h: atTop ? Math.min(pg.h - top - M, th + c.keep) : th };
-          const TRr = TR.x + TR.w, TRb = TR.y + TR.h;
-          const roomX = pg.w - TRr - G1, roomY = atTop ? pg.h - TRb - G1 : TR.y - G1;
-          const across = roomX > roomY;
-          let r = Math.max(mod / 2, (across ? roomX : roomY) * (0.55 + 0.35 * k2));
-          let cx: number, cy: number;
-          if (across) {
-            cx = M + Math.ceil((TRr + G1 + r - M) / mod - 1e-9) * mod;
-            const rows = Math.max(1, Math.round(innerH / mod));
-            cy = top + Math.round(rows * (atTop ? 0.3 + 0.6 * k3 : 0.1 + 0.6 * k3)) * mod;
-          } else {
-            cx = M + Math.round(cols * (0.45 + 0.45 * k3)) * mod;
-            cy = atTop ? top + Math.ceil((TRb + G1 + r - top) / mod - 1e-9) * mod : top + Math.floor((TR.y - G1 - r - top) / mod + 1e-9) * mod;
+          // one construction large on a grid crossing, bleeding off up to two edges; the text small in a corner block
+          // (spec 8.1, review R24 S2). The block is as tall as its words need with a small title, at least a quarter of
+          // the text area (0.62 on a tilted or turned page, as R24 had it, so the title keeps its upright size: R5 S1), and of the widths from about two fifths of the measure (three columns at least, for info's
+          // three pairs; on a tilted or turned page two thirds, as the title needs there) to half the measure (two thirds turned), the one that leaves the largest
+          // construction (the narrower on a tie: words only, so the type seed moves no graphic, 9.3); the crossing is
+          // one of the grid's whose construction, of a radius of at least 0.42 of the page's short side where one
+          // fits, keeps a gutter off the block, and covers the most page
+          const atTop = k1 < 0.5, tw0 = Math.max(Math.min(cols, 3), Math.ceil(cols * (turned ? 2 / 3 : 0.42) - 1e-9));
+          const blockOf = (tw: number): Rect => {
+            const th = Math.min(innerH, Math.max((turned ? Math.ceil((innerH * 0.62) / ru - 1e-9) : Math.floor((innerH * 0.25) / ru + 1e-9)) * ru, Math.ceil(textNeed(c.tx, W, tw * mod, G, 0.06) / ru - 1e-9) * ru));
+            // at the head, the block also takes the room kept for the layers beyond the slots (spec 8.6), which the
+            // foot of the text area would otherwise give to the graphic
+            return { x: M, y: atTop ? top : bot - th, w: tw * mod, h: atTop ? Math.min(pg.h - top - M, th + c.keep) : th };
+          };
+          const cover = (g: Rect) => Math.max(0, Math.min(pg.w, g.x + g.w) - Math.max(0, g.x)) * Math.max(0, Math.min(pg.h, g.y + g.h) - Math.max(0, g.y));
+          let bestB = blockOf(tw0), bestG = centreOf(pg, bestB, M, top, mod, cols, G1, atTop, k2, k3);
+          for (let tw = tw0 + 1; tw <= Math.floor((turned ? (2 * cols) / 3 : cols / 2) + 1e-9); tw++) {
+            const B = blockOf(tw), g = centreOf(pg, B, M, top, mod, cols, G1, atTop, k2, k3);
+            if (cover(g) > cover(bestG) * 1.05) { bestB = B; bestG = g; }
           }
-          // up to two edges: never past both sides of an axis
-          r = Math.min(r, Math.max(cx, pg.w - cx) - 1, Math.max(cy, pg.h - cy) - 1);
-          MR = { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r };
+          TR = bestB;
+          MR = bestG;
           anchor = { x: 0.5, y: 0.5 };
           axis = 0;
           break;
@@ -337,7 +422,12 @@ export const swissLayout: LayoutPart = {
             // (it holds every text layer), the others stepping by the progression in what is left, each a row or more
             // rows: the column module, or a tenth of the page where that is finer (a quarter-turned page is short)
             const rb = Math.min(ru, pg.h / 10);
-            const Dt = Math.min(pg.h - rb, snap(Math.max(terms[terms.length - 1] / sum, tall ? 0.46 : turned ? 0.72 : 0.5) * pg.h + (textFirst ? c.keep : 0), rb));
+            // the text's field takes no more than its text needs plus one row (review R24 S3): the need is estimated
+            // from the words alone, never a face (9.3), and the field never exceeds what R24 first gave it; a tilted or
+            // turned page keeps that, so the title keeps its upright size (review R5 S1)
+            const D0 = snap(Math.max(terms[terms.length - 1] / sum, tall ? 0.46 : turned ? 0.72 : 0.5) * pg.h + (textFirst ? c.keep : 0), rb);
+            const edge = textFirst ? top + M + c.keep : pg.h - bot + M;
+            const Dt = Math.min(pg.h - rb, D0, turned ? D0 : Math.ceil((edge + textNeed(c.tx, W, innerW, G) + rb) / rb - 1e-9) * rb);
             // as many other fields as whole rows are left for, the smallest terms dropped first
             const fit = Math.max(1, Math.min(terms.length - 1, Math.floor((pg.h - Dt) / rb + 1e-9)));
             const kept = [...terms.slice(terms.length - 1 - fit, terms.length - 1), terms[terms.length - 1]];
@@ -362,7 +452,8 @@ export const swissLayout: LayoutPart = {
             const rest = rects.filter((_, i) => i !== ti);
             fields = rest;
             MR = rest[textFirst ? 0 : rest.length - 1];
-            if (k5 < 0.5 && rest.length > 1) graphic2 = rest[textFirst ? rest.length - 1 : 0];
+            // every other field carries a graphic but one at most, which stays flat (review R24 S3)
+            if ((k5 < 0.5 || rest.length > 2) && rest.length > 1) graphic2 = rest[textFirst ? rest.length - 1 : 0];
             if (k6 < 0.4) field = f;
           } else {
             // down: the text's field at the left on whole columns, the others to its right, on column lines
@@ -381,7 +472,7 @@ export const swissLayout: LayoutPart = {
             const rest = rects.slice(1);
             fields = rest;
             MR = rest[0];
-            if (k5 < 0.5 && rest.length > 1) graphic2 = rest[rest.length - 1];
+            if ((k5 < 0.5 || rest.length > 2) && rest.length > 1) graphic2 = rest[rest.length - 1];
             if (k6 < 0.4) field = f;
           }
           axis = 0;

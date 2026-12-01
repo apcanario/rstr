@@ -77,7 +77,19 @@ with served() as url, browser() as b:
         strip(rows, h=420).save(os.path.join(OUT, f'variety-{style}.jpg'), quality=85)
         print('wrote', f'shots/variety-{style}.jpg')
     # per style: every palette, light above dark, one layout at 3:4, so the two forms can be compared (Swiss pins
-    # graphic-above: its seeds roll type only, which shows no graphic or field, review R5 M1)
+    # graphic-above: its seeds roll type only, which shows no graphic or field, review R5 M1). Swiss pins bands from
+    # R24 (review R24 S5): its fields paint ground, ink and accent together, and under each cell the sheet draws the
+    # form's ground, ink, accent and accent2 as swatches (no Swiss graphic paints accent2), as its caption says
+    def swatched(im, form):
+        roles = [r for r in ('ground', 'ink', 'accent', 'accent2') if form.get(r)]
+        sw = Image.new('RGB', (im.width, im.height + im.height // 8), (34, 34, 38))
+        sw.paste(im, (0, 0))
+        d = ImageDraw.Draw(sw)
+        w = im.width / len(roles)
+        for i, r in enumerate(roles):
+            h = form[r].lstrip('#')
+            d.rectangle([int(i * w), im.height + 6, int((i + 1) * w) - 6, sw.height], fill=tuple(int(h[j:j + 2], 16) for j in (0, 2, 4)))
+        return sw
     for style in STYLES:
         ids = pg.evaluate('(s) => window.__rstr.palettes(s)', style)
         rows = []
@@ -86,8 +98,12 @@ with served() as url, browser() as b:
             for mode in ['light', 'dark']:
                 cells = []
                 for pid in ids:
-                    spec = pg.evaluate('([s, p, md, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = "3:4"; x.mode = md; x.seeds = {layout: 4242, colour: 1, graphic: 5151, type: 6}; x.pick = {palette: p, pairing: null, motif: null, layout: s === "swiss" ? "graphic-above" : null, dialect: d}; x.params = {}; return x; }', [style, pid, mode, dialect])
-                    cells.append((img(pg, spec), f'{pid} {mode}' + (f' {dialect}' if dialect else '')))
+                    spec = pg.evaluate('([s, p, md, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = "3:4"; x.mode = md; x.seeds = {layout: 4242, colour: 1, graphic: 5151, type: 6}; x.pick = {palette: p, pairing: null, motif: null, layout: s === "swiss" ? "bands" : null, dialect: d}; x.params = {}; return x; }', [style, pid, mode, dialect])
+                    if style == 'swiss':
+                        form = pg.evaluate('([s, p, md]) => window.__rstr.form(s, p, md)', [style, pid, mode])
+                        cells.append((swatched(img(pg, spec), form), f'{pid} {mode} bands; swatch g i a a2'))
+                    else:
+                        cells.append((img(pg, spec), f'{pid} {mode}' + (f' {dialect}' if dialect else '')))
                 rows.append(cells)
         strip(rows, h=420).save(os.path.join(OUT, f'palettes-{style}.jpg'), quality=85)
         print('wrote', f'shots/palettes-{style}.jpg')

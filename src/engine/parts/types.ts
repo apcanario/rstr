@@ -188,6 +188,8 @@ export interface GraphicsPart {
   vocab: string[];
   /** Values pick.motif may take. */
   motifs: string[];
+  /** Graphics a layout always draws whatever the Elements filter says: not offered as switches or tiles (review R24 M1). */
+  fixed?: string[];
   /** Graphic items in the plan's local frame. */
   place(c: PartCtx, plan: Plan): Item[];
   /** After type: read the finished Scene (world) and adjust its own items (knock-outs). */

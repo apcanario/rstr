@@ -22,7 +22,7 @@ import { choice, layoutPicker, sizeControl, transformControl } from '../../contr
 export const ICE_LAYOUTS = ['title-top', 'title-bottom', 'title-middle', 'stairs', 'title-side', 'big-shape'];
 export const COPY_LAYOUTS = ['copy-stack', 'copy-low', 'copy-centre', 'copy-column', 'copy-cover'];
 export const POMO_LAYOUTS = [...ICE_LAYOUTS, ...COPY_LAYOUTS];
-const OF =  { icecream: ICE_LAYOUTS, photocopy: COPY_LAYOUTS } as Record<Dialect, string[]>;
+const OF: Partial<Record<Dialect, string[]>> = { icecream: ICE_LAYOUTS, photocopy: COPY_LAYOUTS };
 /**
  * Positions per slot (spec 8.5), the first the default. Title: the side the block hugs. Subtitle: under or over the
  * title. Info: the right or left of the free end. Caption: the left or right edge (ice cream, running up or down
@@ -54,13 +54,13 @@ export const pomoLayout: LayoutPart = {
     d.options[0].label = 'Either';
     // a picked layout of the other dialect would win over the dialect (review R6 M4): it goes
     d.set = (s, v) => {
-      const dialect = (v === null ? null : v) as Dialect | null, of = dialect ? OF[dialect] : null;
+      const dialect = (v === null ? null : v) as Dialect | null, of = dialect ? OF[dialect] ?? ICE_LAYOUTS : null;
       return { ...s, pick: { ...s.pick, dialect, layout: of && s.pick.layout && !of.includes(s.pick.layout) ? null : s.pick.layout } };
     };
     // copy-cover sets its own size class; a title already up the edge and a staircase take no turn, and a 9:16 page
     // no quarter turn (the style's rules win over Advanced, so the Turn control offers only what they allow: review R10 S2)
     const still = ['title-side', 'stairs'].includes(scene.frame), story = scene.format === '9:16';
-    return [d, layoutPicker(spec.pick.dialect ? OF[spec.pick.dialect] : POMO_LAYOUTS),
+    return [d, layoutPicker(spec.pick.dialect ? OF[spec.pick.dialect] ?? ICE_LAYOUTS : POMO_LAYOUTS),
       ...(still ? [] : [transformControl(story ? ['none', 'tilt'] : undefined)]), ...(scene.frame === 'copy-cover' ? [] : [sizeControl()])];
   },
   plan(c) {
@@ -68,7 +68,7 @@ export const pomoLayout: LayoutPart = {
     // the layout stream, in a fixed order: dialect, layout, transform, tilt angle, zone jitter
     const ud = c.rf(), ul = c.rf(), ut = c.rf(), ua = c.rf(), uz = c.rf();
     const dialect: Dialect = askedDialect(spec.pick) ?? (ud < 0.5 ? 'icecream' : 'photocopy');
-    const list = OF[dialect];
+    const list = OF[dialect] ?? ICE_LAYOUTS;
     const name = list.includes(spec.pick.layout ?? '') ? spec.pick.layout! : list[Math.floor(ul * list.length)];
     const odds: Transform[] = dialect === 'icecream' ? ['none', 'none', 'none', 'none', 'none', 'tilt'] : ['none', 'none', 'none', 'none', 'none', 'none', 'tilt', 'quarter'];
     let transform = odds[Math.floor(ut * odds.length)];

@@ -9,14 +9,15 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { choosePairing, choosePalette, partCtx, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { check } from '../src/engine/invariants';
-import { runInvariants, runVariety, shuffleSeeds, specs } from '../src/engine/proof';
+import { layerMix, runInvariants, runVariety, shuffleSeeds, specs } from '../src/engine/proof';
 import { defaultSpec, lead, migrate, STYLE_IDS, STYLE_ORDER, type Spec, type StyleId } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
 import { SWISS_COLS, SWISS_CONSTRUCTIVE, SWISS_LAYOUTS, swissLayout } from '../src/engine/parts/layout/swiss';
 import { SWISS_GRAPHICS } from '../src/engine/parts/graphics/swiss';
 import { SECOND } from '../src/engine/parts/graphics/vapor';
-import { allowedOf, familiesOf, familyOn, FAMILIES, toggleElement, toggleFamily } from '../src/engine/elements';
+import { allowedOf, familiesOf, familyOn, FAMILIES, filterable, toggleElement, toggleFamily } from '../src/engine/elements';
 import { apply, elementControls, read } from '../src/engine/controls';
+import { advancedOf } from '../src/engine/advanced';
 import { reroll, shuffle, withStyle, NO_LOCKS } from '../src/app/state';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { unapply } from '../src/engine/geom';
@@ -100,14 +101,18 @@ describe('the Elements filter (spec 8.0)', () => {
     expect(apply(off, c, null).pick.elements).toBe(null);
     // every style's families cover its list
     for (const st of STYLE_IDS) {
-      const l = STYLES[st].parts.graphics.vocab;
+      const l = filterable(STYLES[st].parts.graphics);
       expect(familiesOf(l).flatMap((f) => f.members).sort(), st).toEqual([...l].sort());
     }
+    // a graphic a layout always fixes has no switch and no tile (review R24 M1)
+    expect(filterable(STYLES.vapor.parts.graphics)).not.toContain('horizon');
+    const vs = unpinned(0, 'vapor');
+    expect(advancedOf(vs, solve(vs, stubMeasure).scene).tabs.graphic.some((c) => c.id === 'el.horizon')).toBe(false);
     expect(FAMILIES.length).toBe(6);
   });
 
   /** What a layout fixes whatever the filter says (spec 8.0): Vaporwave's horizon glow and, without a horizon, its own first graphic. */
-  const fixedBy = (style: StyleId, sc: Scene): string[] => (style === 'vapor' ? ['horizon', ...(SECOND[sc.frame] ? [SECOND[sc.frame].first] : [])] : []);
+  const fixedBy = (style: StyleId, sc: Scene): string[] => [...(STYLES[style].parts.graphics.fixed ?? []), ...(style === 'vapor' && SECOND[sc.frame] ? [SECOND[sc.frame].first] : [])];
   const filters: Record<StyleId, string[][]> = {
     swiss: [['lines', 'rules', 'bars', 'steps', 'rays', 'moire'], ['topo'], ['disc', 'rings', 'arcs', 'quarter', 'dots']],
     brutal: [['barcode', 'slab'], ['numeral'], ['disc', 'arcs', 'quarter', 'dots', 'gradgrid']],
@@ -137,6 +142,24 @@ describe('the Elements filter (spec 8.0)', () => {
       }
     }, 300000);
   }
+  test('switching off, in Advanced, the first graphic a design draws changes the design and draws none of it (review R24 M6)', () => {
+    for (const style of STYLE_IDS) {
+      const list = filterable(STYLES[style].parts.graphics);
+      let tried = 0;
+      for (let i = 0; i < 50; i++) {
+        const s = unpinned(i, style), sc = solve(s, stubMeasure).scene, first = sc.graphics[0];
+        // a graphic the layout fixes is drawn whatever the filter says (spec 8.0), and has no switch
+        if (!first || !list.includes(first) || fixedBy(style, sc).includes(first)) continue;
+        tried++;
+        const off = apply(s, elementControls(list).find((c) => c.id === 'el.' + first)!, 'off'), sc2 = solve(off, stubMeasure).scene;
+        expect(JSON.stringify(sc2), `${style} ${first} ${JSON.stringify(s.seeds)}`).not.toBe(JSON.stringify(sc));
+        const fixed2 = fixedBy(style, sc2);
+        const left = sc2.items.filter((g) => g.kind === 'graphic' && g.layer !== 'ground' && g.layer !== 'mark' && !g.pass && (g.tag ?? g.name) === first && !fixed2.includes(first));
+        expect(left.length, `${style} ${first} ${JSON.stringify(s.seeds)}`).toBe(0);
+      }
+      expect(tried, style).toBeGreaterThan(20);
+    }
+  }, 300000);
   test('a motif picked by hand outside the filter wins for that design', () => {
     const s = unpinned(3);
     s.pick = { ...s.pick, elements: ['topo'], motif: 'disc', layout: 'graphic-above' };
@@ -172,6 +195,27 @@ describe('the grid (spec 8.1)', () => {
     expect(items).toBeGreaterThan(2000);
     expect(off.slice(0, 5)).toEqual([]);
   }, 120000);
+  test('with text layers beyond the four slots, every text item\'s left edge sits on a column line within 1 px, the layers placed by the shared placer included (review R24 E1)', () => {
+    const off: string[] = [];
+    let items = 0, extra = 0;
+    for (let i = 0; i < 200; i++) {
+      const s = unpinned(i);
+      s.text = layerMix(i);
+      const sc = solve(s, stubMeasure).scene, plan = planOf(s, sc);
+      const lines = Array.from({ length: plan.cols! + 1 }, (_, k) => plan.margin + k * plan.module);
+      for (const t of sc.items) {
+        if (t.kind !== 'text') continue;
+        items++;
+        if (t.extra) extra++;
+        const local = plan.xf ? t.quad.map((p) => unapply(plan.xf!, p)) : t.quad;
+        const left = Math.min(...local.map((p) => p[0]));
+        if (!lines.some((x) => Math.abs(x - left) <= 1)) off.push(`${t.extra ? 'extra ' : ''}${t.slot}.${t.part} at ${left.toFixed(1)} in ${sc.frame} ${sc.transform} cols ${plan.cols} ${JSON.stringify(s.seeds)} ${s.format}`);
+      }
+    }
+    expect(items).toBeGreaterThan(800);
+    expect(extra).toBeGreaterThan(200);
+    expect(off.length, off.slice(0, 5).join('\n')).toBe(0);
+  }, 300000);
   test('layout.cols pins the count', () => {
     for (const cols of SWISS_COLS) for (let i = 0; i < 10; i++) {
       const s = unpinned(i);
@@ -216,6 +260,46 @@ describe('the four constructive layouts (spec 8.1)', () => {
     }
     expect([...angles].sort((a, b) => a - b)).toEqual([30, 45, 60]);
   }, 120000);
+  test('diagonal: the graphic\'s side of the axis holds at least 45% of the page, the block at most two thirds of the measure, three columns of four (review R24 S1)', () => {
+    const low: string[] = [];
+    for (const format of FORMAT_LIST) for (let i = 0; i < 200; i++) {
+      const s = unpinned(i);
+      s.format = format;
+      s.pick = { ...s.pick, layout: 'diagonal' };
+      const sc = solve(s, stubMeasure).scene, plan = planOf(s, sc), g = plan.boxes.graphic!, f = plan.gframe!;
+      expect(sc.frame).toBe('diagonal');
+      const quad = [[g.x, g.y], [g.x + g.w, g.y], [g.x + g.w, g.y + g.h], [g.x, g.y + g.h]].map(([x, y]) => [f.x + x * Math.cos(f.rot) - y * Math.sin(f.rot), f.y + x * Math.sin(f.rot) + y * Math.cos(f.rot)]);
+      const pg = plan.page, share = polyArea(clipToRect(quad, pg)) / (pg.w * pg.h);
+      if (share < 0.45) low.push(`${format} ${share.toFixed(3)} ${JSON.stringify(s.seeds)}`);
+      const T = plan.boxes.text, inner = pg.w - 2 * plan.margin;
+      // a 4-column grid's block takes three columns: info's three pairs need whole columns to stay on the grid (spec 8.1,
+      // the Done-when line tested above), which two of four cannot give
+      if (plan.cols! > 4) expect(T.w).toBeLessThanOrEqual((2 / 3) * inner + 1);
+      else expect(T.w).toBeCloseTo(3 * plan.module, 3);
+    }
+    expect(low.slice(0, 5)).toEqual([]);
+  }, 300000);
+  test('centre: on an upright page of 6 columns or more the construction\'s box covers at least 0.35 of the page in 90% of seeds per format, and no less than 0.3 in any; the block at most half the measure (review R24 S2)', () => {
+    for (const format of FORMAT_LIST) {
+      let ok = 0, n = 0, least = 1;
+      for (let i = 0; i < 400 && n < 200; i++) {
+        const s = unpinned(i);
+        s.format = format;
+        s.pick = { ...s.pick, layout: 'centre' };
+        s.params = { 'layout.transform': 'none' };
+        const sc = solve(s, stubMeasure).scene, plan = planOf(s, sc), g = plan.boxes.graphic!, pg = plan.page;
+        if (plan.cols! < 6) continue;
+        n++;
+        const a = (Math.max(0, Math.min(pg.w, g.x + g.w) - Math.max(0, g.x)) * Math.max(0, Math.min(pg.h, g.y + g.h) - Math.max(0, g.y))) / (pg.w * pg.h);
+        if (a >= 0.35) ok++;
+        least = Math.min(least, a);
+        expect(plan.boxes.text.w, JSON.stringify(s.seeds)).toBeLessThanOrEqual(0.5 * (pg.w - 2 * plan.margin) + 1);
+      }
+      expect(n).toBe(200);
+      expect(ok / n, format).toBeGreaterThanOrEqual(0.9);
+      expect(least, format).toBeGreaterThanOrEqual(0.3);
+    }
+  }, 300000);
   test('centre, corner and diagonal keep their graphic off the text block', () => {
     for (const layout of ['centre', 'corner', 'diagonal']) for (const s of specs({ styles: ['swiss'], n: 40, variants: 'cycle', pick: { layout } })) {
       const sc = solve(s, stubMeasure).scene;
@@ -251,7 +335,10 @@ describe('Zurich: layouts, graphics, palettes, case (spec 8.1, 5)', () => {
     const L = (id: string) => PALETTES.swiss.find((p) => p.id === id)!;
     expect(L('mono').light.accent).toBe(L('mono').light.ink);
     expect(L('vermilion').light.ground).toMatch(/^#F/);
-    expect(L('black').light.ground).toBe('#1C1C1C');
+    expect(L('black').light.ground).toBe('#2E2E2E');
+    expect(L('black').dark.ground).toBe('#000000');
+    // its two forms read apart (review R24 M3): another ground, ink and accent
+    for (const k of ['ground', 'ink', 'accent'] as const) expect(L('black').light[k]).not.toBe(L('black').dark[k]);
   });
   test('between 15% and 25% of 300 unpinned shuffles set the title in lower case; type.case wins', () => {
     let lower = 0;
@@ -275,3 +362,24 @@ describe('allowedOf', () => {
     expect(allowedOf(['b', 'z'], ['a', 'b'])).toEqual(['b']);
   });
 });
+
+/** A convex polygon clipped to a rectangle (Sutherland-Hodgman), and a polygon's area. */
+function clipToRect(poly: number[][], r: { x: number; y: number; w: number; h: number }): number[][] {
+  const edges: [(p: number[]) => number][] = [[(p) => p[0] - r.x], [(p) => r.x + r.w - p[0]], [(p) => p[1] - r.y], [(p) => r.y + r.h - p[1]]];
+  let out = poly;
+  for (const [f] of edges) {
+    const inp = out;
+    out = [];
+    for (let i = 0; i < inp.length; i++) {
+      const a = inp[i], b = inp[(i + 1) % inp.length], fa = f(a), fb = f(b);
+      if (fa >= 0) out.push(a);
+      if (fa >= 0 !== fb >= 0) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+  }
+  return out;
+}
+function polyArea(p: number[][]): number {
+  let a = 0;
+  for (let i = 0; i < p.length; i++) { const u = p[i], v = p[(i + 1) % p.length]; a += u[0] * v[1] - v[0] * u[1]; }
+  return Math.abs(a) / 2;
+}

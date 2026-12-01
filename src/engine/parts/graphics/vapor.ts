@@ -61,6 +61,8 @@ function coloursOf(name: string, P: Form, on?: string): Record<string, string> {
 
 export const vaporGraphics: GraphicsPart = {
   id: 'vapor', uses: VAPOR_GRAPHICS, vocab: VAPOR_GRAPHICS, motifs: VAPOR_GRAPHICS,
+  // the horizon glow is drawn by every layout with a horizon, so the filter never removes it (review R24 M1)
+  fixed: ['horizon'],
   // spec 8.9 (R15): the palette's pastels and neons over the picture, and the old screen's dither
   treatments: { allow: ['colour', 'duotone', 'posterise', 'dither', 'halftone'], favourite: 'duotone' },
   // a picked graphic is drawn in a layout that carries it (the tests force each graphic this way)

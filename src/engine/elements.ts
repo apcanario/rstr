@@ -26,6 +26,12 @@ export function familiesOf(list: readonly string[]): Family[] {
   return out;
 }
 
+/**
+ * What the Elements filter switches for a graphics part: its list without the graphics a layout always fixes (review
+ * R24 M1: Vaporwave's horizon glow), which no filter removes, so they have no switch or tile.
+ */
+export const filterable = (part: { vocab: readonly string[]; fixed?: readonly string[] }): string[] => part.vocab.filter((x) => !part.fixed?.includes(x));
+
 /** What may be drawn: the whole list with no filter, else the list's members the filter names (spec 8.0). */
 export const allowedOf = (elements: readonly string[] | null | undefined, list: readonly string[]): string[] =>
   elements ? list.filter((x) => elements.includes(x)) : [...list];

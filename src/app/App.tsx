@@ -24,7 +24,7 @@ import { addPhoto, ensurePhoto, prune } from '../photos';
 import { photoOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
 import { apply, human, read, setColour, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
-import { familiesOf, familyOn, toggleFamily } from '../engine/elements';
+import { familiesOf, familyOn, filterable, toggleFamily } from '../engine/elements';
 import { TREATMENT_LABEL, TREATMENTS, treatOffered, type Treatment } from '../engine/treat';
 
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
@@ -529,7 +529,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   const rerollBtn = (f: Facet) => <button aria-label={REROLL_LABEL[f]} data-reroll={f} onClick={() => commit((s) => reroll(s, f))}><Icon n="reroll" /><L t={FACET_LABEL[f]} /></button>;
   // the Elements filter (spec 8.0, 10.2): the style's graphics as family tiles on a page of their own, All first; a
   // tile with no filter set sets the filter to its family, with one it switches its members on or off
-  const elList = STYLES[spec.style].parts.graphics.vocab, fams = familiesOf(elList), els = spec.pick.elements ?? null;
+  const elList = filterable(STYLES[spec.style].parts.graphics), fams = familiesOf(elList), els = spec.pick.elements ?? null;
   const setElements = (next: string[] | null) => commit((s) => ({ ...s, pick: { ...s.pick, elements: next } }));
   const famTiles = [{ id: 'all', label: 'All', on: !els, go: () => setElements(null) },
     ...fams.map((f) => ({ id: f.id, label: f.label, on: familyOn(els, f, elList), go: () => setElements(toggleFamily(els, f, elList)) }))];
@@ -600,9 +600,10 @@ export function App({ ready }: { ready: Promise<void> }) {
       </div>
     );
   };
-  /** Switches of one kind (the marks allowed) as rows of toggles: pressed is on. */
+  /** Switches of one kind (the marks allowed) as rows of toggles: pressed is on. Every row carries the caption, so
+   * every page the rows fall on starts with it (review R24 M2: pages 2 to 5 of Elements had none). */
   const switchRows = (list: Control[], cap: string) => chunk(list, PER_ROW).map((part, k) => (
-    <div class="captioned" data-row={'switches-' + k}><L t={k ? '' : cap} c="cap" />
+    <div class="captioned" data-row={'switches-' + k}><L t={cap} c="cap" />
       <div class="seg" role="group">
         {part.map((c) => {
           const on = read(spec, c.where) === null;

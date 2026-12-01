@@ -39,9 +39,10 @@ export const SWISS: Palette[] = [
   { id: 'vermilion', name: 'Vermilion',
     light: { ground: '#F0452B', ink: '#111111', accent: '#FFFFFF', accent2: '#FFD400', gradient: ['#FFFFFF', '#FFD400'] },
     dark: { ground: '#8A1A0E', ink: '#F6F1E7', accent: '#FFB000', accent2: '#111111', gradient: ['#FFB000', '#F0452B'] } },
-  // a black ground with one colour
+  // a black ground with one colour (spec 5). Its light form is dark on purpose, a charcoal ground with off-white type and
+  // the yellow; the dark form is pure black with the orange, so Light and Dark still read apart (review R24 M3)
   { id: 'black', name: 'Black',
-    light: { ground: '#1C1C1C', ink: '#F2EFE8', accent: '#FFD000', accent2: '#F2EFE8', gradient: ['#FFD000', '#FF6A00'] },
+    light: { ground: '#2E2E2E', ink: '#FAF8F3', accent: '#FFD000', accent2: '#F2EFE8', gradient: ['#FFD000', '#FF6A00'] },
     dark: { ground: '#000000', ink: '#FFFFFF', accent: '#FF4F1F', accent2: '#FFFFFF', gradient: ['#FF4F1F', '#FFB000'] } },
   // two inks chosen to overprint well (spec 5): a blue and a fluorescent pink, as riso inks multiply
   { id: 'riso', name: 'Riso',

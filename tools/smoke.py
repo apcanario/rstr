@@ -391,7 +391,20 @@ with served() as url, browser() as b:
     # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
     keep = [i for i, spec in enumerate(gcases) if spec['style'] != 'swiss']
     hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in keep]
+    # review R24 M5: the Swiss cases against the baseline tools/glitchbase.py recorded on the R24 review build (the
+    # Glitch code is unchanged since R7), so Glitch is checked on all of R7's cases again
+    sw = base7.get('glitchSwissR24')
+    sidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'swiss']
+    shashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in sidx]
     gctx.close()
+    if not sw or sw['cases'] != sidx:
+        fail(f'R24 M5: no Swiss Glitch baseline for these {len(sidx)} cases in finish-r7.json (run tools/glitchbase.py)')
+    else:
+        smoved = [sidx[j] for j, (a, b2) in enumerate(zip(shashes, sw['hashes'])) if a != b2]
+        if smoved:
+            fail(f'R24 M5: Glitch drew other pixels than the R24 review baseline on {len(smoved)} of {len(sidx)} Swiss cases (cases {smoved[:8]})')
+        else:
+            print(f'R24 M5: Glitch drew the R24 review baseline\'s pixels on all {len(sidx)} Swiss cases')
     want = [base7['glitch'][i] for i in keep if i < len(base7['glitch'])]
     moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
     if len(gcases) != len(base7['glitch']) or moved:
