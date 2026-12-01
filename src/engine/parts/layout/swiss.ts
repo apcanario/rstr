@@ -334,8 +334,9 @@ export const swissLayout: LayoutPart = {
           // less, the block gives up a column at a time, then the other angles are tried
           const t0 = Math.floor(k1 * 3), atTop = k2 < 0.35;
           const fracs = [1 / 2, 2 / 3, 2 / 3];
-          // three columns at least, so info's three pairs keep whole columns on the grid (a 4-column grid: three of four)
-          const least = Math.min(cols, Math.max(3, Math.ceil(cols / 3 - 1e-9))), most = Math.max(least, Math.floor((2 * cols) / 3 + 1e-9));
+          // half the measure at least (a narrower block dropped an eight-word title to the fallback on the real fonts),
+          // and three columns, so info's three pairs keep whole columns on the grid (a 4-column grid: three of four)
+          const least = Math.min(cols, Math.max(3, Math.ceil(cols / 2 - 1e-9))), most = Math.max(least, Math.floor((2 * cols) / 3 + 1e-9));
           const tc0 = Math.min(most, Math.max(least, cn(fracs[Math.floor(k3 * 3)])));
           // the block's height: 0.4 of the text area (0.54, as R24 had it, with text layers beyond the slots, which are
           // set in the block too), or, where that is more, what its words need at its width with the
