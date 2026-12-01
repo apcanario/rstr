@@ -134,3 +134,144 @@ By eye at the reviewer's named designs (`/tmp` script, not committed): the type-
 - swiss, 9:16, light, seeds `{layout: 3842681294, colour: 2216721378, graphic: 378136737, type: 940630404}`: graphic-below, quarter, numeral+disc, orange, empty 57%
 - swiss, 1:1, dark, seeds `{layout: 3521524761, colour: 4279357044, graphic: 3158833487, type: 1406730815}`: graphic-above, tilt, disc, orange, empty 62%
 - swiss, 3:4, light, seeds `{layout: 1111635201, colour: 931184226, graphic: 769784909, type: 3711582940}`: column, tilt, crosshairs+waves+disc, pine, empty 63%; small graphic 8%
+
+## R24 rerun (1 Dec 2026)
+
+After R24 (twelve Zurich layouts, the grid of 4 to 12 columns, 27 graphics, 14 palettes), the same run, `python3 tools/tune.py swiss 300`, with the real fonts from the npm bundle. Its output as printed:
+
+```
+tune swiss: 300 designs, 65 flagged; by rule {"empty": 63, "small graphic": 18}
+  byGraphic: arcs 7/27, arrow 5/16, bars 4/14, blocks 7/18, crosshairs 3/10, disc 13/24, dots 0/14, flow 3/12, gradgrid 2/13, lattice 1/13, lines 5/25, moire 6/18, numeral 5/12, overprint 4/20, quarter 8/19, rays 7/27, relief 3/10, ridges 3/15, rings 7/19, rules 4/17, sections 4/9, shade 1/20, squares 5/26, steps 6/25, topo 4/33, tri 1/18, waves 6/16
+  byFrame: bands 16/23, centre 16/29, centred-low 2/20, column 4/28, corner 11/19, diagonal 7/25, full-bleed 1/21, graphic-above 1/22, graphic-below 0/27, split 4/33, type-only 0/25, vertical 3/28
+  3:4  dark  bands         none    topo+arrow+moire         orange   empty 56%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 1199176159, "colour": 2428867303, "graphic": 2168496554, "type": 3201383997}}
+  1:1  dark  diagonal      none    bars+arrow               magenta  empty 60%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 1748668558, "colour": 1175920958, "graphic": 2292800880, "type": 1170648944}}
+  9:16 light graphic-above none    blocks                   yellow   empty 61%
+    spec: {"format": "9:16", "mode": "light", "seeds": {"layout": 4284630982, "colour": 3916500364, "graphic": 4131662178, "type": 1907682720}}
+  1:1  dark  corner        tilt    quarter                  mono     empty 66%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 2624278800, "colour": 2556459933, "graphic": 2717739066, "type": 2943003935}}
+  3:4  light bands         quarter relief                   yellow   empty 76%; small graphic 7%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 4079988538, "colour": 1075839350, "graphic": 2015000268, "type": 1927319057}}
+  1:1  light centre        quarter rays                     signal   empty 70%; small graphic 9%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 3958167826, "colour": 3478519224, "graphic": 3679332642, "type": 276361915}}
+  3:4  dark  corner        none    quarter                  paper    empty 57%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 58055572, "colour": 3230992239, "graphic": 198828230, "type": 333159457}}
+  9:16 light centred-low   quarter disc+waves               night    empty 69%; small graphic 7%
+    spec: {"format": "9:16", "mode": "light", "seeds": {"layout": 1220415624, "colour": 2381475867, "graphic": 1129968137, "type": 320603}}
+  3:4  light column        quarter disc+gradgrid            riso     empty 76%; small graphic 7%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 3837201263, "colour": 28986169, "graphic": 3501164023, "type": 362004681}}
+  9:16 dark  centre        quarter rings+quarter            magenta  empty 71%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 1916753416, "colour": 1065047528, "graphic": 1343127918, "type": 1980521921}}
+  3:4  dark  vertical      none    relief+sections          vermilion empty 58%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 1404845019, "colour": 3090350447, "graphic": 2958420915, "type": 2097630679}}
+  1:1  dark  centre        tilt    squares+moire            yellow   empty 60%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 1096937898, "colour": 3648211965, "graphic": 2216078952, "type": 975812171}}
+  3:4  dark  diagonal      none    blocks+waves             orange   empty 55%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 3138756405, "colour": 1279197346, "graphic": 3336170042, "type": 2541274285}}
+  3:4  light split         none    bars+topo+flow           signal   empty 57%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 638762485, "colour": 408607725, "graphic": 2626092802, "type": 3091541317}}
+  9:16 dark  centre        none    rays+disc                cobalt   empty 66%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 308426789, "colour": 342782247, "graphic": 1372497686, "type": 114223054}}
+  1:1  light corner        none    quarter+arrow            paper    empty 65%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 2748979139, "colour": 4074875936, "graphic": 1259699353, "type": 3720601602}}
+  9:16 light diagonal      none    lines                    paper    empty 57%
+    spec: {"format": "9:16", "mode": "light", "seeds": {"layout": 3340262059, "colour": 1654490122, "graphic": 2930248967, "type": 1906908860}}
+  1:1  dark  bands         none    topo+rules+steps         paper    empty 61%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 2709253227, "colour": 920020203, "graphic": 1527975882, "type": 3548784035}}
+  9:16 light centre        tilt    disc                     yellow   empty 60%
+    spec: {"format": "9:16", "mode": "light", "seeds": {"layout": 2935557893, "colour": 251315792, "graphic": 3709761684, "type": 300700952}}
+  1:1  dark  centre        none    disc+sections            magenta  empty 75%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 44684452, "colour": 3228633572, "graphic": 2428688069, "type": 3740653679}}
+  9:16 dark  column        none    arcs+squares+moire       night    empty 58%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 2909846761, "colour": 3530386414, "graphic": 2511483318, "type": 502429695}}
+  3:4  dark  diagonal      none    rules                    magenta  empty 64%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 3146305861, "colour": 2393070757, "graphic": 1702855162, "type": 1210914251}}
+  9:16 dark  centre        none    disc+crosshairs+ridges   cobalt   empty 68%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 1387831265, "colour": 963101547, "graphic": 3618723341, "type": 232589112}}
+  1:1  light bands         none    numeral                  paper    empty 59%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 1056639472, "colour": 3173054025, "graphic": 537896645, "type": 2412971026}}
+  1:1  light corner        none    steps+disc               black    empty 59%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 564865073, "colour": 799647328, "graphic": 1498860946, "type": 2774186767}}
+  3:4  light split         none    blocks                   teal     empty 62%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 3331449766, "colour": 3821452624, "graphic": 2298727245, "type": 1040769376}}
+  9:16 dark  centre        quarter arcs                     cobalt   empty 83%; small graphic 3%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 1443392462, "colour": 2094702582, "graphic": 3039136543, "type": 2022043090}}
+  3:4  light centre        tilt    squares+arrow            black    empty 56%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 778417957, "colour": 110516011, "graphic": 2424332958, "type": 729081416}}
+  9:16 dark  vertical      none    ridges                   yellow   empty 71%; small graphic 10%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 3929265504, "colour": 2462300740, "graphic": 1118867214, "type": 2654210699}}
+  1:1  light centre        none    rays+waves               paper    empty 61%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 1249612537, "colour": 2200767403, "graphic": 642479897, "type": 342195569}}
+  1:1  light bands         none    lines+blocks             ultramarine empty 62%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 357876424, "colour": 3817269954, "graphic": 2727000411, "type": 1310028924}}
+  3:4  dark  corner        quarter steps+rings              magenta  empty 80%; small graphic 6%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 2129762421, "colour": 544783601, "graphic": 171556330, "type": 3405644989}}
+  1:1  dark  centre        quarter rings                    vermilion empty 58%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 2043670118, "colour": 1091420861, "graphic": 2416787839, "type": 1483566569}}
+  9:16 dark  centre        none    rings+disc               magenta  empty 61%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 2043335460, "colour": 2110803832, "graphic": 1547888778, "type": 1844425147}}
+  1:1  light corner        tilt    steps+overprint+squares  orange   empty 63%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 367620950, "colour": 4119059613, "graphic": 2562987453, "type": 927013755}}
+  9:16 light bands         quarter gradgrid                 ultramarine empty 62%; small graphic 8%
+    spec: {"format": "9:16", "mode": "light", "seeds": {"layout": 3733315610, "colour": 3956941610, "graphic": 813663028, "type": 100331270}}
+  1:1  dark  corner        tilt    rays+moire               orange   empty 63%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 3441043119, "colour": 688951175, "graphic": 4242200003, "type": 3924130015}}
+  9:16 dark  bands         tilt    steps+sections           magenta  empty 64%; small graphic 6%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 397879086, "colour": 590637321, "graphic": 2765361707, "type": 3076648855}}
+  3:4  light split         tilt    crosshairs+disc          mono     empty 65%; small graphic 4%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 3897908197, "colour": 587912324, "graphic": 2241071169, "type": 893010634}}
+  1:1  light corner        none    quarter                  orange   empty 65%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 433196918, "colour": 1316518360, "graphic": 2777615070, "type": 3048258408}}
+  3:4  dark  centred-low   none    rays+overprint+waves     cobalt   empty 56%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 3019120753, "colour": 1148990899, "graphic": 1148608270, "type": 2787859391}}
+  3:4  light full-bleed    none    flow+quarter             riso     empty 74%; small graphic 5%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 323275461, "colour": 3811517374, "graphic": 1397269052, "type": 3482870527}}
+  9:16 dark  bands         tilt    blocks+bars+quarter      magenta  small graphic 7%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 1468774220, "colour": 3437760430, "graphic": 2907549853, "type": 2655546954}}
+  1:1  light corner        none    arcs                     orange   empty 63%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 1678521257, "colour": 218392082, "graphic": 1653548609, "type": 4009363761}}
+  3:4  light bands         quarter numeral+bars+lines       mono     empty 59%; small graphic 9%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 226665683, "colour": 2234320562, "graphic": 3161436275, "type": 2815093384}}
+  3:4  dark  bands         quarter waves+tri                orange   empty 70%; small graphic 8%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 3427110106, "colour": 393234734, "graphic": 148125024, "type": 2043863879}}
+  3:4  dark  corner        tilt    arcs                     vermilion empty 61%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 4270811229, "colour": 2507523047, "graphic": 3658607063, "type": 506240165}}
+  9:16 dark  bands         tilt    rays                     teal     empty 65%; small graphic 9%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 1283560359, "colour": 1367786066, "graphic": 2028427421, "type": 2706537547}}
+  9:16 light bands         tilt    flow+lines               orange   empty 66%; small graphic 4%
+    spec: {"format": "9:16", "mode": "light", "seeds": {"layout": 2994410836, "colour": 336495646, "graphic": 1397949828, "type": 1923041539}}
+  1:1  light centre        none    rays+disc+numeral        cobalt   empty 56%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 4282972288, "colour": 3624431835, "graphic": 1991614431, "type": 203476098}}
+  1:1  dark  column        none    sections                 cobalt   empty 68%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 190329322, "colour": 3102214033, "graphic": 2985881334, "type": 3996602262}}
+  3:4  light split         tilt    rings+ridges             night    empty 57%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 1897841160, "colour": 4287564430, "graphic": 3193690866, "type": 244503204}}
+  1:1  light centre        none    arcs                     night    empty 59%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 2783804798, "colour": 4104679701, "graphic": 1840613756, "type": 3207053995}}
+  9:16 dark  bands         none    topo+rings+arcs          cobalt   empty 57%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 1516889703, "colour": 3135433711, "graphic": 3306045656, "type": 1654037878}}
+  9:16 light centre        none    disc+quarter             vermilion empty 66%
+    spec: {"format": "9:16", "mode": "light", "seeds": {"layout": 593059573, "colour": 2460360577, "graphic": 3709425842, "type": 4202617972}}
+  3:4  dark  diagonal      none    blocks+numeral           orange   empty 59%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 1377348019, "colour": 2913652576, "graphic": 2126723483, "type": 2221845038}}
+  3:4  light bands         quarter lines+rules              mono     small graphic 8%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 394885555, "colour": 3471129794, "graphic": 2038456068, "type": 3656116763}}
+  3:4  dark  bands         none    moire+arrow+crosshairs   mono     empty 66%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 4276882568, "colour": 3354595398, "graphic": 128021460, "type": 3087399907}}
+  3:4  dark  diagonal      none    blocks+overprint         magenta  empty 67%
+    spec: {"format": "3:4", "mode": "dark", "seeds": {"layout": 1884446976, "colour": 4009971845, "graphic": 1660689628, "type": 1641002960}}
+  9:16 dark  column        none    moire                    pine     empty 61%
+    spec: {"format": "9:16", "mode": "dark", "seeds": {"layout": 722238136, "colour": 414079436, "graphic": 3168609389, "type": 929648254}}
+  1:1  light vertical      none    relief+squares+shade     riso     empty 64%; small graphic 5%
+    spec: {"format": "1:1", "mode": "light", "seeds": {"layout": 1137950316, "colour": 3802554284, "graphic": 3034745970, "type": 630403911}}
+  3:4  light diagonal      none    rules                    cobalt   empty 57%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 1928665243, "colour": 3295061174, "graphic": 1805409872, "type": 908960973}}
+  1:1  dark  corner        quarter arcs+waves+overprint     magenta  empty 66%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 4107009895, "colour": 1206823878, "graphic": 3861271016, "type": 3140564714}}
+  1:1  dark  bands         none    numeral+steps+lattice    paper    empty 65%
+    spec: {"format": "1:1", "mode": "dark", "seeds": {"layout": 2770000446, "colour": 1130400277, "graphic": 1414908976, "type": 1960366606}}
+  3:4  light centre        tilt    rings+disc               paper    empty 61%
+    spec: {"format": "3:4", "mode": "light", "seeds": {"layout": 2476821215, "colour": 2826957079, "graphic": 447773798, "type": 4253073493}}
+wrote shots/tune-swiss.jpg
+```
