@@ -157,8 +157,12 @@ describe('marks (spec 7.2)', () => {
   }, 120000);
 
   test('the recording check finds a mark that draws its own words', () => {
-    const s = { ...defaultSpec(), marks: 'full' as const }, sc = solve(s, stubMeasure).scene, rec = recorder(sc.w, sc.h);
-    const g = marksOf(sc).find((x) => typeof x.params.label === 'string')!;
+    // the first layout seed whose design carries a micro label mark (the default seeds drew none after R24's layouts)
+    let s = { ...defaultSpec(), marks: 'full' as const }, sc = solve(s, stubMeasure).scene;
+    const lab = (x: GraphicItem) => x.params.kind === 'label' && typeof x.params.label === 'string';
+    for (let i = 2; !marksOf(sc).some(lab) && i < 50; i++) { s = { ...defaultSpec({ layout: i }), marks: 'full' as const }; sc = solve(s, stubMeasure).scene; }
+    const rec = recorder(sc.w, sc.h);
+    const g = marksOf(sc).find(lab)!;
     const forged: Scene = { ...sc, items: sc.items.map((i) => (i === g ? { ...g, params: { ...g.params, label: 'LISBOA 38.7N' } } : i)) };
     paint(rec.ctx, forged, null, { only: (i) => i.kind === 'graphic' && i.layer === 'mark', noGround: true });
     const parts = new Set(LABEL_SOURCES.map((src) => labelOf([src], s, sc.palette)));

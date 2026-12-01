@@ -52,6 +52,9 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
         const s0 = sig(s, sc);
         for (const c of list) {
           seen.add(c.id);
+          // the Elements switches are a setting of what Shuffle draws from (spec 8.0, 10.3: every graphic of the style
+          // by name, drawn or not), not a value of this design: they have their own tests (tests/zurich.test.ts)
+          if (c.where.at === 'element') continue;
           const cur = read(s, c.where);
           if (!valuesOf(c).some((v) => v !== cur && sig(apply(s, c, v)) !== s0)) dead.push(`${c.id} in ${sc.frame} ${s.format} ${sc.transform} ${JSON.stringify(s.seeds)} ${s.mode}`);
         }
@@ -98,7 +101,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   test('each control says the facet Shuffle clears it with, and that is the facet of its key', () => {
     const pickFacet: Record<string, Facet | null> = { layout: 'layout', motif: 'graphic', palette: 'colour', pairing: 'type', dialect: null };
     for (const style of STYLE_IDS) for (const s of base(style, 1)) for (const c of allControls(advancedOf(s, sceneOf(s)))) {
-      const want = c.where.at === 'params' ? facetOfParam(c.where.key) : c.where.at === 'pos' || c.where.at === 'layer' || c.where.at === 'photo' ? 'layout' : c.where.at === 'treatment' ? 'graphic' : pickFacet[c.where.key];
+      const want = c.where.at === 'params' ? facetOfParam(c.where.key) : c.where.at === 'pos' || c.where.at === 'layer' || c.where.at === 'photo' ? 'layout' : c.where.at === 'treatment' ? 'graphic' : c.where.at === 'element' ? null : pickFacet[c.where.key];
       expect(c.facet, `${style} ${c.id}`).toBe(want);
     }
     // the keys the engine reads, by facet (spec 10.3)
@@ -128,6 +131,8 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
         const sc0 = sceneOf(s);
         for (const c of allControls(advancedOf(s, sc0))) {
           if (c.where.at === 'params' && c.where.key.startsWith('g.') && c.kind === 'range') continue;
+          // the Elements switches have their own run (tests/elements.test.ts)
+          if (c.where.at === 'element') continue;
           for (const v of valuesOf(c)) {
             const t = apply(s, c, v), sc = sceneOf(t);
             // the Paper edge off waives rule 4 for the title words (spec 8.2): the waiver is on the items

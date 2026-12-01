@@ -339,16 +339,22 @@ export function clumsyOf(sc: Scene, spec: Spec): string[] {
 
 export interface Clumsy { spec: Spec; frame: string; transform: string; graphics: string[]; palette: string; why: string[]; }
 /** The tuning run: n shuffles of a style in each format (light and dark alternating), and the ones clumsyOf flags. */
-export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve): { count: number; flagged: Clumsy[]; byRule: Record<string, number> } {
+export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve): { count: number; flagged: Clumsy[]; byRule: Record<string, number>; byGraphic: Record<string, { designs: number; flagged: number }>; byFrame: Record<string, { designs: number; flagged: number }> } {
   const flagged: Clumsy[] = [], byRule: Record<string, number> = {};
+  // every graphic drawn (first, cut in or second) and every layout: in how many designs, and how many of them flagged
+  // (Carried Retouch from R23: the topography graphics counted in the tuning pass)
+  const byGraphic: Record<string, { designs: number; flagged: number }> = {}, byFrame: Record<string, { designs: number; flagged: number }> = {};
+  const count = (o: Record<string, { designs: number; flagged: number }>, k: string, f: boolean) => { const x = (o[k] ??= { designs: 0, flagged: 0 }); x.designs++; if (f) x.flagged++; };
   for (let i = 0; i < n; i++) {
     const s = defaultSpec(shuffleSeeds(1000 + i));
     s.style = style; s.format = FORMAT_LIST[i % 3]; s.mode = i % 2 ? 'dark' : 'light';
     const sc = solve(s, m, resolve?.(s)).scene, why = clumsyOf(sc, s);
     for (const w of why) { const k = w.split(/ \d/)[0]; byRule[k] = (byRule[k] ?? 0) + 1; }
+    for (const g of new Set(sc.graphics)) count(byGraphic, g, why.length > 0);
+    count(byFrame, sc.frame, why.length > 0);
     if (why.length) flagged.push({ spec: s, frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, why });
   }
-  return { count: n, flagged, byRule };
+  return { count: n, flagged, byRule, byGraphic, byFrame };
 }
 
 /**
@@ -383,6 +389,8 @@ export function runAdvanced(m: Measure, o: Opts = {}, resolve?: Resolve): Advanc
     const sc0 = sceneOf(s);
     for (const c of allControls(advancedOf(s, sc0))) {
       if (c.where.at === 'params' && c.where.key.startsWith('g.') && c.kind === 'range') continue;
+      // the Elements switches have their own run (the filter over 200 shuffles per style, R24)
+      if (c.where.at === 'element') continue;
       for (const v of valuesOf(c)) {
         const t = apply(s, c, v), sc = sceneOf(t);
         r.values++;

@@ -23,10 +23,12 @@ import { fieldParams, isTopoFamily, type FieldSpec } from '../../graphics/field'
 import { SECTION_MIN_STRIP } from '../../graphics/sections';
 import { mkGraphic, mkRect } from '../../items';
 import { mix, pick, rng } from '../../rng';
-import type { Item } from '../../scene';
+import type { GraphicItem, Item } from '../../scene';
 import { fieldColour } from '../shared/field';
 import type { GraphicsPart, PartCtx, Plan } from '../types';
 import { cutControls, fieldControls } from '../../controls';
+import { allowedOf } from '../../elements';
+import { rectQuad, xfQuad } from '../../geom';
 
 /** Zurich as R5 built it: the twelve graphics before R22. */
 export const SWISS_GRAPHICS_R5: readonly string[] = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves'];
@@ -34,8 +36,10 @@ export const SWISS_GRAPHICS_R5: readonly string[] = ['topo', 'blocks', 'bars', '
 export const SWISS_GRAPHICS_R22: readonly string[] = ['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint'];
 /** The four topography graphics R23 adds (spec 8.0 Topography). */
 export const SWISS_GRAPHICS_R23: readonly string[] = ['ridges', 'flow', 'relief', 'sections'];
-/** Zurich, as built (spec 8.1): the twelve of R5, the ten constructed graphics of R22 and the four of R23 (spec 8.0). */
-export const SWISS_GRAPHICS: string[] = [...SWISS_GRAPHICS_R5, ...SWISS_GRAPHICS_R22, ...SWISS_GRAPHICS_R23];
+/** The one graphic R24 adds (spec 8.1: `arrow` joins the Swiss list). */
+export const SWISS_GRAPHICS_R24: readonly string[] = ['arrow'];
+/** Zurich, as built (spec 8.1): the twelve of R5, the ten constructed graphics of R22, the four of R23 and arrow (R24): 27. */
+export const SWISS_GRAPHICS: string[] = [...SWISS_GRAPHICS_R5, ...SWISS_GRAPHICS_R22, ...SWISS_GRAPHICS_R23, ...SWISS_GRAPHICS_R24];
 /**
  * The first graphic is drawn from the list with topo three times over (R23): Pedro asked for more emphasis on
  * topography (spec 8), and with one chance in 26 its seven renders would not all show in 300 shuffles.
@@ -114,7 +118,31 @@ export function pinnedCut(params: Record<string, unknown>, first: string, list: 
 /** One graphic cut into the first: which, its shape, the plate role it sits on, its box, its parameters. */
 export interface Cut { name: string; shape: Shape; role: Role; box: Rect; params: Record<string, number>; }
 /** Everything Swiss graphics decides, in stream order, before any item is made. */
-export interface SwissDraw { first: string; reversed: boolean; params: Record<string, number>; box: Rect; /** cut-ins decided (0, 1 or 2) */ drawn: number; cuts: Cut[]; /** the topo family's field (R23) */ field?: FieldDraw; }
+export interface SwissDraw {
+  first: string; reversed: boolean; params: Record<string, number>; box: Rect; /** cut-ins decided (0, 1 or 2) */ drawn: number; cuts: Cut[]; /** the topo family's field (R23) */ field?: FieldDraw;
+  /** Swiss `bands` (R24): each field's colour role, in the plan's order, and the graphic of a second field. */
+  fields?: Role[];
+  second?: { name: string; params: Record<string, number>; box: Rect };
+}
+
+/**
+ * Where a construction grows from (spec 8.1 `centre`, `corner`): the plan's anchor written into the parameters that
+ * place it (a centre, a quarter fan, the side steps grow from), unless Advanced pinned them.
+ */
+export function anchored(name: string, p: Record<string, number>, plan: Plan, params: Record<string, unknown>): Record<string, number> {
+  const A = plan.anchor;
+  if (!A) return p;
+  const G = GRAPHICS[name], out = { ...p };
+  const set = (k: string, v: number) => { if (G.params[k] && typeof params[paramKey(name, k)] !== 'number') out[k] = clampTo(G.params[k], v); };
+  if (['arcs', 'rays', 'disc', 'squares'].includes(name)) { set('cx', A.x); set('cy', A.y); }
+  const corner = (A.x === 0 || A.x === 1) && (A.y === 0 || A.y === 1);
+  if (name === 'rays' && corner) set('fan', 2);
+  if (name === 'steps' && corner) set('side', A.y >= 1 ? 0 : 2);
+  return out;
+}
+
+/** The graphics the design may draw (spec 8.0 Elements): the style's list, narrowed by `pick.elements`. */
+export const swissAllowed = (spec: { pick: { elements?: string[] | null } }): string[] => allowedOf(spec.pick.elements, PICK);
 
 /**
  * The combination rule (spec 8.0, 8.1), pure on the graphic stream: the first graphic and its parameters,
@@ -125,14 +153,21 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   const { spec, rg } = c, MR0 = plan.boxes.graphic, mod = plan.module, M = plan.margin, panel = plan.boxes.panel;
   if (!MR0) return null;
   const r23 = PICK === SWISS_GRAPHICS;
-  const pool = r23 ? [...PICK, ...Array(TOPO_WEIGHT - 1).fill('topo')] : PICK;
-  const first = spec.pick.motif && PICK.includes(spec.pick.motif) ? spec.pick.motif : pick(rg, pool);
+  // the Elements filter (spec 8.0): the first, second and third graphic only from it; a motif picked by hand wins
+  const allowed = swissAllowed(spec), hand = !!spec.pick.motif && PICK.includes(spec.pick.motif);
+  if (!allowed.length && !hand) return null;
+  // a constructive layout builds from its own graphics where the filter leaves any (spec 8.1); else from the filter
+  const own = plan.graphics ? allowed.filter((n) => plan.graphics!.includes(n)) : [];
+  const base = own.length ? own : allowed;
+  const pool = r23 && !own.length && base.includes('topo') ? [...base, ...Array(TOPO_WEIGHT - 1).fill('topo')] : base;
+  const first = hand ? spec.pick.motif! : pick(rg, pool.length ? pool : PICK);
   // a shape beside a full-bleed panel sits on an accent plate, so the page is not left a field of bare ground (tuning)
   const reversed = (rg() < 0.3 && FIELDS.includes(first)) || (!!panel && SHAPES.includes(first));
-  const p1 = swissParams(first, chooseParams(GRAPHICS[first], spec.params, rg));
-  // the visible part of the graphic's box: inside the page, and out of the text panel's rows or columns
+  const p1 = anchored(first, swissParams(first, chooseParams(GRAPHICS[first], spec.params, rg)), plan, spec.params);
+  // the visible part of the graphic's box: inside the page, and out of the text panel's rows or columns; a box in a
+  // frame of its own (diagonal) is the part of the page on its side of the axis, so the whole box counts
   const pg = plan.page;
-  const V = freeOf(clip(MR0, pg), panel);
+  const V = plan.gframe ? MR0 : freeOf(clip(MR0, pg), panel);
   // a shape goes where the panel leaves room, out to the canvas edge the graphic's box reaches (a tilted page bleeds)
   const VB = freeOf(MR0, panel);
   const MR = panel && SHAPES.includes(first) && V.w >= mod && V.h >= mod ? VB : MR0;
@@ -144,6 +179,19 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
     p1.fill = two[p1.fill % two.length];
   }
   const out: SwissDraw = { first, reversed, params: p1, box: MR, drawn: 0, cuts: [] };
+  // bands (spec 8.1): each field's colour, never the text field's nor its neighbour's where the palette has another;
+  // a second field may carry a graphic of its own
+  if (plan.fields) {
+    const F = plan.boxes.field, textHex = F ? fieldColour(c.P) : c.P.ground, order: Role[] = ['accent', 'ink', 'ground'];
+    const start = Math.floor(rg() * 3);
+    out.fields = [];
+    for (let i = 0; i < plan.fields.length; i++) {
+      const prev = i > 0 ? c.P[out.fields[i - 1]] : null, turn = order.map((_, j) => order[(start + i + j) % 3]);
+      const role = turn.find((r) => c.P[r] !== textHex && c.P[r] !== prev) ?? turn.find((r) => c.P[r] !== textHex) ?? turn[0];
+      out.fields.push(role);
+    }
+    out.reversed = false;
+  }
   // the topo family's one height field (R23), whatever else happens below (a stream of its own, so nothing moves)
   if (r23) out.field = fieldDraw(c, plan);
   // how many cut in: Advanced sets it, else the stream (about 6 in 10 one, 1 in 10 two)
@@ -151,20 +199,28 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
   out.drawn = typeof set === 'number' ? Math.max(0, Math.min(2, Math.round(set))) : u < 0.1 ? 2 : u < 0.62 ? 1 : 0;
   // a second graphic or a cut shape picked by hand (spec 10.3) is cut in: at least one, unless Advanced set none
   if ((pin.name || pin.shape) && typeof set !== 'number') out.drawn = Math.max(1, out.drawn);
-  if (V.w < mod || V.h < mod) return out;
+  // a box too small to cut into takes no cut-in (the rest below still applies: the field, a second graphic)
+  const room = V.w >= mod && V.h >= mod;
+  // there the cut-in controls change nothing: they are not shown (spec 10.3)
+  if (!room) plan.inert = [...(plan.inert ?? []), 'graphics.cut', 'graphics.second', 'graphics.cutShape'];
   // the colour the first graphic sits on: a cut-in plate of that colour would only erase it, so it takes another
   const F = plan.boxes.field, fcx = MR.x + MR.w / 2, fcy = MR.y + MR.h / 2;
-  const under = F && fcx >= F.x && fcx <= F.x + F.w && fcy >= F.y && fcy <= F.y + F.h ? fieldColour(c.P) : reversed ? c.P.accent : c.P.ground;
+  const fi = plan.fields && out.fields ? plan.fields.indexOf(MR0) : -1;
+  const under = fi >= 0 ? c.P[out.fields![fi]] : F && fcx >= F.x && fcx <= F.x + F.w && fcy >= F.y && fcy <= F.y + F.h ? fieldColour(c.P) : reversed ? c.P.accent : c.P.ground;
   const roles = (['accent', 'ink', 'ground'] as Role[]).filter((r) => c.P[r] !== under);
   const used = new Set([first]);
-  for (let k = 0; k < out.drawn; k++) {
+  for (let k = 0; room && k < out.drawn; k++) {
     // no figures on a map (spec 8.0): no numeral with a topo family graphic, either way round
     const map = [...used].some(isTopoFamily), fig = used.has(NO_FIGURES);
-    let name = pick(rg, PICK.filter((n) => !used.has(n) && !(r23 && ((map && n === NO_FIGURES) || (fig && isTopoFamily(n))))));
+    const cands = allowed.filter((n) => !(r23 && ((map && n === NO_FIGURES) || (fig && isTopoFamily(n)))));
+    // a filter of one may cut the graphic into itself with other parameters (spec 8.0)
+    const fresh = cands.filter((n) => !used.has(n));
+    let name = pick(rg, fresh.length ? fresh : cands.length ? cands : [first]);
     // the first cut-in's graphic and shape picked by hand win (the stream is read as it would be, so nothing else moves)
     if (k === 0 && pin.name) name = pin.name;
     used.add(name);
-    const shapes = CUTS.filter((s) => (s !== 'block' || (first === 'blocks' && k === 0)) && (s !== 'disc' || name !== 'disc'));
+    // in a frame of its own (diagonal) a cut runs along the axis, as a band
+    const shapes = plan.gframe ? (['band'] as Shape[]) : CUTS.filter((s) => (s !== 'block' || (first === 'blocks' && k === 0)) && (s !== 'disc' || name !== 'disc'));
     let shape = pick(rg, shapes);
     if (k === 0 && pin.shape && (shapes as readonly string[]).includes(pin.shape)) shape = pin.shape as Shape;
     const role = pick(rg, roles.length ? roles : (['accent', 'ink', 'ground'] as Role[]));
@@ -208,15 +264,24 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
     if (r23 && name === 'sections' && !(k === 0 && pin.name) && box.h < 2 * SECTION_MIN_STRIP * (c.W / 1080)) continue;
     out.cuts.push({ name, shape, role, box, params });
   }
+  if (plan.fields) {
+    const g2 = plan.boxes.graphic2, u2 = rg();
+    if (g2) {
+      const fresh2 = allowed.filter((n) => n !== first && !(r23 && figureOnMap(first, n)));
+      const list = fresh2.length ? fresh2 : allowed.length ? allowed : [first];
+      const name = list[Math.floor(u2 * list.length)];
+      out.second = { name, params: swissParams(name, chooseParams(GRAPHICS[name], spec.params, rg)), box: g2 };
+    }
+  }
   // a disc cut into blocks takes the place of the blocks' own disc (review R5 S6): the blocks draw none then
   if (first === 'blocks' && typeof spec.params[paramKey('blocks', 'disc')] !== 'number' && out.cuts.some((k) => k.shape === 'disc')) out.params.disc = 0;
   // every graphic of the topo family reads the one field; topo takes its render and interval from the field's stream
   if (out.field) {
-    const F = out.field, fam = [{ name: first, params: out.params, box: out.box }, ...out.cuts].filter((g) => isTopoFamily(g.name));
+    const F = out.field, fam = [{ name: first, params: out.params, box: out.box }, ...out.cuts, ...(out.second ? [out.second] : [])].filter((g) => isTopoFamily(g.name));
     // the crop counts its lines in the topo's own box (else the first graphic of the family), by topo's interval (review R23 E2)
     const frame = (fam.find((g) => g.name === 'topo') ?? fam[0])?.box;
     if (frame) F.spec = { ...F.spec, frame: { ...frame }, n: F.interval };
-    for (const g of [{ name: first, params: out.params }, ...out.cuts]) {
+    for (const g of [{ name: first, params: out.params }, ...out.cuts, ...(out.second ? [out.second] : [])]) {
       if (!isTopoFamily(g.name)) continue;
       Object.assign(g.params, fieldParams(F.spec));
       if (g.name === 'topo') Object.assign(g.params, { landform: F.spec.land, crop: F.spec.crop, render: F.render, interval: F.interval });
@@ -257,14 +322,20 @@ export const swissGraphics: GraphicsPart = {
     const F = plan.boxes.field, fc = F ? fieldColour(P) : null;
     if (F && fc) out.push(mkRect(F, fc));
     const d = swissDraw(c, plan);
+    // bands (spec 8.1): the fields of flat colour, each in the role the graphic stream gave it
+    const fillOf = (i: number) => P[d?.fields?.[i] ?? (i % 2 ? 'ink' : 'accent')];
+    plan.fields?.forEach((f, i) => out.push(mkRect(f, fillOf(i))));
     if (!d) return out;
+    // a box in a frame of its own (diagonal): every graphic in it is placed in that frame
+    const framed = <T extends GraphicItem>(g: T): T => (plan.gframe ? { ...g, frame: plan.gframe, quad: xfQuad(plan.gframe, rectQuad(g.box)) } : g);
+    const fi = plan.fields ? plan.fields.indexOf(plan.boxes.graphic!) : -1, fieldHex = fi >= 0 ? fillOf(fi) : null;
     // a graphic whose box lies in the field is drawn in colours that show on it
     const cx = d.box.x + d.box.w / 2, cy = d.box.y + d.box.h / 2;
     const onField = !!F && !!fc && cx >= F.x && cx <= F.x + F.w && cy >= F.y && cy <= F.y + F.h;
     // each placed graphic draws at paint time from a stream of its own
     const seed = (k: number) => mix(spec.seeds.graphic, 101 + k);
     const rev = d.reversed && !onField;
-    const C1 = onField ? coloursOnHex(P, fc!) : rev ? coloursOn(P, 'accent') : { a: P.accent, ink: P.ink, bg: P.ground };
+    const C1 = fieldHex ? coloursOnHex(P, fieldHex) : onField ? coloursOnHex(P, fc!) : rev ? coloursOn(P, 'accent') : { a: P.accent, ink: P.ink, bg: P.ground };
     const plate1 = rev ? P.accent : undefined;
     // crosshairs in front of a disc keep their marks off it (review bundle 2 M4): a disc-shaped cut-in, or the
     // disc graphic cut in on a plate (where discGeom puts it, satellite included)
@@ -277,7 +348,7 @@ export const swissGraphics: GraphicsPart = {
     let g1 = mkGraphic(d.first, d.box, seed(0), 0, C1, fillsOf(C1, plate1), { W, mod, ...d.params, ...avoid });
     if (plate1) g1.plate = plate1;
     // a constructed graphic's mixed colours and the colours it shows (R22, spec 5)
-    g1 = prepare(g1, GRAPHICS[d.first]);
+    g1 = framed(prepare(g1, GRAPHICS[d.first]));
     g1.layer = 'back';
     // a shape (disc, numeral, crosshairs) stands in front of what is cut in, so a cut never hides it (tuning)
     const shapeFront = SHAPES.includes(d.first) && d.first !== 'blocks';
@@ -287,12 +358,21 @@ export const swissGraphics: GraphicsPart = {
       let g = mkGraphic(cut.name, cut.box, seed(k + 1), 0, C, fillsOf(C, P[cut.role]), { W, mod, ...cut.params });
       g.cut = cut.shape === 'disc' ? 'disc' : 'rect';
       g.plate = P[cut.role];
-      g = prepare(g, GRAPHICS[cut.name]);
+      // how it is cut in, for the Graphic tab's Cut as control to show (spec 10.3)
+      g.params.cutAs = cut.shape;
+      g = framed(prepare(g, GRAPHICS[cut.name]));
       g.layer = shapeFront ? 'back' : 'front';
       cuts.push(g);
     });
     if (shapeFront && cuts.length) g1.lead = true;
     if (shapeFront) out.push(...cuts, g1); else out.push(g1, ...cuts);
+    // bands: a second field's own graphic, in colours that show on its field
+    if (d.second && plan.fields) {
+      const hex = fillOf(plan.fields.indexOf(d.second.box)), C = coloursOnHex(P, hex);
+      const g2 = prepare(mkGraphic(d.second.name, d.second.box, seed(9), 0, C, fillsOf(C), { W, mod, ...d.second.params }), GRAPHICS[d.second.name]);
+      g2.layer = 'back';
+      out.push(g2);
+    }
     return out;
   },
 };

@@ -145,15 +145,15 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
     const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), 0);
     return { s, c, plan: swissLayout.plan(c)! };
   });
-  test('eight layouts, each well under 25% of the rolls (graphic-above was 37% at R13)', () => {
-    expect(SWISS_LAYOUTS).toHaveLength(8);
+  test('twelve layouts (eight from R5, four constructive from R24), each well under 25% of the rolls (graphic-above was 37% at R13)', () => {
+    expect(SWISS_LAYOUTS).toHaveLength(12);
     const n = new Map<string, number>();
     for (const p of plans) n.set(p.plan.frame, (n.get(p.plan.frame) ?? 0) + 1);
     expect([...n.keys()].sort()).toEqual([...SWISS_LAYOUTS].sort());
-    for (const [k, v] of n) expect(v / N, k).toBeLessThan(0.2);
+    for (const [k, v] of n) expect(v / N, k).toBeLessThan(0.15);
   });
-  test('26 graphics (twelve from R5, ten from R22, four from R23), every one in the shared library', () => {
-    expect(SWISS_GRAPHICS).toHaveLength(26);
+  test('27 graphics (twelve from R5, ten from R22, four from R23, arrow from R24), every one in the shared library', () => {
+    expect(SWISS_GRAPHICS).toHaveLength(27);
     for (const g of SWISS_GRAPHICS) expect(GRAPHICS[g], g).toBeDefined();
   });
   test('no small title on a tilted or turned page or in type only; no quarter turn with the vertical title (review R13 item 2)', () => {
@@ -232,6 +232,8 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
     for (const f of FORMAT_LIST) for (const layout of SWISS_LAYOUTS) for (const tr of ['tilt', 'quarter']) {
       // the vertical title never takes a quarter turn (it would read upside down)
       if (layout === 'vertical' && tr === 'quarter') continue;
+      // diagonal keeps its text level: it takes no transform (spec 8.1, R24)
+      if (layout === 'diagonal') continue;
       for (let i = 0; i < 40; i++) {
         const at = (t: string) => { const s = defaultSpec(shuffleSeeds(i)); s.format = f; s.pick.layout = layout; s.params = { 'layout.transform': t, 'layout.size': 'normal' }; return px(s); };
         const up = at('none'), turned = at(tr);
@@ -239,7 +241,7 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
         n++;
       }
     }
-    expect(n).toBe(FORMAT_LIST.length * 15 * 40);
+    expect(n).toBe(FORMAT_LIST.length * 21 * 40);
   });
   test('the vertical title reads up the page', () => {
     let n = 0;

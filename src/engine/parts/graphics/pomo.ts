@@ -14,6 +14,7 @@ import { shuffle } from '../../rng';
 import type { GraphicsPart, PartCtx, Plan } from '../types';
 import { libraryControls, motifPicker } from '../../controls';
 import { copyAfter, copyGraphics } from './pomo-copy';
+import { allowedOf } from '../../elements';
 
 function iceGraphics(c: PartCtx, plan: Plan) {
   const { W, spec, P, rg } = c, pg = plan.page;
@@ -38,12 +39,16 @@ function iceGraphics(c: PartCtx, plan: Plan) {
   // a picked shape is drawn first
   const motif = SHAPE_NAMES.includes(spec.pick.motif ?? '') ? spec.pick.motif! : null;
   const big = plan.frame === 'big-shape';
+  // the Elements filter (spec 8.0): shapes only from it; none left, no shape (a picked one is still drawn first)
+  const shapes = allowedOf(spec.pick.elements, SHAPE_NAMES);
+  if (!shapes.length && !motif) return [];
+  if (!shapes.length) shapes.push(motif!);
   return cells.map((cell, k) => {
     // a tall page has more ground to fill: its shapes run larger (tuning pass, R6)
     let s = Math.min(cw, ch) * (0.7 + rg() * 0.55) * (c.story ? 1.25 : 1);
     let x = (cell[0] + 0.5 + (rg() - 0.5) * 0.5) * cw, y = (cell[1] + 0.5 + (rg() - 0.5) * 0.5) * ch;
     const rot = (rg() - 0.5) * 1.4;
-    let name = SHAPE_NAMES[(Math.floor(rg() * SHAPE_NAMES.length) + k) % SHAPE_NAMES.length];
+    let name = shapes[(Math.floor(rg() * shapes.length) + k) % shapes.length];
     if (k === 0 && motif) name = motif;
     if (k === 0 && big) { s = Math.min(pg.w, pg.h) * 0.78; x = tz.x + tz.w * 0.55; y = tz.y + tz.h * 0.5; }
     const params = SHAPES[name].choose(rg, A);

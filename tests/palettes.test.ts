@@ -47,9 +47,10 @@ describe('palettes (spec 5)', () => {
       expect(bad).toEqual([]);
     });
   }
-  test('Swiss has one accent: ground, ink and accent only (spec 8.1)', () => {
+  test('Swiss: ground, ink, accent, and at most a second accent and its gradient (spec 5, 8.1; R24)', () => {
     for (const p of PALETTES.swiss) for (const mode of ['light', 'dark'] as const)
-      expect(Object.keys(p[mode]).sort(), p.id + ' ' + mode).toEqual(['accent', 'ground', 'ink']);
+      expect(Object.keys(p[mode]).sort(), p.id + ' ' + mode).toEqual(['accent', 'accent2', 'gradient', 'ground', 'ink']);
+    expect(PALETTES.swiss.length).toBeGreaterThanOrEqual(14);
   });
   test('Vaporwave forms carry a sky, window and chrome; Postmodern forms three accents', () => {
     for (const p of PALETTES.vapor) for (const mode of ['light', 'dark'] as const) {

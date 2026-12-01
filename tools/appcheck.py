@@ -215,6 +215,97 @@ def find(pg, tab, sel):
     return False
 
 
+def run_elements(pg, at, fail):
+    """The Elements filter (spec 8.0, 10.2, 10.3; R24): family tiles on a page of the Look tab of their own, at least
+    48 px and inside that page, for every style; a tile sets pick.elements; Shuffle and New graphic keep it and the
+    design draws only from it; a style change clears it; in Advanced every graphic of the style is a switch."""
+    def look_page():
+        pg.click('[data-tab="look"]')
+        for i in range(npages(pg)):
+            goto(pg, i)
+            if pg.query_selector('button[data-family]'):
+                return i
+        return -1
+    for style in ['swiss', 'brutal', 'pomo', 'vapor']:
+        pg.evaluate('(st) => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: st, pick: { ...x.pick, palette: null, pairing: null, motif: null, layout: null, dialect: null, elements: null } }); }', style)
+        idle(pg)
+        i = look_page()
+        if i < 0:
+            fail(f'{at} {style}: no Elements tiles on the Look tab')
+            continue
+        # the page holds the tiles only: no other control shares it
+        if pg.query_selector('.page button[data-mode], .page button[data-finish], .page button[data-reroll], .page button[data-dialect]'):
+            fail(f'{at} {style}: the Elements tiles share their page with other controls')
+        box = pg.evaluate('() => { const r = document.querySelector(".page").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }')
+        tiles = pg.evaluate('() => [...document.querySelectorAll("button[data-family]")].map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.family, r.left, r.top, r.right, r.bottom, r.width, r.height]; })')
+        for fam, l, t, r, bt, w, hh in tiles:
+            if w < 48 - 0.5 or hh < 48 - 0.5:
+                fail(f'{at} {style}: the {fam} tile is {w:.0f} x {hh:.0f} px')
+            if l < box[0] - 0.5 or t < box[1] - 0.5 or r > box[2] + 0.5 or bt > box[3] + 0.5:
+                fail(f'{at} {style}: the {fam} tile is outside its page')
+        if not pg.query_selector('button[data-family="all"][aria-pressed="true"]'):
+            fail(f'{at} {style}: All is not on with no filter')
+        fam = tiles[1][0]
+        tap(pg, f'button[data-family="{fam}"]')
+        want = spec(pg)['pick'].get('elements')
+        if not want:
+            fail(f'{at} {style}: the {fam} tile set no filter')
+            continue
+        if pg.get_attribute(f'button[data-family="{fam}"]', 'aria-pressed') != 'true':
+            fail(f'{at} {style}: the {fam} tile does not show on')
+        for k in range(3):
+            tap(pg, '[data-testid="shuffle"]')
+            if spec(pg)['pick'].get('elements') != want:
+                fail(f'{at} {style}: Shuffle changed the filter')
+        pg.click('[data-tab="look"]')
+        for j in range(npages(pg)):
+            goto(pg, j)
+            if pg.query_selector('button[data-reroll="graphic"]'):
+                break
+        tap(pg, 'button[data-reroll="graphic"]')
+        if spec(pg)['pick'].get('elements') != want:
+            fail(f'{at} {style}: New graphic changed the filter')
+        if style == 'swiss':
+            sc = pg.evaluate('(x) => window.__rstr.scene(x)', spec(pg))
+            off = [g for g in sc['graphics'] if g not in want]
+            if off:
+                fail(f'{at} {style}: the filter {want} drew {off}')
+        # a style change clears it
+        pg.click('[data-tab="style"]')
+        other = 'brutal' if style != 'brutal' else 'swiss'
+        tap(pg, f'button[data-style="{other}"]')
+        if spec(pg)['pick'].get('elements') is not None:
+            fail(f'{at}: a style change from {style} kept the filter')
+    # Advanced, Graphic tab: every graphic of the style by name, on or off (spec 10.3)
+    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "swiss", pick: { ...x.pick, elements: null, motif: null, layout: null } }); }')
+    idle(pg)
+    pg.click('[data-testid="advanced"]')
+    idle(pg)
+    pg.click('[data-tab="graphic"]')
+    seen = set()
+    for j in range(npages(pg)):
+        goto(pg, j)
+        seen |= set(pg.evaluate('() => [...document.querySelectorAll("button[data-ctl^=\'el.\']")].map((b) => b.dataset.ctl.slice(3))'))
+    want = set(pg.evaluate('() => window.__rstr.elements("swiss")'))
+    if seen != want:
+        fail(f'{at}: the Advanced Graphic tab lists {len(seen)} of the {len(want)} Swiss graphics: missing {sorted(want - seen)[:5]}')
+    for j in range(npages(pg)):
+        goto(pg, j)
+        if pg.query_selector('button[data-ctl="el.topo"]'):
+            tap(pg, 'button[data-ctl="el.topo"]')
+            break
+    got = spec(pg)['pick'].get('elements')
+    if not got or 'topo' in got or len(got) != len(want) - 1:
+        fail(f'{at}: switching Topo off on the Graphic tab wrote {got}')
+    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, elements: null } }); }')
+    idle(pg)
+    pg.click('[data-testid="advanced"]')
+    idle(pg)
+    goto(pg, 0)
+    pg.click('[data-tab="style"]')
+    print(f'{at}: Elements tiles at least 48 px inside their page in every style; the filter kept by Shuffle and New graphic, cleared by a style change; {len(want)} switches in Advanced')
+
+
 def run_advanced(pg, at, fail):
     """Advanced (spec 10.3, row R10): six tabs; every control the parts list for the design is drawn; nothing scrolls,
     wraps or is under 48 px on any page of any tab, in every style and both modes; each kind of control writes its value
@@ -549,11 +640,12 @@ def run(b, url, fail):
 
         # spec 10.1: page chips only when a tab does not fit; four rows fit on a tall screen (review R4 S5)
         if h >= 760:
-            # Postmodern adds a fifth Look row (Dialect, R6), so it may page there
+            # Postmodern adds a fifth Look row (Dialect, R6), so it may page there; the Elements tiles (R24) are a
+            # page of their own, so the Look tab is two pages: its four rows, then the tiles
             for t in ([] if spec(pg)['style'] == 'pomo' else ['look']):
                 pg.click(f'[data-tab="{t}"]')
-                if npages(pg) > 1:
-                    fail(f'{at}: the {t.title()} tab has page chips where its four rows fit')
+                if npages(pg) != 2:
+                    fail(f'{at}: the {t.title()} tab has {npages(pg)} pages, not its four rows and the Elements page')
         # the Text tab (R17): one row per layer and the Add row, four to a page on a tall screen, two on a short one
         pg.click('[data-tab="text"]')
         want = -(-(len(spec(pg)['text']) + 1) // (4 if h >= 760 else 2))
@@ -614,7 +706,7 @@ def run(b, url, fail):
                 if before[key] != v and stage0 == stage1:
                     fail(f'{at}: {attr} {v} drew the same stage as {before[key]}')
             goto(pg, 0)
-        goto(pg, 1)
+        find_page('button[data-reroll="layout"]')
         for f in FACETS:
             before = spec(pg)
             tap(pg, f'button[data-reroll="{f}"]')
@@ -622,6 +714,7 @@ def run(b, url, fail):
             if after['seeds'][f] == before['seeds'][f] or any(after['seeds'][g] != before['seeds'][g] for g in FACETS if g != f):
                 fail(f'{at}: New {f} did not change only the {f} seed')
         goto(pg, 0)
+        run_elements(pg, at, fail)
         # Postmodern's Dialect control (spec 8.2, 10.2; R6): on the Look tab for Postmodern only; Shuffle keeps it;
         # in Advanced the Paper edge switch writes pomo.paperEdge
         def find_on_look(sel):

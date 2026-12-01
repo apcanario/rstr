@@ -13,6 +13,7 @@ import { chooseParams } from '../../graphics/params';
 import { pad, rectQuad, xfQuad, type Rect, type Xf } from '../../geom';
 import { mkGraphic } from '../../items';
 import { shuffle } from '../../rng';
+import { allowedOf } from '../../elements';
 import type { GraphicItem, Item } from '../../scene';
 import type { PartCtx, Plan } from '../types';
 
@@ -34,8 +35,9 @@ export function copyGraphics(c: PartCtx, plan: Plan): Item[] {
   const pickC = () => (rg() < 0.35 ? spot : toner);
   const tapeOf = spot === toner ? toner : spot;
   const faint = mixHex(paper, toner, 0.42), tapeC = mixHex(paper, tapeOf, 0.32);
-  const kinds = shuffle(rg, [...FOUND]);
+  // the Elements filter (spec 8.0): found graphics only from it; a motif picked by hand is drawn whatever it says
   const motif = FOUND.includes(spec.pick.motif ?? '') ? spec.pick.motif! : null;
+  const kinds = shuffle(rg, [...FOUND]).filter((k) => k === motif || allowedOf(spec.pick.elements, FOUND).includes(k));
   if (motif) { kinds.splice(kinds.indexOf(motif), 1); kinds.unshift(motif); }
   const n = 4 + Math.floor(rg() * 3);
   const inG = () => ({ x: gb.x + rg() * gb.w, y: gb.y + rg() * gb.h });

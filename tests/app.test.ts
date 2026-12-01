@@ -32,7 +32,7 @@ describe('Shuffle and locks (spec 10.1)', () => {
           const prev = s;
           s = shuffle(s, locks, seed);
           expect(s.seeds[f]).toBe(first.seeds[f]);
-          expect(s.pick).toEqual({ ...{ palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null }, [PICK[f]]: first.pick[PICK[f]] });
+          expect(s.pick).toEqual({ ...{ palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null }, [PICK[f]]: first.pick[PICK[f]] });
           if (f === 'colour') expect(choosePalette(s).id).toBe(palette);
           if (f === 'type') expect(choosePairing(s).id).toBe(pairing);
           for (const g of FACETS) if (s.seeds[g] !== prev.seeds[g]) changed.add(g);
@@ -54,15 +54,15 @@ describe('Shuffle and locks (spec 10.1)', () => {
     }
   });
   test('Shuffle with nothing locked clears every pick but the dialect; format, mode, finish and marks stay (spec 3)', () => {
-    const s: Spec = { ...defaultSpec(), format: '9:16', mode: 'dark', finish: 'grain', marks: 'full', pick: { palette: 'paper', colours: null, pairing: 'x', motif: 'topo', layout: 'full-bleed', dialect: 'photocopy' } };
+    const s: Spec = { ...defaultSpec(), format: '9:16', mode: 'dark', finish: 'grain', marks: 'full', pick: { palette: 'paper', colours: null, pairing: 'x', motif: 'topo', layout: 'full-bleed', dialect: 'photocopy', elements: null } };
     const n = shuffle(s, NO_LOCKS, counter());
     // the Dialect control is a setting of the Look tab, like Light/Dark: Shuffle keeps it (R6 choice)
-    expect(n.pick).toEqual({ palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: 'photocopy' });
+    expect(n.pick).toEqual({ palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: 'photocopy', elements: null });
     expect([n.format, n.mode, n.finish, n.marks]).toEqual(['9:16', 'dark', 'grain', 'full']);
     for (const f of FACETS) expect(n.seeds[f]).not.toBe(s.seeds[f]);
   });
   test('a reroll changes one facet and clears its pick only', () => {
-    const s: Spec = { ...defaultSpec(), pick: { palette: 'paper', colours: null, pairing: 'p', motif: 'topo', layout: 'l', dialect: null } };
+    const s: Spec = { ...defaultSpec(), pick: { palette: 'paper', colours: null, pairing: 'p', motif: 'topo', layout: 'l', dialect: null, elements: null } };
     const n = reroll(s, 'colour', counter());
     expect(n.seeds.colour).not.toBe(s.seeds.colour);
     expect({ ...n.seeds, colour: 0 }).toEqual({ ...s.seeds, colour: 0 });
@@ -99,11 +99,11 @@ describe('Shuffle and locks (spec 10.1)', () => {
     expect(shuffleFresh(s, all, ['x'], () => 'x').spec).toBe(s);
   }, 120000);
   test('a style change keeps seeds and clears picks', () => {
-    const s: Spec = { ...defaultSpec(), pick: { palette: 'paper', colours: null, pairing: 'p', motif: 'topo', layout: 'l', dialect: 'icecream' } };
+    const s: Spec = { ...defaultSpec(), pick: { palette: 'paper', colours: null, pairing: 'p', motif: 'topo', layout: 'l', dialect: 'icecream', elements: null } };
     const n = withStyle(s, 'brutal');
     expect(n.style).toBe('brutal');
     expect(n.seeds).toEqual(s.seeds);
-    expect(n.pick).toEqual({ palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null });
+    expect(n.pick).toEqual({ palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null });
   });
 });
 
@@ -156,11 +156,11 @@ describe('saved on the phone (spec 10.1)', () => {
   test('nothing saved, broken JSON or junk give the defaults and never throw', () => {
     for (const raw of [null, '', '{', '[]', '42', JSON.stringify({ spec: 'x', back: 'y', kept: [null, 5], locks: 3, advanced: 'yes' })]) {
       const r = restore(raw, () => defaultSpec({ layout: 123 }));
-      expect(r.back.every((s) => s.v === 2)).toBe(true);
-      expect(r.kept.every((s) => s.v === 2)).toBe(true);
+      expect(r.back.every((s) => s.v === 3)).toBe(true);
+      expect(r.kept.every((s) => s.v === 3)).toBe(true);
       expect(r.advanced).toBe(false);
       expect(r.locks).toEqual(NO_LOCKS);
-      expect(r.spec.v).toBe(2);
+      expect(r.spec.v).toBe(3);
     }
     expect(restore(null, () => defaultSpec({ layout: 123 })).spec.seeds.layout).toBe(123);
   });

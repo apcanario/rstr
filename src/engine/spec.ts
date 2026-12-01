@@ -9,11 +9,23 @@ export type Mode = 'light' | 'dark';
 export type Finish = 'clean' | 'grain' | 'grunge' | 'vhs' | 'glitch';
 export type Marks = 'off' | 'light' | 'full';
 export type Slot = 'title' | 'subtitle' | 'info' | 'caption';
-/** Postmodern's two dialects (spec 8.2): the layout stream picks one unless pick.dialect is set. */
-export type Dialect = 'icecream' | 'photocopy';
+/**
+ * The dialects of every style (spec 3, v3): Postmodern's two (8.2), Swiss's four (8.1) and Brutalist's three (8.3).
+ * `pick.dialect` takes only a dialect of the design's own style; the layout stream picks one where it is null.
+ */
+export type Dialect = 'icecream' | 'photocopy' | 'zurich' | 'basel' | 'programme' | 'now' | 'heavy' | 'raw' | 'neo';
+/** Postmodern's two dialects (spec 8.2). */
 export const DIALECTS: Dialect[] = ['icecream', 'photocopy'];
+/** The dialects each style names (spec 3). Built so far: Postmodern's two, Swiss's Zurich, Brutalist's Heavy. */
+export const DIALECTS_OF: Record<StyleId, Dialect[]> = { pomo: DIALECTS, swiss: ['zurich', 'basel', 'programme', 'now'], brutal: ['heavy', 'raw', 'neo'], vapor: [] };
+/** The one manner Swiss and Brutalist had before v3: a v2 design of either migrates into it (spec 3). */
+export const FIRST_DIALECT: Partial<Record<StyleId, Dialect>> = { swiss: 'zurich', brutal: 'heavy' };
+/** The spec version this build writes (spec 3: v3 from R24). */
+export const SPEC_V = 3;
 export const SLOTS: Slot[] = ['title', 'subtitle', 'info', 'caption'];
 export const STYLE_IDS: StyleId[] = ['swiss', 'pomo', 'brutal', 'vapor'];
+/** The Style tab's order (spec 8, 10.2: the prime styles first): Swiss, Brutalist, Postmodern, Vaporwave. */
+export const STYLE_ORDER: StyleId[] = ['swiss', 'brutal', 'pomo', 'vapor'];
 export const FACETS = ['layout', 'colour', 'graphic', 'type'] as const;
 export type Facet = (typeof FACETS)[number];
 
@@ -55,14 +67,18 @@ export interface TextLayer {
   pos: string | null;
 }
 export interface Spec {
-  v: 2;
+  v: 3;
   style: StyleId;
   format: Format;
   mode: Mode;
   finish: Finish;
   marks: Marks;
   seeds: Record<Facet, number>;
-  pick: { palette: string | null; colours: ColourEdits | null; pairing: string | null; motif: string | null; layout: string | null; dialect: Dialect | null };
+  /**
+   * `elements` (spec 8.0 Elements, v3): null, or the graphic ids the first, second and third graphic are drawn from. A
+   * setting like the dialect: Shuffle keeps it, a style change clears it.
+   */
+  pick: { palette: string | null; colours: ColourEdits | null; pairing: string | null; motif: string | null; layout: string | null; dialect: Dialect | null; elements: string[] | null };
   /** The design's photo (spec 8.9): its id on the phone, its treatment (R15) and where Advanced or New crop pinned it. */
   photo: PhotoSpec | null;
   params: Record<string, number | string | boolean>;
@@ -89,9 +105,9 @@ export const DEFAULT_SLOTS: SlotText = {
 
 export function defaultSpec(seeds?: Partial<Spec['seeds']>): Spec {
   return {
-    v: 2, style: 'swiss', format: '3:4', mode: 'light', finish: 'clean', marks: 'off',
+    v: 3, style: 'swiss', format: '3:4', mode: 'light', finish: 'clean', marks: 'off',
     seeds: { layout: 1, colour: 2, graphic: 3, type: 4, ...seeds },
-    pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null },
+    pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null },
     photo: null,
     params: {},
     text: structuredClone(DEFAULT_TEXT),
@@ -203,6 +219,14 @@ export function colourEdits(raw: unknown): ColourEdits | null {
   return Object.keys(out).length ? out : null;
 }
 
+/** An Elements list as stored (spec 8.0): null, or unique short ids, at most 64. */
+export function elementsIn(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: string[] = [];
+  for (const x of raw) if (typeof x === 'string' && x && x.length <= 24 && !out.includes(x) && out.length < 64) out.push(x);
+  return out;
+}
+
 const pairsIn = (list: unknown): InfoPair[] => (Array.isArray(list) ? list : [])
   .filter((p: any) => p && typeof p === 'object')
   .slice(0, 3)
@@ -236,7 +260,9 @@ function slotInfo(raw: any, d: TextSlot<InfoPair[]>): TextSlot<InfoPair[]> {
 }
 
 /**
- * Accept anything, return a valid v2 spec. Unknown fields are dropped, bad values take defaults.
+ * Accept anything, return a valid v3 spec (spec 3). A v2 (or older) Swiss or Brutalist design takes `pick.dialect`
+ * `zurich` or `heavy`, the one manner those styles had; a dialect of another style reads as null.
+ * Accept anything, return a valid spec. Unknown fields are dropped, bad values take defaults.
  * Migrates a v1 spec (spec 8.6): its four text slots become layers t1 to t4 (`layersOf`), so it draws as it did.
  * Migrates the spike's shape (v absent): seeds.motif -> seeds.graphic, a type seed added,
  * top-level palette / motif / layout -> pick. Never throws.
@@ -251,9 +277,12 @@ export function migrate(raw: unknown): Spec {
   const seeds = r.seeds && typeof r.seeds === 'object' ? r.seeds : {};
   const legacy = r.v == null;
   const pickRaw = r.pick && typeof r.pick === 'object' ? r.pick : {};
+  const style = oneOf(r.style, ['swiss', 'pomo', 'brutal', 'vapor'] as const, d.style);
+  const own = DIALECTS_OF[style].includes(pickRaw.dialect) ? (pickRaw.dialect as Dialect) : null;
+  const old = !(typeof r.v === 'number' && r.v >= 3);
   const spec: Spec = {
-    v: 2,
-    style: oneOf(r.style, ['swiss', 'pomo', 'brutal', 'vapor'] as const, d.style),
+    v: 3,
+    style,
     format: oneOf(r.format, Object.keys(FORMATS) as Format[], d.format),
     mode: oneOf(r.mode, ['light', 'dark'] as const, d.mode),
     finish: oneOf(r.finish, ['clean', 'grain', 'grunge', 'vhs', 'glitch'] as const, d.finish),
@@ -270,11 +299,12 @@ export function migrate(raw: unknown): Spec {
       pairing: strOrNull(pickRaw.pairing),
       motif: strOrNull(pickRaw.motif ?? (legacy ? r.motif : null)),
       layout: strOrNull(pickRaw.layout ?? (legacy ? r.layout : null)),
-      dialect: (DIALECTS as string[]).includes(pickRaw.dialect) ? pickRaw.dialect : null,
+      dialect: old ? own ?? FIRST_DIALECT[style] ?? null : own,
+      elements: old ? null : elementsIn(pickRaw.elements),
     },
     photo: photoRef(r.photo),
     params: {},
-    text: r.v === 2 && Array.isArray(r.text) ? layersIn(r.text) : r.v === 2 ? structuredClone(DEFAULT_TEXT) : layersOf({
+    text: r.v >= 2 && Array.isArray(r.text) ? layersIn(r.text) : r.v >= 2 ? structuredClone(DEFAULT_TEXT) : layersOf({
       title: slotText(r.text?.title, DEFAULT_SLOTS.title),
       subtitle: slotText(r.text?.subtitle, DEFAULT_SLOTS.subtitle),
       info: slotInfo(r.text?.info, DEFAULT_SLOTS.info),
@@ -294,7 +324,7 @@ export function validate(raw: unknown): string[] {
   const out: string[] = [];
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return ['not an object'];
   const r = raw as any;
-  if (r.v !== 2) out.push(r.v === 1 ? 'v is 1: its text slots become layers' : 'v is not 2');
+  if (r.v !== 3) out.push(r.v === 1 ? 'v is 1: its text slots become layers' : r.v === 2 ? 'v is 2: Swiss and Brutalist take their first dialect' : 'v is not 3');
   if (!['swiss', 'pomo', 'brutal', 'vapor'].includes(r.style)) out.push('unknown style');
   if (!(r.format in FORMATS)) out.push('unknown format');
   for (const f of ['layout', 'colour', 'graphic', 'type']) if (typeof r.seeds?.[f] !== 'number') out.push('seed ' + f + ' missing');

@@ -123,9 +123,13 @@ describe('duotone and posterise use only palette colours (spec 8.9, R15 Done whe
     }
     expect(n).toBeGreaterThan(100);
   });
-  test('posterise is not offered where the palette has fewer than three colours (Swiss yellow light); the stream and a pick by hand draw another', () => {
-    const P = formOf(PALETTES.swiss.find((p) => p.id === 'yellow')!, 'light');
+  test('posterise is not offered where the palette has fewer than three colours; the stream and a pick by hand draw another', () => {
+    // no House palette has fewer than three colours since R24 gave every Swiss palette a second accent (spec 5): the
+    // two-colour case is Yellow's light form as it was before, ground and ink with the accent equal to the ink
+    const Y = formOf(PALETTES.swiss.find((p) => p.id === 'yellow')!, 'light');
+    const P = { ...Y, accent2: undefined, gradient: undefined };
     expect(paletteColours(P).length).toBeLessThan(POSTERISE_MIN);
+    expect(paletteColours(Y).length).toBeGreaterThanOrEqual(POSTERISE_MIN);
     expect(treatOffered('posterise', P)).toBe(false);
     expect(TREATMENTS.filter((t) => !treatOffered(t, P))).toEqual(['posterise']);
     expect(treatmentControl(undefined, P).options.map((o) => o.v)).not.toContain('posterise');
@@ -133,9 +137,7 @@ describe('duotone and posterise use only palette colours (spec 8.9, R15 Done whe
     const L = STYLES.swiss.parts.graphics.treatments;
     for (let g = 0; g < 20; g++) {
       const s = withTreat({ ...defaultSpec({ graphic: 300 + g }), style: 'swiss', mode: 'light', pick: { ...defaultSpec().pick, palette: 'yellow' } }, 'posterise');
-      const t = treatOf(s, P, L);
-      expect(t.name).toBe(L.favourite);
-      expect(treated(s).params.treat).toBe(L.favourite);
+      expect(treatOf(s, P, L).name).toBe(L.favourite);
     }
     // a list whose favourite is posterise falls back to threshold
     expect(treatOf(withTreat(defaultSpec(), 'posterise'), P, { allow: ['posterise'], favourite: 'posterise' }).name).toBe('threshold');

@@ -164,8 +164,8 @@ describe('one height field per design (R23, spec 8.0)', () => {
 });
 
 describe('Swiss draws the topography (R23)', () => {
-  test('26 graphics, the four new and topo among them, every one in the library', () => {
-    expect(SWISS_GRAPHICS).toHaveLength(26);
+  test('27 graphics, the four new and topo among them, every one in the library', () => {
+    expect(SWISS_GRAPHICS).toHaveLength(27);
     for (const g of [...TOPO_FAMILY]) expect(SWISS_GRAPHICS).toContain(g);
     for (const g of SWISS_GRAPHICS) expect(GRAPHICS[g], g).toBeDefined();
   });

@@ -16,7 +16,7 @@ import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } 
 import { exportName, ExportError, KIND_LABEL, makeExport, photoNeed, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
 import { STYLES } from '../engine/styles';
 import type { Scene } from '../engine/scene';
-import { defaultSpec, FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_IDS, type Facet, type Finish, type Level, type Marks, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
+import { defaultSpec, FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Facet, type Finish, type Level, type Marks, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
 import { fitAll } from './fit';
 import { Icon } from './icons';
 import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, STORE_KEY, withPhoto, withStyle, type Locks, type Saved } from './state';
@@ -24,6 +24,7 @@ import { addPhoto, ensurePhoto, prune } from '../photos';
 import { photoOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
 import { apply, human, read, setColour, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
+import { familiesOf, familyOn, toggleFamily } from '../engine/elements';
 import { TREATMENT_LABEL, TREATMENTS, treatOffered, type Treatment } from '../engine/treat';
 
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
@@ -400,7 +401,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   useEffect(() => {
     if (!loaded || tab !== 'style' || sheet) return;
     let stop = false;
-    const ids = [...STYLE_IDS];
+    const ids = [...STYLE_ORDER];
     const next = () => {
       const id = ids.shift();
       if (stop || !id) return;
@@ -463,7 +464,7 @@ export function App({ ready }: { ready: Promise<void> }) {
 
   const stylePages = [
     <div class="tiles">
-      {STYLE_IDS.map((id) => (
+      {STYLE_ORDER.map((id) => (
         <button class={spec.style === id ? 'tile on' : 'tile'} aria-pressed={spec.style === id} data-style={id} onClick={() => pickStyle(id)}>
           <span class="thumb"><canvas ref={(c) => { tiles.current[id] = c; }} /></span>
           <span class="words"><L t={STYLES[id].name} c="name" /><L t={STYLES[id].blurb} c="blurb" /></span>
@@ -526,7 +527,18 @@ export function App({ ready }: { ready: Promise<void> }) {
   const finishRow = seg(FINISHES, spec.finish, (f) => set({ finish: f }), 'data-finish');
   const marksRow = <div class="captioned"><L t="Marks" c="cap" />{seg(MARKS, spec.marks, (m) => set({ marks: m }), 'data-marks')}</div>;
   const rerollBtn = (f: Facet) => <button aria-label={REROLL_LABEL[f]} data-reroll={f} onClick={() => commit((s) => reroll(s, f))}><Icon n="reroll" /><L t={FACET_LABEL[f]} /></button>;
-  const lookPages = paged([
+  // the Elements filter (spec 8.0, 10.2): the style's graphics as family tiles on a page of their own, All first; a
+  // tile with no filter set sets the filter to its family, with one it switches its members on or off
+  const elList = STYLES[spec.style].parts.graphics.vocab, fams = familiesOf(elList), els = spec.pick.elements ?? null;
+  const setElements = (next: string[] | null) => commit((s) => ({ ...s, pick: { ...s.pick, elements: next } }));
+  const famTiles = [{ id: 'all', label: 'All', on: !els, go: () => setElements(null) },
+    ...fams.map((f) => ({ id: f.id, label: f.label, on: familyOn(els, f, elList), go: () => setElements(toggleFamily(els, f, elList)) }))];
+  const elementRows = chunk(famTiles, SEG_MAX).map((part, k) => (
+    <div class="seg" role="group" data-row={'elements-' + k} data-fit-row="">
+      {part.map((t) => <button class={t.on ? 'on' : ''} aria-pressed={t.on} data-family={t.id} onClick={t.go}><L t={t.label} /></button>)}
+    </div>
+  ));
+  const lookPages = [...paged([
     modeRow,
     // spec 7 (R7): every finish and marks level draws
     finishRow,
@@ -534,7 +546,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group">{FACETS.map(rerollBtn)}</div></div>,
     // Postmodern only: the Dialect control (spec 8.2)
     ...(pomo ? [<div class="captioned"><L t="Dialect" c="cap" />{seg(DIALECT, spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>] : []),
-  ]);
+  ]), ...paged(elementRows)];
 
   // Advanced (spec 10.3): the controls the parts list for the design on screen, drawn by kind
   // a control whose effect hangs on how the text fits is tried with the fonts in use (review R10 S1): a few solves, so
@@ -683,7 +695,9 @@ export function App({ ready }: { ready: Promise<void> }) {
       ...switchRows(adv?.tabs.style.filter((c) => c.kind === 'switch') ?? [], 'Allow'),
     ])],
     layout: paged([...tabRows('layout').map(ctlRow), newRow('layout')]),
-    graphic: paged([...gAll.filter((c) => !gLib.includes(c)).map(ctlRow), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctlRow)]),
+    // the Elements filter last (spec 8.0, 10.3): every graphic of the style by name, on or off
+    graphic: paged([...gAll.filter((c) => !gLib.includes(c) && c.where.at !== 'element').map(ctlRow), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctlRow),
+      ...switchRows(gAll.filter((c) => c.where.at === 'element'), 'Elements')]),
     type: paged([...tabRows('type').map(ctlRow), newRow('type')]),
     colour: paged([
       ...(adv?.tabs.colour ?? []).map(ctlRow),

@@ -40,7 +40,10 @@ import { FORMAT_LIST } from '../src/engine/formats';
  * again then; they had been recorded again at R22 too, so they are marked `since: ["R22", "R23"]` (review R23 M4: the
  * single mark `R23` had overwritten `R22`). The R23 review fixes give every topo family graphic the box its crop counts
  * lines in and the interval it counts by (E2), so the 56 Swiss entries that draw one (of the 112 that draw a graphic; no
- * frame changed) were recorded again then, `"R23 review"` added to their marks; nothing else changed.
+ * frame changed) were recorded again then, `"R23 review"` added to their marks; nothing else changed. R24 (30 Nov 2026)
+ * lands spec v3 (Swiss twelve layouts on a grid of 4 to 12 columns, 27 graphics, 14 palettes, the lower-case roll): 0
+ * of the 168 Swiss entries still draw the same Scene (every one changed frame), so all 168 were recorded again, `"R24"`
+ * added to their marks; all 504 Postmodern, Brutalist and Vaporwave entries draw the same Scene as before.
  */
 const FIX: { spec: Record<string, unknown>; fp: string; frame: string }[] = JSON.parse(readFileSync(new URL('./fixtures/v1-kept.json', import.meta.url), 'utf8'));
 const strip = (k: string, v: unknown) => (k === 'lid' || k === 'flagged' || k === 'mixed' || k === 'boxed' ? undefined : v);
@@ -65,7 +68,7 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
     expect(saved.kept).toHaveLength(Math.min(FIX.length, 500));
     const off: string[] = [];
     saved.kept.forEach((s, i) => {
-      expect(s.v).toBe(2);
+      expect(s.v).toBe(3);
       expect(s.text.map((l) => [l.id, l.level])).toEqual([['t1', 'headline'], ['t2', 'subhead'], ['t3', 'data'], ['t4', 'caption']]);
       const sc = solve(s, stubMeasure).scene;
       if (fp(sc) !== FIX[i].fp) off.push(`${i} ${FIX[i].frame} -> ${sc.frame} ${JSON.stringify(FIX[i].spec)}`);

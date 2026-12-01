@@ -205,7 +205,7 @@ export const GROUND_OVER = 0.8;
  * role when one shows too little: `ground` then lies over every field of colour too, `box` takes a disc, a cut-in shape
  * a new place drawn from the stream, from the fourth attempt in the page.
  */
-export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: number, H: number, page: Rect, xf: Xf | undefined, graphicBox: Rect | undefined, r: Rng, attempt = 0): PhotoSpot {
+export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: number, H: number, page: Rect, xf: Xf | undefined, graphicBox: Rect | undefined, r: Rng, attempt = 0, gxf: Xf | undefined = xf): PhotoSpot {
   if (role === 'ground') {
     // attempt 1: over every field of colour too (a Swiss field over half the page)
     let at = nGround;
@@ -223,7 +223,7 @@ export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: nu
     return { role, box: g.box, frame: g.frame, cut: g.cut === 'disc' ? 'disc' : 'rect', layer: 'back', at: i + 1 };
   }
   const inPage = attempt >= 3;
-  const host: { b: Rect; f?: Xf } = !inPage && graphicBox && big(graphicBox) ? { b: graphicBox, f: xf } : !inPage && first && big(first[0].box) ? { b: first[0].box, f: first[0].frame } : { b: page, f: xf };
+  const host: { b: Rect; f?: Xf } = !inPage && graphicBox && big(graphicBox) ? { b: graphicBox, f: gxf } : !inPage && first && big(first[0].box) ? { b: first[0].box, f: first[0].frame } : { b: page, f: xf };
   const shape = role === 'box' ? 'disc' : role;
   return { role, box: cutBox(shape, host.b, r), frame: host.f, cut: shape === 'disc' ? 'disc' : 'rect', layer: 'front', at: below.length };
 }

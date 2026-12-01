@@ -386,13 +386,18 @@ with served() as url, browser() as b:
         fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
     for spec, pid in zip(gcases, gpairs):
         spec['pick']['pairing'] = pid
-    hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', spec) for spec in gcases]
+    # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
+    # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
+    # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
+    keep = [i for i, spec in enumerate(gcases) if spec['style'] != 'swiss']
+    hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in keep]
     gctx.close()
-    moved = [i for i, (a, b2) in enumerate(zip(hashes, base7['glitch'])) if a != b2]
-    if len(hashes) != len(base7['glitch']) or moved:
-        fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} test seeds (cases {moved[:8]})')
+    want = [base7['glitch'][i] for i in keep if i < len(base7['glitch'])]
+    moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
+    if len(gcases) != len(base7['glitch']) or moved:
+        fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} non-Swiss test seeds (cases {moved[:8]})')
     else:
-        print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s test seeds, each with the pairing R7 drew')
+        print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s non-Swiss test seeds ({len(gcases) - len(keep)} Swiss cases left out since R24), each with the pairing R7 drew')
     # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
     # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
     # build's figures on this machine (R7_BENCH; R19: at most twice them without a changelog line); the four tiles

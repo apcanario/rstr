@@ -16,10 +16,11 @@ import { bounds, pad, rectQuad, type Rect } from '../../geom';
 import { GRAPHICS } from '../../graphics';
 import { chooseParams, paramKey } from '../../graphics/params';
 import { mkGraphic } from '../../items';
-import { mix, pick } from '../../rng';
+import { mix } from '../../rng';
 import type { GraphicItem } from '../../scene';
 import type { GraphicsPart } from '../types';
 import { cutControl, human, libraryControls, paramChoice, withDrawn } from '../../controls';
+import { allowedOf } from '../../elements';
 
 export const VAPOR_GRAPHICS = ['sun', 'grid', 'stars', 'horizon', 'sphere', 'checker', 'windows', 'gradbars', 'mountains', 'tunnel', 'rings', 'dots', 'waves'];
 /** The first graphic with a horizon, and the floor. */
@@ -106,10 +107,14 @@ export const vaporGraphics: GraphicsPart = {
 
     // the decisions, in stream order: first, second, the extras, the cut-ins
     const sec = SECOND[plan.frame];
+    // the Elements filter (spec 8.0): every graphic only from it, but for what the layout fixes (the horizon glow, and
+    // without a horizon the layout's own first graphic); a slot the filter leaves empty draws nothing
+    const allowed = allowedOf(spec.pick.elements, VAPOR_GRAPHICS), ok = (n: string) => allowed.includes(n);
+    const from = (list: string[]) => { const l = list.filter(ok), x = rg(); return l.length ? l[Math.floor(x * l.length)] : ''; };
     const um = rg(), ub = rg(), uc = rg();
-    let first = sec ? sec.first : pick(rg, SKY_OBJECTS);
-    let second = pick(rg, sec ? sec.list : FLOORS);
-    if (!sec && second === first) second = first === 'grid' ? 'checker' : 'grid';
+    let first = sec ? sec.first : from(SKY_OBJECTS);
+    let second = from(sec ? sec.list : FLOORS);
+    if (!sec && second && second === first) second = [first === 'grid' ? 'checker' : 'grid', ...FLOORS].find((x) => x !== first && ok(x)) ?? '';
     // Advanced (and the refs): the first and second graphic by name, the extras off, how many cut-ins
     const setFirst = spec.params['vapor.first'], setSecond = spec.params['vapor.second'], extras = spec.params['vapor.extras'], cutSet = spec.params['graphics.cut'];
     if (!sec && typeof setFirst === 'string' && SKY_OBJECTS.includes(setFirst)) first = setFirst;
@@ -117,22 +122,23 @@ export const vaporGraphics: GraphicsPart = {
     if (motif && !sec && SKY_OBJECTS.includes(motif)) first = motif;
     else if (motif && sec && sec.list.includes(motif)) second = motif;
     else if (motif && !sec && FLOORS.includes(motif)) second = motif;
-    const mountainsOn = horizonL && ((um < 0.35 && extras !== 0) || motif === 'mountains');
+    const mountainsOn = horizonL && ((um < 0.35 && extras !== 0 && ok('mountains')) || motif === 'mountains');
     // not behind a sky object that is itself gradient bars (R9 M3: two sets of bars in one design)
-    const barsOn = horizonL && first !== 'gradbars' && ((ub < 0.3 && extras !== 0) || motif === 'gradbars');
+    const barsOn = horizonL && first !== 'gradbars' && ((ub < 0.3 && extras !== 0 && ok('gradbars')) || motif === 'gradbars');
     // a cut-in is never the first or second graphic, nor gradient bars where they already stand behind the sun (R9 M3)
     const cuttable = (x: string) => x !== first && x !== second && !(barsOn && x === 'gradbars');
-    const cutName = pick(rg, VAPOR_CUTS.filter(cuttable));
+    const cutName = from(VAPOR_CUTS.filter(cuttable));
     const motifCut = motif && VAPOR_CUTS.includes(motif) && cuttable(motif) ? motif : null;
     const cutWhat = motifCut ?? cutName;
     // how many cut in (spec 8.0, the rule Swiss and Brutalist share): Advanced sets it, else about 6 in 10 one, 1 in 10
     // two; a picked cut-in graphic is drawn unless Advanced says none
     let cuts = typeof cutSet === 'number' ? Math.max(0, Math.min(2, Math.round(cutSet))) : uc < 0.1 ? 2 : uc < 0.62 ? 1 : 0;
     if (!cuts && motifCut && cutSet !== 0) cuts = 1;
-    if (!f) cuts = 0;
+    if (!f || !cutWhat) cuts = 0;
     const cutK = 0.45 + 0.3 * rg();
     // the third: a smaller disc inside the cut-in, offset from its centre, of another cut graphic
-    const cut3 = pick(rg, VAPOR_CUTS.filter((x) => cuttable(x) && x !== cutWhat)), u3a = rg(), u3k = rg();
+    const cut3 = from(VAPOR_CUTS.filter((x) => cuttable(x) && x !== cutWhat)), u3a = rg(), u3k = rg();
+    if (!cut3) cuts = Math.min(cuts, 1);
     const third = (cx: number, cy: number, rc: number, floorY = Infinity) => {
       const r3 = rc * (0.38 + 0.17 * u3k), d = (rc - r3) * 0.7, a = u3a * Math.PI * 2;
       const y = Math.min(cy + d * Math.sin(a), floorY - r3 - 3);
@@ -141,7 +147,7 @@ export const vaporGraphics: GraphicsPart = {
 
     // stars at the back, over the sky (or the whole field)
     const st = prm('stars'), spread = st.spread ?? GRAPHICS.stars.params.spread.def, starH = hz * spread + W * 0.0135 * (st.size ?? 1);
-    if (horizonL || second !== 'stars') add('stars', { x: 0, y: 0, w: pg.w, h: hz }, { ...st, hz }, { extent: { x: 0, y: 0, w: pg.w, h: Math.min(hz, starH) } });
+    if ((horizonL || second !== 'stars') && ok('stars')) add('stars', { x: 0, y: 0, w: pg.w, h: hz }, { ...st, hz }, { extent: { x: 0, y: 0, w: pg.w, h: Math.min(hz, starH) } });
 
     if (horizonL && f) {
       const sky = plan.boxes.sky!, floor = plan.boxes.floor!;
@@ -151,7 +157,7 @@ export const vaporGraphics: GraphicsPart = {
       // the thing in the sky, on the focus, clipped by the horizon
       if (first === 'sun') add('sun', sky, { x: f.x, y: f.y, r: f.r }, { extent: clip(sq(f.x, f.y, f.r), sky), lead: true, knock: false });
       else if (first === 'sphere') add('sphere', sky, { x: f.x, y: f.y, r: f.r }, { extent: clip(sq(f.x, f.y, f.r), sky), lead: true });
-      else { const cy = Math.min(f.y, hz - f.r - 2); add(first, sq(f.x, cy, f.r), {}, { on: first === 'rings' ? P.accent : A3of(P), cut: true, lead: true }).layer = 'back'; }
+      else if (first) { const cy = Math.min(f.y, hz - f.r - 2); add(first, sq(f.x, cy, f.r), {}, { on: first === 'rings' ? P.accent : A3of(P), cut: true, lead: true }).layer = 'back'; }
       if (cuts) {
         // a sun low on the horizon leaves little disc above it: the cut-in keeps at least 0.3 of the radius and rises
         // to clear the horizon, rather than being dropped (R9 S4: graphics.cut 1 always draws one)
@@ -164,7 +170,7 @@ export const vaporGraphics: GraphicsPart = {
       // rings and dots as a floor: flattened toward the horizon, rings from the vanishing point below the sun, the dots
       // largest nearest the viewer (R9 M1: drawn flat they read as a target, not a ground)
       const flat: Record<string, number> = second === 'rings' ? { floor: 0.3, cx: f.x / pg.w, cy: 0 } : second === 'dots' ? { floor: 0.35, fx: f.x / pg.w, fy: 1, inv: 0 } : {};
-      add(second, floor, unpinned(second, flat), { lead: true });
+      if (second) add(second, floor, unpinned(second, flat), { lead: true });
       add('horizon', { x: 0, y: hz - W * 0.03, w: W, h: W * 0.06 }, { hz });
     } else if (f) {
       const page: Rect = { x: 0, y: 0, w: pg.w, h: pg.h };
@@ -181,6 +187,7 @@ export const vaporGraphics: GraphicsPart = {
       };
       const placeSecond = () => {
         const g2 = (name: string, box: Rect, extra: Record<string, number> = {}, o: Parameters<typeof add>[3] = {}) => add(name, box, extra, { lead: true, ...o });
+        if (!second) return;
         if (second === 'stars') g2('stars', page, { ...st, hz: pg.h }, { extent: { x: 0, y: 0, w: pg.w, h: Math.min(pg.h, pg.h * spread + W * 0.0135 * (st.size ?? 1)) } });
         else if (second === 'sun') g2('sun', page, { x: f.x, y: f.y, r: f.r }, { extent: clip(sq(f.x, f.y, f.r), page), knock: false });
         else if (second === 'sphere') g2('sphere', page, { x: f.x, y: f.y, r: f.r }, { extent: clip(sq(f.x, f.y, f.r), page) });

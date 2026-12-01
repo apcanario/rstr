@@ -97,7 +97,7 @@ export function reroll(s: Spec, f: Facet, seed: () => number = newSeed): Spec {
 export function withStyle(s: Spec, style: Spec['style']): Spec {
   const params = Object.fromEntries(Object.entries(s.params).filter(([k]) => facetOfParam(k) === null));
   // a treatment picked by hand is the Graphic facet's, like the rest (R15)
-  return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null } };
+  return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null } };
 }
 
 /** A photo chosen from the phone (spec 8.9): its id in, its treatment and anything pinned about where it sat gone. */

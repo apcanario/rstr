@@ -82,8 +82,10 @@ function withPhoto(b: Base, role: PhotoRole, k: number): { its: Item[]; at: numb
   const treat = treatOf(c.spec, c.P, (plan.dialect && parts.graphics.treatmentsOf?.[plan.dialect]) || parts.graphics.treatments);
   // the role's placements, drawn in turn from its own stream: attempt k is the k-th
   const r = ch.r(role);
-  let spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, 0);
-  for (let j = 1; j <= k; j++) spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, j);
+  // the graphic's box is in the plan's graphic frame where it has one (Swiss diagonal, R24)
+  const gxf = compose(plan.xf, plan.gframe);
+  let spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, 0, gxf);
+  for (let j = 1; j <= k; j++) spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, j, gxf);
   const its = b.items.slice();
   its.splice(spot.at, 0, photoItem(photo, spot, ch.scale, ch.x, ch.y, c.P.ground, treat, c.W / 1080));
   return { its, at: spot.at };

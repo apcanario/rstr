@@ -16,6 +16,7 @@ import { mix, pick } from '../../rng';
 import type { Item } from '../../scene';
 import type { GraphicsPart } from '../types';
 import { cutControls } from '../../controls';
+import { allowedOf } from '../../elements';
 import { pinnedCut } from './swiss';
 
 /** Heavy as R8 built it: the twelve graphics before R22. */
@@ -104,11 +105,15 @@ export const numeralFits = (box: Rect, W: number): boolean => numeralHeight(box,
  * the canvas width (a numeral only where it is huge). `title`: the title's height; a band taller than the title takes
  * no cut-in unless Advanced asks for one, so a short title is not set under a pile of graphics (review bundle 4 S4).
  */
-export function brutalDraw(spec: { pick: { motif: string | null }; params: Record<string, unknown> }, P: Form, rg: () => number, band: Rect, o: { W?: number; title?: number } = {}): BrutalDraw {
+export function brutalDraw(spec: { pick: { motif: string | null; elements?: string[] | null }; params: Record<string, unknown> }, P: Form, rg: () => number, band: Rect, o: { W?: number; title?: number } = {}): BrutalDraw {
   const W = o.W ?? 1080, hand = !!spec.pick.motif && PICK.includes(spec.pick.motif);
-  let first = hand ? spec.pick.motif! : pick(rg, PICK);
+  // the Elements filter (spec 8.0): every graphic only from it; a motif picked by hand wins
+  const allowed = allowedOf(spec.pick.elements, PICK);
+  if (!allowed.length && !hand) return { first: '', plate: null, params: {}, box: band, cuts: [] };
+  let first = hand ? spec.pick.motif! : pick(rg, allowed);
   // a numeral the band cannot hold huge gives way to another band graphic (one more draw, only then); a hand pick wins
-  if (!hand && first === 'numeral' && !numeralFits(band, W)) first = pick(rg, PICK.filter((n) => n !== 'numeral'));
+  const notNumeral = allowed.filter((n) => n !== 'numeral');
+  if (!hand && first === 'numeral' && !numeralFits(band, W) && notNumeral.length) first = pick(rg, notNumeral);
   const up = rg();
   // reversed out of a plate of ink or accent, about one roll in four
   const plate: Role | null = up < 0.13 ? 'ink' : up < 0.26 ? 'accent' : null;
@@ -128,7 +133,9 @@ export function brutalDraw(spec: { pick: { motif: string | null }; params: Recor
   const used = new Set([first]), shapes = new Set<string>();
   const { x, y, w, h } = band;
   for (let k = 0; k < drawn; k++) {
-    let name = pick(rg, PICK.filter((n) => !used.has(n)));
+    // a filter of one may cut the graphic into itself with other parameters (spec 8.0)
+    const fresh = allowed.filter((n) => !used.has(n));
+    let name = pick(rg, fresh.length ? fresh : allowed.length ? allowed : [first]);
     // the first cut-in's graphic and shape picked by hand win (the stream is read as it would be, so nothing else moves)
     if (k === 0 && pin.name) name = pin.name;
     used.add(name);
@@ -152,7 +159,12 @@ export function brutalDraw(spec: { pick: { motif: string | null }; params: Recor
     }
     // a numeral cut in where its box cannot hold it huge gives way to another graphic (S2); the hand-picked second wins
     if (name === 'numeral' && !(k === 0 && pin.name) && !numeralFits(box, W)) {
-      name = pick(rg, PICK.filter((n) => !used.has(n) && n !== 'numeral' && !(shape === 'disc' && n === 'disc')));
+      const other = allowed.filter((n) => !used.has(n) && n !== 'numeral' && !(shape === 'disc' && n === 'disc'));
+      const any = allowed.filter((n) => n !== 'numeral' && !(shape === 'disc' && n === 'disc'));
+      // where the filter leaves nothing else, the cut is dropped (the stream is read as it would be)
+      const next = other.length ? other : any;
+      if (!next.length) { rg(); continue; }
+      name = pick(rg, next);
       used.add(name);
     }
     cuts.push({ name, shape, role, box, params: heavyParams(name, spec.params, rg) });
@@ -177,6 +189,7 @@ export const brutalGraphics: GraphicsPart = {
     // the title's height (both halves of a split); up the edge the band stands beside the title, not under it
     const T = plan.titleUp ? 0 : [plan.boxes.title, plan.boxes.title2].reduce((a, b) => a + (b ? b.h : 0), 0);
     const d = brutalDraw(spec, P, c.rg, band, { W, title: T || undefined });
+    if (!d.first) return [];
     const mod = (plan.page.w - 2 * plan.margin) / 6;
     const seed = (k: number) => mix(spec.seeds.graphic, 101 + k);
     const under = d.plate ? P[d.plate] : P.ground;

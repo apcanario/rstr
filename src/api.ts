@@ -210,6 +210,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     },
     /** Palette ids of a style, in list order. */
     palettes: (style: StyleId) => PALETTES[style].map((p) => p.id),
+    /** The graphics a style lists, what its Elements filter switches (spec 8.0, R24). */
+    elements: (style: StyleId) => [...STYLES[style].parts.graphics.vocab],
     /** Ids and names of a style's palettes and pairings, for the longest-name checks on the controls. */
     /** A text layer list of the 9.2 run over layers (spec 8.6, R17), for the sheets and the smoke run. */
     layerMix: (i: number) => layerMix(i),

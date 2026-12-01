@@ -67,8 +67,10 @@ export interface Boxes {
   subtitle?: Rect;
   info?: Rect;
   caption?: Rect;
-  /** Where the main graphic goes. */
+  /** Where the main graphic goes (in the frame `Plan.gframe` where the plan has one). */
   graphic?: Rect;
+  /** Where a second graphic goes, apart from the first (Swiss `bands`: one or two fields carry a graphic, spec 8.1). */
+  graphic2?: Rect;
   /** A plate of ground the text sits on. */
   panel?: Rect;
   /**
@@ -115,6 +117,19 @@ export interface Plan {
   slant: number;
   /** Which title line the type emphasises (taken modulo the line count). */
   emphasis: number;
+  /**
+   * The frame `boxes.graphic` is drawn in, in the local page (Swiss `diagonal`: the graphic built on an axis of 30, 45
+   * or 60 degrees, spec 8.1); absent: the page's own.
+   */
+  gframe?: Xf;
+  /** Fields of flat colour the page is divided into, beside the text's (Swiss `bands`, spec 8.1), in page order. */
+  fields?: Rect[];
+  /** The graphics the layout's construction is built from, where it names them (Swiss constructive layouts, spec 8.1). */
+  graphics?: string[];
+  /** The point, as shares of the graphic's box, a construction grows from (a corner, or the centre on a grid crossing). */
+  anchor?: { x: number; y: number };
+  /** The grid's column count (Swiss: 4, 6, 8 or 12, spec 8.1); `module` is one column. */
+  cols?: number;
   /** The disc the composition centres on (a sun), if any. */
   focus?: { x: number; y: number; r: number };
   /** The title is set reading up the page, in boxes.title (spec 8.1, title vertical up the left edge). */

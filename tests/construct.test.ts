@@ -215,8 +215,8 @@ function scenes(style: 'swiss' | 'brutal', motif: string | null): Scene[] {
 }
 
 describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1, 8.3; tested on the Scene)', () => {
-  test('the style lists: Swiss 26 with all ten (22 at R22, four more at R23), Brutalist 20 without moire and overprint; the render lists', () => {
-    expect(SWISS_GRAPHICS).toHaveLength(26);
+  test('the style lists: Swiss 27 with all ten (22 at R22, four more at R23, arrow at R24), Brutalist 20 without moire and overprint; the render lists', () => {
+    expect(SWISS_GRAPHICS).toHaveLength(27);
     for (const n of CONSTRUCTED) expect(SWISS_GRAPHICS).toContain(n);
     expect(BRUTAL_GRAPHICS).toHaveLength(20);
     for (const n of CONSTRUCTED) expect(BRUTAL_GRAPHICS.includes(n)).toBe(n !== 'moire' && n !== 'overprint');
@@ -300,9 +300,11 @@ describe('overprint (row R22, spec 5): the overlap is the two inks multiplied, b
         if (r < 1.25) low.push(`${pal.id} ${mode} on ${plate}: ${C.o0} x ${C.o1} = ${C.x01}, ${r.toFixed(2)}`);
       }
     }
-    // ground, ink and accent in each form, and the field colour where it is not one of them (one palette, yellow
-    // with a black accent, has the accent equal to ink: two plates)
-    expect(n).toBeGreaterThanOrEqual(PALETTES.swiss.length * 2 * 3 - 2);
+    // ground, ink and accent in each form, and the field colour where it is not one of them (a form with the accent
+    // equal to ink, Yellow's light and both of Mono's since R24, has two plates)
+    const same = PALETTES.swiss.flatMap((p) => (['light', 'dark'] as const).filter((m) => p[m].accent === p[m].ink)).length;
+    expect(same).toBe(3);
+    expect(n).toBeGreaterThanOrEqual(PALETTES.swiss.length * 2 * 3 - same);
     expect(low).toEqual([]);
   });
 });

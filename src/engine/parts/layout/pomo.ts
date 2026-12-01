@@ -22,7 +22,7 @@ import { choice, layoutPicker, sizeControl, transformControl } from '../../contr
 export const ICE_LAYOUTS = ['title-top', 'title-bottom', 'title-middle', 'stairs', 'title-side', 'big-shape'];
 export const COPY_LAYOUTS = ['copy-stack', 'copy-low', 'copy-centre', 'copy-column', 'copy-cover'];
 export const POMO_LAYOUTS = [...ICE_LAYOUTS, ...COPY_LAYOUTS];
-const OF: Record<Dialect, string[]> = { icecream: ICE_LAYOUTS, photocopy: COPY_LAYOUTS };
+const OF =  { icecream: ICE_LAYOUTS, photocopy: COPY_LAYOUTS } as Record<Dialect, string[]>;
 /**
  * Positions per slot (spec 8.5), the first the default. Title: the side the block hugs. Subtitle: under or over the
  * title. Info: the right or left of the free end. Caption: the left or right edge (ice cream, running up or down

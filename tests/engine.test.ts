@@ -45,16 +45,16 @@ describe('contrast maths', () => {
 describe('spec schema', () => {
   test('migrates the spike shape', () => {
     const s = migrate({ style: 'swiss', format: '1:1', seeds: { layout: 5, colour: 6, motif: 7 }, motif: 'topo', palette: 4, layout: 1, text: { title: { on: true, v: 'Hi' } } });
-    expect(s.v).toBe(2);
+    expect(s.v).toBe(3);
     expect(s.seeds).toEqual({ layout: 5, colour: 6, graphic: 7, type: 4 });
-    expect(s.pick).toEqual({ palette: '4', colours: null, pairing: null, motif: 'topo', layout: '1', dialect: null });
+    expect(s.pick).toEqual({ palette: '4', colours: null, pairing: null, motif: 'topo', layout: '1', dialect: 'zurich', elements: null });
     expect(slotsOf(s.text).title.v).toBe('Hi');
     expect(slotsOf(s.text).caption.on).toBe(true);
   });
   test('never throws, ignores unknown fields, takes defaults for bad values', () => {
     for (const raw of [null, 3, 'nope', '{bad json', [], { style: 'gothic', format: '2:3', seeds: 'x', text: 5, extra: { a: 1 } }]) {
       const s = migrate(raw);
-      expect(s.v).toBe(2);
+      expect(s.v).toBe(3);
       expect(s.style).toBe('swiss');
       expect(s.format).toBe('3:4');
       expect((s as any).extra).toBeUndefined();

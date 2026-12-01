@@ -22,6 +22,7 @@ import { SHADE_RENDERS, SHADE_SHAPES } from './graphics/shade';
 import { STEP_FORMS } from './graphics/steps';
 import { TRI_FORMS } from './graphics/tri';
 import type { Scene } from './scene';
+import { allowedOf, toggleElement } from './elements';
 import { COLOUR_ROLES, type ColourRole, type Facet, type Slot, type Spec } from './spec';
 import { isTreatment, paletteColours, TREAT_PARAMS, TREAT_RANGE, TREATMENT_LABEL, treatOffered, TREATMENTS, treatPairs, TWO_COLOUR, type Treatment } from './treat';
 
@@ -41,7 +42,9 @@ export type Where =
   /** Where the photo sits (spec 8.9, 10.3 Photo): a field of `photo.place`. */
   | { at: 'photo'; key: 'role' | 'scale' | 'x' | 'y' }
   /** The photo's treatment (spec 8.9, R15): `photo.treatment`, the graphic stream's while unset. */
-  | { at: 'treatment' };
+  | { at: 'treatment' }
+  /** One graphic of the Elements filter (spec 8.0, 10.3): on (null) where `pick.elements` draws it; `list` is the style's. */
+  | { at: 'element'; id: string; list: readonly string[] };
 /** A control's value: null is unset (the seed decides). */
 export type Value = string | number | boolean | null;
 
@@ -81,6 +84,7 @@ export function read(s: Spec, w: Where): Value {
   if (w.at === 'photo') return w.key === 'role' && s.photo?.place?.held ? null : s.photo?.place?.[w.key] ?? null;
   if (w.at === 'treatment') return s.photo?.treatment ?? null;
   if (w.at === 'layer') return s.text.find((l) => l.id === w.id)?.pos ?? null;
+  if (w.at === 'element') return allowedOf(s.pick.elements, w.list).includes(w.id) ? null : 'off';
   return leadsOf(s.text)[w.slot]?.pos ?? null;
 }
 
@@ -102,6 +106,10 @@ export function write(s: Spec, w: Where, v: Value): Spec {
   }
   if (w.at === 'treatment') return s.photo ? { ...s, photo: { ...s.photo, treatment: v === null ? null : String(v) } } : s;
   if (w.at === 'layer') return { ...s, text: s.text.map((l) => (l.id === w.id ? { ...l, pos: v === null ? null : String(v) } : l)) };
+  if (w.at === 'element') {
+    const on = allowedOf(s.pick.elements, w.list).includes(w.id);
+    return on === (v === null) ? s : { ...s, pick: { ...s.pick, elements: toggleElement(s.pick.elements, w.id, w.list) } };
+  }
   // a position belongs to the lead layer of the slot's level (spec 8.6)
   const lead = leadsOf(s.text)[w.slot];
   if (!lead) return s;
@@ -139,6 +147,12 @@ export const transformControl = (options: readonly string[] = ['none', 'tilt', '
 export const sizeControl = (options: readonly string[] = ['small', 'normal', 'oversize']) => paramChoice('layout.size', 'Title', options, (v) => ({ small: 'Small', normal: 'Normal', oversize: 'Over' })[String(v)] ?? String(v));
 export const layoutPicker = (layouts: readonly string[]) => choice('pick.layout', 'Layout', { at: 'pick', key: 'layout' }, 'layout', layouts);
 export const motifPicker = (motifs: readonly string[], label = 'First') => choice('pick.motif', label, { at: 'pick', key: 'motif' }, 'graphic', motifs);
+/**
+ * The Elements filter on the Graphic tab (spec 8.0, 10.3): every graphic of the style by name, on or off. A setting, not
+ * a facet's value: Shuffle and New graphic keep it, a style change clears it (spec 3).
+ */
+export const elementControls = (list: readonly string[]): Switch[] =>
+  list.map((id) => ({ kind: 'switch', id: 'el.' + id, label: human(id), where: { at: 'element', id, list }, facet: null, off: 'off', onLabel: 'On', offLabel: 'Off' }));
 /** How many graphics cut into the first (spec 8.0): `graphics.cut`, 0, 1 or 2. */
 export const cutControl = () => paramChoice('graphics.cut', 'Cut in', [0, 1, 2], (v) => String(v));
 /**
@@ -158,7 +172,7 @@ export function cutControls(q: ControlQuery, list: readonly string[], cuts: read
     motifPicker(list, 'Graphic'), cutControl(),
     ...(none ? [] : [
       withDrawn(paramChoice('graphics.second', 'Second', secondsFor(first)), cutIn?.kind === 'graphic' ? cutIn.name : undefined),
-      paramChoice('graphics.cutShape', 'Cut as', shapesFor(first).filter((x) => cuts.includes(x)), (v) => labels[String(v)] ?? human(String(v))),
+      withDrawn(paramChoice('graphics.cutShape', 'Cut as', shapesFor(first).filter((x) => cuts.includes(x)), (v) => labels[String(v)] ?? human(String(v))), cutIn?.kind === 'graphic' && typeof cutIn.params.cutAs === 'string' ? cutIn.params.cutAs : undefined),
     ]),
     ...libraryControls(q, list, ranges),
   ];
