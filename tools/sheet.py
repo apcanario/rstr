@@ -63,6 +63,22 @@ with served() as url, browser() as b:
             rows.append(cells)
         strip(rows).save(os.path.join(OUT, f'sheet-pomo-{d}.jpg'), quality=85)
         print('wrote', f'shots/sheet-pomo-{d}.jpg')
+    # Swiss per dialect (R25): 12 designs each across the four formats, light and dark alternating, the three layouts
+    # of the dialect in turn (Zurich: twelve different layouts)
+    SWISS_D = {'zurich': None, 'basel': ['letter', 'contrast', 'counter'], 'programme': ['matrix', 'strip', 'modules'], 'now': ['edge', 'orbit', 'ticket']}
+    for d, lays in SWISS_D.items():
+        rows = []
+        for row in range(2):
+            cells = []
+            for i in range(6):
+                n = row * 6 + i
+                lay = lays[n % 3] if lays else None
+                spec = pg.evaluate('([d, n, f, l]) => { const x = window.__rstr.spec(); x.style = "swiss"; x.format = f; x.mode = (n + Math.floor(n / 4)) % 2 ? "dark" : "light"; x.seeds = {layout: 7100 + n * 7919, colour: 7200 + n * 104729, graphic: 7300 + n * 1299709, type: 7400 + n * 31}; x.pick = {palette: null, pairing: null, motif: null, layout: l, dialect: d, elements: null}; x.params = {}; x.finish = "clean"; x.marks = "off"; return x; }', [d, n, FORMATS[n % len(FORMATS)], lay])
+                sc = pg.evaluate('(s) => { const c = window.__rstr.scene(s); return [c.frame, c.transform, c.graphics.slice(0, 2).join("+"), c.layout].join(" "); }', spec)
+                cells.append((img(pg, spec), sc))
+            rows.append(cells)
+        strip(rows).save(os.path.join(OUT, f'sheet-swiss-{d}.jpg'), quality=85)
+        print('wrote', f'shots/sheet-swiss-{d}.jpg')
     # per style: 24 shuffles at 3:4, labelled with what the variety tests count (row R13)
     for style in STYLES:
         rows = []

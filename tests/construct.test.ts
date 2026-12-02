@@ -223,10 +223,10 @@ describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1,
     expect(SWISS_RENDERS.map((r) => SHADE_RENDERS[r])).toEqual(['steps', 'halftone', 'screen']);
     expect(BRUTAL_RENDERS.map((r) => SHADE_RENDERS[r])).toEqual(['steps', 'halftone', 'screen', 'dither']);
   });
-  test('Swiss: over 304 shuffles, and 304 with shade picked, no shade draws its blend', () => {
+  test('Swiss outside Now: over 304 shuffles, and 304 with shade picked, no shade draws its blend (Now may: R25, tests/dialects.test.ts)', () => {
     const renders = new Set<string>();
     let shades = 0;
-    for (const motif of [null, 'shade']) for (const sc of scenes('swiss', motif)) for (const it of sc.items.filter(isShade)) {
+    for (const motif of [null, 'shade']) for (const sc of scenes('swiss', motif)) for (const it of (['edge', 'orbit', 'ticket'].includes(sc.frame) ? [] : sc.items.filter(isShade))) {
       shades++;
       renders.add(SHADE_RENDERS[it.params.render as number]);
       expect(it.params.render, JSON.stringify(it.params)).not.toBe(SHADE_RENDERS.indexOf('blend'));

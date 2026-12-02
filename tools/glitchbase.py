@@ -25,6 +25,9 @@ def swiss_glitch_hashes(b, url, base7):
     gcases = r7_cases(gpg, ['glitch'])
     for spec, pid in zip(gcases, base7.get('glitchPairings', [])):
         spec['pick']['pairing'] = pid
+        # R25: the Swiss cases in Zurich (smoke.py draws them so)
+        if spec['style'] == 'swiss':
+            spec['pick']['dialect'] = 'zurich'
     idx = [i for i, spec in enumerate(gcases) if spec['style'] == 'swiss']
     hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in idx]
     gctx.close()

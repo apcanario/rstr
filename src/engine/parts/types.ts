@@ -11,6 +11,8 @@ import type { GraphicItem, Item } from '../scene';
 import type { Dialect, Level, Slot, SlotText, Spec } from '../spec';
 import type { Control, ControlQuery } from '../controls';
 import type { TreatList } from '../treat';
+import type { FormGeom } from '../graphics/form';
+import type { Seg } from '../graphics/rulings';
 
 /** What every part is called with for one candidate. */
 export interface PartCtx {
@@ -148,6 +150,18 @@ export interface Plan {
    * part sets that one slot by its own rules and leaves out the page's furniture (a tag, an accent bar, a panel).
    */
   solo?: boolean;
+  /** The cells of a series (Swiss Programme, spec 8.1): each the graphic box of one cell, in page order. */
+  cells?: Rect[];
+  /** Where each cell's index (01, 02, ...) goes, beside its cell (spec 8.1, 7.2); absent: no index. */
+  cellLabels?: Rect[];
+  /** The fields the info pairs are set in, one pair a field (Swiss Now `ticket` and `edge`); absent: the grid's columns. */
+  infoCols?: Rect[];
+  /** The flat form the title is reversed out of (Swiss Basel `counter`, spec 8.1), in the page. */
+  form?: FormGeom;
+  /** Hairlines the layout draws (Swiss Programme's visible grid, Now's frame, leaders, field borders and arrows). */
+  rulings?: Seg[];
+  /** The page's inner margin where a hairline frame stands one margin in (Swiss Now): text keeps this far from the edge. */
+  inner?: number;
 }
 
 /** A plan with every shared value at its neutral setting, for a layout to fill in. */
@@ -175,6 +189,11 @@ export interface LayoutPart {
   dialects?: Dialect[];
   /** The layouts of each dialect. */
   layoutsOf?: Partial<Record<Dialect, string[]>>;
+  /**
+   * The dialect a spec draws in, before any candidate (Swiss, spec 8.1): from the spec's picks and the layout seed only,
+   * so the pairing's fetched faces (`TypePart.rolesOf`) can follow it and the colour and type seeds never move it (9.3).
+   */
+  dialectOf?(spec: Spec): Dialect;
   /** The positions of each slot it reads from `text.<slot>.pos` (spec 8.5), the first the default; absent: none. */
   positions?: Partial<Record<Slot, string[]>>;
   /** Its Advanced controls (spec 10.3), shown on the Layout tab. */
@@ -215,7 +234,7 @@ export interface GraphicsPart {
  * for from, alignment, and the plate it sits on (a palette role; the ground where the form has none).
  */
 export interface LevelSet {
-  font: 'display' | 'text' | 'label' | 'serif' | 'mono' | 'pixel' | 'heavy';
+  font: 'display' | 'text' | 'label' | 'serif' | 'mono' | 'pixel' | 'heavy' | 'labels';
   upper: boolean; size: number; min: number; lh: number; lines: number; track: number;
   from: 'top' | 'bottom'; align: 'left' | 'centre'; plate: 'ground' | 'paper' | 'window';
   /**
@@ -256,6 +275,8 @@ export interface TypePart {
   controls?(q: ControlQuery): Control[];
   /** It reads a title weight (spec 10.3 Type, `type.weight`, R21): the pairing is drawn with its title at that weight. */
   titleWeight?: boolean;
+  /** The pairing roles beyond the drawn ones each dialect sets text in (spec 6: only the faces the drawn dialect uses are fetched). */
+  rolesOf?: Partial<Record<Dialect, ('labels' | 'narrow' | 'wide')[]>>;
 }
 export interface PalettePart { id: string; list: Palette[]; }
 

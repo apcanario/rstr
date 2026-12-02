@@ -15,8 +15,12 @@ import { SIZE_CLASSES, TRANSFORMS, type LayoutPart, type PartCtx, type Plan, typ
 import type { Rect } from '../../geom';
 import { SLOTS, type Slot } from '../../spec';
 import { layoutPicker, paramChoice, sizeControl, transformControl, withDrawn, type Ranged } from '../../controls';
-import { rng } from '../../rng';
+import { mix, rng } from '../../rng';
 import type { Xf } from '../../geom';
+import type { Dialect, Spec } from '../../spec';
+import { dialectPlan } from './swiss-dialects';
+import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
+import { choice } from '../../controls';
 
 /** Zurich as R5 built it: eight layouts. */
 export const SWISS_LAYOUTS_R5 = ['graphic-above', 'graphic-below', 'full-bleed', 'column', 'type-only', 'vertical', 'centred-low', 'split'];
@@ -24,6 +28,37 @@ export const SWISS_LAYOUTS_R5 = ['graphic-above', 'graphic-below', 'full-bleed',
 export const SWISS_CONSTRUCTIVE = ['diagonal', 'centre', 'bands', 'corner'];
 /** Zurich's twelve layouts (spec 8.1). */
 export const SWISS_LAYOUTS = [...SWISS_LAYOUTS_R5, ...SWISS_CONSTRUCTIVE];
+/** Swiss's four dialects (spec 8.1), in the order of the Dialect control. */
+export const SWISS_DIALECTS: Dialect[] = ['zurich', 'basel', 'programme', 'now'];
+/** Each dialect's layouts (spec 8.1). */
+export const SWISS_LAYOUTS_OF: Partial<Record<Dialect, string[]>> = { zurich: SWISS_LAYOUTS, basel: BASEL_LAYOUTS, programme: PROGRAMME_LAYOUTS, now: NOW_LAYOUTS };
+/** Every Swiss layout: Zurich's twelve, then Basel's, Programme's and Now's three (spec 8.0: 21). */
+export const SWISS_ALL_LAYOUTS = [...SWISS_LAYOUTS, ...BASEL_LAYOUTS, ...PROGRAMME_LAYOUTS, ...NOW_LAYOUTS];
+/** How the layout stream picks a dialect where none is set (spec 8.1: Zurich 40, Now 25, Basel 20, Programme 15 in 100). */
+export const DIALECT_ODDS: [Dialect, number][] = [['zurich', 40], ['now', 25], ['basel', 20], ['programme', 15]];
+/**
+ * The salt of the dialect's own draw from the layout seed: a stream apart from the one every layout reads, so a design
+ * drawn in Zurich reads its layout stream as it did before R25 (a kept Zurich design draws the same Scene).
+ */
+export const DIALECT_SALT = 0xd1a1;
+/**
+ * The dialect a Swiss spec draws in (spec 3, 8.1): a picked layout names its dialect and wins; then `pick.dialect`; a
+ * first graphic picked by hand with no dialect set draws in Zurich, the dialect that lists every graphic; else the
+ * layout seed by DIALECT_ODDS. Never the colour or type seed (9.3).
+ */
+export function swissDialectOf(spec: Pick<Spec, 'pick' | 'seeds'> & { style?: Spec['style'] }): Dialect {
+  // a Swiss layout part drawn for another style (a mix of parts, spec 8.7, 8.8) lays out in Zurich
+  if (spec.style && spec.style !== 'swiss') return 'zurich';
+  const l = spec.pick.layout;
+  if (l) for (const d of SWISS_DIALECTS) if (SWISS_LAYOUTS_OF[d]!.includes(l)) return d;
+  if (spec.pick.dialect && SWISS_DIALECTS.includes(spec.pick.dialect)) return spec.pick.dialect;
+  if (spec.pick.motif) return 'zurich';
+  const u = rng(mix(spec.seeds.layout, DIALECT_SALT))() * 100;
+  let acc = 0;
+  for (const [d, w] of DIALECT_ODDS) { acc += w; if (u < acc) return d; }
+  return 'zurich';
+}
+
 /** The grid's column counts (spec 8.1: 4, 6, 8 or 12, 6 about half the time; Advanced `layout.cols`). */
 export const SWISS_COLS = [4, 6, 8, 12];
 const COLS_ODDS = [4, 6, 6, 6, 8, 12];
@@ -148,17 +183,36 @@ export function textNeed(tx: PartCtx['tx'], W: number, inner: number, G: number,
   return h + Math.max(0, n - 1) * G;
 }
 
+/** The Dialect control (spec 8.1, 10.2): Any lets the layout stream pick; a picked layout of another dialect goes. */
+export function dialectControl() {
+  const names: Record<string, string> = { zurich: 'Zurich', basel: 'Basel', programme: 'Programme', now: 'Now' };
+  const d = choice('pick.dialect', 'Dialect', { at: 'pick', key: 'dialect' }, null, SWISS_DIALECTS, (v) => names[String(v)] ?? String(v));
+  d.options[0].label = 'Any';
+  d.set = (s, v) => {
+    const dialect = (v === null ? null : v) as Dialect | null, of = dialect ? SWISS_LAYOUTS_OF[dialect] : null;
+    return { ...s, pick: { ...s.pick, dialect, layout: of && s.pick.layout && !of.includes(s.pick.layout) ? null : s.pick.layout } };
+  };
+  return d;
+}
+
 export const swissLayout: LayoutPart = {
-  id: 'swiss', layouts: SWISS_LAYOUTS, margin: 72, positions: SWISS_POS,
+  id: 'swiss', layouts: SWISS_ALL_LAYOUTS, margin: 72, positions: SWISS_POS, dialects: SWISS_DIALECTS, layoutsOf: SWISS_LAYOUTS_OF,
+  dialectOf: (spec) => swissDialectOf(spec),
   // spec 10.3 Layout: the layout, the transform, the title size class, the axis column, whether an inset graphic
   // bleeds and the graphic's share, each only where the design reads it (review R10 S1): the axis where the layout
   // sets text on it (column 3 only on an upright page: a tilted or turned one holds it to column 2), the flag where
   // the layout reads it (a tilted or turned page bleeds an inset graphic whatever it says), the share in the two
   // layouts whose graphic takes a share of the text area
   controls: ({ scene, spec }) => {
-    const turned = scene.transform !== 'none', f = FLAG_OF[scene.frame];
+    const turned = scene.transform !== 'none', f = FLAG_OF[scene.frame], d = swissDialectOf(spec);
+    // the dialect, the layouts of the dialect asked for (every one with none set), the transforms and size classes the
+    // dialect allows (spec 8.1: no tilt in Basel and Now, no turn in Programme, no oversize class outside Zurich)
+    const list = spec.pick.dialect ? SWISS_LAYOUTS_OF[spec.pick.dialect] ?? SWISS_ALL_LAYOUTS : SWISS_ALL_LAYOUTS;
+    const dc = withDrawn(dialectControl(), d);
+    if (d !== 'zurich') return [dc, layoutPicker(list), ...(d === 'programme' ? [] : [transformControl(['none', 'quarter'])]), sizeControl(['small', 'normal']),
+      withDrawn(paramChoice('layout.cols', 'Columns', SWISS_COLS, (v) => String(v)), colsOf(spec)), marginControl()];
     return [
-      layoutPicker(SWISS_LAYOUTS), ...(LEVEL_ONLY.includes(scene.frame) ? [] : [transformControl()]), sizeControl(),
+      dc, layoutPicker(list), ...(LEVEL_ONLY.includes(scene.frame) ? [] : [transformControl()]), sizeControl(),
       withDrawn(paramChoice('layout.cols', 'Columns', SWISS_COLS, (v) => String(v)), colsOf(spec)), marginControl(),
       ...(SHARE_LAYOUTS.includes(scene.frame) ? [paramChoice('layout.axis', 'Axis', turned ? [0, 1] : [0, 1, 2], (v) => `Col ${Number(v) + 1}`)] : []),
       ...(f && !(turned && BLEED_TURNED.includes(scene.frame)) ? [paramChoice('layout.flag', f[0], [0, 1], (v) => f[v ? 2 : 1])] : []),
@@ -166,6 +220,9 @@ export const swissLayout: LayoutPart = {
     ];
   },
   plan(c) {
+    // Basel, Programme and Now (spec 8.1, R25) lay out apart; Zurich reads the layout stream as it did before them
+    const dialect = swissDialectOf(c.spec);
+    if (dialect !== 'zurich') return dialectPlan(c, dialect);
     const { W, H, spec, story } = c, prm = spec.params;
     // the layout stream, in a fixed order: layout, columns, axis, flag, transform, tilt angle, size class, band,
     // positions, then the constructive layouts' own draws (always taken, so nothing before them moves)

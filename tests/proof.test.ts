@@ -41,7 +41,7 @@ describe('9.2 with every value of pick.layout and pick.motif', () => {
   }
   test('the specs carry the picks', () => {
     const got = [...specs({ styles: ['swiss'], formats: ['1:1'], modes: ['light'], n: 1, picks: 'each', variants: 'cycle' })].map((s) => s.pick);
-    expect(got.map((p) => p.layout ?? p.motif)).toEqual(picksOf('swiss').map((p) => p.layout ?? p.motif));
+    expect(got.map((p) => p.layout ?? p.motif ?? p.dialect ?? null)).toEqual(picksOf('swiss').map((p) => p.layout ?? p.motif ?? p.dialect ?? null));
   });
   test('a picked Vaporwave sky title passes at every format with no fallback (row R9, Carried R9: 44 of 160 fell back at 1:1 as of R2)', () => {
     for (const f of ['1:1', '3:4', '9:16'] as const) {

@@ -103,6 +103,19 @@ with served() as url, browser() as b:
             # Swiss 7.3%, Postmodern 7.0%, Brutalist 10.6%, Vaporwave 9.3% of layers; each ceiling about 1.5 points over)
             if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING[style]:
                 fail(f'9.2 layers {style} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over the real-font ceiling of {100 * FLAG_CEILING[style]:.0f}%')
+    # R25: the layer lists in each Swiss dialect alone, the flagged share under Swiss's ceiling (spec 8.1, 8.6)
+    for d in ['zurich', 'basel', 'programme', 'now']:
+        for fmt in FORMATS:
+            r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': N, 'dialect': d})
+            print(f'9.2 swiss {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
+            for f in r['failures'][:5]:
+                fail(f'9.2 layers swiss {d} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+            for x in r['drawnOrFlagged'][:5]:
+                fail(f'9.2 layers swiss {d} {fmt}: a layer neither drawn nor flagged: {x}')
+            for x in r['layerFallbacks'][:5]:
+                fail(f'9.2 layers swiss {d} {fmt}: a fallback the layers caused: {x}')
+            if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING['swiss']:
+                fail(f'9.2 layers swiss {d} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over Swiss\'s real-font ceiling of {100 * FLAG_CEILING["swiss"]:.0f}%')
     # review R17 S6: the layer lists also through marks light and full (no mark on a text item, labels from the spec),
     # with a photo (9.2 and the "It shows" run inside it), and below through the finishes and the copier pass
     LN = max(25, N // 8)
@@ -386,6 +399,10 @@ with served() as url, browser() as b:
         fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
     for spec, pid in zip(gcases, gpairs):
         spec['pick']['pairing'] = pid
+        # R25: the Swiss cases in Zurich, the dialect the baseline was drawn in (a Zurich design reads its layout
+        # stream as before R25; unpinned, the layout seed now draws Basel, Programme or Now for some of them)
+        if spec['style'] == 'swiss':
+            spec['pick']['dialect'] = 'zurich'
     # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
     # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
     # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)

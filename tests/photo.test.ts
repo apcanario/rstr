@@ -170,6 +170,8 @@ describe('roles and crop from the layout stream (spec 8.9)', () => {
   });
   test('the same spec and photo give the same Scene; a tilted design tilts the photo with it', () => {
     const s = { ...defaultSpec({ layout: 8 }), style: 'swiss' as const, params: { 'layout.transform': 'tilt' }, photo: withRole(PORTRAIT, 'box') };
+    // Zurich: the dialect that tilts (spec 8.1, R25)
+    s.pick = { ...s.pick, dialect: 'zurich' };
     const a = solve(s, stubMeasure).scene, b = solve(structuredClone(s), stubMeasure).scene;
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(a.transform).toBe('tilt');

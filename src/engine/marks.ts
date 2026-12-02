@@ -135,7 +135,8 @@ function choose(c: Ctx, cands: Rect[], scan = true, ok: (b: Rect) => boolean = (
 function flat(c: Ctx, b: Rect): boolean {
   for (let j = 0; j < c.insertAt; j++) {
     const it = c.sc.items[j];
-    if (it.kind === 'text' || (it.kind === 'graphic' && (it.layer === 'ground' || it.layer === 'mark' || it.pass))) continue;
+    // a graphic that keeps off text keeps off the marks too (R25: Swiss hairlines and forms, cut round them below)
+    if (it.kind === 'text' || (it.kind === 'graphic' && (it.layer === 'ground' || it.layer === 'mark' || it.pass || it.yields))) continue;
     if (!hits(it.quad, b)) continue;
     if (it.kind === 'graphic' && cover(it) === 0) continue;
     const R = bb(it.quad);
@@ -164,7 +165,7 @@ function behindBox(c: Ctx, b: Rect): string[] {
   for (let j = c.insertAt - 1; j >= 0; j--) {
     const it = c.sc.items[j];
     if (it.kind === 'text') continue;
-    if (it.kind === 'graphic') { if (!it.pass && it.layer !== 'mark' && overlaps(it.quad, q)) it.fills.forEach((f) => out.add(f)); continue; }
+    if (it.kind === 'graphic') { if (!it.pass && !it.yields && it.layer !== 'mark' && overlaps(it.quad, q)) it.fills.forEach((f) => out.add(f)); continue; }
     if (overlaps(it.quad, q)) {
       sample(it.fill, q).forEach((f) => out.add(f));
       // an unturned rect that covers the whole box hides everything under it
@@ -406,7 +407,13 @@ export function addMarks(sc: Scene, spec: Spec, m: Measure, P: Form): Scene {
   }
   // the copier's dark edges keep off every mark that carries words, as they keep off the text (review bundle 3 M2)
   const pass = items.slice(insertAt).map((it) => (it.kind === 'graphic' && it.pass && it.keep ? keepOff(it, out, sc) : it));
-  const next = [...items.slice(0, insertAt), ...out, ...pass];
+  // a graphic that keeps off every text item keeps off every mark too (R25): the marks' boxes are cut out of it
+  const cut = (it: Item): Item => {
+    if (it.kind !== 'graphic' || !it.yields) return it;
+    const qs = [...out, ...(card ? [card] : [])].filter((g) => overlaps(g.quad, it.quad)).map((g) => rectQuad(pad(g.box, 4)));
+    return qs.length ? { ...it, avoid: [...(it.avoid ?? []), ...qs] } : it;
+  };
+  const next = [...items.slice(0, insertAt).map(cut), ...out, ...pass];
   if (card) {
     // the card goes under the info text, which it keeps off (avoid), so it is never behind its ink
     const first = next.findIndex((i) => i.kind === 'text' && i.slot === 'info');

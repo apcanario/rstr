@@ -303,7 +303,7 @@ describe('review R23 fixes', () => {
     let items = 0;
     for (let i = 0; i < 3000; i++) {
       const s = defaultSpec(shuffleSeeds(777 + i));
-      s.style = 'swiss'; s.format = (['1:1', '3:4', '9:16', 'A'] as const)[i % 4];
+      s.style = 'swiss'; s.pick.dialect = 'zurich'; s.format = (['1:1', '3:4', '9:16', 'A'] as const)[i % 4];
       const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), 0), d = swissDraw(c, swissLayout.plan(c)!);
       if (!d) continue;
       for (const g of [{ name: d.first, params: d.params, box: d.box }, ...d.cuts]) {
@@ -490,7 +490,7 @@ describe('review R23 fixes', () => {
       const renders = new Set<number>(), lands = new Set<number>();
       for (let i = 0; i < 300; i++) {
         const s = defaultSpec(shuffleSeeds(50000 + 1000 * w + i));
-        s.style = 'swiss'; s.format = (['1:1', '3:4', '9:16'] as const)[i % 3];
+        s.style = 'swiss'; s.pick.dialect = 'zurich'; s.format = (['1:1', '3:4', '9:16'] as const)[i % 3];
         const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), 0), d = swissDraw(c, swissLayout.plan(c)!);
         if (!d) continue;
         for (const g of [{ name: d.first, params: d.params }, ...d.cuts]) {

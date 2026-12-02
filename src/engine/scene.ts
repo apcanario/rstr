@@ -104,6 +104,12 @@ export interface GraphicItem {
    */
   regions?: { quad: Quad; fills: string[] }[];
   avoid?: Quad[];            // text quads the graphic keeps off: nothing of it lies directly behind their ink
+  /**
+   * It keeps off every text item of the Scene (Swiss Programme's and Now's hairlines, Basel's form, R25): the part that
+   * places it cuts every text item's ink box out of it once the text is set (`avoid`), so nothing of it is ever behind
+   * type and the contrast rule does not read it.
+   */
+  yields?: true;
   knock?: { glyphs: number[]; boxes: Quad[]; pad: number };  // what paint cuts out: big text by its glyphs (padded), small text by its box
 }
 

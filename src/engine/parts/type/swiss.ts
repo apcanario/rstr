@@ -12,12 +12,15 @@ import { firstInk, needRatio } from '../../colour';
 import { mix, rng } from '../../rng';
 import type { Rect } from '../../geom';
 import { mkRect, mkText, type TextIn } from '../../items';
-import type { Item } from '../../scene';
-import { fit, fitLine } from '../../text';
+import type { FontRef, Item } from '../../scene';
+import { fit, fitLine, inkW, type FitIn } from '../../text';
+import type { Measure, Metrics } from '../../measure';
 import { SLOTS } from '../../spec';
 import { fieldColour, inkOn } from '../shared/field';
 import { upper } from '../shared/text';
-import type { SizeClass, TypePart } from '../types';
+import type { PartCtx, Plan, SizeClass, TypePart } from '../types';
+import { baselCase, dialectType, nowCase } from './swiss-dialects';
+import { BASEL_LEVELS, NOW_LEVELS, PROGRAMME_LEVELS } from './swiss-levels';
 import { capControl, paramChoice, withDrawn, type Choice, type ControlQuery, type Ranged } from '../../controls';
 import { PAIRINGS, weightsOffered } from '../../../data/pairings';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
@@ -50,7 +53,7 @@ export function caseOf(spec: { seeds: { type: number }; params: Record<string, u
   return rng(mix(spec.seeds.type, CASE_SALT))() < LOWER_SHARE ? 'lower' : 'typed';
 }
 
-const MIN = { title: 40, subtitle: 20, info: 16, caption: 16 };
+export const MIN = { title: 40, subtitle: 20, info: 16, caption: 16 };
 /** Title size classes (spec 8.0): the start size, as a share of the normal one, and the most lines. */
 const SIZE: Record<SizeClass, { k: number; lines: number }> = { small: { k: 0.65, lines: 2 }, normal: { k: 1, lines: 3 }, oversize: { k: 1.5, lines: 4 } };
 
@@ -60,7 +63,7 @@ const inside = (r: Rect, F: Rect) => r.x >= F.x - 0.5 && r.y >= F.y - 0.5 && r.x
 
 /** The title's tracking in ems (spec 8.1: tight; spec 10.3 Type: tracking), narrowed to what passes 9.2. */
 export const SWISS_TRACK = { def: -0.028, min: -0.06, max: 0.04 };
-const titleTrack = (s: { params: Record<string, unknown> }) => {
+export const titleTrack = (s: { params: Record<string, unknown> }) => {
   const v = s.params['type.track'];
   return typeof v === 'number' && Number.isFinite(v) ? Math.max(SWISS_TRACK.min, Math.min(SWISS_TRACK.max, v)) : SWISS_TRACK.def;
 };
@@ -80,35 +83,69 @@ const trackControl = (): Ranged => ({ kind: 'range', id: 'type.track', label: 'T
 
 export const swissType: TypePart = {
   levels: SWISS_LEVELS,
+  // Basel, Programme and Now set their layers by their own treatments (R25)
+  levelsOf: { zurich: SWISS_LEVELS, basel: BASEL_LEVELS, programme: PROGRAMME_LEVELS, now: NOW_LEVELS },
+  // the faces beyond the drawn roles each dialect sets text in (spec 6): fetched only where the dialect is drawn
+  rolesOf: { programme: ['labels'], now: ['labels', 'narrow', 'wide'] },
   // a second layer of a slot's level: the room is its text area, on the axis, over the field where the room is in it
-  solo: (plan, slot, room) => soloPlan(plan, slot, room, { boxes: { text: room, title: room, ...(plan.boxes.field ? { field: plan.boxes.field } : {}) } }),
+  solo: (plan, slot, room) => soloPlan(plan, slot, room, { boxes: { text: room, title: room, ...(plan.boxes.field ? { field: plan.boxes.field } : {}) }, infoCols: undefined }),
   id: 'swiss', min: MIN, titleWeight: true,
   controls: (q) => {
-    // Auto is the type stream's roll (about one title in five lower case, spec 8.1); the rest pin the case
-    const k = withDrawn(paramChoice('type.case', 'Case', ['typed', 'upper', 'lower'], (v) => (v === 'upper' ? 'Upper' : v === 'lower' ? 'Lower' : 'As typed')), caseOf(q.spec));
+    // Auto is the type stream's roll (about one title in five lower case, spec 8.1; Now: as typed or upper; Basel: as
+    // typed); the rest pin the case. Programme is lower case by rule (spec 10.3): no Case control there
+    const f = q.scene.frame, drawnCase = ['edge', 'orbit', 'ticket'].includes(f) ? nowCase(q.spec) : ['letter', 'contrast', 'counter'].includes(f) ? baselCase(q.spec) : caseOf(q.spec);
+    const k = withDrawn(paramChoice('type.case', 'Case', ['typed', 'upper', 'lower'], (v) => (v === 'upper' ? 'Upper' : v === 'lower' ? 'Lower' : 'As typed')), drawnCase);
     const w = weightControl(q);
     return [k, ...(w ? [w] : []), capControl(), trackControl()];
   },
   set(c, plan) {
+    // Basel, Programme and Now (spec 8.1, R25) set their text by their own rules, on the same setter
+    if (plan.dialect && plan.dialect !== 'zurich') return dialectType(c, plan);
+    return setSwiss(c, plan, { caseK: caseOf(c.spec), track: titleTrack(c.spec), labAccent: true, capUpper: true, labUpper: true });
+  },
+};
+
+/**
+ * How a Swiss dialect sets the slots on the shared setter (spec 8.1). Zurich: the title's case and tracking, labels in
+ * the accent on the ground, caption and labels upper case. The dialects of R25 add: a box of the title's own (`titleBox`,
+ * the subtitle with it where `subWith`), its fill (`titleFill`, reversed out of a form), every other layer at its least
+ * size (`smallest`), the faces of labels and caption, the title's faces line by line (`titleFonts`, Now's widths), the
+ * size classes, and the info pairs in fields of the layout's (`Plan.infoCols`).
+ */
+export interface SwissOpts {
+  caseK: string; track: number; labAccent: boolean; capUpper: boolean; labUpper: boolean;
+  titleBox?: Rect; subWith?: boolean; titleFill?: string; titlePlate?: string; smallest?: boolean;
+  labelFace?: FontRef; capFace?: FontRef; titleFonts?: FontRef[]; sizes?: Record<SizeClass, { k: number; lines: number }>;
+  /** The caption's and labels' case where not upper: as typed, or lower. */
+  lower?: boolean;
+}
+
+/** The Swiss setter (spec 8.1, 8.5): Zurich's rules, with the options a dialect sets. */
+export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
+  {
     const { W, spec, m, P, T, story } = c;
-    const tx = { ...c.tx, title: { ...c.tx.title, v: titleCase(c.tx.title.v, caseOf(spec)) } };
+    const tx = { ...c.tx, title: { ...c.tx.title, v: titleCase(c.tx.title.v, o.caseK) } };
     if (!SLOTS.some((s) => tx[s].on)) return [];
     const TR = plan.boxes.text, panel = plan.boxes.panel ?? null, F = plan.boxes.field;
     const pos = plan.pos ?? {}, up = !!plan.titleUp && !!plan.boxes.title;
     const axis = plan.axis, mod = plan.module, G = plan.gutter;
-    const cls = SIZE[plan.size] ?? SIZE.normal;
+    const cls = (o.sizes ?? SIZE)[plan.size] ?? SIZE.normal;
     const items: Item[] = [];
     if (panel) items.push(mkRect(panel, P.ground, { plate: true }));
     const force = c.fallback;
     // what the text sits on, and the inks that read there
     const bg = F && inside(TR, F) ? fieldColour(P) : P.ground;
     const ink = inkOn(P, bg, 4.5);
-    const labInk = bg === P.ground ? firstInk([P.accent, P.ink], [P.ground], 4.5) : ink;
+    const labInk = bg === P.ground && o.labAccent ? firstInk([P.accent, P.ink], [P.ground], 4.5) : ink;
     const ax = TR.x + (panel ? 0 : axis * mod), aw = TR.w - (panel ? 0 : axis * mod);
     // in 9:16 the small text is a step larger: the page is tall and the story frame crops nothing of it (review R1)
     const kS = story && plan.transform === 'none' ? 1.12 : 1;
-    const capS = Math.round(W * 0.0185 * kS), infS = Math.round(W * 0.026 * kS), labS = Math.round(W * 0.017 * kS), subS = Math.round(W * 0.036 * kS);
-    const label = T.label ?? T.text;
+    let capS = Math.round(W * 0.0185 * kS), infS = Math.round(W * 0.026 * kS), labS = Math.round(W * 0.017 * kS), subS = Math.round(W * 0.036 * kS);
+    // every other layer at its least size (Basel contrast, spec 8.1)
+    if (o.smallest) { capS = MIN.caption; infS = MIN.info; labS = MIN.info; subS = MIN.subtitle; }
+    const label = o.labelFace ?? T.label ?? T.text, capFace = o.capFace ?? T.mono;
+    const capCase = (v: string) => (o.capUpper ? upper(v) : o.lower ? v.toLocaleLowerCase() : v);
+    const labCase = (v: string) => (o.labUpper ? upper(v) : o.lower ? v.toLocaleLowerCase() : v);
     const rh = Math.max(2, W * 0.003);
     const emit = (b: Block, dy: number) => {
       for (const r of b.rects) items.push(mkRect({ ...r.r, y: r.r.y + dy }, r.fill));
@@ -121,14 +158,14 @@ export const swissType: TypePart = {
     const bothHead = pos.caption === 'head' && pos.info === 'head' && infoOn;
     let caption: Block | null = null;
     if (tx.caption.on && tx.caption.v.trim()) {
-      const f = fitLine(m, upper(tx.caption.v), T.mono, capS, MIN.caption, TR.w, 0.12, force);
+      const f = fitLine(m, capCase(tx.caption.v), capFace, capS, MIN.caption, TR.w, 0.12, force);
       if (!f) { if (!force) return null; }
       else {
         const foot = pos.caption !== 'head' || bothHead, lh = f.asc + f.desc, gap = G * 0.55;
         const ty = foot ? rh + gap : 0, ry = foot ? 0 : lh + gap;
         caption = {
           h: lh + gap + rh,
-          texts: [{ slot: 'caption', part: 'line0', font: T.mono, size: f.size, tracking: f.tracking, runs: [{ s: f.lines[0], x: TR.x + f.metrics[0].left, y: ty + f.asc }], fill: ink, ink: [ink], min: MIN.caption }],
+          texts: [{ slot: 'caption', part: 'line0', font: capFace, size: f.size, tracking: f.tracking, runs: [{ s: f.lines[0], x: TR.x + f.metrics[0].left, y: ty + f.asc }], fill: ink, ink: [ink], min: MIN.caption }],
           rects: [{ r: { x: TR.x, y: ry, w: TR.w, h: rh }, fill: ink }],
         };
       }
@@ -145,7 +182,7 @@ export const swissType: TypePart = {
       // then the columns left over one at a time from the first pair (five columns for three short pairs: 2, 2, 1)
       const needOf = (i: number) => {
         const it = pairs[i], w = (f: ReturnType<typeof fitLine>) => (f ? f.width : 0);
-        const lw = it?.k.trim() ? w(fitLine(m, upper(it.k), label, MIN.info, MIN.info, 1e6, 0.14)) : 0;
+        const lw = it?.k.trim() ? w(fitLine(m, labCase(it.k), label, MIN.info, MIN.info, 1e6, 0.14)) : 0;
         const vw = it?.v.trim() ? w(fitLine(m, it.v, T.text, MIN.info, MIN.info, 1e6)) : 0;
         // the last column stops at the measure's end, a gutter short of the grid line
         return Math.max(1, Math.ceil((Math.max(lw, vw) + (i === n - 1 ? G : G * 0.5)) / mod - 1e-6));
@@ -156,13 +193,15 @@ export const swissType: TypePart = {
         if (spans.reduce((a, c) => a + c, 0) > avail) spans = Array.from({ length: n }, (_, i) => Math.floor(avail / n) + (i < avail % n ? 1 : 0));
         else for (let left = avail - spans.reduce((a, c) => a + c, 0), i = 0; left > 0; left--, i = (i + 1) % n) spans[i]++;
       }
-      const at = (i: number) => (spans ? spans.slice(0, i).reduce((a, b) => a + b, 0) * mod : (i * aw) / n);
-      const span = (i: number) => (spans ? spans[i] * mod : aw / n);
+      // in fields of the layout's (Now), each pair in its own field
+      const IC = plan.infoCols;
+      const at = (i: number) => (IC?.[i] ? IC[i].x - ax : spans ? spans.slice(0, i).reduce((a, b) => a + b, 0) * mod : (i * aw) / n);
+      const span = (i: number) => (IC?.[i] ? IC[i].w + G * 0.5 : spans ? spans[i] * mod : aw / n);
       const b: Block = { h: 0, texts: [], rects: [] };
       let ok = true;
       // a column's measure: its share of the grid, the last one stopping at the measure's end
       const colW = (i: number) => Math.min(span(i) - G * 0.5, aw - at(i));
-      const labs = pairs.map((it, i) => (it.k.trim() ? fitLine(m, upper(it.k), label, labS, MIN.info, colW(i), 0.14, force) : null));
+      const labs = pairs.map((it, i) => (it.k.trim() ? fitLine(m, labCase(it.k), label, labS, MIN.info, colW(i), 0.14, force) : null));
       if (pairs.some((it, i) => it.k.trim() && !labs[i])) ok = false;
       const labH = Math.max(0, ...labs.map((l) => (l ? l.asc + l.desc : 0)));
       const vTop = labH ? labH + labS * 0.45 : 0;
@@ -209,7 +248,6 @@ export const swissType: TypePart = {
     // title and subtitle in what is left, at the top or low
     const hasT = tx.title.on && !!tx.title.v.trim(), hasS = tx.subtitle.on && !!tx.subtitle.v.trim();
     const font = T.serif ?? T.text;
-    const mid: Block[] = [];
     const room = yb - y;
     let tb: Block | null = null;
     // up the edge the title has its own strip: the subtitle has nothing to go over or under (review R10 S1)
@@ -228,35 +266,83 @@ export const swissType: TypePart = {
         }));
       }
     } else if (hasT) {
-      const maxH = room - (hasS ? subS * 1.3 + G : 0);
+      // the title in a box of its own (a dialect's, spec 8.1), the subtitle with it where it goes there too
+      const TB = o.titleBox, sW = !!TB && !!o.subWith;
+      const tRoom = TB ? TB.h : room, tx0 = TB ? TB.x : ax, tw = TB ? TB.w : aw;
+      const maxH = tRoom - (hasS && (!TB || sW) ? subS * 1.3 + G : 0);
       // type only is carried by its title: it starts large and fits down until the width or the room binds (review R5 S2)
       // a long title in type only may take two more lines, so it grows into the room instead of leaving the lower
       // part of the page bare (review bundle 2 M2)
       const only = plan.frame === 'type-only', kT = cls.k * (only ? 1.75 : 1);
-      const t = maxH > 0 ? fit(m, { text: tx.title.v, font: T.display, maxW: aw, maxH, start: W * 0.15 * c.cap * kT, min: MIN.title, lh: 0.94, maxLines: cls.lines + (only ? 2 : 0), track: titleTrack(spec), force }) : null;
-      if (!t) { if (!force) return null; }
+      const fo = { text: tx.title.v, font: T.display, maxW: tw, maxH, start: W * 0.15 * c.cap * kT, min: MIN.title, lh: 0.94, maxLines: cls.lines + (only ? 2 : 0), track: o.track, force };
+      const fonts = o.titleFonts && new Set(o.titleFonts.map((f) => `${f.family}|${f.weight}`)).size > 1 ? o.titleFonts : null;
+      const alt = fonts && maxH > 0 ? fitAlt(m, fo, fonts) : null;
+      const t = alt ? null : maxH > 0 ? fit(m, fo) : null;
+      if (!t && !alt) { if (!force) return null; }
       else {
-        const tInk = inkOn(P, bg, needRatio(t.size));
-        tb = {
-          h: t.height,
-          texts: [{ slot: 'title', part: 'block', font: T.display, size: t.size, tracking: t.tracking, runs: t.lines.map((l, i) => ({ s: l, x: ax + t.metrics[i].left, y: t.asc + i * t.size * 0.94 })), fill: tInk, ink: [tInk], min: MIN.title }],
-          rects: [],
-        };
+        const size = alt ? alt.size : t!.size, need = needRatio(size);
+        const tInk = o.titleFill ?? (o.titlePlate ? inkOn(P, o.titlePlate, need) : inkOn(P, bg, need));
+        const texts: TextIn[] = alt
+          ? alt.lines.map((l, i) => ({ slot: 'title' as const, part: 'line' + i, font: alt.fonts[i], size, tracking: alt.tracking, runs: [{ s: l, x: tx0 + alt.metrics[i].left, y: alt.ys[i] }], fill: tInk, ink: [tInk], min: MIN.title }))
+          : [{ slot: 'title', part: 'block', font: T.display, size, tracking: t!.tracking, runs: t!.lines.map((l, i) => ({ s: l, x: tx0 + t!.metrics[i].left, y: t!.asc + i * size * 0.94 })), fill: tInk, ink: [tInk], min: MIN.title }];
+        const h = alt ? alt.height : t!.height, wd = alt ? alt.width : t!.width, d = G * 0.33;
+        tb = { h, texts, rects: o.titlePlate ? [{ r: { x: tx0 - d, y: -d, w: wd + 2 * d, h: h + 2 * d }, fill: o.titlePlate }] : [] };
       }
     }
     let sb: Block | null = null;
+    const TB = !up ? o.titleBox : undefined, sW = !!TB && !!o.subWith;
     if (hasS) {
-      const avail = room - (tb ? tb.h + G : 0);
-      const s = avail > 0 ? fit(m, { text: tx.subtitle.v, font, maxW: aw, maxH: avail, start: subS, min: MIN.subtitle, lh: 1.18, maxLines: 2, force }) : null;
+      const avail = (sW ? TB!.h : room) - (tb && (!TB || sW) ? tb.h + G : 0), sx = sW ? TB!.x : ax, sw = sW ? TB!.w : aw;
+      const s = avail > 0 ? fit(m, { text: tx.subtitle.v, font, maxW: sw, maxH: avail, start: subS, min: MIN.subtitle, lh: 1.18, maxLines: 2, force }) : null;
       if (!s) { if (!force) return null; }
-      else sb = { h: s.height, texts: [{ slot: 'subtitle', part: 'block', font, size: s.size, runs: s.lines.map((l, i) => ({ s: l, x: ax + s.metrics[i].left, y: s.asc + i * s.size * 1.18 })), fill: ink, ink: [ink], min: MIN.subtitle }], rects: [] };
+      else sb = { h: s.height, texts: [{ slot: 'subtitle', part: 'block', font, size: s.size, runs: s.lines.map((l, i) => ({ s: l, x: sx + s.metrics[i].left, y: s.asc + i * s.size * 1.18 })), fill: ink, ink: [ink], min: MIN.subtitle }], rects: [] };
     }
-    if (pos.subtitle === 'over') { if (sb) mid.push(sb); if (tb) mid.push(tb); }
-    else { if (tb) mid.push(tb); if (sb) mid.push(sb); }
     const gapMid = (a: Block) => (a === sb && pos.subtitle === 'over' ? G * 0.6 : G);
-    const total = mid.reduce((s, b, i) => s + b.h + (i < mid.length - 1 ? gapMid(b) : 0), 0);
-    let my = pos.title === 'low' && !up ? Math.max(y, yb - total) : y;
-    for (const b of mid) { emit(b, my); my += b.h + gapMid(b); }
+    const stack = (bs: Block[], y0: number, y1: number, low: boolean) => {
+      const total = bs.reduce((s, b, i) => s + b.h + (i < bs.length - 1 ? gapMid(b) : 0), 0);
+      let my = low ? Math.max(y0, y1 - total) : y0;
+      for (const b of bs) { emit(b, my); my += b.h + gapMid(b); }
+    };
+    const order = (a: Block | null, b: Block | null) => (pos.subtitle === 'over' ? [b, a] : [a, b]).filter((x): x is Block => !!x);
+    if (TB) {
+      // the title (and the subtitle with it) in its box; else the subtitle in what is left of the text area
+      stack(sW ? order(tb, sb) : tb ? [tb] : [], TB.y, TB.y + TB.h, pos.title === 'low');
+      if (!sW && sb) stack([sb], y, yb, false);
+    } else stack(order(tb, sb), y, yb, pos.title === 'low' && !up);
     return items;
-  },
-};
+  }
+}
+
+/**
+ * A title whose lines alternate between faces (Swiss Now, spec 8.1: the pairing's narrow and wide against each other in
+ * one title): the largest size, stepping down from the start, at which the words wrap into at most `maxLines` lines,
+ * line i in fonts[i mod n], each line within the width, the block within the height. A title of two words or more takes
+ * two lines at least, so both faces show. Null where nothing fits (the caller falls back to one face).
+ */
+export function fitAlt(m: Measure, o: FitIn, fonts: FontRef[]): { size: number; lines: string[]; fonts: FontRef[]; tracking: number; metrics: Metrics[]; asc: number; ys: number[]; height: number; width: number } | null {
+  const words = o.text.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  const f = (i: number) => fonts[i % fonts.length];
+  for (let px = Math.round(o.start); px >= o.min; px -= o.step ?? 2) {
+    const tr = (o.track ?? 0) * px, lines: string[] = [];
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (!line || inkW(m(t, f(lines.length), px, tr)) <= o.maxW) line = t;
+      else { lines.push(line); line = w; }
+    }
+    lines.push(line);
+    // two words or more on one line: split at the middle word, so both widths show
+    if (lines.length === 1 && words.length > 1) { const k = Math.ceil(words.length / 2); lines.splice(0, 1, words.slice(0, k).join(' '), words.slice(k).join(' ')); }
+    if (lines.length > o.maxLines) continue;
+    const metrics = lines.map((l, i) => m(l, f(i), px, tr));
+    if (metrics.some((mt) => inkW(mt) > o.maxW)) continue;
+    // each baseline the pitch below the last, or lower where two faces' ink would meet (spacing by ink, spec 4)
+    const asc = metrics[0].ascent, ys = [asc];
+    for (let i = 1; i < lines.length; i++) ys.push(ys[i - 1] + Math.max(o.lh * px, metrics[i - 1].descent + metrics[i].ascent + px * 0.04));
+    const height = ys[ys.length - 1] + metrics[metrics.length - 1].descent;
+    if (height > o.maxH) continue;
+    return { size: px, lines, fonts: lines.map((_, i) => f(i)), tracking: tr, metrics, asc, ys, height, width: Math.max(...metrics.map(inkW)) };
+  }
+  return null;
+}

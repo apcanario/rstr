@@ -344,6 +344,8 @@ describe('Zurich: layouts, graphics, palettes, case (spec 8.1, 5)', () => {
     let lower = 0;
     for (let i = 0; i < 300; i++) {
       const s = unpinned(i);
+      // the roll is Zurich's (spec 8.1); the dialect pinned, its stream left to the seed (R25)
+      s.pick.dialect = 'zurich';
       lead(s.text, 'title').v = 'Signal and Noise';
       const t = solve(s, stubMeasure).scene.items.find((x) => x.kind === 'text' && x.slot === 'title') as TextItem;
       const words = t.runs.map((r) => r.s).join(' ');

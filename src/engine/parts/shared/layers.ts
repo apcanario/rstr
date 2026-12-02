@@ -163,7 +163,7 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
   for (const it of text) keep(it);
   const leadQ = text.filter((i) => i.kind === 'text').map((i) => xfQuad(plan.xf, i.quad));
   for (const it of below) {
-    if (it.kind !== 'graphic' || it.layer === 'ground' || it.pass) continue;
+    if (it.kind !== 'graphic' || it.layer === 'ground' || it.pass || it.yields) continue;
     const b = toLocal(it.quad);
     if (type.keepOff?.(it)) { hard.push({ x: b.x - G * 0.5, y: b.y - G * 0.5, w: b.w + G, h: b.h + G }); continue; }
     // a graphic the style's own text already sits on is part of the page it sets text on

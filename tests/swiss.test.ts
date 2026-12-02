@@ -17,7 +17,9 @@ import { shuffleSeeds } from '../src/engine/proof';
 import { rng } from '../src/engine/rng';
 import type { RectItem, TextItem } from '../src/engine/scene';
 import { contrast, needRatio } from '../src/engine/colour';
-import { defaultSpec, type Spec } from '../src/engine/spec';
+import { defaultSpec as defaultSpec0, type Spec } from '../src/engine/spec';
+/** These tests are Zurich's (rows R5, R13, R24): the dialect pinned, as a kept design has it (R25). */
+const defaultSpec = (seeds?: Spec['seeds']): Spec => { const s = defaultSpec0(seeds); s.pick.dialect = 'zurich'; return s; };
 
 const close = (a: Pt, b: Pt) => { expect(a[0]).toBeCloseTo(b[0], 6); expect(a[1]).toBeCloseTo(b[1], 6); };
 const inQuad = (q: Pt[], x: number, y: number) => {

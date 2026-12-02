@@ -29,6 +29,8 @@ import type { GraphicsPart, PartCtx, Plan } from '../types';
 import { cutControls, fieldControls } from '../../controls';
 import { allowedOf } from '../../elements';
 import { rectQuad, xfQuad } from '../../geom';
+import { dialectAfter, dialectGraphics } from './swiss-dialects';
+import { BASEL_GRAPHICS, NOW_GRAPHICS } from './swiss-lists';
 
 /** Zurich as R5 built it: the twelve graphics before R22. */
 export const SWISS_GRAPHICS_R5: readonly string[] = ['topo', 'blocks', 'bars', 'dots', 'disc', 'lines', 'rules', 'numeral', 'crosshairs', 'lattice', 'rings', 'waves'];
@@ -151,21 +153,22 @@ export const swissAllowed = (spec: { pick: { elements?: string[] | null } }): st
  * whether it is reversed out of an accent plate, how many cut in, and each cut's graphic, shape, plate and box.
  * `block` is a cut shape only for the first cut into `blocks`. Null when the layout gave no graphic box.
  */
-export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
+export function swissDraw(c: PartCtx, plan: Plan, list: readonly string[] = PICK, paramsFor: (name: string, p: Record<string, number>) => Record<string, number> = swissParams): SwissDraw | null {
   const { spec, rg } = c, MR0 = plan.boxes.graphic, mod = plan.module, M = plan.margin, panel = plan.boxes.panel;
   if (!MR0) return null;
   const r23 = PICK === SWISS_GRAPHICS;
   // the Elements filter (spec 8.0): the first, second and third graphic only from it; a motif picked by hand wins
-  const allowed = swissAllowed(spec), hand = !!spec.pick.motif && PICK.includes(spec.pick.motif);
+  // (a dialect draws from its own list, spec 8.1, R25: Now)
+  const allowed = allowedOf(spec.pick.elements, list), hand = !!spec.pick.motif && PICK.includes(spec.pick.motif);
   if (!allowed.length && !hand) return null;
   // a constructive layout builds from its own graphics where the filter leaves any (spec 8.1); else from the filter
   const own = plan.graphics ? allowed.filter((n) => plan.graphics!.includes(n)) : [];
   const base = own.length ? own : allowed;
   const pool = r23 && !own.length && base.includes('topo') ? [...base, ...Array(TOPO_WEIGHT - 1).fill('topo')] : base;
-  const first = hand ? spec.pick.motif! : pick(rg, pool.length ? pool : PICK);
+  const first = hand ? spec.pick.motif! : pick(rg, pool.length ? pool : list);
   // a shape beside a full-bleed panel sits on an accent plate, so the page is not left a field of bare ground (tuning)
   const reversed = (rg() < 0.3 && FIELDS.includes(first)) || (!!panel && SHAPES.includes(first));
-  const p1 = anchored(first, swissParams(first, chooseParams(GRAPHICS[first], spec.params, rg)), plan, spec.params);
+  const p1 = anchored(first, paramsFor(first, chooseParams(GRAPHICS[first], spec.params, rg)), plan, spec.params);
   // the visible part of the graphic's box: inside the page, and out of the text panel's rows or columns; a box in a
   // frame of its own (diagonal) is the part of the page on its side of the axis, so the whole box counts
   const pg = plan.page;
@@ -264,7 +267,7 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
       const cells = blockCells(MR, { sx: p1.sx, sy: p1.sy, side: p1.side }, mod);
       box = clip(cells.slice().sort((p, q) => q.w * q.h - p.w * p.h)[0], V);
     }
-    const params = swissParams(name, chooseParams(GRAPHICS[name], spec.params, rg));
+    const params = paramsFor(name, chooseParams(GRAPHICS[name], spec.params, rg));
     // sections need two strips of SECTION_MIN_STRIP px at 1080 to read as sections: a lower cut-in is dropped (review R23
     // S4; the stream is read as it would be, so nothing else moves), unless it was picked by hand
     if (r23 && name === 'sections' && !(k === 0 && pin.name) && box.h < 2 * SECTION_MIN_STRIP * (c.W / 1080)) continue;
@@ -276,7 +279,7 @@ export function swissDraw(c: PartCtx, plan: Plan): SwissDraw | null {
       const fresh2 = allowed.filter((n) => n !== first && !(r23 && figureOnMap(first, n)));
       const list = fresh2.length ? fresh2 : allowed.length ? allowed : [first];
       const name = list[Math.floor(u2 * list.length)];
-      out.second = { name, params: swissParams(name, chooseParams(GRAPHICS[name], spec.params, rg)), box: g2 };
+      out.second = { name, params: paramsFor(name, chooseParams(GRAPHICS[name], spec.params, rg)), box: g2 };
     }
   }
   // a disc cut into blocks takes the place of the blocks' own disc (review R5 S6): the blocks draw none then
@@ -307,8 +310,16 @@ export function fieldDraw(c: PartCtx, plan: Plan): FieldDraw {
 /** The salt of the field stream (from the graphic seed). */
 export const FIELD_SALT = 0x70b0;
 
+/** The graphics the dialects of R25 draw beside the Swiss list (spec 8.1): Basel's glyph and form, Programme's and Now's hairlines. */
+export const SWISS_DIALECT_GRAPHICS = ['glyph', 'form', 'rulings'];
+
 export const swissGraphics: GraphicsPart = {
-  id: 'swiss', uses: SWISS_GRAPHICS, vocab: SWISS_GRAPHICS, motifs: SWISS_GRAPHICS,
+  id: 'swiss', uses: [...SWISS_GRAPHICS, ...SWISS_DIALECT_GRAPHICS], vocab: SWISS_GRAPHICS, motifs: SWISS_GRAPHICS,
+  // what each dialect lists (spec 8.1): Zurich and Programme every graphic, Basel and Now their own
+  vocabOf: { zurich: SWISS_GRAPHICS, basel: BASEL_GRAPHICS, programme: SWISS_GRAPHICS, now: NOW_GRAPHICS },
+  // the glyph, the form and the hairlines are the layout's, whatever the Elements filter says
+  fixed: SWISS_DIALECT_GRAPHICS,
+  pickFor: (name) => (name === 'glyph' ? { layout: 'letter' } : name === 'form' ? { layout: 'counter' } : name === 'rulings' ? { layout: 'matrix' } : {}),
   // spec 8.9 (R15): the poster photo of the Swiss school, black and white or one colour on the ground; no posterise or dither
   treatments: { allow: ['colour', 'mono', 'duotone', 'halftone', 'threshold'], favourite: 'duotone' },
   // spec 10.3 Graphic: the first graphic, how many cut into it, the second (the first cut-in) and how it is cut in,
@@ -323,11 +334,25 @@ export const swissGraphics: GraphicsPart = {
     ...fieldControls(q),
   ],
   place(c, plan) {
-    const { spec, P, W } = c, mod = plan.module;
+    // Basel, Programme and Now (spec 8.1, R25) have graphics of their own
+    if (plan.dialect && plan.dialect !== 'zurich') return dialectGraphics(c, plan);
     const out: Item[] = [];
-    const F = plan.boxes.field, fc = F ? fieldColour(P) : null;
+    const F = plan.boxes.field, fc = F ? fieldColour(c.P) : null;
     if (F && fc) out.push(mkRect(F, fc));
     const d = swissDraw(c, plan);
+    return drawItems(c, plan, d, out);
+  },
+  after(c, plan, items) { if (plan.dialect && plan.dialect !== 'zurich') dialectAfter(c, plan, items); },
+};
+
+/** How a dialect colours what the combination rule drew (R25, Now): the first graphic's colours and each cut-in's. */
+export interface DrawColours { first?: (C: Record<string, string>, name: string, params: Record<string, number>) => Record<string, string>; cut?: (C: Record<string, string>, role: Role, name: string, params: Record<string, number>) => Record<string, string>; }
+
+/** The items of a Swiss draw (spec 8.0, 8.1): the bands' fields, the first graphic, its cut-ins, a second field's graphic. */
+export function drawItems(c: PartCtx, plan: Plan, d: SwissDraw | null, out: Item[], o: DrawColours = {}): Item[] {
+  {
+    const { spec, P, W } = c, mod = plan.module;
+    const F = plan.boxes.field, fc = F ? fieldColour(P) : null;
     // what the draw ignores goes on the plan, the channel every part adds the controls only it can tell through (types.ts)
     if (d?.inert) plan.inert = [...(plan.inert ?? []), ...d.inert];
     // bands (spec 8.1): the fields of flat colour, each in the role the graphic stream gave it
@@ -353,7 +378,8 @@ export const swissGraphics: GraphicsPart = {
       avoid['avoidX' + i] = g ? g.cx : k.box.x + k.box.w / 2; avoid['avoidY' + i] = g ? g.cy : k.box.y + k.box.h / 2;
       avoid['avoidR' + i] = Math.min(k.box.w, k.box.h) * (g ? k.params.radius : 0.5);
     });
-    let g1 = mkGraphic(d.first, d.box, seed(0), 0, C1, fillsOf(C1, plate1), { W, mod, ...d.params, ...avoid });
+    const C1f = o.first ? o.first(C1, d.first, d.params) : C1;
+    let g1 = mkGraphic(d.first, d.box, seed(0), 0, C1f, fillsOf(C1f, plate1), { W, mod, ...d.params, ...avoid });
     if (plate1) g1.plate = plate1;
     // a constructed graphic's mixed colours and the colours it shows (R22, spec 5)
     g1 = framed(prepare(g1, GRAPHICS[d.first]));
@@ -362,7 +388,7 @@ export const swissGraphics: GraphicsPart = {
     const shapeFront = SHAPES.includes(d.first) && d.first !== 'blocks';
     const cuts: Item[] = [];
     d.cuts.forEach((cut, k) => {
-      const C = coloursOn(P, cut.role);
+      const C = o.cut ? o.cut(coloursOn(P, cut.role), cut.role, cut.name, cut.params) : coloursOn(P, cut.role);
       let g = mkGraphic(cut.name, cut.box, seed(k + 1), 0, C, fillsOf(C, P[cut.role]), { W, mod, ...cut.params });
       g.cut = cut.shape === 'disc' ? 'disc' : 'rect';
       g.plate = P[cut.role];
@@ -382,5 +408,5 @@ export const swissGraphics: GraphicsPart = {
       out.push(g2);
     }
     return out;
-  },
-};
+  }
+}

@@ -35,7 +35,7 @@ export function choosePalette(spec: Spec): Form {
  */
 export function choosePairing(spec: Spec): Pairing {
   const list = PAIRINGS[spec.style];
-  const p = list.find((x) => x.id === spec.pick.pairing) ?? pick(rng(spec.seeds.type), list);
+  const p = withDraws(spec, list.find((x) => x.id === spec.pick.pairing) ?? pick(rng(spec.seeds.type), list));
   if (!STYLES[spec.style].parts.type.titleWeight) return p;
   const q = withWeight(p, spec.params['type.weight']);
   // spec 7.1: under a finish other than Clean a light title weight (under 400) steps up one weight, to the next one
@@ -43,6 +43,17 @@ export function choosePairing(spec: Spec): Pairing {
   if (q === p || spec.finish === 'clean' || q.display.weight >= 400) return q;
   const up = weightsOffered(q.display.family).find((w) => w > q.display.weight);
   return up === undefined ? q : withWeight(p, up);
+}
+
+/**
+ * The pairing with the roles the spec's dialect sets text in beyond the drawn ones (spec 6, R25: Programme's and Now's
+ * `labels`, Now's `narrow` and `wide`), so the app fetches their faces with the rest. The dialect comes from the picks
+ * and the layout seed (`LayoutPart.dialectOf`): the pairing itself is the type seed's alone (9.3).
+ */
+export function withDraws(spec: Spec, p: Pairing): Pairing {
+  const parts = STYLES[spec.style].parts, d = parts.layout.dialectOf?.(spec), roles = d ? parts.type.rolesOf?.[d] ?? [] : [];
+  const draws = roles.filter((r) => p[r]);
+  return draws.length ? { ...p, draws } : p;
 }
 
 /**
@@ -55,6 +66,12 @@ export interface Use { pairing?: string; }
 export function resolvePairing(spec: Spec, isAvailable: (p: Pairing) => boolean): Use {
   const want = choosePairing(spec);
   return { pairing: isAvailable(want) ? want.id : defaultPairing(spec.style).id };
+}
+/** The pairing to draw with in solve: the one asked for, or the default the app's font check gave, with its dialect's roles. */
+function drawnWith(spec: Spec, want: Pairing, use: Use): Pairing {
+  if (!use.pairing || use.pairing === want.id) return want;
+  const p = PAIRINGS[spec.style].find((x) => x.id === use.pairing);
+  return p ? withDraws(spec, p) : want;
 }
 
 interface Built { items: Item[]; frame: string; transform: string; inert?: string[]; }
@@ -220,7 +237,7 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
   const P = choosePalette(spec);
   // the pairing asked for (at its title weight), unless the app's font check gave another (the default, spec 6)
   const want = choosePairing(spec);
-  const T0 = (use.pairing && use.pairing !== want.id && PAIRINGS[spec.style].find((p) => p.id === use.pairing)) || want;
+  const T0 = drawnWith(spec, want, use);
   // a light face steps up to a weight the pairing itself draws with, so the stepped face is loaded with it
   // a title weight picked with type.weight was stepped already, in choosePairing (review R21 S8): it is kept
   const own = PAIRINGS[spec.style].find((p) => p.id === want.id);

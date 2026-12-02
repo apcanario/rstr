@@ -41,8 +41,11 @@ const FACET_LABEL: Record<Facet, string> = { layout: 'Layout', colour: 'Colour',
 const REROLL_LABEL: Record<Facet, string> = { layout: 'New layout', colour: 'New colours', graphic: 'New graphic', type: 'New type' };
 const FINISHES: [Finish, string][] = [['clean', 'Clean'], ['grain', 'Grain'], ['grunge', 'Grunge'], ['vhs', 'VHS'], ['glitch', 'Glitch']];
 const MARKS: [Marks, string][] = [['off', 'Off'], ['light', 'Light'], ['full', 'Full']];
-/** Postmodern's Dialect control (spec 8.2, 10.2): Either lets the layout stream pick. */
-const DIALECT: [string, string][] = [['either', 'Either'], ['icecream', 'Ice cream'], ['photocopy', 'Photocopy']];
+/** The Dialect control (spec 8.1, 8.2, 10.2) of each style that has one: Either or Any lets the layout stream pick. */
+const DIALECT: Partial<Record<Spec['style'], [string, string][]>> = {
+  pomo: [['either', 'Either'], ['icecream', 'Ice cream'], ['photocopy', 'Photocopy']],
+  swiss: [['either', 'Any'], ['zurich', 'Zurich'], ['basel', 'Basel'], ['programme', 'Programme'], ['now', 'Now']],
+};
 /** The six levels of spec 8.6: the row's level button (short) and the field's name. */
 const LEVEL_SHORT: Record<Level, string> = { headline: 'Head', subhead: 'Sub', body: 'Body', label: 'Label', caption: 'Cap', data: 'Data' };
 const LEVEL_NAME: Record<Level, string> = { headline: 'Headline', subhead: 'Subhead', body: 'Body', label: 'Label', caption: 'Caption', data: 'Data (Label: value · …)' };
@@ -515,11 +518,11 @@ export function App({ ready }: { ready: Promise<void> }) {
     for (let i = 0; i < rows.length; i += per) out.push(rows.slice(i, i + per));
     return out.map((r) => <div class="rows" style={out.length > 1 ? { gridTemplateRows: `repeat(${per}, minmax(0, 1fr))` } : undefined}>{r}</div>);
   };
-  const pomo = spec.style === 'pomo';
+  const dialects = DIALECT[spec.style];
   // a picked layout of the other dialect would win over the Dialect control (review R6 M4): it goes
   const setDialect = (d: string) => commit((s) => {
     const dialect = d === 'either' ? null : (d as Spec['pick']['dialect']);
-    const of = dialect && STYLES.pomo.parts.layout.layoutsOf?.[dialect];
+    const of = dialect && STYLES[s.style].parts.layout.layoutsOf?.[dialect];
     return { ...s, pick: { ...s.pick, dialect, layout: of && s.pick.layout && !of.includes(s.pick.layout) ? null : s.pick.layout } };
   });
   const textPages = paged([...spec.text.map(textRow), addRow]);
@@ -544,8 +547,8 @@ export function App({ ready }: { ready: Promise<void> }) {
     finishRow,
     marksRow,
     <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group">{FACETS.map(rerollBtn)}</div></div>,
-    // Postmodern only: the Dialect control (spec 8.2)
-    ...(pomo ? [<div class="captioned"><L t="Dialect" c="cap" />{seg(DIALECT, spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>] : []),
+    // the Dialect control where the style has one (spec 8.1 Swiss, 8.2 Postmodern)
+    ...(dialects ? [<div class="captioned"><L t="Dialect" c="cap" />{seg(dialects, spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>] : []),
   ]), ...paged(elementRows)];
 
   // Advanced (spec 10.3): the controls the parts list for the design on screen, drawn by kind

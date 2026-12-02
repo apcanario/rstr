@@ -25,6 +25,11 @@ export interface Pairing {
   plainBold?: FontRef;  // Brutalist: its bold, where it has one
   from: string;
   notes: string;
+  /**
+   * The roles beyond ROLES the design drawn with this pairing sets text in (spec 6, R25: the Swiss dialect's `labels`,
+   * `narrow`, `wide`), set by the engine on the pairing it chooses; their faces are fetched and loaded with the rest.
+   */
+  draws?: ('labels' | 'narrow' | 'wide')[];
 }
 
 /** Where an alias family comes from on Google Fonts: the real family and a fixed width. */
@@ -59,10 +64,10 @@ export const ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'hea
 /** Roles that are data until R25 and R27 (spec 6): the app fetches a role's faces only when a dialect draws with them. */
 export const DATA_ROLES = ['labels', 'narrow', 'wide', 'plain', 'plainBold'] as const;
 
-/** Every face a pairing draws with, once each (the data-only roles are not among them). */
+/** Every face a pairing draws with, once each: its ROLES, and the data roles its `draws` names (a dialect's). */
 export function facesOf(p: Pairing): FontRef[] {
   const out = new Map<string, FontRef>();
-  for (const r of ROLES) {
+  for (const r of [...ROLES, ...(p.draws ?? [])]) {
     const f = p[r];
     if (f) out.set(faceKey(f), { family: f.family, weight: f.weight, ...(f.italic ? { italic: true } : {}) });
   }

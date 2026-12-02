@@ -50,6 +50,8 @@ export function behind(scene: Scene, i: number): string[] {
     const it = scene.items[j];
     if (it.kind === 'text') continue;
     if (it.kind === 'graphic') {
+      // a graphic that keeps off every text item is never behind one (R25)
+      if (it.yields) continue;
       // the photo's measured pixels (spec 8.9): opaque where it was measured
       const reg = it.regions?.find((r) => contains(r.quad, T.quad));
       if (reg && !avoided(it, T.quad)) { reg.fills.forEach((c) => out.add(c)); return [...out]; }
@@ -100,7 +102,7 @@ export function check(scene: Scene, rules: number[] = [1, 2, 3, 4, 5]): Failure[
     if (rules.includes(3)) {
       for (let j = i + 1; j < scene.items.length; j++) {
         const it = scene.items[j];
-        if (it.kind === 'text' || (it.kind === 'graphic' && it.pass)) continue;
+        if (it.kind === 'text' || (it.kind === 'graphic' && (it.pass || it.yields))) continue;
         const hit = (overlaps(it.quad, t.quad) || (it.kind === 'rect' && it.shadowQuad && overlaps(it.shadowQuad, t.quad))) && !avoided(it, t.quad);
         if (hit) f.push({ rule: 3, part: name, msg: `${it.kind}${it.kind === 'graphic' ? ' ' + it.name : ''} drawn over it` });
       }
