@@ -19,7 +19,7 @@ fails = []
 # weights, Advanced), e5 (photo), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
-def want(part):
+def part_on(part):
     return not PARTS or part in PARTS
 # Fallbacks allowed when a layout or motif is picked, at N = 200 (review R2 S1). Until R9 a picked Vaporwave sky
 # title could not always fit (196 at 1:1, 6 at 3:4 and 9:16); R9 keeps it above the sun, so none now. The runs
@@ -70,7 +70,7 @@ with served() as url, browser() as b:
     # the finish fixture, read here so each part of the run below can be run alone (RSTR_SMOKE_PARTS)
     base7 = json.load(open(os.path.join(ROOT, 'tests', 'fixtures', 'finish-r7.json')))
     R7_BENCH = base7['bench']
-    if want('e1'):
+    if part_on('e1'):
         # 9.2, rules 1 to 5, over N seed sets per style x format x mode, each with every text variant
         for style in STYLES:
             for fmt in FORMATS:
@@ -149,7 +149,7 @@ with served() as url, browser() as b:
                 fallback_check(f'9.2 swiss {fmt} {tr}', r, 0)
                 for f in r['failures'][:5]:
                     fail(f'9.2 swiss {fmt} {tr}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    if want('e2'):
+    if part_on('e2'):
         # 9.2 with every graphic parameter at both ends of its range (row R13), every text variant, no fallback; and
         # at the pixel level (review R13 S2): inside every text item's mask, a graphic shows only where the Scene
         # puts one behind it, and only in colours it declared. Each end is also painted once at 9:16 for time.
@@ -312,7 +312,7 @@ with served() as url, browser() as b:
                     fallback_check(f'marks {level} {style} {fmt}', r, 0)
                     for f in r['failures'][:5]:
                         fail(f'marks {level} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    if want('e3'):
+    if part_on('e3'):
         # row R7, finishes (spec 7.1), every style x format x finish, light and dark, Postmodern in both dialects, marks
         # on for half, and the designs review R7 found broken (E1: Glitch slid the info window from under its text;
         # E2: Grain and Grunge greyed the photocopy title words): the same spec gives the same pixels; with VHS and
@@ -440,7 +440,7 @@ with served() as url, browser() as b:
             fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} non-Swiss test seeds (cases {moved[:8]})')
         else:
             print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s non-Swiss test seeds ({len(gcases) - len(keep)} Swiss cases left out since R24), each with the pairing R7 drew')
-    if want('e4'):
+    if part_on('e4'):
         # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
         # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
         # build's figures on this machine (R7_BENCH; R19: at most twice them without a changelog line); the four tiles
@@ -585,7 +585,7 @@ with served() as url, browser() as b:
             if px[0] == px[1.5]:
                 fail(f'finish {fin}: strength 0 and 1.5 drew the same pixels', spec)
         print(f'advanced: values, colour edits and the finish strength on the real fonts took {time.time() - t1:.0f} s')
-    if want('e5'):
+    if part_on('e5'):
         # row R14 (spec 8.9, 9.4): with a test photo, portrait and landscape, 9.2 in every style, format and role, no
         # fallback; unpinned too; text over the photo read on pixels; the same spec and photo draw the same pixels
         t1 = time.time()
@@ -735,22 +735,22 @@ with served() as url, browser() as b:
     print(f'engine checks took {time.time() - t0:.0f} s')
     # row R16 (spec 10.1, 9.4): export sizes, files, strips, the bleed, the honest failure, the export size of marks,
     # finishes and photo
-    if want('export'):
+    if part_on('export'):
         exportcheck.run(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face
     t0 = time.time()
-    skipped = fontcheck.run(b, url, pg, max(4, N // 25), fail, bundled=bundled) if want('fonts') else 0
+    skipped = fontcheck.run(b, url, pg, max(4, N // 25), fail, bundled=bundled) if part_on('fonts') else 0
     print(f'font checks took {time.time() - t0:.0f} s')
     if errors:
         fail('page errors: ' + '; '.join(errors[:3]))
     pg.close()
 
     # row R16 (spec 9.4): the A3 print render in a fresh page, its time and peak memory
-    if want('bench'):
+    if part_on('bench'):
         exportcheck.bench(b, url, fail, open_app)
 
     # the frame and Simple mode at both phone sizes (spec 10, row R4)
-    if want('app'):
+    if part_on('app'):
         appcheck.run(b, url, fail)
         appcheck.run_photo(b, url, fail)
         appcheck.run_limits(b, url, fail)
