@@ -13,6 +13,14 @@ ENFORCED = ['swiss', 'pomo', 'brutal', 'vapor']
 FORMATS = ['1:1', '3:4', '9:16', 'A']
 SIZES = {'1:1': (1080, 1080), '3:4': (1080, 1440), '9:16': (1080, 1920), 'A': (1080, 1527)}
 fails = []
+# R25: the run in parts, for a machine that cannot hold one 90-minute run. RSTR_SMOKE_PARTS names the parts to run,
+# comma-separated: e1 (9.2 unpinned, picked, palettes, text layers, transforms), e2 (graphic ends, knock-outs, ghost,
+# copier, fallback, 9.3, marks), e3 (finishes and Glitch against R7), e4 (export times, 9.2.6, variety, full width,
+# weights, Advanced), e5 (photo), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
+PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
+def want(part):
+    return not PARTS or part in PARTS
 # Fallbacks allowed when a layout or motif is picked, at N = 200 (review R2 S1). Until R9 a picked Vaporwave sky
 # title could not always fit (196 at 1:1, 6 at 3:4 and 9:16); R9 keeps it above the sun, so none now. The runs
 # draw seeds 0..N-1, so for N <= 200 these counts are a ceiling; above, scaled.
@@ -59,689 +67,698 @@ with served() as url, browser() as b:
     t0 = time.time()
     # R21: every pairing's real fonts, from the bundle tools/fetch_fonts.py wrote, before the first check
     bundled = fontcheck.preload(pg, fail)
-    # 9.2, rules 1 to 5, over N seed sets per style x format x mode, each with every text variant
-    for style in STYLES:
-        for fmt in FORMATS:
-            r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N})
-            print(f'9.2 {style:6} {fmt:4}  {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
-            fallback_check(f'9.2 {style} {fmt}', r, 0)
-            for f in r['failures'][:5]:
-                fail(f'9.2 {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    # 9.2 with every value of pick.layout and pick.motif: a picked spec is tested like a seeded one
-    for style in STYLES:
-        for fmt in FORMATS:
-            r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'picks': 'each', 'variants': 'cycle'})
-            print(f'9.2 {style:6} {fmt:4}  picked: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
-            rec = PICKED_FALLBACKS.get((style, fmt), 0)
-            fallback_check(f'9.2 picked {style} {fmt}', r, rec if N <= 200 else -(-rec * N // 200))
-            for f in r['failures'][:5]:
-                fail(f'9.2 picked {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    # 9.2 with every palette picked, in light and dark (row R2)
-    for style in STYLES:
-        for fmt in FORMATS:
-            r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': max(18, N // 8), 'palettes': True, 'variants': 'cycle'})
-            print(f'9.2 {style:6} {fmt:4}  each palette, light and dark: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
-            fallback_check(f'9.2 palette {style} {fmt}', r, 0)
-            for f in r['failures'][:5]:
-                fail(f'9.2 palette {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    # 9.2 over text layers with the real fonts (spec 8.6, R17): 1 to 8 layers in every mix of levels, N lists per
-    # style and format (review R17 E2: every count in both modes in each 16), every layer drawn or flagged, never
-    # dropped; fallbacks reported (a list whose slots fit no candidate draws the style's own fallback, flags listed)
-    t1 = time.time()
-    for style in STYLES:
-        for fmt in FORMATS:
-            r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': [style], 'formats': [fmt], 'n': N})
-            print(f'9.2 {style:6} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
-            for f in r['failures'][:5]:
-                fail(f'9.2 layers {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-            for d in r['drawnOrFlagged'][:5]:
-                fail(f'9.2 layers {style} {fmt}: a layer neither drawn nor flagged: {d}')
-            # Carried R12 (from R17): no list falls back where its slots alone would not
-            for d in r['layerFallbacks'][:5]:
-                fail(f'9.2 layers {style} {fmt}: a fallback the layers caused: {d}')
-            # review bundle 6 M3: a ceiling on the flagged share with real fonts, per style (bundle 6 measured at most
-            # Swiss 7.3%, Postmodern 7.0%, Brutalist 10.6%, Vaporwave 9.3% of layers; each ceiling about 1.5 points over)
-            if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING[style]:
-                fail(f'9.2 layers {style} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over the real-font ceiling of {100 * FLAG_CEILING[style]:.0f}%')
-    # R25: the layer lists in each Swiss dialect alone, the flagged share under Swiss's ceiling (spec 8.1, 8.6)
-    for d in ['zurich', 'basel', 'programme', 'now']:
-        for fmt in FORMATS:
-            r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': N, 'dialect': d})
-            print(f'9.2 swiss {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
-            for f in r['failures'][:5]:
-                fail(f'9.2 layers swiss {d} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-            for x in r['drawnOrFlagged'][:5]:
-                fail(f'9.2 layers swiss {d} {fmt}: a layer neither drawn nor flagged: {x}')
-            for x in r['layerFallbacks'][:5]:
-                fail(f'9.2 layers swiss {d} {fmt}: a fallback the layers caused: {x}')
-            if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING['swiss']:
-                fail(f'9.2 layers swiss {d} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over Swiss\'s real-font ceiling of {100 * FLAG_CEILING["swiss"]:.0f}%')
-    # review R17 S6: the layer lists also through marks light and full (no mark on a text item, labels from the spec),
-    # with a photo (9.2 and the "It shows" run inside it), and below through the finishes and the copier pass
-    LN = max(25, N // 8)
-    for style in STYLES:
-        for fmt in FORMATS:
-            for label, o in [('marks light', {'marks': 'light'}), ('marks full', {'marks': 'full'}), ('photo', {'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}})]:
-                if label == 'photo':
-                    pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
-                r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': LN, 'start': 400, 'variants': 'cycle', 'layers': True, **o})
-                print(f'9.2 {style:6} {fmt:4}  layers, {label}: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
-                for f in r['failures'][:5]:
-                    fail(f'9.2 layers {label} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    print(f'layers: {time.time() - t1:.0f} s')
-    # 9.2 with each transform forced on Swiss (spec 8.0): a tilted or turned page keeps every text item legal
-    for fmt in FORMATS:
-        for tr in ['tilt', 'quarter']:
-            r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'params': {'layout.transform': tr}})
-            print(f'9.2 swiss  {fmt:4}  {tr} forced: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
-            fallback_check(f'9.2 swiss {fmt} {tr}', r, 0)
-            for f in r['failures'][:5]:
-                fail(f'9.2 swiss {fmt} {tr}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    # 9.2 with every graphic parameter at both ends of its range (row R13), every text variant, no fallback; and
-    # at the pixel level (review R13 S2): inside every text item's mask, a graphic shows only where the Scene
-    # puts one behind it, and only in colours it declared. Each end is also painted once at 9:16 for time.
-    nends = npix = 0
-    for style in STYLES:
-        for g in pg.evaluate('(s) => window.__rstr.proof.graphics(s)', style):
-            for k, R in g['params'].items():
-                for v in [R['min'], R['max']]:
-                    nends += 1
-                    o = {'styles': [style], 'n': 2, 'start': 60, 'params': {f'g.{g["name"]}.{k}': v, 'graphics.cut': 2}, 'pick': g['pick']}
-                    r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
-                    if r['fallbacks']:
-                        fail(f'9.2 {style} {g["name"]}.{k}={v}: {r["fallbacks"]} of {r["count"]} fell back', r['fallbackSpecs'][0])
-                    for f in r['failures'][:3]:
-                        fail(f'9.2 {style} {g["name"]}.{k}={v}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-                    for fmt in FORMATS:
-                        for i in range(2):
-                            spec = pg.evaluate('([s, f, i, o]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = i ? "dark" : "light"; x.params = o.params; x.pick = { ...x.pick, ...o.pick }; x.seeds = {layout: 61 + i, colour: 62 + i, graphic: 63 + i, type: 64 + i}; return x; }', [style, fmt, i, o])
-                            t1 = time.time()
-                            px = pg.evaluate('(s) => window.__rstr.graphicLeak(s)', spec)
-                            npix += 1
-                            if px['leaks'] or px['stray']:
-                                fail(f'pixels {style} {fmt} {g["name"]}.{k}={v}: {px["leaks"]} graphic pixels inside text where the Scene has none, {px["stray"]} of an undeclared colour', spec)
-                            if fmt == '9:16' and i == 0 and time.time() - t1 > 6:
-                                fail(f'paint {style} {g["name"]}.{k}={v}: {time.time() - t1:.1f} s for two 9:16 renders', spec)
-    print(f'graphic parameter ends: {nends} ends, each checked for 9.2 over 2 seed sets x 3 formats x 2 modes x every text variant, no fallback; {npix} pixel checks (graphics inside text masks), all passed' if not fails else f'graphic parameter ends: {nends} ends, {npix} pixel checks')
-    # knock-outs: stars and grid in a marker colour never show inside any text item's mask, with and without the layer
-    nk = 0
-    for fmt in FORMATS:
-        for lay in ['title-sky', 'title-floor', 'tunnel', 'windows', None]:
-            for i in range(4):
-                spec = pg.evaluate('([f, l, i]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = f; x.pick.layout = l; x.seeds = {layout: 500 + i, colour: 600 + i, graphic: 700 + i, type: 800 + i}; return x; }', [fmt, lay, i])
-                r = pg.evaluate('(s) => window.__rstr.knock(s)', spec)
-                for path, k in r.items():
-                    nk += 1
-                    if k['graphics'] == 0 or k['masked'] == 0:
-                        fail(f'knock vapor {fmt} {path}: nothing to test ({k})', spec)
-                    elif k['leaks']:
-                        fail(f'knock vapor {fmt} {path}: {k["leaks"]} marker pixels inside text', spec)
-    print(f'knock-outs: {nk} Vaporwave renders, marker never inside text checked')
-    # spec 8.2 (review R6 E1): the photocopy ghost shows, paper edge on: at least 2% of the hot word's ink box in
-    # the spot colour outside the word's fill and halo
-    ng, low = 0, []
-    for fmt in FORMATS:
-        for i in range(8):
-            spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.pick.dialect = "photocopy"; x.seeds = {layout: 900 + i, colour: 910 + i, graphic: 920 + i, type: 930 + i}; return x; }', [fmt, i])
-            r = pg.evaluate('(s) => window.__rstr.ghostShows(s)', spec)
-            if r is None:
-                continue
-            ng += 1
-            if r['share'] < 0.02:
-                low.append(r['share'])
-                fail(f'ghost pomo {fmt}: shows on {r["share"] * 100:.1f}% of the word\'s ink box, under 2%', spec)
-    print(f'photocopy ghost: {ng} designs, the ghost shows on at least 2% of its word in {ng - len(low)}')
-    # 9.2 for photocopy with the paper edge off (review R6 M6): rule 4 waived for the title words only, the rest held
-    for fmt in FORMATS:
-        r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'pick': {'dialect': 'photocopy'}, 'params': {'pomo.paperEdge': False}})
-        print(f'9.2 pomo   {fmt:4}  photocopy, paper edge off: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
-        fallback_check(f'9.2 pomo {fmt} paper edge off', r, 0)
-        for f in r['failures'][:5]:
-            fail(f'9.2 pomo {fmt} paper edge off: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    # review bundle 3 M5: the copier pass keeps photocopy text legible, read on pixels (every text item since review
-    # R15 S3: the caption's faintest copy, title words before). Each item's
-    # fill, in cells, against its paper halo (or a boxed word's paper against its toner box), on the Clean render
-    # (pass included) and on the Scene drawn without the pass: no cell at needRatio without the pass may fall under
-    # it with the pass. Cells already under it without the pass fail too (review R12 M5: none was read at R12; a
-    # boxed word's are named as such). N seed sets per format, light and dark, every text variant in turn (the 9.2 photocopy
-    # designs at one text variant each, for time). A paper wash over the Clean render must fail it.
-    t1 = time.time()
-    for fmt in FORMATS:
-        nw = ncell = nd = nbefore = nboxed = 0
-        for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'pick': {'dialect': 'photocopy'}}):
-            r = pg.evaluate('(s) => window.__rstr.copierProof(s)', spec)
-            if r is None:
-                fail(f'copier {fmt}: no copier pass on a photocopy design', spec)
-                continue
-            nd += 1
-            nw += r['words']
-            ncell += r['cells']
-            nbefore += len(r['before'])
-            if r['low']:
-                fail(f'copier {fmt}: text under its ratio after the copier pass: {r["low"][:3]}', spec)
-            # Carried R12 (from bundle 3): a boxed word's paper letters on its toner box, read without the pass too
-            bx = [x for x in r['before'] if x['boxed']]
-            nboxed += len(bx)
-            if bx:
-                fail(f'copier {fmt}: a boxed word under its ratio on its toner box (before the pass): {bx[:3]}', spec)
-            # review R12 M5: every format read 0 cells under their ratio before the pass at R12, so any such cell fails
-            elif r['before']:
-                fail(f'copier {fmt}: text under its ratio before the pass: {r["before"][:3]}', spec)
-        print(f'copier pass {fmt:4}  {nd} photocopy designs, {nw} text items, {ncell} cells read with and without the pass; {nbefore} cells under their ratio before the pass (must be 0), {nboxed} of them a boxed word\'s' + ('' if not fails else ' (failures above)'))
-        # review R17 S6: the same over text layer lists
-        nw = ncell = nd = nbefore = nboxed = 0
-        for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': max(25, N // 8), 'start': 64, 'variants': 'cycle', 'layers': True, 'pick': {'dialect': 'photocopy'}}):
-            r = pg.evaluate('(s) => window.__rstr.copierProof(s)', spec)
-            if r is None:
-                fail(f'copier layers {fmt}: no copier pass on a photocopy design', spec)
-                continue
-            nd += 1
-            nw += r['words']
-            ncell += r['cells']
-            nbefore += len(r['before'])
-            if r['low']:
-                fail(f'copier layers {fmt}: text under its ratio after the copier pass: {r["low"][:3]}', spec)
-            bx = [x for x in r['before'] if x['boxed']]
-            nboxed += len(bx)
-            if bx:
-                fail(f'copier layers {fmt}: a boxed word under its ratio on its toner box (before the pass): {bx[:3]}', spec)
-            elif r['before']:
-                fail(f'copier layers {fmt}: text under its ratio before the pass: {r["before"][:3]}', spec)
-        print(f'copier pass {fmt:4}  layers: {nd} photocopy designs, {nw} text items, {ncell} cells; {nbefore} cells under their ratio before the pass (must be 0), {nboxed} of them a boxed word\'s')
-    nwash = 0
-    for i in range(3):
-        spec = pg.evaluate('(i) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = "1:1"; x.pick.dialect = "photocopy"; x.seeds = {layout: 70 + i, colour: 71 + i, graphic: 72 + i, type: 73 + i}; return x; }', i)
-        r = pg.evaluate('(s) => window.__rstr.copierProof(s, 0.85)', spec)
-        nwash += bool(r and r['low'])
-        if not (r and r['low']):
-            fail('copier check: a paper wash over the render did not fail it', spec)
-    print(f'copier check, the test of the test: a paper wash at 0.85 fails {nwash} of 3; {time.time() - t1:.0f} s')
-    # the fallback: text far too long for any candidate still draws a legal design
-    long = ' '.join(['Antidisestablishmentarianism'] * 14)
-    nfb = 0
-    for style in STYLES:
-        for fmt in FORMATS:
-            for i in range(6):
-                spec = pg.evaluate('([s, f, i, L]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.seeds = {layout: 100 + i, colour: 200 + i, graphic: 300 + i, type: 400 + i}; const by = (lv) => x.text.find((l) => l.level === lv); by("headline").v = L; by("subhead").v = L; by("caption").v = L; by("data").v = [{k: L, v: L}, {k: "When", v: L}, {k: "X", v: "Y"}]; return x; }', [style, fmt, i, long])
-                r = pg.evaluate('(s) => window.__rstr.solve(s)', spec)
-                nfb += r['layout'] == 'fallback'
-                f = pg.evaluate('(s) => window.__rstr.check(s)', spec)
-                if f:
-                    fail(f'fallback {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f[:4]), spec)
-    print(f'fallback: 72 over-long designs, {nfb} fell back, all checked')
-    # 9.3: independence of the four streams, in light and dark; switching the mode moves no box either
-    for style in STYLES:
-        r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': [style], 'n': max(20, N // 4), 'variants': 'cycle'})
-        print(f'9.3 {style:6} streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed changed the pairing and moved text in {r["typeMoved"]}')
-        for f in r['failures'][:5]:
-            fail(f'9.3 {style}: {f["facet"]}', f['spec'])
-    # only pairings whose fonts are loaded take part here; the real-font type check runs in the online font
-    # checks below (it fails if the type seed moves nothing), else only the stub-measure unit test covers it
-    print('9.3 type seed: only loaded pairings take part here (with the bundle in place, R21: every pairing); the per-pairing real-font type check runs with the font checks')
-    # 9.3: the same spec drawn twice gives identical pixels; Postmodern once per dialect, so the copier pass (which
-    # reads and writes canvas pixels) is always drawn (review R6 M7)
-    for style in STYLES:
-        for fmt in FORMATS:
-            for i, d in [(i, d) for i in range(4) for d in (['icecream', 'photocopy'] if style == 'pomo' else [None])]:
-                spec = pg.evaluate('([s, f, i, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 11 + i, colour: 23 + i, graphic: 37 + i, type: 41 + i}; if (d) x.pick.dialect = d; return x; }', [style, fmt, i, d])
-                a = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
-                c = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
-                if a != c:
-                    fail(f'9.3 {style} {fmt}: the same spec drew different pixels', spec)
-    print('9.3 pixels: same spec, same pixels checked')
-    # row R7, marks (spec 7.2): 9.2 with marks at light and full over N seed sets per style and format, light and
-    # dark; no mark on a text item, no micro label beyond the spec (both folded into the invariants run)
-    for level in ['light', 'full']:
-        for style in STYLES:
-            for fmt in FORMATS:
-                r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'marks': level})
-                print(f'marks {level:5} {style:6} {fmt:4}  {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
-                fallback_check(f'marks {level} {style} {fmt}', r, 0)
-                for f in r['failures'][:5]:
-                    fail(f'marks {level} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    # row R7, finishes (spec 7.1), every style x format x finish, light and dark, Postmodern in both dialects, marks
-    # on for half, and the designs review R7 found broken (E1: Glitch slid the info window from under its text;
-    # E2: Grain and Grunge greyed the photocopy title words): the same spec gives the same pixels; with VHS and
-    # Glitch every pixel of every text item's fill and of the ring round its ink is Clean's, and no item is taken
-    # too low even before the guard (so the guard is a net, not the fix); after the guard no finish takes any cell
-    # of a text item under 3:1 that Clean has at 3:1 or more, nor an item Clean reads under 3:1 lower by over 5%
-    # row R19: the same seeds through all five finishes (Clean included), from tools/finishcases.py
-    cases = r7_cases(pg, ['clean'] + FINISHES)
-    nf, nrest, worst = 0, 0, 0
-    put_back = {f: [0, 0] for f in ['clean'] + FINISHES}
-    for spec in cases:
-        fin, style, fmt = spec['finish'], spec['style'], spec['format']
-        a = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
-        c = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
-        if a != c:
-            fail(f'finish {fin} {style} {fmt}: the same spec drew different pixels', spec)
-        r = pg.evaluate('(s) => window.__rstr.finishProof(s)', spec)
-        nf += 1
-        nrest += r['restored']
-        put_back[fin][0] += r['restored']; put_back[fin][1] += r['items']
-        if fin in ['vhs', 'glitch']:
-            worst = max(worst, r['maxDelta'])
-            if r['inkDiff']:
-                fail(f'finish {fin} {style} {fmt}: {r["inkDiff"]} pixels of text fill differ from Clean ({r["byPart"]})', spec)
-            if r['ringDiff']:
-                fail(f'finish {fin} {style} {fmt}: {r["ringDiff"]} pixels of the ring round text differ from Clean', spec)
-            if r['rawLow']:
-                fail(f'finish {fin} {style} {fmt}: the effect took text too low before the guard: {r["rawLow"][:3]}', spec)
-        if r['low']:
-            fail(f'finish {fin} {style} {fmt}: too low after the finish: {r["low"][:3]}', spec)
-    for fin, (n, items) in put_back.items():
-        if items and n >= 0.05 * items:
-            fail(f'finish {fin}: the guard put back {n} of {items} text items on R7\'s seeds (5% or more)')
-    print('finishes, R7 seeds: the guard put back ' + ', '.join(f'{f} {n}/{i} ({100 * n / max(1, i):.1f}%)' for f, (n, i) in put_back.items()))
-    print(f'finishes: {nf} designs, same pixels twice; VHS and Glitch leave every text fill pixel and every ring pixel as Clean (largest channel difference over the whole ink {worst}/255, none allowed on the fill) and take no item too low before the guard; no text taken too low (read in cells); the guard put back {nrest} items')
-    # row R19 (spec 9.4): Grain, Grunge and VHS at strength 1 over 100 seeds per style against Clean on the same
-    # design (finishstats.ts); thresholds R19_MIN, each the spec's figure or 1.5 times the R7 build's, whichever is
-    # higher (R7_BASE, measured on commit e41f8ef: tests/fixtures/finish-r7.json). Every finish: the guard puts back
-    # fewer than 5% of text items, per style (GUARD_CEILING aside). Then Glitch's pixels on R7's test seeds are the R7
-    # build's, hash for hash.
+    # the finish fixture, read here so each part of the run below can be run alone (RSTR_SMOKE_PARTS)
     base7 = json.load(open(os.path.join(ROOT, 'tests', 'fixtures', 'finish-r7.json')))
     R7_BENCH = base7['bench']
-    t19 = time.time()
-    for style in STYLES:
-        b7 = base7['styles'][style]
-        mean = lambda a: sum(a) / len(a)
-        r7 = {'grain': mean(b7['grain']), 'grunge': mean(b7['grunge']), 'vhs': mean(b7['vhs'])}
-        for k, v in R7_BASE[style].items():
-            if abs(r7[k] - v) > 0.01:
-                fail(f'R19 {style}: the R7 baseline of {k} in smoke.py ({v}) is not the fixture\'s ({r7[k]:.2f})')
-        thr = {'grain': max(R19_MIN['grain'], 1.5 * r7['grain']), 'grunge': max(R19_MIN['grunge'], 1.5 * r7['grunge']), 'vhs': R19_MIN['vhs'] * r7['vhs']}
-        got = {f: [] for f in FINISHES}
-        items, back = 0, {f: 0 for f in FINISHES}
-        for spec in r19_specs(pg, style):
-            r = pg.evaluate('(s) => window.__rstr.finishStats(s)', spec)
-            items += r['items']
-            for f in FINISHES:
-                got[f].append(r['stats'][f]); back[f] += r['stats'][f]['restored']
-            if r['stats']['grain']['mean'] < R19_MIN['grain_each']:
-                fail(f'R19 {style}: Grain changes the brightness by {r["stats"]["grain"]["mean"]:.2f} on one seed, under {R19_MIN["grain_each"]}', spec)
-        g, u, v = mean([x['mean'] for x in got['grain']]), mean([x['mean'] for x in got['grunge']]), mean([x['outside'] for x in got['vhs']])
-        mid, rest = mean([x['mid'] for x in got['grunge']]), mean([x['rest'] for x in got['grunge']])
-        each = sum(1 for x in got['grunge'] if x['mid'] < R19_MIN['grunge_mid'] or x['mid'] < 0.5 * x['rest'])
-        print(f'R19 {style:6} grain {g:5.2f} (min {min(x["mean"] for x in got["grain"]):.2f}; needs {thr["grain"]:.2f}, R7 {r7["grain"]:.2f})  grunge {u:5.2f} (needs {thr["grunge"]:.2f}, R7 {r7["grunge"]:.2f}), inside {100 * mid:.1f}% of pixels past 24 levels against {100 * rest:.1f}% outside ({each} seeds short on their own)  vhs outside text {v:5.2f} (needs {thr["vhs"]:.2f}, R7 {r7["vhs"]:.2f})  guard put back ' + ', '.join(f'{f} {back[f]}/{items}' for f in FINISHES) + f'  ({time.time() - t19:.0f} s)')
-        if g < thr['grain']:
-            fail(f'R19 {style}: Grain changes the brightness by {g:.2f} on average, under {thr["grain"]:.2f}')
-        if u < thr['grunge']:
-            fail(f'R19 {style}: Grunge changes the brightness by {u:.2f} on average, under {thr["grunge"]:.2f}')
-        if mid < R19_MIN['grunge_mid'] or mid < 0.5 * rest:
-            fail(f'R19 {style}: Grunge marks {100 * mid:.1f}% of the middle of the page against {100 * rest:.1f}% of the rest (needs {100 * R19_MIN["grunge_mid"]:.0f}% and half the rest)')
-        if v < thr['vhs']:
-            fail(f'R19 {style}: VHS changes the brightness outside the text by {v:.2f} on average, under {thr["vhs"]:.2f}')
-        # the guard's limit per style and per finish (review R19 E1); R7's figure on the same seeds alongside
-        for f in FINISHES:
-            r7n, cap = sum(b7['restored'][f]), GUARD_CEILING.get((style, f))
-            if cap is None and (style, f) not in GUARD_CEILING:
-                ok = back[f] < 0.05 * items
-            else:
-                ok = cap is not None and back[f] <= cap
-            print(f'R19 {style:6} {f:6} the guard put back {back[f]}/{items} ({100 * back[f] / max(1, items):.1f}%; R7 {r7n}/{items}, {100 * r7n / max(1, items):.1f}%)' + (f'; held to R19\'s {cap} (Carried)' if (style, f) in GUARD_CEILING else ''))
-            if not ok:
-                fail(f'R19 {style}: the guard put back {back[f]} of {items} text items under {f} ' + (f'(R19 gave {cap}; Carried)' if (style, f) in GUARD_CEILING else '(5% or more)'))
-    # R21: the R7 build drew with the core fonts only (no bundle, Google out of reach), so the comparison runs in a page
-    # that has only those. The longer pairing lists of R21 send the type seed of some cases to another pairing, so each
-    # case is pinned to the pairing the R7 build drew (fixture glitchPairings, read by tools/r7pairings.py from a build
-    # of 336ad3e; review R21 S7) and all of R7's cases are compared, none exempt.
-    gctx = b.new_context(viewport={'width': 412, 'height': 915})
-    fontcheck.hide_bundle(gctx)
-    for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
-        gctx.route(h + '/**', lambda r: r.abort())
-    gpg, _ = open_app(b, url, ctx=gctx)
-    # R22: the ten constructed graphics joined the Swiss and Brutalist lists, so the graphic stream of most of R7's
-    # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
-    gpg.evaluate('() => window.__rstr.graphic.before22(true)')
-    gcases = r7_cases(gpg, ['glitch'])
-    gpairs = base7.get('glitchPairings', [])
-    if len(gpairs) != len(gcases):
-        fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
-    for spec, pid in zip(gcases, gpairs):
-        spec['pick']['pairing'] = pid
-        # R25: the Swiss cases in Zurich, the dialect the baseline was drawn in (a Zurich design reads its layout
-        # stream as before R25; unpinned, the layout seed now draws Basel, Programme or Now for some of them)
-        if spec['style'] == 'swiss':
-            spec['pick']['dialect'] = 'zurich'
-    # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
-    # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
-    # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
-    keep = [i for i, spec in enumerate(gcases) if spec['style'] != 'swiss']
-    hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in keep]
-    # review R24 M5: the Swiss cases against the baseline tools/glitchbase.py recorded on the R24 review build (the
-    # Glitch code is unchanged since R7), so Glitch is checked on all of R7's cases again
-    sw = base7.get('glitchSwissR24')
-    sidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'swiss']
-    shashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in sidx]
-    gctx.close()
-    if not sw or sw['cases'] != sidx:
-        fail(f'R24 M5: no Swiss Glitch baseline for these {len(sidx)} cases in finish-r7.json (run tools/glitchbase.py)')
-    else:
-        smoved = [sidx[j] for j, (a, b2) in enumerate(zip(shashes, sw['hashes'])) if a != b2]
-        if smoved:
-            fail(f'R24 M5: Glitch drew other pixels than the R24 review baseline on {len(smoved)} of {len(sidx)} Swiss cases (cases {smoved[:8]})')
-        else:
-            print(f'R24 M5: Glitch drew the R24 review baseline\'s pixels on all {len(sidx)} Swiss cases')
-    want = [base7['glitch'][i] for i in keep if i < len(base7['glitch'])]
-    moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
-    if len(gcases) != len(base7['glitch']) or moved:
-        fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} non-Swiss test seeds (cases {moved[:8]})')
-    else:
-        print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s non-Swiss test seeds ({len(gcases) - len(keep)} Swiss cases left out since R24), each with the pairing R7 drew')
-    # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
-    # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
-    # build's figures on this machine (R7_BENCH; R19: at most twice them without a changelog line); the four tiles
-    for fin in ['clean', 'grain', 'grunge', 'vhs', 'glitch']:
-        for style, d in [('swiss', None), ('pomo', 'icecream'), ('pomo', 'photocopy'), ('brutal', None), ('vapor', None)]:
-            spec = pg.evaluate('([s, d, fin]) => { const x = window.__rstr.spec(); x.style = s; x.format = "9:16"; x.finish = fin; x.marks = "full"; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; if (d) x.pick.dialect = d; return x; }', [style, d, fin])
-            runs = [pg.evaluate('(s) => window.__rstr.bench(s)', spec) for _ in range(3)]
-            t = sorted(runs, key=lambda x: x['total'])[1]
-            key = f'{fin} {style} {d or ""}'.strip()
-            was, runs7 = R7_BENCH.get(key), [r['bench'][key] for r in base7['benchRuns'] if key in r['bench']]
-            print(f'export 9:16 {fin:6} {style:6} {d or "":9}  total {t["total"]:6.0f} ms' + (f' ({t["total"] / was:.2f} x R7\'s {was} ms; R7 timed at {", ".join(map(str, runs7))})' if was else '') + f' (scene {t["scene"]:.0f}, paint {t["paint"]:.0f}, effect {t["effect"]:.0f}, text {t["text"]:.0f}, guard {t["guard"]:.0f}, jpeg {t["encode"]:.0f})' + (f'; copier pass alone {t["pass"]:.0f} ms' if t['pass'] else ''))
-            if t['total'] > 8000:
-                fail(f'export 9:16 {fin} {style}: {t["total"]:.0f} ms', spec)
-            if was and t['total'] > 2 * was:
-                print(f'WARN export 9:16 {fin} {style} {d or ""}: {t["total"] / was:.2f} x the R7 build (over 2x needs a changelog line, row R19)')
-    for fin in ['clean', 'grunge', 'glitch']:
-        spec = pg.evaluate('(fin) => { const x = window.__rstr.spec(); x.format = "3:4"; x.finish = fin; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; return x; }', fin)
-        ts = [pg.evaluate('(s) => window.__rstr.tiles(s)', spec) for _ in range(3)][1:]
-        best = [min(a, b) for a, b in zip(*ts)]
-        print(f'style tiles 3:4 {fin:6}  ' + ', '.join(f'{s} {v:.0f}' for s, v in zip(STYLES, best)) + f' ms; four in {sum(best):.0f} ms (tiles draw Clean)')
-    # the same under a 4x CPU throttle, closer to a phone (review R7 S3), and one stage render with Grunge and Clean
-    cdp = pg.context.new_cdp_session(pg)
-    cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
-    try:
-        for fin in ['clean', 'grunge']:
-            spec = pg.evaluate('(fin) => { const x = window.__rstr.spec(); x.format = "3:4"; x.finish = fin; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; return x; }', fin)
-            ts = pg.evaluate('(s) => window.__rstr.tiles(s)', spec)
-            b3 = pg.evaluate('(s) => window.__rstr.bench(s)', spec)
-            th = R7_BENCH.get('throttle4 3:4 grunge') if fin == 'grunge' else None
-            print(f'4x throttle 3:4 {fin:6}  four tiles in {sum(ts):.0f} ms (largest {max(ts):.0f}); one render {b3["total"]:.0f} ms' + (f' ({b3["total"] / th:.2f} x the R7 build\'s {th} ms on this machine; timed at {", ".join(str(r["bench"]["throttle4 3:4 grunge"]) for r in base7["benchRuns"])}; R7\'s own record 1.24 s)' if th else ''))
-            if th and b3['total'] > 2 * th:
-                print(f'WARN 4x throttle 3:4 grunge: {b3["total"] / th:.2f} x the R7 build')
-    finally:
-        cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
-    # 9.2 rule 6: exports are JPEG or PNG of exactly the format's pixels
-    for style in STYLES:
-        for fmt in FORMATS:
-            for kind in ['image/jpeg', 'image/png']:
-                spec = pg.evaluate('([s, f]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; return x; }', [style, fmt])
-                r = pg.evaluate('([s, k]) => window.__rstr.exportImage(s, k)', [spec, kind])
-                im = Image.open(io.BytesIO(base64.b64decode(r['url'].split(',')[1])))
-                want = 'JPEG' if kind == 'image/jpeg' else 'PNG'
-                if im.size != SIZES[fmt] or im.format != want:
-                    fail(f'9.2.6 {style} {fmt} {kind}: got {im.format} {im.size}', spec)
-    print('9.2.6 exports checked')
-    # the variety tests of spec 8.0, per style and format: reported, enforced from each style's own row (R5, R6, R8, R9)
-    for style in STYLES:
-        for fmt in FORMATS:
-            v = pg.evaluate('([s, f]) => window.__rstr.proof.variety(s, f, 300)', [style, fmt])
-            miss = {k: x for k, x in v['missing'].items() if x}
-            res = lambda ok: 'pass' if ok else 'FAIL'
-            print(f'variety {style:6} {fmt:4}  60 shuffles: {v["repeats60"]} repeats ({res(v["pass"]["sixty"])}); 300 shuffles: missing {miss or "nothing"} ({res(v["pass"]["coverage"])}); top layout {v["top"]["layout"]} {v["top"]["share"] * 100:.0f}% ({res(v["pass"]["share"])})')
-            if style in ENFORCED and not all(v['pass'].values()):
-                fail(f'variety {style} {fmt}: {v["pass"]}')
-    # review bundle 4 M5: spec 8.3's full-width rule (every title line of four words or fewer spans the inner width
-    # within 1%) with each Brutalist face, as tests/brutal.test.ts checks it on the stub measure. R21 (Carried R3 item
-    # 5): every pairing with its real fonts, N seed sets in every format, no fallback; the share of titles of two to
-    # four words that keep one word per line is reported per face. A pairing whose fonts are not loaded is skipped and
-    # reported, and with the bundle in place that is a failure.
-    nwide = 0
-    t1 = time.time()
-    for pid in pg.evaluate('() => window.__rstr.fonts.pairings("brutal")'):
-        if not pg.evaluate('(id) => window.__rstr.fonts.available(id)', pid):
-            print(f'full width brutal {pid}: fonts not loaded, skipped')
-            if bundled:
-                fail(f'full width brutal {pid}: fonts not loaded though the bundle is in place')
-            continue
-        nwide += 1
-        tot = {'designs': 0, 'lines': 0, 'off': 0, 'fallbacks': 0, 'multi': 0, 'oneWord': 0}
-        every = {'designs': 0, 'fallbacks': 0}
-        for fmt in FORMATS:
-            r = pg.evaluate('(o) => window.__rstr.proof.brutalWidth(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle', 'pick': {'pairing': pid}})
-            for k in tot:
-                tot[k] += len(r[k]) if k == 'off' else r[k]
-            if r['designs'] == 0 or r['skipped']:
-                fail(f'full width brutal {pid} {fmt}: nothing measured with its own faces ({r["designs"]} designs, {r["skipped"]} skipped)')
-            for x in r['off'][:3]:
-                fail(f'full width brutal {pid} {fmt}: "{x["line"]}" {x["got"]:.1f} of {x["want"]:.1f} px', x['spec'])
-            for x in r['fallbackSpecs'][:2]:
-                fail(f'full width brutal {pid} {fmt}: fell back', x)
-            print(f'full width brutal {pid:18} {fmt:4}: {r["designs"]} designs, {r["lines"]} lines, {len(r["off"])} off by 1% or more, {r["fallbacks"]} fallbacks, one word per line {r["oneWord"]} of {r["multi"]}')
-            # review R21 S5: the drop rule of pairings.md re-checked on every run: the pinned face under 9.2 over N seed
-            # sets, every text variant (eight-word titles included), light and dark, with no fallback
-            v = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'variants': 'all', 'pick': {'pairing': pid}})
-            every['designs'] += v['count']
-            every['fallbacks'] += v['fallbacks']
-            if v['pairings'] != [pid]:
-                fail(f'9.2 brutal {pid} {fmt}: drawn with {v["pairings"]}, not only its own faces')
-            for x in v['fallbackSpecs'][:2]:
-                fail(f'9.2 brutal {pid} {fmt}: fell back (pairings.md drops a face that does)', x)
-            for f in v['failures'][:3]:
-                fail(f'9.2 brutal {pid} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-            print(f'9.2 brutal {pid:18} {fmt:4}: {v["count"]} designs (every variant, light and dark), {v["fallbacks"]} fallbacks, {len(v["failures"])} failing')
-        share = tot['oneWord'] / tot['multi'] if tot['multi'] else 0
-        print(f'full width brutal {pid:18} all : {tot["designs"]} designs, {tot["off"]} off, {tot["fallbacks"]} fallbacks; 9.2 every variant {every["designs"]} designs, {every["fallbacks"]} fallbacks; one word per line in {100 * share:.0f}% of titles of 2 to 4 words ({tot["oneWord"]} of {tot["multi"]})')
-    if nwide < 2:
-        fail(f'full width brutal: {nwide} pairings measured with their own faces, the bundled ones expected')
-    print(f'full width brutal: {nwide} pairings, {time.time() - t1:.0f} s')
-    # R21 (spec 10.3 type.weight): Swiss at every title weight its families offer, N seed sets in every format, real fonts
-    if bundled:
-        t1 = time.time()
-        for r in [x for w in pg.evaluate('() => window.__rstr.proof.weightList("swiss")') for x in pg.evaluate('(o) => window.__rstr.proof.weights(o)', {'style': 'swiss', 'n': N, 'weights': [w]})]:
-            print(f'9.2 swiss weight {r["weight"]}: {r["count"]} designs over {len(r["pairings"])} pairings, {r["atWeight"]} titles at the weight, {r["fallbacks"]} fallbacks, {r["skipped"]} not drawn with the pairing, {len(r["failures"])} failing')
-            if r['skipped'] or r['atWeight'] != r['count']:
-                fail(f'9.2 swiss weight {r["weight"]}: {r["skipped"]} not drawn with the pairing, {r["count"] - r["atWeight"]} titles at another weight')
-            for x in r['fallbackSpecs'][:3]:
-                fail(f'9.2 swiss weight {r["weight"]}: fell back', x)
-            for f in r['failures'][:5]:
-                fail(f'9.2 swiss weight {r["weight"]}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-        print(f'9.2 swiss weights: {time.time() - t1:.0f} s')
-    # spec 8.2 (R6): each Postmodern dialect alone meets the 60-shuffle test (and is reported on the other two)
-    for style in STYLES:
-        for d in pg.evaluate('(s) => window.__rstr.proof.dialects(s)', style):
+    if want('e1'):
+        # 9.2, rules 1 to 5, over N seed sets per style x format x mode, each with every text variant
+        for style in STYLES:
             for fmt in FORMATS:
-                v = pg.evaluate('([s, f, d]) => window.__rstr.proof.variety(s, f, 300, { dialect: d })', [style, fmt, d])
+                r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N})
+                print(f'9.2 {style:6} {fmt:4}  {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+                fallback_check(f'9.2 {style} {fmt}', r, 0)
+                for f in r['failures'][:5]:
+                    fail(f'9.2 {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        # 9.2 with every value of pick.layout and pick.motif: a picked spec is tested like a seeded one
+        for style in STYLES:
+            for fmt in FORMATS:
+                r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'picks': 'each', 'variants': 'cycle'})
+                print(f'9.2 {style:6} {fmt:4}  picked: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+                rec = PICKED_FALLBACKS.get((style, fmt), 0)
+                fallback_check(f'9.2 picked {style} {fmt}', r, rec if N <= 200 else -(-rec * N // 200))
+                for f in r['failures'][:5]:
+                    fail(f'9.2 picked {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        # 9.2 with every palette picked, in light and dark (row R2)
+        for style in STYLES:
+            for fmt in FORMATS:
+                r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': max(18, N // 8), 'palettes': True, 'variants': 'cycle'})
+                print(f'9.2 {style:6} {fmt:4}  each palette, light and dark: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+                fallback_check(f'9.2 palette {style} {fmt}', r, 0)
+                for f in r['failures'][:5]:
+                    fail(f'9.2 palette {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        # 9.2 over text layers with the real fonts (spec 8.6, R17): 1 to 8 layers in every mix of levels, N lists per
+        # style and format (review R17 E2: every count in both modes in each 16), every layer drawn or flagged, never
+        # dropped; fallbacks reported (a list whose slots fit no candidate draws the style's own fallback, flags listed)
+        t1 = time.time()
+        for style in STYLES:
+            for fmt in FORMATS:
+                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': [style], 'formats': [fmt], 'n': N})
+                print(f'9.2 {style:6} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
+                for f in r['failures'][:5]:
+                    fail(f'9.2 layers {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+                for d in r['drawnOrFlagged'][:5]:
+                    fail(f'9.2 layers {style} {fmt}: a layer neither drawn nor flagged: {d}')
+                # Carried R12 (from R17): no list falls back where its slots alone would not
+                for d in r['layerFallbacks'][:5]:
+                    fail(f'9.2 layers {style} {fmt}: a fallback the layers caused: {d}')
+                # review bundle 6 M3: a ceiling on the flagged share with real fonts, per style (bundle 6 measured at most
+                # Swiss 7.3%, Postmodern 7.0%, Brutalist 10.6%, Vaporwave 9.3% of layers; each ceiling about 1.5 points over)
+                if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING[style]:
+                    fail(f'9.2 layers {style} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over the real-font ceiling of {100 * FLAG_CEILING[style]:.0f}%')
+        # R25: the layer lists in each Swiss dialect alone, the flagged share under Swiss's ceiling (spec 8.1, 8.6)
+        for d in ['zurich', 'basel', 'programme', 'now']:
+            for fmt in FORMATS:
+                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': N, 'dialect': d})
+                print(f'9.2 swiss {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
+                for f in r['failures'][:5]:
+                    fail(f'9.2 layers swiss {d} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+                for x in r['drawnOrFlagged'][:5]:
+                    fail(f'9.2 layers swiss {d} {fmt}: a layer neither drawn nor flagged: {x}')
+                for x in r['layerFallbacks'][:5]:
+                    fail(f'9.2 layers swiss {d} {fmt}: a fallback the layers caused: {x}')
+                if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING['swiss']:
+                    fail(f'9.2 layers swiss {d} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over Swiss\'s real-font ceiling of {100 * FLAG_CEILING["swiss"]:.0f}%')
+        # review R17 S6: the layer lists also through marks light and full (no mark on a text item, labels from the spec),
+        # with a photo (9.2 and the "It shows" run inside it), and below through the finishes and the copier pass
+        LN = max(25, N // 8)
+        for style in STYLES:
+            for fmt in FORMATS:
+                for label, o in [('marks light', {'marks': 'light'}), ('marks full', {'marks': 'full'}), ('photo', {'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}})]:
+                    if label == 'photo':
+                        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+                    r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': LN, 'start': 400, 'variants': 'cycle', 'layers': True, **o})
+                    print(f'9.2 {style:6} {fmt:4}  layers, {label}: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+                    for f in r['failures'][:5]:
+                        fail(f'9.2 layers {label} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        print(f'layers: {time.time() - t1:.0f} s')
+        # 9.2 with each transform forced on Swiss (spec 8.0): a tilted or turned page keeps every text item legal
+        for fmt in FORMATS:
+            for tr in ['tilt', 'quarter']:
+                r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'params': {'layout.transform': tr}})
+                print(f'9.2 swiss  {fmt:4}  {tr} forced: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+                fallback_check(f'9.2 swiss {fmt} {tr}', r, 0)
+                for f in r['failures'][:5]:
+                    fail(f'9.2 swiss {fmt} {tr}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+    if want('e2'):
+        # 9.2 with every graphic parameter at both ends of its range (row R13), every text variant, no fallback; and
+        # at the pixel level (review R13 S2): inside every text item's mask, a graphic shows only where the Scene
+        # puts one behind it, and only in colours it declared. Each end is also painted once at 9:16 for time.
+        nends = npix = 0
+        for style in STYLES:
+            for g in pg.evaluate('(s) => window.__rstr.proof.graphics(s)', style):
+                for k, R in g['params'].items():
+                    for v in [R['min'], R['max']]:
+                        nends += 1
+                        o = {'styles': [style], 'n': 2, 'start': 60, 'params': {f'g.{g["name"]}.{k}': v, 'graphics.cut': 2}, 'pick': g['pick']}
+                        r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
+                        if r['fallbacks']:
+                            fail(f'9.2 {style} {g["name"]}.{k}={v}: {r["fallbacks"]} of {r["count"]} fell back', r['fallbackSpecs'][0])
+                        for f in r['failures'][:3]:
+                            fail(f'9.2 {style} {g["name"]}.{k}={v}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+                        for fmt in FORMATS:
+                            for i in range(2):
+                                spec = pg.evaluate('([s, f, i, o]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = i ? "dark" : "light"; x.params = o.params; x.pick = { ...x.pick, ...o.pick }; x.seeds = {layout: 61 + i, colour: 62 + i, graphic: 63 + i, type: 64 + i}; return x; }', [style, fmt, i, o])
+                                t1 = time.time()
+                                px = pg.evaluate('(s) => window.__rstr.graphicLeak(s)', spec)
+                                npix += 1
+                                if px['leaks'] or px['stray']:
+                                    fail(f'pixels {style} {fmt} {g["name"]}.{k}={v}: {px["leaks"]} graphic pixels inside text where the Scene has none, {px["stray"]} of an undeclared colour', spec)
+                                if fmt == '9:16' and i == 0 and time.time() - t1 > 6:
+                                    fail(f'paint {style} {g["name"]}.{k}={v}: {time.time() - t1:.1f} s for two 9:16 renders', spec)
+        print(f'graphic parameter ends: {nends} ends, each checked for 9.2 over 2 seed sets x 3 formats x 2 modes x every text variant, no fallback; {npix} pixel checks (graphics inside text masks), all passed' if not fails else f'graphic parameter ends: {nends} ends, {npix} pixel checks')
+        # knock-outs: stars and grid in a marker colour never show inside any text item's mask, with and without the layer
+        nk = 0
+        for fmt in FORMATS:
+            for lay in ['title-sky', 'title-floor', 'tunnel', 'windows', None]:
+                for i in range(4):
+                    spec = pg.evaluate('([f, l, i]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = f; x.pick.layout = l; x.seeds = {layout: 500 + i, colour: 600 + i, graphic: 700 + i, type: 800 + i}; return x; }', [fmt, lay, i])
+                    r = pg.evaluate('(s) => window.__rstr.knock(s)', spec)
+                    for path, k in r.items():
+                        nk += 1
+                        if k['graphics'] == 0 or k['masked'] == 0:
+                            fail(f'knock vapor {fmt} {path}: nothing to test ({k})', spec)
+                        elif k['leaks']:
+                            fail(f'knock vapor {fmt} {path}: {k["leaks"]} marker pixels inside text', spec)
+        print(f'knock-outs: {nk} Vaporwave renders, marker never inside text checked')
+        # spec 8.2 (review R6 E1): the photocopy ghost shows, paper edge on: at least 2% of the hot word's ink box in
+        # the spot colour outside the word's fill and halo
+        ng, low = 0, []
+        for fmt in FORMATS:
+            for i in range(8):
+                spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.pick.dialect = "photocopy"; x.seeds = {layout: 900 + i, colour: 910 + i, graphic: 920 + i, type: 930 + i}; return x; }', [fmt, i])
+                r = pg.evaluate('(s) => window.__rstr.ghostShows(s)', spec)
+                if r is None:
+                    continue
+                ng += 1
+                if r['share'] < 0.02:
+                    low.append(r['share'])
+                    fail(f'ghost pomo {fmt}: shows on {r["share"] * 100:.1f}% of the word\'s ink box, under 2%', spec)
+        print(f'photocopy ghost: {ng} designs, the ghost shows on at least 2% of its word in {ng - len(low)}')
+        # 9.2 for photocopy with the paper edge off (review R6 M6): rule 4 waived for the title words only, the rest held
+        for fmt in FORMATS:
+            r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'pick': {'dialect': 'photocopy'}, 'params': {'pomo.paperEdge': False}})
+            print(f'9.2 pomo   {fmt:4}  photocopy, paper edge off: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+            fallback_check(f'9.2 pomo {fmt} paper edge off', r, 0)
+            for f in r['failures'][:5]:
+                fail(f'9.2 pomo {fmt} paper edge off: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        # review bundle 3 M5: the copier pass keeps photocopy text legible, read on pixels (every text item since review
+        # R15 S3: the caption's faintest copy, title words before). Each item's
+        # fill, in cells, against its paper halo (or a boxed word's paper against its toner box), on the Clean render
+        # (pass included) and on the Scene drawn without the pass: no cell at needRatio without the pass may fall under
+        # it with the pass. Cells already under it without the pass fail too (review R12 M5: none was read at R12; a
+        # boxed word's are named as such). N seed sets per format, light and dark, every text variant in turn (the 9.2 photocopy
+        # designs at one text variant each, for time). A paper wash over the Clean render must fail it.
+        t1 = time.time()
+        for fmt in FORMATS:
+            nw = ncell = nd = nbefore = nboxed = 0
+            for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'pick': {'dialect': 'photocopy'}}):
+                r = pg.evaluate('(s) => window.__rstr.copierProof(s)', spec)
+                if r is None:
+                    fail(f'copier {fmt}: no copier pass on a photocopy design', spec)
+                    continue
+                nd += 1
+                nw += r['words']
+                ncell += r['cells']
+                nbefore += len(r['before'])
+                if r['low']:
+                    fail(f'copier {fmt}: text under its ratio after the copier pass: {r["low"][:3]}', spec)
+                # Carried R12 (from bundle 3): a boxed word's paper letters on its toner box, read without the pass too
+                bx = [x for x in r['before'] if x['boxed']]
+                nboxed += len(bx)
+                if bx:
+                    fail(f'copier {fmt}: a boxed word under its ratio on its toner box (before the pass): {bx[:3]}', spec)
+                # review R12 M5: every format read 0 cells under their ratio before the pass at R12, so any such cell fails
+                elif r['before']:
+                    fail(f'copier {fmt}: text under its ratio before the pass: {r["before"][:3]}', spec)
+            print(f'copier pass {fmt:4}  {nd} photocopy designs, {nw} text items, {ncell} cells read with and without the pass; {nbefore} cells under their ratio before the pass (must be 0), {nboxed} of them a boxed word\'s' + ('' if not fails else ' (failures above)'))
+            # review R17 S6: the same over text layer lists
+            nw = ncell = nd = nbefore = nboxed = 0
+            for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': max(25, N // 8), 'start': 64, 'variants': 'cycle', 'layers': True, 'pick': {'dialect': 'photocopy'}}):
+                r = pg.evaluate('(s) => window.__rstr.copierProof(s)', spec)
+                if r is None:
+                    fail(f'copier layers {fmt}: no copier pass on a photocopy design', spec)
+                    continue
+                nd += 1
+                nw += r['words']
+                ncell += r['cells']
+                nbefore += len(r['before'])
+                if r['low']:
+                    fail(f'copier layers {fmt}: text under its ratio after the copier pass: {r["low"][:3]}', spec)
+                bx = [x for x in r['before'] if x['boxed']]
+                nboxed += len(bx)
+                if bx:
+                    fail(f'copier layers {fmt}: a boxed word under its ratio on its toner box (before the pass): {bx[:3]}', spec)
+                elif r['before']:
+                    fail(f'copier layers {fmt}: text under its ratio before the pass: {r["before"][:3]}', spec)
+            print(f'copier pass {fmt:4}  layers: {nd} photocopy designs, {nw} text items, {ncell} cells; {nbefore} cells under their ratio before the pass (must be 0), {nboxed} of them a boxed word\'s')
+        nwash = 0
+        for i in range(3):
+            spec = pg.evaluate('(i) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = "1:1"; x.pick.dialect = "photocopy"; x.seeds = {layout: 70 + i, colour: 71 + i, graphic: 72 + i, type: 73 + i}; return x; }', i)
+            r = pg.evaluate('(s) => window.__rstr.copierProof(s, 0.85)', spec)
+            nwash += bool(r and r['low'])
+            if not (r and r['low']):
+                fail('copier check: a paper wash over the render did not fail it', spec)
+        print(f'copier check, the test of the test: a paper wash at 0.85 fails {nwash} of 3; {time.time() - t1:.0f} s')
+        # the fallback: text far too long for any candidate still draws a legal design
+        long = ' '.join(['Antidisestablishmentarianism'] * 14)
+        nfb = 0
+        for style in STYLES:
+            for fmt in FORMATS:
+                for i in range(6):
+                    spec = pg.evaluate('([s, f, i, L]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.seeds = {layout: 100 + i, colour: 200 + i, graphic: 300 + i, type: 400 + i}; const by = (lv) => x.text.find((l) => l.level === lv); by("headline").v = L; by("subhead").v = L; by("caption").v = L; by("data").v = [{k: L, v: L}, {k: "When", v: L}, {k: "X", v: "Y"}]; return x; }', [style, fmt, i, long])
+                    r = pg.evaluate('(s) => window.__rstr.solve(s)', spec)
+                    nfb += r['layout'] == 'fallback'
+                    f = pg.evaluate('(s) => window.__rstr.check(s)', spec)
+                    if f:
+                        fail(f'fallback {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f[:4]), spec)
+        print(f'fallback: 72 over-long designs, {nfb} fell back, all checked')
+        # 9.3: independence of the four streams, in light and dark; switching the mode moves no box either
+        for style in STYLES:
+            r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': [style], 'n': max(20, N // 4), 'variants': 'cycle'})
+            print(f'9.3 {style:6} streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed changed the pairing and moved text in {r["typeMoved"]}')
+            for f in r['failures'][:5]:
+                fail(f'9.3 {style}: {f["facet"]}', f['spec'])
+        # only pairings whose fonts are loaded take part here; the real-font type check runs in the online font
+        # checks below (it fails if the type seed moves nothing), else only the stub-measure unit test covers it
+        print('9.3 type seed: only loaded pairings take part here (with the bundle in place, R21: every pairing); the per-pairing real-font type check runs with the font checks')
+        # 9.3: the same spec drawn twice gives identical pixels; Postmodern once per dialect, so the copier pass (which
+        # reads and writes canvas pixels) is always drawn (review R6 M7)
+        for style in STYLES:
+            for fmt in FORMATS:
+                for i, d in [(i, d) for i in range(4) for d in (['icecream', 'photocopy'] if style == 'pomo' else [None])]:
+                    spec = pg.evaluate('([s, f, i, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 11 + i, colour: 23 + i, graphic: 37 + i, type: 41 + i}; if (d) x.pick.dialect = d; return x; }', [style, fmt, i, d])
+                    a = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
+                    c = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
+                    if a != c:
+                        fail(f'9.3 {style} {fmt}: the same spec drew different pixels', spec)
+        print('9.3 pixels: same spec, same pixels checked')
+        # row R7, marks (spec 7.2): 9.2 with marks at light and full over N seed sets per style and format, light and
+        # dark; no mark on a text item, no micro label beyond the spec (both folded into the invariants run)
+        for level in ['light', 'full']:
+            for style in STYLES:
+                for fmt in FORMATS:
+                    r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'marks': level})
+                    print(f'marks {level:5} {style:6} {fmt:4}  {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+                    fallback_check(f'marks {level} {style} {fmt}', r, 0)
+                    for f in r['failures'][:5]:
+                        fail(f'marks {level} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+    if want('e3'):
+        # row R7, finishes (spec 7.1), every style x format x finish, light and dark, Postmodern in both dialects, marks
+        # on for half, and the designs review R7 found broken (E1: Glitch slid the info window from under its text;
+        # E2: Grain and Grunge greyed the photocopy title words): the same spec gives the same pixels; with VHS and
+        # Glitch every pixel of every text item's fill and of the ring round its ink is Clean's, and no item is taken
+        # too low even before the guard (so the guard is a net, not the fix); after the guard no finish takes any cell
+        # of a text item under 3:1 that Clean has at 3:1 or more, nor an item Clean reads under 3:1 lower by over 5%
+        # row R19: the same seeds through all five finishes (Clean included), from tools/finishcases.py
+        cases = r7_cases(pg, ['clean'] + FINISHES)
+        nf, nrest, worst = 0, 0, 0
+        put_back = {f: [0, 0] for f in ['clean'] + FINISHES}
+        for spec in cases:
+            fin, style, fmt = spec['finish'], spec['style'], spec['format']
+            a = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
+            c = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
+            if a != c:
+                fail(f'finish {fin} {style} {fmt}: the same spec drew different pixels', spec)
+            r = pg.evaluate('(s) => window.__rstr.finishProof(s)', spec)
+            nf += 1
+            nrest += r['restored']
+            put_back[fin][0] += r['restored']; put_back[fin][1] += r['items']
+            if fin in ['vhs', 'glitch']:
+                worst = max(worst, r['maxDelta'])
+                if r['inkDiff']:
+                    fail(f'finish {fin} {style} {fmt}: {r["inkDiff"]} pixels of text fill differ from Clean ({r["byPart"]})', spec)
+                if r['ringDiff']:
+                    fail(f'finish {fin} {style} {fmt}: {r["ringDiff"]} pixels of the ring round text differ from Clean', spec)
+                if r['rawLow']:
+                    fail(f'finish {fin} {style} {fmt}: the effect took text too low before the guard: {r["rawLow"][:3]}', spec)
+            if r['low']:
+                fail(f'finish {fin} {style} {fmt}: too low after the finish: {r["low"][:3]}', spec)
+        for fin, (n, items) in put_back.items():
+            if items and n >= 0.05 * items:
+                fail(f'finish {fin}: the guard put back {n} of {items} text items on R7\'s seeds (5% or more)')
+        print('finishes, R7 seeds: the guard put back ' + ', '.join(f'{f} {n}/{i} ({100 * n / max(1, i):.1f}%)' for f, (n, i) in put_back.items()))
+        print(f'finishes: {nf} designs, same pixels twice; VHS and Glitch leave every text fill pixel and every ring pixel as Clean (largest channel difference over the whole ink {worst}/255, none allowed on the fill) and take no item too low before the guard; no text taken too low (read in cells); the guard put back {nrest} items')
+        # row R19 (spec 9.4): Grain, Grunge and VHS at strength 1 over 100 seeds per style against Clean on the same
+        # design (finishstats.ts); thresholds R19_MIN, each the spec's figure or 1.5 times the R7 build's, whichever is
+        # higher (R7_BASE, measured on commit e41f8ef: tests/fixtures/finish-r7.json). Every finish: the guard puts back
+        # fewer than 5% of text items, per style (GUARD_CEILING aside). Then Glitch's pixels on R7's test seeds are the R7
+        # build's, hash for hash.
+        t19 = time.time()
+        for style in STYLES:
+            b7 = base7['styles'][style]
+            mean = lambda a: sum(a) / len(a)
+            r7 = {'grain': mean(b7['grain']), 'grunge': mean(b7['grunge']), 'vhs': mean(b7['vhs'])}
+            for k, v in R7_BASE[style].items():
+                if abs(r7[k] - v) > 0.01:
+                    fail(f'R19 {style}: the R7 baseline of {k} in smoke.py ({v}) is not the fixture\'s ({r7[k]:.2f})')
+            thr = {'grain': max(R19_MIN['grain'], 1.5 * r7['grain']), 'grunge': max(R19_MIN['grunge'], 1.5 * r7['grunge']), 'vhs': R19_MIN['vhs'] * r7['vhs']}
+            got = {f: [] for f in FINISHES}
+            items, back = 0, {f: 0 for f in FINISHES}
+            for spec in r19_specs(pg, style):
+                r = pg.evaluate('(s) => window.__rstr.finishStats(s)', spec)
+                items += r['items']
+                for f in FINISHES:
+                    got[f].append(r['stats'][f]); back[f] += r['stats'][f]['restored']
+                if r['stats']['grain']['mean'] < R19_MIN['grain_each']:
+                    fail(f'R19 {style}: Grain changes the brightness by {r["stats"]["grain"]["mean"]:.2f} on one seed, under {R19_MIN["grain_each"]}', spec)
+            g, u, v = mean([x['mean'] for x in got['grain']]), mean([x['mean'] for x in got['grunge']]), mean([x['outside'] for x in got['vhs']])
+            mid, rest = mean([x['mid'] for x in got['grunge']]), mean([x['rest'] for x in got['grunge']])
+            each = sum(1 for x in got['grunge'] if x['mid'] < R19_MIN['grunge_mid'] or x['mid'] < 0.5 * x['rest'])
+            print(f'R19 {style:6} grain {g:5.2f} (min {min(x["mean"] for x in got["grain"]):.2f}; needs {thr["grain"]:.2f}, R7 {r7["grain"]:.2f})  grunge {u:5.2f} (needs {thr["grunge"]:.2f}, R7 {r7["grunge"]:.2f}), inside {100 * mid:.1f}% of pixels past 24 levels against {100 * rest:.1f}% outside ({each} seeds short on their own)  vhs outside text {v:5.2f} (needs {thr["vhs"]:.2f}, R7 {r7["vhs"]:.2f})  guard put back ' + ', '.join(f'{f} {back[f]}/{items}' for f in FINISHES) + f'  ({time.time() - t19:.0f} s)')
+            if g < thr['grain']:
+                fail(f'R19 {style}: Grain changes the brightness by {g:.2f} on average, under {thr["grain"]:.2f}')
+            if u < thr['grunge']:
+                fail(f'R19 {style}: Grunge changes the brightness by {u:.2f} on average, under {thr["grunge"]:.2f}')
+            if mid < R19_MIN['grunge_mid'] or mid < 0.5 * rest:
+                fail(f'R19 {style}: Grunge marks {100 * mid:.1f}% of the middle of the page against {100 * rest:.1f}% of the rest (needs {100 * R19_MIN["grunge_mid"]:.0f}% and half the rest)')
+            if v < thr['vhs']:
+                fail(f'R19 {style}: VHS changes the brightness outside the text by {v:.2f} on average, under {thr["vhs"]:.2f}')
+            # the guard's limit per style and per finish (review R19 E1); R7's figure on the same seeds alongside
+            for f in FINISHES:
+                r7n, cap = sum(b7['restored'][f]), GUARD_CEILING.get((style, f))
+                if cap is None and (style, f) not in GUARD_CEILING:
+                    ok = back[f] < 0.05 * items
+                else:
+                    ok = cap is not None and back[f] <= cap
+                print(f'R19 {style:6} {f:6} the guard put back {back[f]}/{items} ({100 * back[f] / max(1, items):.1f}%; R7 {r7n}/{items}, {100 * r7n / max(1, items):.1f}%)' + (f'; held to R19\'s {cap} (Carried)' if (style, f) in GUARD_CEILING else ''))
+                if not ok:
+                    fail(f'R19 {style}: the guard put back {back[f]} of {items} text items under {f} ' + (f'(R19 gave {cap}; Carried)' if (style, f) in GUARD_CEILING else '(5% or more)'))
+        # R21: the R7 build drew with the core fonts only (no bundle, Google out of reach), so the comparison runs in a page
+        # that has only those. The longer pairing lists of R21 send the type seed of some cases to another pairing, so each
+        # case is pinned to the pairing the R7 build drew (fixture glitchPairings, read by tools/r7pairings.py from a build
+        # of 336ad3e; review R21 S7) and all of R7's cases are compared, none exempt.
+        gctx = b.new_context(viewport={'width': 412, 'height': 915})
+        fontcheck.hide_bundle(gctx)
+        for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
+            gctx.route(h + '/**', lambda r: r.abort())
+        gpg, _ = open_app(b, url, ctx=gctx)
+        # R22: the ten constructed graphics joined the Swiss and Brutalist lists, so the graphic stream of most of R7's
+        # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
+        gpg.evaluate('() => window.__rstr.graphic.before22(true)')
+        gcases = r7_cases(gpg, ['glitch'])
+        gpairs = base7.get('glitchPairings', [])
+        if len(gpairs) != len(gcases):
+            fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
+        for spec, pid in zip(gcases, gpairs):
+            spec['pick']['pairing'] = pid
+            # R25: the Swiss cases in Zurich, the dialect the baseline was drawn in (a Zurich design reads its layout
+            # stream as before R25; unpinned, the layout seed now draws Basel, Programme or Now for some of them)
+            if spec['style'] == 'swiss':
+                spec['pick']['dialect'] = 'zurich'
+        # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
+        # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
+        # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
+        keep = [i for i, spec in enumerate(gcases) if spec['style'] != 'swiss']
+        hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in keep]
+        # review R24 M5: the Swiss cases against the baseline tools/glitchbase.py recorded on the R24 review build (the
+        # Glitch code is unchanged since R7), so Glitch is checked on all of R7's cases again
+        sw = base7.get('glitchSwissR24')
+        sidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'swiss']
+        shashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in sidx]
+        gctx.close()
+        if not sw or sw['cases'] != sidx:
+            fail(f'R24 M5: no Swiss Glitch baseline for these {len(sidx)} cases in finish-r7.json (run tools/glitchbase.py)')
+        else:
+            smoved = [sidx[j] for j, (a, b2) in enumerate(zip(shashes, sw['hashes'])) if a != b2]
+            if smoved:
+                fail(f'R24 M5: Glitch drew other pixels than the R24 review baseline on {len(smoved)} of {len(sidx)} Swiss cases (cases {smoved[:8]})')
+            else:
+                print(f'R24 M5: Glitch drew the R24 review baseline\'s pixels on all {len(sidx)} Swiss cases')
+        want = [base7['glitch'][i] for i in keep if i < len(base7['glitch'])]
+        moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
+        if len(gcases) != len(base7['glitch']) or moved:
+            fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} non-Swiss test seeds (cases {moved[:8]})')
+        else:
+            print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s non-Swiss test seeds ({len(gcases) - len(keep)} Swiss cases left out since R24), each with the pairing R7 drew')
+    if want('e4'):
+        # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
+        # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
+        # build's figures on this machine (R7_BENCH; R19: at most twice them without a changelog line); the four tiles
+        for fin in ['clean', 'grain', 'grunge', 'vhs', 'glitch']:
+            for style, d in [('swiss', None), ('pomo', 'icecream'), ('pomo', 'photocopy'), ('brutal', None), ('vapor', None)]:
+                spec = pg.evaluate('([s, d, fin]) => { const x = window.__rstr.spec(); x.style = s; x.format = "9:16"; x.finish = fin; x.marks = "full"; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; if (d) x.pick.dialect = d; return x; }', [style, d, fin])
+                runs = [pg.evaluate('(s) => window.__rstr.bench(s)', spec) for _ in range(3)]
+                t = sorted(runs, key=lambda x: x['total'])[1]
+                key = f'{fin} {style} {d or ""}'.strip()
+                was, runs7 = R7_BENCH.get(key), [r['bench'][key] for r in base7['benchRuns'] if key in r['bench']]
+                print(f'export 9:16 {fin:6} {style:6} {d or "":9}  total {t["total"]:6.0f} ms' + (f' ({t["total"] / was:.2f} x R7\'s {was} ms; R7 timed at {", ".join(map(str, runs7))})' if was else '') + f' (scene {t["scene"]:.0f}, paint {t["paint"]:.0f}, effect {t["effect"]:.0f}, text {t["text"]:.0f}, guard {t["guard"]:.0f}, jpeg {t["encode"]:.0f})' + (f'; copier pass alone {t["pass"]:.0f} ms' if t['pass'] else ''))
+                if t['total'] > 8000:
+                    fail(f'export 9:16 {fin} {style}: {t["total"]:.0f} ms', spec)
+                if was and t['total'] > 2 * was:
+                    print(f'WARN export 9:16 {fin} {style} {d or ""}: {t["total"] / was:.2f} x the R7 build (over 2x needs a changelog line, row R19)')
+        for fin in ['clean', 'grunge', 'glitch']:
+            spec = pg.evaluate('(fin) => { const x = window.__rstr.spec(); x.format = "3:4"; x.finish = fin; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; return x; }', fin)
+            ts = [pg.evaluate('(s) => window.__rstr.tiles(s)', spec) for _ in range(3)][1:]
+            best = [min(a, b) for a, b in zip(*ts)]
+            print(f'style tiles 3:4 {fin:6}  ' + ', '.join(f'{s} {v:.0f}' for s, v in zip(STYLES, best)) + f' ms; four in {sum(best):.0f} ms (tiles draw Clean)')
+        # the same under a 4x CPU throttle, closer to a phone (review R7 S3), and one stage render with Grunge and Clean
+        cdp = pg.context.new_cdp_session(pg)
+        cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+        try:
+            for fin in ['clean', 'grunge']:
+                spec = pg.evaluate('(fin) => { const x = window.__rstr.spec(); x.format = "3:4"; x.finish = fin; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; return x; }', fin)
+                ts = pg.evaluate('(s) => window.__rstr.tiles(s)', spec)
+                b3 = pg.evaluate('(s) => window.__rstr.bench(s)', spec)
+                th = R7_BENCH.get('throttle4 3:4 grunge') if fin == 'grunge' else None
+                print(f'4x throttle 3:4 {fin:6}  four tiles in {sum(ts):.0f} ms (largest {max(ts):.0f}); one render {b3["total"]:.0f} ms' + (f' ({b3["total"] / th:.2f} x the R7 build\'s {th} ms on this machine; timed at {", ".join(str(r["bench"]["throttle4 3:4 grunge"]) for r in base7["benchRuns"])}; R7\'s own record 1.24 s)' if th else ''))
+                if th and b3['total'] > 2 * th:
+                    print(f'WARN 4x throttle 3:4 grunge: {b3["total"] / th:.2f} x the R7 build')
+        finally:
+            cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
+        # 9.2 rule 6: exports are JPEG or PNG of exactly the format's pixels
+        for style in STYLES:
+            for fmt in FORMATS:
+                for kind in ['image/jpeg', 'image/png']:
+                    spec = pg.evaluate('([s, f]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; return x; }', [style, fmt])
+                    r = pg.evaluate('([s, k]) => window.__rstr.exportImage(s, k)', [spec, kind])
+                    im = Image.open(io.BytesIO(base64.b64decode(r['url'].split(',')[1])))
+                    want = 'JPEG' if kind == 'image/jpeg' else 'PNG'
+                    if im.size != SIZES[fmt] or im.format != want:
+                        fail(f'9.2.6 {style} {fmt} {kind}: got {im.format} {im.size}', spec)
+        print('9.2.6 exports checked')
+        # the variety tests of spec 8.0, per style and format: reported, enforced from each style's own row (R5, R6, R8, R9)
+        for style in STYLES:
+            for fmt in FORMATS:
+                v = pg.evaluate('([s, f]) => window.__rstr.proof.variety(s, f, 300)', [style, fmt])
                 miss = {k: x for k, x in v['missing'].items() if x}
-                print(f'variety {style:6} {fmt:4}  {d}: 60 shuffles: {v["repeats60"]} repeats; 300: missing {miss or "nothing"}; top layout {v["top"]["layout"]} {v["top"]["share"] * 100:.0f}%')
-                if style in ENFORCED and not v['pass']['sixty']:
-                    fail(f'variety {style} {fmt} {d}: {v["repeats60"]} repeats in 60')
-    print(f'variety: enforced for {", ".join(ENFORCED)}')
-    # row R10 (review R10 S3): every Advanced value of every non-library control, and every colour edit (each design
-    # colour set to each other and to grey), through 9.2 with the real fonts, per style x format x mode, seed sets 0
-    # and 7 (review R10's probe set), marks light, Grain on: no value may drop a design to the fallback, no rule may
-    # fail, and under a colour edit a rule 4 failure must be one the Scene warns of
-    t1 = time.time()
-    for style in STYLES:
-        for fmt in FORMATS:
-            for start in (0, 7):
-                r = pg.evaluate('(o) => window.__rstr.proof.advanced(o)', {'styles': [style], 'formats': [fmt], 'n': 1, 'start': start})
-                print(f'advanced {style:6} {fmt:4} seed set {start}: {r["designs"]} designs, {r["values"]} values, {r["edits"]} colour edits ({r["warned"]} warned), {len(r["fallbacks"])} fallbacks, {len(r["failures"])} failing')
-                for x in r['fallbacks'][:3]:
-                    fail(f'advanced {style} {fmt}: {x["id"]} = {json.dumps(x["v"])} drops the design to the fallback', x['spec'])
-                for x in r['failures'][:3]:
-                    fail(f'advanced {style} {fmt}: {x["id"]} = {json.dumps(x["v"])}: ' + '; '.join(f'rule {y["rule"]} {y["part"]}: {y["msg"]}' for y in x['failures'][:4]), x['spec'])
-    # review R10 S4: the finish strength changes the finished pixels (0 against 1.5), every finish
-    for fin, style in (('grain', 'swiss'), ('grunge', 'brutal'), ('vhs', 'vapor'), ('glitch', 'pomo')):
-        spec = pg.evaluate('([f, s]) => { const x = window.__rstr.spec(); x.style = s; x.finish = f; x.format = "1:1"; x.params = {}; return x; }', [fin, style])
-        px = {}
-        for k in (0, 1.5):
-            spec['params'] = {f'finish.{fin}.strength': k}
-            px[k] = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
-        if px[0] == px[1.5]:
-            fail(f'finish {fin}: strength 0 and 1.5 drew the same pixels', spec)
-    print(f'advanced: values, colour edits and the finish strength on the real fonts took {time.time() - t1:.0f} s')
-    # row R14 (spec 8.9, 9.4): with a test photo, portrait and landscape, 9.2 in every style, format and role, no
-    # fallback; unpinned too; text over the photo read on pixels; the same spec and photo draw the same pixels
-    t1 = time.time()
-    for pid, w, h, sd in [('test-portrait', 3000, 4000, 7), ('test-landscape', 4000, 2600, 11)]:
-        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [pid, w, h, sd])
-    nph = 0
-    for style in STYLES:
-        for fmt in FORMATS:
-            for role in ['ground', 'box', 'disc', 'column', 'band', None]:
-                for pid in ['test-portrait', 'test-landscape']:
-                    # a multiple of the seven text variants, so each pinned role meets each slot alone (review R14 S2)
-                    o = {'styles': [style], 'formats': [fmt], 'n': -(-max(7, N // (40 if role else 10)) // 7) * 7, 'start': 300, 'variants': 'cycle',
-                         'photo': {'id': pid, 'treatment': None, 'place': {'role': role} if role else None}}
-                    r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
-                    nph += r['count']
-                    fallback_check(f'9.2 photo {style} {fmt} {role or "unpinned"} {pid}', r, 0)
-                    for f in r['failures'][:3]:
-                        fail(f'9.2 photo {style} {fmt} {role} {pid}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    print(f'photo 9.2: {nph} designs over {len(STYLES)} styles x {len(FORMATS)} formats x 5 roles and unpinned x 2 test photos x 2 modes, real fonts')
-    npx = meas = plat = 0
-    for style in STYLES:
-        for k, role in enumerate(['ground', 'box', 'disc', 'column', 'band']):
-            for i in range(3):
-                spec = pg.evaluate('([s, r, k, i]) => { const TR = ["colour", "mono", "duotone", "halftone", "threshold", "posterise", "dither"]; const x = window.__rstr.spec(); x.style = s; x.format = ["1:1", "3:4", "9:16", "A"][(k + i) % 4]; x.mode = i % 2 ? "dark" : "light"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null}; x.seeds = {layout: 7100 + k * 31 + i, colour: 7200 + i, graphic: 7300 + k + i, type: 7400 + i}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: TR[(k * 3 + i) % TR.length], place: {role: r}}; return x; }', [style, role, k, i])
-                r = pg.evaluate('(s) => window.__rstr.photo.pixels(s)', spec)
-                npx += r['items']
-                meas += r['measured']
-                plat += r['plated']
-                if r['low']:
-                    fail(f'photo pixels {style} {role}: {r["low"]} of {r["masked"]} text pixels over the photo under the ratio of spec 5 {r["lows"]}', spec)
-                if i == 0 and k == 0:
-                    # each draw treats the photo afresh (review R15 S2: the second reused the first's treated box)
-                    a = pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec)
-                    if a != pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec):
-                        fail(f'photo determinism {style}: the same spec and photo drew different pixels', spec)
-    print(f'photo pixels: {npx} text items over the photo read on pixels ({meas} measured, {plat} on a plate, {npx - meas - plat} on neither; every one read on pixels), none under spec 5; determinism per style; {time.time() - t1:.0f} s')
-    # row R15 (spec 8.9, 9.4): 9.2 in every treatment, every style, real fonts, no fallback; text over the photo on
-    # pixels in every treatment; photocopy text over the photo read with the copier pass on (Carried R15 from R14);
-    # the treatment's time at 1080 x 1920
-    t1 = time.time()
-    TREATS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither']
-    ntr = 0
-    for style in STYLES:
-        for t in TREATS:
-            o = {'styles': [style], 'n': 7, 'start': 500, 'variants': 'cycle', 'photo': {'id': 'test-portrait' if len(t) % 2 else 'test-landscape', 'treatment': t, 'place': None}}
-            r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
-            ntr += r['count']
-            fallback_check(f'9.2 photo {style} {t}', r, 0)
-            for f in r['failures'][:3]:
-                fail(f'9.2 photo {style} {t}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
-    TS = '([s, t, i, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = ["1:1", "3:4", "9:16", "A"][(i + ["colour", "mono", "duotone", "halftone", "threshold", "posterise", "dither"].indexOf(t)) % 4]; x.mode = (i >> 1) % 2 ? "dark" : "light"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: d}; x.seeds = {layout: 6100 + i * 37, colour: 6200 + i, graphic: 6300 + i, type: 6400 + i}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: t, place: {role: ["ground", "box", "disc", "column", "band"][i % 5]}}; return x; }'
-    ntp = ntl = 0
-    for style in STYLES:
-        for t in TREATS:
-            for i in range(2):
-                spec = pg.evaluate(TS, [style, t, i, None])
-                r = pg.evaluate('(s) => window.__rstr.photo.pixels(s)', spec)
-                ntp += r['items']
-                if r['low']:
-                    fail(f'photo pixels {style} {t}: {r["low"]} of {r["masked"]} text pixels over the photo under the ratio of spec 5 {r["lows"]}', spec)
-            a = pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec)
-            if a != pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec):
-                fail(f'photo determinism {style} {t}: the same spec, photo and treatment drew different pixels', spec)
-    print(f'photo treatments: 9.2 on {ntr} designs (4 styles x 7 treatments), {ntp} text items over a treated photo read on pixels, determinism per style and treatment; {time.time() - t1:.0f} s')
-    t1 = time.time()
-    cw = cc = cb = cl = 0
-    for t in TREATS:
-        for i in range(8):
-            spec = pg.evaluate(TS, ['pomo', t, i, 'photocopy'])
-            r = pg.evaluate('(s) => window.__rstr.photo.copier(s)', spec)
-            if r is None:
-                fail(f'photo copier {t}: a photocopy design drew no copier pass', spec)
+                res = lambda ok: 'pass' if ok else 'FAIL'
+                print(f'variety {style:6} {fmt:4}  60 shuffles: {v["repeats60"]} repeats ({res(v["pass"]["sixty"])}); 300 shuffles: missing {miss or "nothing"} ({res(v["pass"]["coverage"])}); top layout {v["top"]["layout"]} {v["top"]["share"] * 100:.0f}% ({res(v["pass"]["share"])})')
+                if style in ENFORCED and not all(v['pass'].values()):
+                    fail(f'variety {style} {fmt}: {v["pass"]}')
+        # review bundle 4 M5: spec 8.3's full-width rule (every title line of four words or fewer spans the inner width
+        # within 1%) with each Brutalist face, as tests/brutal.test.ts checks it on the stub measure. R21 (Carried R3 item
+        # 5): every pairing with its real fonts, N seed sets in every format, no fallback; the share of titles of two to
+        # four words that keep one word per line is reported per face. A pairing whose fonts are not loaded is skipped and
+        # reported, and with the bundle in place that is a failure.
+        nwide = 0
+        t1 = time.time()
+        for pid in pg.evaluate('() => window.__rstr.fonts.pairings("brutal")'):
+            if not pg.evaluate('(id) => window.__rstr.fonts.available(id)', pid):
+                print(f'full width brutal {pid}: fonts not loaded, skipped')
+                if bundled:
+                    fail(f'full width brutal {pid}: fonts not loaded though the bundle is in place')
                 continue
-            cw += r['items']
-            cc += r['cells']
-            cb += len(r['before'])
-            cl += len(r['low'])
-            for x in r['low'][:3]:
-                fail(f'photo copier {t}: {x["part"]} cell {x["cell"]} at {x["ratio"]} under {x["need"]} with the copier pass over the photo', spec)
-            # review bundle 6 S1: cells under their ratio before the pass fail too, as in the runs without a photo
-            # (review R12 M5); the two the viewer found were a later word's paper halo on the boxed word's letters
-            for x in r['before'][:3]:
-                fail(f'photo copier {t}: {x["part"]} cell {x["cell"]} at {x["ratio"]} under {x["need"]} before the copier pass, over the photo', spec)
-    if cw < 20:
-        fail(f'photo copier: only {cw} text items over the photo read with the pass, want at least 20')
-    print(f'photo copier: {cw} photocopy text items over the photo, {cc} cells read with the copier pass on, {cl} taken under by it, {cb} under before it (both must be 0); {time.time() - t1:.0f} s')
-    times = {}
-    for t in TREATS:
-        spec = pg.evaluate('(t) => { const x = window.__rstr.spec(); x.style = "swiss"; x.format = "9:16"; x.finish = "clean"; x.marks = "off"; x.params = {}; x.photo = {id: "test-portrait", treatment: t, place: {role: "ground"}}; return x; }', t)
-        rs = [pg.evaluate('(s) => window.__rstr.photo.treatTime(s)', spec) for _ in range(5)]
-        if not rs[0]:
-            fail(f'treatment time {t}: no photo drawn', spec)
-            continue
-        ms = sorted(r['ms'] for r in rs)[2]
-        rd = sorted(r['render'] for r in rs)[2]
-        times[t] = (ms, rd, rs[0]['w'], rs[0]['h'])
-    print('treatment time at 1080 x 1920 (ground photo, median of 5, ms; in brackets the whole first render, the treated box made afresh, review R15 M3): ' + ', '.join(f'{t} {v[0]:.0f} ({v[1]:.0f})' for t, v in times.items()) + (f'; box {list(times.values())[0][2]} x {list(times.values())[0][3]}' if times else ''))
-    # review R14 S7: text over the test photo's calm sky and its hills (ground, close in, at the top and lower down),
-    # so the measured path is read on pixels often, not a handful of times
-    PH = '([s, k, i, sc, y]) => { const x = window.__rstr.spec(); x.style = s; x.format = ["1:1", "3:4", "9:16", "A"][i % 4]; x.mode = (i >> 1) % 2 ? "dark" : "light"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null}; x.seeds = {layout: 9100 + k * 37 + i, colour: 9200 + i, graphic: 9300 + k + i, type: 9400 + i}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: "colour", place: sc ? {role: "ground", scale: sc, x: 0.5, y: y} : (k < 5 ? {role: ["ground", "box", "disc", "column", "band"][k]} : null)}; return x; }'
-    t1 = time.time()
-    n2 = meas2 = 0
-    for k, style in enumerate(STYLES):
-        for i in range(12):
-            for sc_, y in ((2.5, 0), (2.5, 0.7)):
-                spec = pg.evaluate(PH, [style, k, i, sc_, y])
-                r = pg.evaluate('(s) => window.__rstr.photo.pixels(s)', spec)
-                n2 += r['items']
-                meas2 += r['measured']
-                if r['low']:
-                    fail(f'photo pixels (calm) {style}: {r["low"]} of {r["masked"]} text pixels over the photo under the ratio of spec 5 {r["lows"]}', spec)
-    if meas2 < 50:
-        fail(f'photo pixels (calm): only {meas2} text items measured over the photo, want at least 50')
-    print(f'photo pixels over calm areas: {n2} text items, {meas2} measured on pixels, none under spec 5; {time.time() - t1:.0f} s')
-    # review R14 S1 (spec 8.9): the share of the photo's box that shows, read on pixels, in every style and role;
-    # the stream's choice (unpinned) must show at least 35% on pixels wherever the engine says it does
-    t1 = time.time()
-    shows = {}
-    for k, style in enumerate(STYLES):
-        for role in range(6):
-            for i in range(4):
-                spec = pg.evaluate(PH, [style, role, i, 0, 0])
-                r = pg.evaluate('(s) => window.__rstr.photo.shows(s)', spec)
-                if not r:
-                    fail(f'photo shows {style}: the design drew no photo', spec)
+            nwide += 1
+            tot = {'designs': 0, 'lines': 0, 'off': 0, 'fallbacks': 0, 'multi': 0, 'oneWord': 0}
+            every = {'designs': 0, 'fallbacks': 0}
+            for fmt in FORMATS:
+                r = pg.evaluate('(o) => window.__rstr.proof.brutalWidth(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle', 'pick': {'pairing': pid}})
+                for k in tot:
+                    tot[k] += len(r[k]) if k == 'off' else r[k]
+                if r['designs'] == 0 or r['skipped']:
+                    fail(f'full width brutal {pid} {fmt}: nothing measured with its own faces ({r["designs"]} designs, {r["skipped"]} skipped)')
+                for x in r['off'][:3]:
+                    fail(f'full width brutal {pid} {fmt}: "{x["line"]}" {x["got"]:.1f} of {x["want"]:.1f} px', x['spec'])
+                for x in r['fallbackSpecs'][:2]:
+                    fail(f'full width brutal {pid} {fmt}: fell back', x)
+                print(f'full width brutal {pid:18} {fmt:4}: {r["designs"]} designs, {r["lines"]} lines, {len(r["off"])} off by 1% or more, {r["fallbacks"]} fallbacks, one word per line {r["oneWord"]} of {r["multi"]}')
+                # review R21 S5: the drop rule of pairings.md re-checked on every run: the pinned face under 9.2 over N seed
+                # sets, every text variant (eight-word titles included), light and dark, with no fallback
+                v = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'variants': 'all', 'pick': {'pairing': pid}})
+                every['designs'] += v['count']
+                every['fallbacks'] += v['fallbacks']
+                if v['pairings'] != [pid]:
+                    fail(f'9.2 brutal {pid} {fmt}: drawn with {v["pairings"]}, not only its own faces')
+                for x in v['fallbackSpecs'][:2]:
+                    fail(f'9.2 brutal {pid} {fmt}: fell back (pairings.md drops a face that does)', x)
+                for f in v['failures'][:3]:
+                    fail(f'9.2 brutal {pid} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+                print(f'9.2 brutal {pid:18} {fmt:4}: {v["count"]} designs (every variant, light and dark), {v["fallbacks"]} fallbacks, {len(v["failures"])} failing')
+            share = tot['oneWord'] / tot['multi'] if tot['multi'] else 0
+            print(f'full width brutal {pid:18} all : {tot["designs"]} designs, {tot["off"]} off, {tot["fallbacks"]} fallbacks; 9.2 every variant {every["designs"]} designs, {every["fallbacks"]} fallbacks; one word per line in {100 * share:.0f}% of titles of 2 to 4 words ({tot["oneWord"]} of {tot["multi"]})')
+        if nwide < 2:
+            fail(f'full width brutal: {nwide} pairings measured with their own faces, the bundled ones expected')
+        print(f'full width brutal: {nwide} pairings, {time.time() - t1:.0f} s')
+        # R21 (spec 10.3 type.weight): Swiss at every title weight its families offer, N seed sets in every format, real fonts
+        if bundled:
+            t1 = time.time()
+            for r in [x for w in pg.evaluate('() => window.__rstr.proof.weightList("swiss")') for x in pg.evaluate('(o) => window.__rstr.proof.weights(o)', {'style': 'swiss', 'n': N, 'weights': [w]})]:
+                print(f'9.2 swiss weight {r["weight"]}: {r["count"]} designs over {len(r["pairings"])} pairings, {r["atWeight"]} titles at the weight, {r["fallbacks"]} fallbacks, {r["skipped"]} not drawn with the pairing, {len(r["failures"])} failing')
+                if r['skipped'] or r['atWeight'] != r['count']:
+                    fail(f'9.2 swiss weight {r["weight"]}: {r["skipped"]} not drawn with the pairing, {r["count"] - r["atWeight"]} titles at another weight')
+                for x in r['fallbackSpecs'][:3]:
+                    fail(f'9.2 swiss weight {r["weight"]}: fell back', x)
+                for f in r['failures'][:5]:
+                    fail(f'9.2 swiss weight {r["weight"]}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+            print(f'9.2 swiss weights: {time.time() - t1:.0f} s')
+        # spec 8.2 (R6): each Postmodern dialect alone meets the 60-shuffle test (and is reported on the other two)
+        for style in STYLES:
+            for d in pg.evaluate('(s) => window.__rstr.proof.dialects(s)', style):
+                for fmt in FORMATS:
+                    v = pg.evaluate('([s, f, d]) => window.__rstr.proof.variety(s, f, 300, { dialect: d })', [style, fmt, d])
+                    miss = {k: x for k, x in v['missing'].items() if x}
+                    print(f'variety {style:6} {fmt:4}  {d}: 60 shuffles: {v["repeats60"]} repeats; 300: missing {miss or "nothing"}; top layout {v["top"]["layout"]} {v["top"]["share"] * 100:.0f}%')
+                    if style in ENFORCED and not v['pass']['sixty']:
+                        fail(f'variety {style} {fmt} {d}: {v["repeats60"]} repeats in 60')
+        print(f'variety: enforced for {", ".join(ENFORCED)}')
+        # row R10 (review R10 S3): every Advanced value of every non-library control, and every colour edit (each design
+        # colour set to each other and to grey), through 9.2 with the real fonts, per style x format x mode, seed sets 0
+        # and 7 (review R10's probe set), marks light, Grain on: no value may drop a design to the fallback, no rule may
+        # fail, and under a colour edit a rule 4 failure must be one the Scene warns of
+        t1 = time.time()
+        for style in STYLES:
+            for fmt in FORMATS:
+                for start in (0, 7):
+                    r = pg.evaluate('(o) => window.__rstr.proof.advanced(o)', {'styles': [style], 'formats': [fmt], 'n': 1, 'start': start})
+                    print(f'advanced {style:6} {fmt:4} seed set {start}: {r["designs"]} designs, {r["values"]} values, {r["edits"]} colour edits ({r["warned"]} warned), {len(r["fallbacks"])} fallbacks, {len(r["failures"])} failing')
+                    for x in r['fallbacks'][:3]:
+                        fail(f'advanced {style} {fmt}: {x["id"]} = {json.dumps(x["v"])} drops the design to the fallback', x['spec'])
+                    for x in r['failures'][:3]:
+                        fail(f'advanced {style} {fmt}: {x["id"]} = {json.dumps(x["v"])}: ' + '; '.join(f'rule {y["rule"]} {y["part"]}: {y["msg"]}' for y in x['failures'][:4]), x['spec'])
+        # review R10 S4: the finish strength changes the finished pixels (0 against 1.5), every finish
+        for fin, style in (('grain', 'swiss'), ('grunge', 'brutal'), ('vhs', 'vapor'), ('glitch', 'pomo')):
+            spec = pg.evaluate('([f, s]) => { const x = window.__rstr.spec(); x.style = s; x.finish = f; x.format = "1:1"; x.params = {}; return x; }', [fin, style])
+            px = {}
+            for k in (0, 1.5):
+                spec['params'] = {f'finish.{fin}.strength': k}
+                px[k] = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
+            if px[0] == px[1.5]:
+                fail(f'finish {fin}: strength 0 and 1.5 drew the same pixels', spec)
+        print(f'advanced: values, colour edits and the finish strength on the real fonts took {time.time() - t1:.0f} s')
+    if want('e5'):
+        # row R14 (spec 8.9, 9.4): with a test photo, portrait and landscape, 9.2 in every style, format and role, no
+        # fallback; unpinned too; text over the photo read on pixels; the same spec and photo draw the same pixels
+        t1 = time.time()
+        for pid, w, h, sd in [('test-portrait', 3000, 4000, 7), ('test-landscape', 4000, 2600, 11)]:
+            pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [pid, w, h, sd])
+        nph = 0
+        for style in STYLES:
+            for fmt in FORMATS:
+                for role in ['ground', 'box', 'disc', 'column', 'band', None]:
+                    for pid in ['test-portrait', 'test-landscape']:
+                        # a multiple of the seven text variants, so each pinned role meets each slot alone (review R14 S2)
+                        o = {'styles': [style], 'formats': [fmt], 'n': -(-max(7, N // (40 if role else 10)) // 7) * 7, 'start': 300, 'variants': 'cycle',
+                             'photo': {'id': pid, 'treatment': None, 'place': {'role': role} if role else None}}
+                        r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
+                        nph += r['count']
+                        fallback_check(f'9.2 photo {style} {fmt} {role or "unpinned"} {pid}', r, 0)
+                        for f in r['failures'][:3]:
+                            fail(f'9.2 photo {style} {fmt} {role} {pid}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        print(f'photo 9.2: {nph} designs over {len(STYLES)} styles x {len(FORMATS)} formats x 5 roles and unpinned x 2 test photos x 2 modes, real fonts')
+        npx = meas = plat = 0
+        for style in STYLES:
+            for k, role in enumerate(['ground', 'box', 'disc', 'column', 'band']):
+                for i in range(3):
+                    spec = pg.evaluate('([s, r, k, i]) => { const TR = ["colour", "mono", "duotone", "halftone", "threshold", "posterise", "dither"]; const x = window.__rstr.spec(); x.style = s; x.format = ["1:1", "3:4", "9:16", "A"][(k + i) % 4]; x.mode = i % 2 ? "dark" : "light"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null}; x.seeds = {layout: 7100 + k * 31 + i, colour: 7200 + i, graphic: 7300 + k + i, type: 7400 + i}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: TR[(k * 3 + i) % TR.length], place: {role: r}}; return x; }', [style, role, k, i])
+                    r = pg.evaluate('(s) => window.__rstr.photo.pixels(s)', spec)
+                    npx += r['items']
+                    meas += r['measured']
+                    plat += r['plated']
+                    if r['low']:
+                        fail(f'photo pixels {style} {role}: {r["low"]} of {r["masked"]} text pixels over the photo under the ratio of spec 5 {r["lows"]}', spec)
+                    if i == 0 and k == 0:
+                        # each draw treats the photo afresh (review R15 S2: the second reused the first's treated box)
+                        a = pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec)
+                        if a != pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec):
+                            fail(f'photo determinism {style}: the same spec and photo drew different pixels', spec)
+        print(f'photo pixels: {npx} text items over the photo read on pixels ({meas} measured, {plat} on a plate, {npx - meas - plat} on neither; every one read on pixels), none under spec 5; determinism per style; {time.time() - t1:.0f} s')
+        # row R15 (spec 8.9, 9.4): 9.2 in every treatment, every style, real fonts, no fallback; text over the photo on
+        # pixels in every treatment; photocopy text over the photo read with the copier pass on (Carried R15 from R14);
+        # the treatment's time at 1080 x 1920
+        t1 = time.time()
+        TREATS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither']
+        ntr = 0
+        for style in STYLES:
+            for t in TREATS:
+                o = {'styles': [style], 'n': 7, 'start': 500, 'variants': 'cycle', 'photo': {'id': 'test-portrait' if len(t) % 2 else 'test-landscape', 'treatment': t, 'place': None}}
+                r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
+                ntr += r['count']
+                fallback_check(f'9.2 photo {style} {t}', r, 0)
+                for f in r['failures'][:3]:
+                    fail(f'9.2 photo {style} {t}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        TS = '([s, t, i, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = ["1:1", "3:4", "9:16", "A"][(i + ["colour", "mono", "duotone", "halftone", "threshold", "posterise", "dither"].indexOf(t)) % 4]; x.mode = (i >> 1) % 2 ? "dark" : "light"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: d}; x.seeds = {layout: 6100 + i * 37, colour: 6200 + i, graphic: 6300 + i, type: 6400 + i}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: t, place: {role: ["ground", "box", "disc", "column", "band"][i % 5]}}; return x; }'
+        ntp = ntl = 0
+        for style in STYLES:
+            for t in TREATS:
+                for i in range(2):
+                    spec = pg.evaluate(TS, [style, t, i, None])
+                    r = pg.evaluate('(s) => window.__rstr.photo.pixels(s)', spec)
+                    ntp += r['items']
+                    if r['low']:
+                        fail(f'photo pixels {style} {t}: {r["low"]} of {r["masked"]} text pixels over the photo under the ratio of spec 5 {r["lows"]}', spec)
+                a = pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec)
+                if a != pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec):
+                    fail(f'photo determinism {style} {t}: the same spec, photo and treatment drew different pixels', spec)
+        print(f'photo treatments: 9.2 on {ntr} designs (4 styles x 7 treatments), {ntp} text items over a treated photo read on pixels, determinism per style and treatment; {time.time() - t1:.0f} s')
+        t1 = time.time()
+        cw = cc = cb = cl = 0
+        for t in TREATS:
+            for i in range(8):
+                spec = pg.evaluate(TS, ['pomo', t, i, 'photocopy'])
+                r = pg.evaluate('(s) => window.__rstr.photo.copier(s)', spec)
+                if r is None:
+                    fail(f'photo copier {t}: a photocopy design drew no copier pass', spec)
                     continue
-                key = f'{style} {"unpinned" if role == 5 else r["role"]}'
-                shows.setdefault(key, []).append(r['share'])
-                if role == 5 and r['scene'] >= 0.35 and r['share'] < 0.35:
-                    fail(f'photo shows {style} unpinned {r["role"]}: {r["share"]:.2f} of its box on pixels, the Scene said {r["scene"]:.2f}', spec)
-    under = {key: sum(1 for v in vs if v < 0.35) for key, vs in shows.items()}
-    print(f'photo shows (pixels): {sum(len(v) for v in shows.values())} designs; under 35% of the box: ' + ', '.join(f'{key} {n}/{len(shows[key])}' for key, n in sorted(under.items()) if n) + f'; {time.time() - t1:.0f} s')
-    # review R17 S6: the photo's "It shows" floor (8.9) with up to four more plates of text layers on the page
-    nsh, low = 0, 0
-    for style in STYLES:
-        for fmt in FORMATS:
-            for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': [style], 'formats': [fmt], 'modes': ['light', 'dark'], 'n': 3, 'start': 64 + FORMATS.index(fmt) * 3, 'variants': 'cycle', 'layers': True, 'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}}):
-                r = pg.evaluate('(s) => window.__rstr.photo.shows(s)', spec)
-                if not r:
-                    fail(f'photo shows layers {style} {fmt}: the design drew no photo', spec)
-                    continue
-                nsh += 1
-                low += r['share'] < 0.35
-                if r['scene'] >= 0.35 and r['share'] < 0.35:
-                    fail(f'photo shows layers {style} {fmt} {r["role"]}: {r["share"]:.2f} of its box on pixels, the Scene said {r["scene"]:.2f}', spec)
-    print(f'photo shows (pixels), text layers: {nsh} designs, {low} under 35% of the box (where no placement reaches it, spec 8.9)')
+                cw += r['items']
+                cc += r['cells']
+                cb += len(r['before'])
+                cl += len(r['low'])
+                for x in r['low'][:3]:
+                    fail(f'photo copier {t}: {x["part"]} cell {x["cell"]} at {x["ratio"]} under {x["need"]} with the copier pass over the photo', spec)
+                # review bundle 6 S1: cells under their ratio before the pass fail too, as in the runs without a photo
+                # (review R12 M5); the two the viewer found were a later word's paper halo on the boxed word's letters
+                for x in r['before'][:3]:
+                    fail(f'photo copier {t}: {x["part"]} cell {x["cell"]} at {x["ratio"]} under {x["need"]} before the copier pass, over the photo', spec)
+        if cw < 20:
+            fail(f'photo copier: only {cw} text items over the photo read with the pass, want at least 20')
+        print(f'photo copier: {cw} photocopy text items over the photo, {cc} cells read with the copier pass on, {cl} taken under by it, {cb} under before it (both must be 0); {time.time() - t1:.0f} s')
+        times = {}
+        for t in TREATS:
+            spec = pg.evaluate('(t) => { const x = window.__rstr.spec(); x.style = "swiss"; x.format = "9:16"; x.finish = "clean"; x.marks = "off"; x.params = {}; x.photo = {id: "test-portrait", treatment: t, place: {role: "ground"}}; return x; }', t)
+            rs = [pg.evaluate('(s) => window.__rstr.photo.treatTime(s)', spec) for _ in range(5)]
+            if not rs[0]:
+                fail(f'treatment time {t}: no photo drawn', spec)
+                continue
+            ms = sorted(r['ms'] for r in rs)[2]
+            rd = sorted(r['render'] for r in rs)[2]
+            times[t] = (ms, rd, rs[0]['w'], rs[0]['h'])
+        print('treatment time at 1080 x 1920 (ground photo, median of 5, ms; in brackets the whole first render, the treated box made afresh, review R15 M3): ' + ', '.join(f'{t} {v[0]:.0f} ({v[1]:.0f})' for t, v in times.items()) + (f'; box {list(times.values())[0][2]} x {list(times.values())[0][3]}' if times else ''))
+        # review R14 S7: text over the test photo's calm sky and its hills (ground, close in, at the top and lower down),
+        # so the measured path is read on pixels often, not a handful of times
+        PH = '([s, k, i, sc, y]) => { const x = window.__rstr.spec(); x.style = s; x.format = ["1:1", "3:4", "9:16", "A"][i % 4]; x.mode = (i >> 1) % 2 ? "dark" : "light"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null}; x.seeds = {layout: 9100 + k * 37 + i, colour: 9200 + i, graphic: 9300 + k + i, type: 9400 + i}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: "colour", place: sc ? {role: "ground", scale: sc, x: 0.5, y: y} : (k < 5 ? {role: ["ground", "box", "disc", "column", "band"][k]} : null)}; return x; }'
+        t1 = time.time()
+        n2 = meas2 = 0
+        for k, style in enumerate(STYLES):
+            for i in range(12):
+                for sc_, y in ((2.5, 0), (2.5, 0.7)):
+                    spec = pg.evaluate(PH, [style, k, i, sc_, y])
+                    r = pg.evaluate('(s) => window.__rstr.photo.pixels(s)', spec)
+                    n2 += r['items']
+                    meas2 += r['measured']
+                    if r['low']:
+                        fail(f'photo pixels (calm) {style}: {r["low"]} of {r["masked"]} text pixels over the photo under the ratio of spec 5 {r["lows"]}', spec)
+        if meas2 < 50:
+            fail(f'photo pixels (calm): only {meas2} text items measured over the photo, want at least 50')
+        print(f'photo pixels over calm areas: {n2} text items, {meas2} measured on pixels, none under spec 5; {time.time() - t1:.0f} s')
+        # review R14 S1 (spec 8.9): the share of the photo's box that shows, read on pixels, in every style and role;
+        # the stream's choice (unpinned) must show at least 35% on pixels wherever the engine says it does
+        t1 = time.time()
+        shows = {}
+        for k, style in enumerate(STYLES):
+            for role in range(6):
+                for i in range(4):
+                    spec = pg.evaluate(PH, [style, role, i, 0, 0])
+                    r = pg.evaluate('(s) => window.__rstr.photo.shows(s)', spec)
+                    if not r:
+                        fail(f'photo shows {style}: the design drew no photo', spec)
+                        continue
+                    key = f'{style} {"unpinned" if role == 5 else r["role"]}'
+                    shows.setdefault(key, []).append(r['share'])
+                    if role == 5 and r['scene'] >= 0.35 and r['share'] < 0.35:
+                        fail(f'photo shows {style} unpinned {r["role"]}: {r["share"]:.2f} of its box on pixels, the Scene said {r["scene"]:.2f}', spec)
+        under = {key: sum(1 for v in vs if v < 0.35) for key, vs in shows.items()}
+        print(f'photo shows (pixels): {sum(len(v) for v in shows.values())} designs; under 35% of the box: ' + ', '.join(f'{key} {n}/{len(shows[key])}' for key, n in sorted(under.items()) if n) + f'; {time.time() - t1:.0f} s')
+        # review R17 S6: the photo's "It shows" floor (8.9) with up to four more plates of text layers on the page
+        nsh, low = 0, 0
+        for style in STYLES:
+            for fmt in FORMATS:
+                for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': [style], 'formats': [fmt], 'modes': ['light', 'dark'], 'n': 3, 'start': 64 + FORMATS.index(fmt) * 3, 'variants': 'cycle', 'layers': True, 'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}}):
+                    r = pg.evaluate('(s) => window.__rstr.photo.shows(s)', spec)
+                    if not r:
+                        fail(f'photo shows layers {style} {fmt}: the design drew no photo', spec)
+                        continue
+                    nsh += 1
+                    low += r['share'] < 0.35
+                    if r['scene'] >= 0.35 and r['share'] < 0.35:
+                        fail(f'photo shows layers {style} {fmt} {r["role"]}: {r["share"]:.2f} of its box on pixels, the Scene said {r["scene"]:.2f}', spec)
+        print(f'photo shows (pixels), text layers: {nsh} designs, {low} under 35% of the box (where no placement reaches it, spec 8.9)')
     print(f'engine checks took {time.time() - t0:.0f} s')
     # row R16 (spec 10.1, 9.4): export sizes, files, strips, the bleed, the honest failure, the export size of marks,
     # finishes and photo
-    exportcheck.run(pg, fail)
+    if want('export'):
+        exportcheck.run(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face
     t0 = time.time()
-    skipped = fontcheck.run(b, url, pg, max(4, N // 25), fail, bundled=bundled)
+    skipped = fontcheck.run(b, url, pg, max(4, N // 25), fail, bundled=bundled) if want('fonts') else 0
     print(f'font checks took {time.time() - t0:.0f} s')
     if errors:
         fail('page errors: ' + '; '.join(errors[:3]))
     pg.close()
 
     # row R16 (spec 9.4): the A3 print render in a fresh page, its time and peak memory
-    exportcheck.bench(b, url, fail, open_app)
+    if want('bench'):
+        exportcheck.bench(b, url, fail, open_app)
 
     # the frame and Simple mode at both phone sizes (spec 10, row R4)
-    appcheck.run(b, url, fail)
-    appcheck.run_photo(b, url, fail)
-    appcheck.run_limits(b, url, fail)
-    appcheck.run_fullest(b, url, fail)
+    if want('app'):
+        appcheck.run(b, url, fail)
+        appcheck.run_photo(b, url, fail)
+        appcheck.run_limits(b, url, fail)
+        appcheck.run_fullest(b, url, fail)
 
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)
 if fails:
     print(f'smoke: FAILED, {len(fails)} problems' + (f'; {skipped} online checks SKIPPED (not verified)' if skipped else ''))
 else:
-    print('smoke: passed' + (f', {skipped} online checks SKIPPED (not verified)' if skipped else ''))
+    print('smoke: passed' + (f' (parts {",".join(PARTS)} only)' if PARTS else '') + (f', {skipped} online checks SKIPPED (not verified)' if skipped else ''))
 sys.exit(1 if fails else 0)
