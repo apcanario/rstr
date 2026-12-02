@@ -12,7 +12,7 @@ import { specs } from '../src/engine/proof';
 import type { StyleId } from '../src/engine/spec';
 
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
-  swiss: '82e69c36',
+  swiss: '42fe1942',
   pomo: '1a873d7d',
   brutal: '1f2af508',
   vapor: 'cabbe2a2',

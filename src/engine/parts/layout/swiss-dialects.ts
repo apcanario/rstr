@@ -269,13 +269,14 @@ function counterGeom0(c: PartCtx, g: Grid, kind: FormKind, sx: number, sy: numbe
       // on column lines: the band's left edge snaps right to the next line, its width down to whole columns less a gutter
       const x = L + Math.ceil((r.x - L) / mod - 1e-6) * mod, cw0 = Math.floor((r.x + r.w - x + G) / mod + 1e-6);
       return { x, y: r.y, w: cw0 * mod - G, h: r.h };
-    }).filter((r) => r.w >= Math.min(3, cols) * mod - G && r.h >= g.ru);
+    // a band at least as wide as the corner block that holds every layer, the title too, at its own width (from the words)
+    }).filter((r) => r.w >= cw - G && r.h >= g.ru && textNeed(c.tx, W, r.w, G, 0.06) <= r.h);
     const best = bands.sort((a, b) => b.w * b.h - a.w * a.h)[0];
-    text = best && best.w * best.h > text.w * text.h ? best : text;
-    // every layer, the title too, needs this much depth across the measure (from the words): where no band holds it, the
-    // form is made smaller until a band of that depth at the edge away from it is clear (as the corner block's room is)
+    // where none does, the form is made smaller until a band across the measure, as deep as the words need, at the edge
+    // away from it is clear (as the corner block's room is)
     const needAll = snapUp(textNeed(c.tx, W, innerW, G, 0.06), g.ru);
-    if (refit && text.h < needAll) {
+    if (best) text = best;
+    else if (refit) {
       const band: Rect = sy > 0 ? { x: L, y: Math.max(T, B - needAll), w: innerW, h: Math.min(B - T, needAll) } : { x: L, y: T, w: innerW, h: Math.min(B - T, needAll) };
       form = refit((f) => rectClearOf(grown(f, 1.15), { x: band.x - G, y: band.y - G1, w: band.w + 2 * G, h: band.h + 2 * G1 }));
       text = band;
