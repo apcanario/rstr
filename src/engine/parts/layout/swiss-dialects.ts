@@ -385,8 +385,12 @@ function programme(c: PartCtx): Plan {
     }
   }
   plan.cells = cells;
-  // indices on every cell or on none
-  if (withIdx && idx.length && idx.length === cells.length) plan.cellLabels = idx;
+  // indices on every cell or on none, each starting on the first column line inside its cell with room for two figures
+  // (spec 8.1: text starts on a column line; review R25 S7 made them text). A strip of more cells than columns has a
+  // cell with no line in it: then no cell carries an index and the cells take the strip's depth back
+  const onLine = idx.map((r) => { const x = M + Math.ceil((r.x - M) / mod - 1e-6) * mod; return x + W * 0.045 <= r.x + r.w ? { ...r, x, w: r.x + r.w - x } : null; });
+  if (withIdx && idx.length && idx.length === cells.length && onLine.every(Boolean)) plan.cellLabels = onLine as Rect[];
+  else if (withIdx && idx.length === cells.length) for (const r of cells) r.h += lh;
   const all = cells.reduce((a, r) => ({ x: Math.min(a.x, r.x), y: Math.min(a.y, r.y), x1: Math.max(a.x1, r.x + r.w), y1: Math.max(a.y1, r.y + r.h) }), { x: Infinity, y: Infinity, x1: -Infinity, y1: -Infinity });
   if (cells.length) plan.boxes.graphic = { x: all.x, y: all.y, w: all.x1 - all.x, h: all.y1 - all.y };
   // the visible grid: hairline column and row lines over the page, or ticks at the margins
