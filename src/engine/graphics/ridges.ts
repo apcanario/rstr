@@ -38,6 +38,8 @@ export function ridgesGeom(box: Rect, p: Record<string, number>, r: () => number
 
 export const ridges: Constructed = {
   name: 'ridges',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['rows', 'height', 'weight'],
   keepInk: true,
   params: {
     rows: { min: 12, max: 90, def: 36, int: true },

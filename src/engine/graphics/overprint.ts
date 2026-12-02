@@ -64,6 +64,8 @@ export function overprintGeom(R: Rect, p: Record<string, number>, _r: () => numb
 
 export const overprint: Constructed = {
   name: 'overprint',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['overlap', 'size'],
   params: {
     count: { min: 2, max: 3, def: 2, int: true },
     shape: { min: 0, max: 2, def: 0, int: true },    // discs, squares, bands

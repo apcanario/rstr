@@ -39,6 +39,8 @@ export function sectionsGeom(box: Rect, p: Record<string, number>, r: () => numb
 
 export const sections: Constructed = {
   name: 'sections',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'height', 'gap'],
   keepInk: true,
   params: {
     count: { min: 2, max: 6, def: 3, int: true },

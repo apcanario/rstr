@@ -180,6 +180,8 @@ export const isR5Topo = (g: GraphicItem) => typeof g.params.render !== 'number';
 
 export const topo: Constructed = {
   name: 'topo',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['weight'],
   keepInk: true,
   params: {
     levels: { min: 5, max: 40, def: 16, int: true },     // R5's line count (the R5 draw only)

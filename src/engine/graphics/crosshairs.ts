@@ -17,6 +17,8 @@ export function crossGeom(R: { w: number; h: number }, mod: number, count: numbe
 
 export const crosshairs: Graphic = {
   name: 'crosshairs',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['weight'],
   params: {
     count: { min: 1, max: 16, def: 3, int: true },
     size: { min: 0.45, max: 0.9, def: 0.5, log: true },       // arm length, share of the box's short side

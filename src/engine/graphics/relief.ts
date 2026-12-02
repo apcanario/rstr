@@ -48,6 +48,8 @@ export function reliefGeom(box: Rect, p: Record<string, number>, r: () => number
 
 export const relief: Constructed = {
   name: 'relief',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['cols', 'size'],
   keepInk: true,
   params: {
     cols: { min: 10, max: 110, def: 36, int: true },

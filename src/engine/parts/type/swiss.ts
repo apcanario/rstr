@@ -58,7 +58,7 @@ export const MIN = { title: 40, subtitle: 20, info: 16, caption: 16 };
 const SIZE: Record<SizeClass, { k: number; lines: number }> = { small: { k: 0.65, lines: 2 }, normal: { k: 1, lines: 3 }, oversize: { k: 1.5, lines: 4 } };
 
 /** A block of text laid out with its top at 0: what it draws, and how tall it is. */
-interface Block { h: number; texts: TextIn[]; rects: { r: Rect; fill: string }[]; }
+interface Block { h: number; texts: TextIn[]; rects: { r: Rect; fill: string; xf?: { x: number; y: number; rot: number } }[]; }
 const inside = (r: Rect, F: Rect) => r.x >= F.x - 0.5 && r.y >= F.y - 0.5 && r.x + r.w <= F.x + F.w + 0.5 && r.y + r.h <= F.y + F.h + 0.5;
 
 /** The title's tracking in ems (spec 8.1: tight; spec 10.3 Type: tracking), narrowed to what passes 9.2. */
@@ -148,7 +148,7 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     const labCase = (v: string) => (o.labUpper ? upper(v) : o.lower ? v.toLocaleLowerCase() : v);
     const rh = Math.max(2, W * 0.003);
     const emit = (b: Block, dy: number) => {
-      for (const r of b.rects) items.push(mkRect({ ...r.r, y: r.r.y + dy }, r.fill));
+      for (const r of b.rects) items.push(r.xf ? mkRect(r.r, r.fill, { xf: { ...r.xf, y: r.xf.y + dy } }) : mkRect({ ...r.r, y: r.r.y + dy }, r.fill));
       for (const t of b.texts) items.push(mkText(m, { ...t, runs: t.runs.map((r) => ({ ...r, y: r.y + dy })) }));
     };
 
@@ -213,6 +213,8 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
       pairs.forEach((it, i) => {
         const x = ax + at(i), l = labs[i];
         if (l) b.texts.push({ slot: 'info', part: 'label' + i, font: label, size: l.size, tracking: l.tracking, runs: [{ s: l.lines[0], x: x + l.metrics[0].left, y: labH - l.desc }], fill: labInk, ink: [labInk], min: MIN.info });
+        // the label's arrow (Now, spec 8.1; review R25 S2): half an em after its ink, centred on its x-height
+        if (l && plan.labelArrow && !plan.solo) b.rects.push(...arrowRects(plan.labelArrow, x + l.metrics[0].left + l.width + l.size * 0.5, labH - l.desc, l.size, Math.max(2, W * 0.0019), labInk));
         if (it.v.trim()) {
           const v = oneOk
             ? fit(m, { text: it.v.replace(/\s*\n\s*/g, ' '), font: T.text, maxW: colW(i), maxH: infS * 2.4, start: oneS, step: 1, min: MIN.info, lh: 1.2, maxLines: 1 })
@@ -311,6 +313,22 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     } else stack(order(tb, sb), y, yb, pos.title === 'low' && !up);
     return items;
   }
+}
+
+/**
+ * An arrow of hairline rects (a shaft and an open head of two arms), as a label's (Swiss Now, spec 8.1): its foot at x,
+ * on the label's x-height above the baseline y (right), or standing on the baseline (up, down); about 0.9 em long.
+ */
+export function arrowRects(dir: 'right' | 'up' | 'down', x: number, y: number, em: number, lw: number, fill: string): { r: Rect; fill: string; xf?: { x: number; y: number; rot: number } }[] {
+  const L = em * 0.9, h = em * 0.36;
+  // the tip, and the shaft from the foot to it
+  const right = dir === 'right', yc = y - em * 0.36;
+  const tip = right ? { x: x + L, y: yc } : dir === 'up' ? { x: x + h, y: y - em * 0.72 } : { x: x + h, y };
+  const shaft: Rect = right ? { x, y: yc - lw / 2, w: L - lw * 0.5, h: lw } : { x: tip.x - lw / 2, y: y - em * 0.72 + (dir === 'up' ? lw * 0.5 : 0), w: lw, h: em * 0.72 - lw * 0.5 };
+  const a = right ? 0 : dir === 'up' ? -Math.PI / 2 : Math.PI / 2;
+  // each arm from the tip backwards, 45 degrees off the shaft
+  const arm = (rot: number) => ({ r: { x: -lw / 2, y: -lw / 2, w: h, h: lw }, fill, xf: { x: tip.x, y: tip.y, rot } });
+  return [{ r: shaft, fill }, arm(a + Math.PI * 0.75), arm(a - Math.PI * 0.75)];
 }
 
 /**

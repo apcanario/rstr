@@ -16,6 +16,7 @@
  * Everything from the graphic stream, so it never moves text (9.3).
  */
 import { GRAPHICS, prepare } from '../../graphics';
+import { seriesParams } from '../../graphics/types';
 import { chooseParams, clampTo, paramKey } from '../../graphics/params';
 import { allowRender } from '../../graphics/shade';
 import { fieldParams, isTopoFamily } from '../../graphics/field';
@@ -97,8 +98,6 @@ function rulingsItem(c: PartCtx, plan: Plan, ground: boolean): GraphicItem | nul
     { W: c.W, segs: segsStr(plan.rulings), ...chooseParams(GRAPHICS.rulings, c.spec.params, c.rg) });
   g.layer = ground ? 'ground' : 'back';
   g.yields = true;
-  // the cells' indices (Programme, spec 8.1, 7.2): micro labels in the marks' face, each in the strip under its cell
-  if (plan.cellLabels?.length) g.params.labels = plan.cellLabels.map((r, i) => `${Math.round(r.x)} ${Math.round(r.y)} ${String(i + 1).padStart(2, '0')}`).join(';');
   return g;
 }
 
@@ -188,8 +187,9 @@ export function seriesDraw(c: PartCtx, plan: Plan): Series | null {
   if (!n || (!allowed.length && !hand)) return null;
   const subject = hand ?? pick(rg, allowed), G = GRAPHICS[subject];
   const params = swissParams(subject, chooseParams(G, spec.params, rg));
-  // the stepped parameter: one the graphic draws across a range (an Advanced value pins it, so it is not stepped)
-  const steppable = Object.entries(G.params).filter(([k, R]) => !R.own && typeof spec.params[paramKey(subject, k)] !== 'number' && R.max > R.min && (!R.int || R.max - R.min >= 2) && !(subject === 'shade' && k === 'render'));
+  // the stepped parameter: one of the quantities the graphic lists for a series (`series`, review R25 S1), drawn across
+  // its range (an Advanced value pins it, so it is not stepped)
+  const steppable = Object.entries(G.params).filter(([k, R]) => seriesParams(G, params).includes(k) && !R.own && typeof spec.params[paramKey(subject, k)] !== 'number' && R.max > R.min && (!R.int || R.max - R.min >= 2));
   const us = rg(), up = rg(), ua = rg();
   if (!steppable.length) return { subject, params, step: '', prog: 0, accent: Math.floor(ua * n) };
   const step = steppable[Math.floor(us * steppable.length)][0];
@@ -251,10 +251,27 @@ function now(c: PartCtx, plan: Plan): Item[] {
   const second = P.accent2 && P.accent2 !== P.ground ? P.accent2 : P.accent;
   // shade drawn as a blend about half the time (an Advanced render wins), between the gradient's first and last stops
   const ub = rg();
+  const set = (name: string, k: string) => typeof spec.params[paramKey(name, k)] === 'number';
+  const G0 = plan.boxes.graphic;
   const params = (name: string, p: Record<string, number>) => {
     const q = nowParams(name, p);
-    if (name === 'shade' && typeof spec.params[paramKey('shade', 'render')] !== 'number') q.render = ub < NOW_BLEND ? 4 : allowRender(q.render, [0, 1, 2]);
-    if (name === 'shade' && q.render === 4 && typeof spec.params[paramKey('shade', 'to')] !== 'number') q.to = 1;
+    if (name === 'shade' && !set('shade', 'render')) q.render = ub < NOW_BLEND ? 4 : allowRender(q.render, [0, 1, 2]);
+    if (name === 'shade' && q.render === 4 && !set('shade', 'to')) q.to = 1;
+    // edge: the gradient or the graded grid fills the rest of the page (spec 8.1; review R25 S3): the shade's shape is
+    // its whole box (Advanced wins on each)
+    // orbit: one disc, ring or half disc (spec 8.1 "one large disc, ring or arc construction"; review R25 S4)
+    if (plan.frame === 'orbit' && name === 'shade' && !set('shade', 'shape')) q.shape = Math.round(q.shape) % 3;
+    if (plan.frame === 'edge' && G0) {
+      if (name === 'shade' && !set('shade', 'shape')) q.whole = 1;
+      // and runs from the accent to the ink, not out to the ground (half the band was bare)
+      if (name === 'shade' && !set('shade', 'to')) q.to = 1;
+      // the grid graded by tint in whole square cells, every cell drawn, so it fills its band (graded by size or weight
+      // it left most of the band bare: 4 to 60% inked on the stub)
+      if (name === 'gradgrid' && !set('gradgrid', 'what')) q.what = 2;
+      if (name === 'gradgrid' && !set('gradgrid', 'prim')) q.prim = 2;
+      if (name === 'gradgrid' && !set('gradgrid', 'hi')) q.hi = Math.max(q.hi ?? 1, 1);
+      if (name === 'gradgrid' && !set('gradgrid', 'vanish')) q.vanish = 0;
+    }
     return q;
   };
   const d: SwissDraw | null = swissDraw(c, plan, NOW_GRAPHICS, params);
@@ -287,7 +304,8 @@ export function dialectAfter(c: PartCtx, plan: Plan, items: Item[]): void {
   for (const it of items) {
     if (it.kind !== 'graphic' || !['rulings', 'form'].includes(it.name)) continue;
     // the form keeps off the text set on the ground; the title reversed out of it sits on its own plate
-    const keep = it.name === 'form' ? texts.filter((t) => !(t.kind === 'text' && t.slot === 'title' && plan.form)) : texts;
+    // (only the lead title set in the form's own box: a further headline placed over the form is kept off like the rest)
+    const keep = it.name === 'form' ? texts.filter((t) => !(t.kind === 'text' && t.slot === 'title' && !t.extra && plan.form && plan.boxes.title)) : texts;
     const qs = keep.map((t) => { const b = pad(bounds(t.quad), d); return [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]] as [number, number][]; });
     if (qs.length) it.avoid = [...(it.avoid ?? []), ...qs];
   }

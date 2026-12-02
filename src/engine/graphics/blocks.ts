@@ -34,6 +34,8 @@ export function blockCells(R: Rect, p: { sx: number; sy: number; side: number },
 
 export const blocks: Graphic = {
   name: 'blocks',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['disc'],
   params: P,
   draw(ctx, g, _r, T) {
     const G = blocks, C = g.colours, mod = Number(g.params.mod);

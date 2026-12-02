@@ -368,8 +368,9 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
       const still = fl.filter((id) => rank(id) === top && fl2.includes(id));
       if (still.length < fl.filter((id) => rank(id) === top).length) fixed++;
     }
-    // a lower layer is seldom what keeps a higher one out; record how often. R25 (Swiss's Basel, Programme and Now drawn
-    // by the layout seed) measured 8 of 69 on these seeds, over the tenth this held before (at most 7): the ceiling is 12%
-    expect(fixed, `${fixed} of ${crowded} crowded designs`).toBeLessThanOrEqual(Math.ceil(crowded * 0.12));
+    // a lower layer is seldom what keeps a higher one out: at most a tenth of the crowded designs (review R25 E1 put the
+    // ceiling back from 12% and fixed Basel `contrast` and `letter`, where the rise came from)
+    console.log(`a lower layer took the room: ${fixed} of ${crowded} crowded designs`);
+    expect(fixed, `${fixed} of ${crowded} crowded designs`).toBeLessThanOrEqual(Math.ceil(crowded * 0.1));
   });
 });

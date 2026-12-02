@@ -14,15 +14,17 @@ import { check } from '../src/engine/invariants';
 import { runIndependence, runInvariants, runLayers, runVariety, shuffleSeeds, varietyBase } from '../src/engine/proof';
 import { defaultSpec, lead, type Dialect, type Spec } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
-import { DIALECT_ODDS, swissDialectOf, swissLayout, SWISS_ALL_LAYOUTS, SWISS_LAYOUTS_OF } from '../src/engine/parts/layout/swiss';
-import { BASEL_GRAPHICS, NOW_GRAPHICS, progTerm, SERIES_KEYS, seriesValue, PROGRESSIONS } from '../src/engine/parts/graphics/swiss-dialects';
+import { swissDialectOf, swissLayout, SWISS_ALL_LAYOUTS, SWISS_LAYOUTS_OF } from '../src/engine/parts/layout/swiss';
+import { BASEL_GRAPHICS, NOW_GRAPHICS, loudGround, progTerm, SERIES_KEYS, seriesValue, PROGRESSIONS } from '../src/engine/parts/graphics/swiss-dialects';
 import { SWISS_GRAPHICS } from '../src/engine/parts/graphics/swiss';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { GRAPHICS } from '../src/engine/graphics';
+import { seriesParams } from '../src/engine/graphics/types';
 import { FORMAT_LIST } from '../src/engine/formats';
 import { contrast, needRatio } from '../src/engine/colour';
 import { inkOf } from '../src/engine/invariants';
-import { bounds, overlaps } from '../src/engine/geom';
+import { bounds, overlaps, unapply } from '../src/engine/geom';
+import { formOf as formOf2, grown, rectClearOf } from '../src/engine/graphics/form';
 import { rng, skip } from '../src/engine/rng';
 import { clock } from '../src/engine/graphics/clock';
 import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } from '../src/data/pairings';
@@ -67,7 +69,8 @@ describe('the three dialects\' layouts through 9.2 (spec 8.1, 9.2)', () => {
 
 describe('variety (spec 8.0, 8.1)', () => {
   test('each dialect alone passes the 60-shuffle test in 10 windows per format and shows its whole lists in 300', () => {
-    for (const d of DIALECTS) for (const f of ['1:1', '3:4', '9:16'] as const) {
+    // every format, A included (spec 8.0: each format from its own base; review R25 M1)
+    for (const d of DIALECTS) for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
       const v = runVariety(stubMeasure, 'swiss', f, 300, undefined, { dialect: d });
       console.log(`variety swiss ${d} ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty, `${d} ${f}`).toBe(true);
@@ -93,7 +96,9 @@ describe('variety (spec 8.0, 8.1)', () => {
       expect(planOf(s, sc).dialect).toBe(d);
     }
     console.log('dialects in 600 unpinned shuffles:', JSON.stringify(n));
-    for (const [d, w] of DIALECT_ODDS) expect(Math.abs((100 * (n[d] ?? 0)) / 600 - w), `${d}: ${n[d]} of 600`).toBeLessThanOrEqual(6);
+    // the spec's shares (8.1), written out here so the test fails if the code's odds are wrong (review R25 S9)
+    const want: Record<string, number> = { zurich: 40, now: 25, basel: 20, programme: 15 };
+    for (const d of DIALECTS) expect(Math.abs((100 * (n[d] ?? 0)) / 600 - want[d]), `${d}: ${n[d]} of 600`).toBeLessThanOrEqual(6);
   }, 300000);
 });
 
@@ -147,17 +152,39 @@ describe('Basel (spec 8.1)', () => {
     expect(letters).toBeGreaterThan(60);
   }, 300000);
   test('the accent is on one Scene item at most, none where the ground is the loud colour; no design has a third graphic', () => {
-    let some = 0;
+    let some = 0, loud = 0;
     for (const { s, sc } of designs()) {
       const P = choosePalette(s);
       if (P.accent === P.ink || P.accent === P.ground) continue;
       const hit = sc.items.filter((it) => (it.kind === 'text' ? [...inkOf(it), ...(typeof it.fill === 'string' ? [it.fill] : [])] : it.kind === 'rect' ? [typeof it.fill === 'string' ? it.fill : ''] : [...it.fills, ...Object.values(it.colours)]).includes(P.accent));
       expect(hit.length, `${sc.frame} ${JSON.stringify(s.seeds)}: ${hit.map((h) => (h.kind === 'graphic' ? h.name : h.kind)).join(', ')}`).toBeLessThanOrEqual(1);
       if (hit.length) some++;
-      const gs = graphics(sc).filter((g) => !g.yields);
+      // where the ground is the loud colour the accent is not used at all (review R25 M4)
+      if (loudGround(P)) { loud++; expect(hit.length, `loud ground ${P.ground}, ${sc.frame} ${JSON.stringify(s.seeds)}`).toBe(0); }
+      // never a third graphic: the form, the glyph and every library graphic count; only the layout's hairlines do not
+      // (review R25 S9)
+      const gs = graphics(sc).filter((g) => g.name !== 'rulings');
       expect(gs.length, `${sc.frame} ${gs.map((g) => g.name).join('+')}`).toBeLessThanOrEqual(2);
     }
     expect(some).toBeGreaterThan(30);
+    expect(loud).toBeGreaterThan(20);
+  }, 300000);
+  test('counter: no text item but the title meets the form grown to its drawn size; the form draws no cut unless Advanced sets one (review R25 S5, S6)', () => {
+    let counters = 0;
+    for (const { s, sc } of designs()) {
+      const g = sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'form');
+      if (!g) continue;
+      counters++;
+      expect(Number(g.params.line ?? 0), JSON.stringify(s.seeds)).toBe(0);
+      const f = grown(formOf2(g.params), Number(g.params.grow ?? 1));
+      for (const t of texts(sc)) {
+        if (t.slot === 'title' && !t.extra) continue;
+        // the page's own frame: the text's world ink back through the form's frame and transform (as paint places it)
+        const q = t.quad.map((p) => { const a = g.frame ? unapply(g.frame, p) : p; return g.xf ? unapply(g.xf, a) : a; });
+        expect(rectClearOf(f, bounds(q), 3), `${t.slot}.${t.part} in the form, ${JSON.stringify(s.seeds)}`).toBe(true);
+      }
+    }
+    expect(counters).toBeGreaterThan(60);
   }, 300000);
   test('no tilt; a quarter turn about one roll in six; contrast sets the title oversize, the others no oversize class', () => {
     let quarter = 0;
@@ -174,8 +201,8 @@ describe('Basel (spec 8.1)', () => {
 describe('Programme (spec 8.1)', () => {
   const N = 300;
   test('the cells of a series differ in one parameter only and that parameter follows its progression; the accent marks one cell', () => {
-    let series = 0, stepped = 0;
-    const progs = new Set<number>();
+    let series = 0, stepped = 0, read = 0;
+    const progs = new Set<number>(), same: string[] = [];
     for (let i = 0; i < N; i++) {
       const s = swiss(i, 'programme', 0x9a9e), sc = solve(s, stubMeasure).scene;
       const cells = sc.items.filter((it): it is GraphicItem => it.kind === 'graphic' && typeof it.params._k === 'number');
@@ -197,6 +224,17 @@ describe('Programme (spec 8.1)', () => {
       if (step) {
         stepped++;
         progs.add(Number(cells[0].params._prog));
+        // a quantity the graphic lists for a series (review R25 S1): never a shape, a direction, a form or a position
+        expect(seriesParams(GRAPHICS[cells[0].name], cells[0].params as Record<string, number>), `${cells[0].name} stepped ${step}`).toContain(step);
+        // the first and the last cell draw different ink (stub raster, each in its own box)
+        const byK0 = [...cells].sort((a, b) => Number(a.params._k) - Number(b.params._k)), a = cellInk(byK0[0], sc.ground), b = cellInk(byK0[byK0.length - 1], sc.ground);
+        if (a && b) {
+          read++;
+          let d = 0;
+          const n = Math.min(a.length, b.length);
+          for (let j = 0; j < n; j++) if (a[j] !== b[j]) d++;
+          if (d < n * 0.003) same.push(`${cells[0].name}.${step} ${PROGRESSIONS[Number(cells[0].params._prog)]} ${d} of ${n} px differ ${JSON.stringify(s.seeds)}`);
+        }
         // the values follow the progression: ordered as its terms are, first at the range's least, last at its most
         const byK = [...cells].sort((a, b) => Number(a.params._k) - Number(b.params._k));
         for (let j = 1; j < byK.length; j++) expect(Number(byK[j].params[step])).toBeGreaterThanOrEqual(Number(byK[j - 1].params[step]) - 1e-9);
@@ -205,8 +243,11 @@ describe('Programme (spec 8.1)', () => {
       const P = choosePalette(s);
       if (P.accent !== P.ink) expect(cells.filter((c) => c.colours.a === P.accent).length).toBe(1);
     }
+    console.log(`Programme: ${series} series, ${stepped} stepped, ${read} read on pixels, ${same.length} with the first and last cell alike: ${same.slice(0, 8).join('; ')}`);
     expect(series).toBeGreaterThan(250);
     expect(stepped).toBeGreaterThan(200);
+    expect(read).toBeGreaterThan(stepped * 0.8);
+    expect(same, same.slice(0, 5).join('\n')).toEqual([]);
     expect([...progs].sort()).toEqual([0, 1, 2, 3]);
     // the terms of each progression
     expect([0, 1, 2, 3].map((k) => progTerm(0, k, 4))).toEqual([0, 1 / 3, 2 / 3, 1]);
@@ -237,15 +278,71 @@ describe('Programme (spec 8.1)', () => {
   }, 300000);
 });
 
-/** Rasterise a blend under a text item's ink box and read every pixel there against the text's inks (spec 5 on pixels). */
+describe('a graphic that keeps off the text is held to it (spec 9.2; review R25 S10)', () => {
+  test('9.2 reads a hairline under a text item it does not avoid: Programme\'s grid with its holes taken out fails, as it is passes', () => {
+    let tried = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = swiss(i, 'programme', 0x5a10), sc = solve(s, stubMeasure).scene;
+      const ru = sc.items.findIndex((it) => it.kind === 'graphic' && it.name === 'rulings' && !!it.avoid?.length);
+      if (ru < 0) continue;
+      expect(check(sc), JSON.stringify(s.seeds)).toEqual([]);
+      const g = sc.items[ru] as GraphicItem;
+      // only where a hairline crosses a text item: the grid over the page, not ticks at the margins
+      if (!texts(sc).some((t) => overlaps(g.quad, t.quad))) continue;
+      tried++;
+      const bare: Scene = { ...sc, items: sc.items.map((it, j) => (j === ru ? { ...g, avoid: undefined } : it)) };
+      expect(check(bare).length, `the grid without its holes passed ${JSON.stringify(s.seeds)}`).toBeGreaterThan(0);
+      // and a hairline drawn over a text item it does not avoid fails rule 3, `yields` or not
+      const over: Scene = { ...sc, items: [...sc.items.filter((_, j) => j !== ru), { ...g, avoid: undefined }] };
+      expect(check(over).some((f) => f.rule === 3), JSON.stringify(s.seeds)).toBe(true);
+    }
+    expect(tried).toBeGreaterThan(10);
+  });
+});
+
+/** A cell's pixels on the stub raster, in its own box (the cell's graphic as paint draws it, clipped to the box); null where the raster cannot draw it. */
+function cellInk(g: GraphicItem, ground: string): Uint8Array | null {
+  const w = Math.max(1, Math.round(g.box.w)), h = Math.max(1, Math.round(g.box.h)), R = new Raster(w, h, ground);
+  try {
+    R.translate(-g.box.x, -g.box.y);
+    R.beginPath(); R.rect(g.box.x, g.box.y, g.box.w, g.box.h); R.clip();
+    GRAPHICS[g.name].draw(R as unknown as CanvasRenderingContext2D, g, skip(rng(g.seed), g.skip), clock(null));
+  } catch { return null; }
+  // a raster the stub cannot draw this graphic on is left blank: not read
+  const g0 = new Raster(1, 1, ground).px;
+  for (let j = 0; j < R.px.length; j++) if (R.px[j] !== g0[j % 3]) return R.px as unknown as Uint8Array;
+  return null;
+}
+
+/**
+ * Rasterise a blend as paint draws it (its frame, its box's clip, its plate, its page transform: review R25 M3, so a
+ * turned or framed page is read too) and read every pixel under a text item's ink box that the blend painted against
+ * the text's inks (spec 5 on pixels).
+ */
 function blendLow(sc: Scene, g: GraphicItem, t: TextItem): { n: number; low: number; worst: number } {
-  const B = bounds(t.quad), R = new Raster(sc.w, sc.h, sc.ground);
-  GRAPHICS.shade.draw(R as unknown as CanvasRenderingContext2D, g, skip(rng(g.seed), g.skip), clock(null));
-  const box = g.box, need = needRatio(t.px);
+  const B = bounds(t.quad), R = new Raster(sc.w, sc.h, sc.ground), E = new Raster(sc.w, sc.h, sc.ground);
+  const place = (c: Raster, xf?: { x: number; y: number; rot: number }) => { if (xf) { c.translate(xf.x, xf.y); c.rotate(xf.rot); } };
+  // the same clip drawn twice, once with the blend and once in a colour off the palette: where they differ it painted
+  for (const [c, draw] of [[R, true], [E, false]] as const) {
+    c.save();
+    place(c, g.frame);
+    const b = g.box;
+    c.beginPath();
+    if (g.cut === 'disc') c.arc(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) / 2, 0, Math.PI * 2);
+    else c.rect(b.x, b.y, b.w, b.h);
+    c.clip();
+    if (g.plate) { c.fillStyle = g.plate; c.fillRect(b.x, b.y, b.w, b.h); }
+    if (!draw) { c.fillStyle = '#010203'; c.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8); }
+    place(c, g.xf);
+    if (draw) GRAPHICS.shade.draw(c as unknown as CanvasRenderingContext2D, g, skip(rng(g.seed), g.skip), clock(null));
+    c.restore();
+  }
+  const need = needRatio(t.px);
   let n = 0, low = 0, worst = Infinity;
   for (let y = Math.max(0, Math.floor(B.y)); y < Math.min(sc.h, Math.ceil(B.y + B.h)); y++) for (let x = Math.max(0, Math.floor(B.x)); x < Math.min(sc.w, Math.ceil(B.x + B.w)); x++) {
-    if (x < box.x || x >= box.x + box.w || y < box.y || y >= box.y + box.h) continue;
-    const i = (y * R.w + x) * 3, hex = '#' + [R.px[i], R.px[i + 1], R.px[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+    const i = (y * R.w + x) * 3;
+    if (E.px[i] !== 1 || E.px[i + 1] !== 2 || E.px[i + 2] !== 3) continue;
+    const hex = '#' + [R.px[i], R.px[i + 1], R.px[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
     n++;
     const c = Math.min(...inkOf(t).map((k) => contrast(k, hex)));
     worst = Math.min(worst, c);
@@ -257,7 +354,7 @@ function blendLow(sc: Scene, g: GraphicItem, t: TextItem): { n: number; low: num
 describe('Now (spec 8.1)', () => {
   const N = 300;
   test('no ground item is a blend; every blend sits inside a shape in a box of the layout\'s, never the whole page; text over a blend passes contrast on pixels', () => {
-    let blends = 0, over = 0;
+    let blends = 0, over = 0, turned = 0;
     const lows: string[] = [];
     for (let i = 0; i < N; i++) {
       const s = swiss(i, 'now', 0x7070), sc = solve(s, stubMeasure).scene;
@@ -265,23 +362,73 @@ describe('Now (spec 8.1)', () => {
       for (const g of sc.items.filter(isBlend) as GraphicItem[]) {
         blends++;
         expect(g.layer).not.toBe('ground');
-        // the shade draws its blend inside one of its shapes, clipped to the box; the box is never the whole canvas
-        expect(Math.round(Number(g.params.shape))).toBeGreaterThanOrEqual(0);
-        expect(g.box.w * g.box.h, `${sc.frame} blend box`).toBeLessThan(sc.w * sc.h * 0.98);
+        // the blend's box lies in the layout's graphic box or one of its fields, and under 60% of the page (review R25 S9;
+        // the most measured at review was 43%)
+        const p = planOf(s, sc), homes = [p.boxes.graphic, ...(p.fields ?? [])].filter((r): r is NonNullable<typeof r> => !!r);
+        const local = g.box;
+        const inBox = (r: { x: number; y: number; w: number; h: number }) => local.x >= r.x - 1 && local.y >= r.y - 1 && local.x + local.w <= r.x + r.w + 1 && local.y + local.h <= r.y + r.h + 1;
+        expect(homes.some(inBox), `${sc.frame} blend box ${JSON.stringify(g.box)} in ${JSON.stringify(homes)}`).toBe(true);
+        expect(g.box.w * g.box.h, `${sc.frame} blend box`).toBeLessThan(sc.w * sc.h * 0.6);
         // the blend runs between the palette's gradient stops
         const P = choosePalette(s), grad = P.gradient ?? [];
         expect([g.colours.a, g.colours.ink]).toEqual([grad[0], grad[grad.length - 1]]);
         for (const t of texts(sc)) {
-          if (!overlaps(g.quad, t.quad) || sc.transform !== 'none' || g.frame) continue;
+          if (!overlaps(g.quad, t.quad)) continue;
           over++;
+          if (sc.transform !== 'none' || g.frame) turned++;
           const r = blendLow(sc, g, t);
           if (r.low) lows.push(`${t.slot}.${t.part} ${r.worst.toFixed(2)} ${JSON.stringify(s.seeds)}`);
         }
       }
     }
-    console.log(`Now: ${blends} blends in ${N} designs, ${over} text items over one, read on pixels`);
+    console.log(`Now: ${blends} blends in ${N} designs, ${over} text items over one (${turned} on a turned or framed page), read on pixels`);
     expect(blends).toBeGreaterThan(40);
     expect(lows, lows.slice(0, 3).join('\n')).toEqual([]);
+  }, 300000);
+  test('edge: the title set to the measure or as deep as its box allows; the gradient or graded grid inks most of its box. orbit: the construction large and mostly on the page. A quarter turn about one roll in six (review R25 S3, S4, M2)', () => {
+    let edges = 0, orbits = 0, quarter = 0, wideLabels = 0;
+    for (let i = 0; i < 600; i++) {
+      const s = swiss(i, 'now', 0x7072), sc = solve(s, stubMeasure).scene;
+      if (sc.transform === 'quarter') quarter++;
+      if (sc.layout === 'fallback') continue;
+      const p = planOf(s, sc), at = JSON.stringify(s.seeds);
+      if (sc.frame === 'edge') {
+        edges++;
+        const ts = texts(sc).filter((t) => t.slot === 'title' && !t.extra), TB = p.boxes.title!;
+        if (ts.length) {
+          // as large as fits: the widest line reaches 0.85 of the measure, or the title and subtitle fill 0.8 of the box's depth
+          const w = Math.max(...ts.map((t) => bounds(t.quad).w)), blk = texts(sc).filter((t) => (t.slot === 'title' || t.slot === 'subtitle') && !t.extra).map((t) => bounds(t.quad));
+          const depth = Math.max(...blk.map((b) => b.y + b.h)) - Math.min(...blk.map((b) => b.y));
+          expect(w >= 0.85 * TB.w || depth >= 0.8 * TB.h, `edge title ${(w / TB.w).toFixed(2)} of the measure, ${(depth / TB.h).toFixed(2)} of the depth ${at}`).toBe(true);
+        }
+        const g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && (x.name === 'shade' || x.name === 'gradgrid') && x.layer !== 'ground');
+        if (g && !g.cut) {
+          const W0 = Math.round(g.box.w), H0 = Math.round(g.box.h), R = new Raster(W0, H0, sc.ground);
+          R.translate(-g.box.x, -g.box.y); R.beginPath(); R.rect(g.box.x, g.box.y, g.box.w, g.box.h); R.clip();
+          GRAPHICS[g.name].draw(R as unknown as CanvasRenderingContext2D, g, skip(rng(g.seed), g.skip), clock(null));
+          const G0 = new Raster(1, 1, sc.ground).px;
+          let ink = 0;
+          for (let j = 0; j < W0 * H0; j++) if (R.px[j * 3] !== G0[0] || R.px[j * 3 + 1] !== G0[1] || R.px[j * 3 + 2] !== G0[2]) ink++;
+          expect(ink / (W0 * H0), `edge ${g.name} inks ${((100 * ink) / (W0 * H0)).toFixed(0)}% of its box ${at}`).toBeGreaterThanOrEqual(0.6);
+        }
+      }
+      // (on an upright page: a turned page's graphic box is bled to the canvas, so it is not the construction's)
+      if (sc.frame === 'orbit' && sc.transform === 'none') {
+        orbits++;
+        const gb = p.boxes.graphic!, pg = p.page, short = Math.min(pg.w, pg.h);
+        const on = (Math.max(0, Math.min(gb.x + gb.w, pg.w) - Math.max(gb.x, 0)) * Math.max(0, Math.min(gb.y + gb.h, pg.h) - Math.max(gb.y, 0))) / (gb.w * gb.h);
+        // a labels' block across the measure leaves the construction the depth between the blocks (a 1:1 page: a little less)
+        const wide = !!p.boxes.text && p.boxes.text.w > p.boxes.title!.w + 1;
+        if (wide) wideLabels++;
+        expect(gb.w / short, `orbit construction ${(gb.w / short).toFixed(2)} of the shorter side ${at}`).toBeGreaterThanOrEqual(wide ? 0.45 : 0.55);
+        expect(on, `orbit construction ${(on * 100).toFixed(0)}% on the page ${at}`).toBeGreaterThanOrEqual(0.8);
+        for (const it of sc.items) if (it.kind === 'graphic' && it.name === 'shade') expect(Math.round(Number(it.params.shape)), 'orbit shade a disc, ring or half disc').toBeLessThanOrEqual(2);
+      }
+    }
+    console.log(`Now: ${edges} edge, ${orbits} orbit (${wideLabels} with the labels across the measure), ${quarter} of 600 turned`);
+    expect(edges).toBeGreaterThan(120);
+    expect(orbits).toBeGreaterThan(100);
+    expect(Math.abs(quarter / 600 - 1 / 6)).toBeLessThan(0.04);
   }, 300000);
   test('a title of two words or more uses the pairing\'s narrow and wide where it has them (the display weight against the text weight where it has neither)', () => {
     const both = PAIRINGS.swiss.filter((p) => p.narrow && p.wide), none = PAIRINGS.swiss.filter((p) => !p.narrow && !p.wide);
@@ -318,6 +465,45 @@ describe('no blend outside Now (spec 8.0, 8.1)', () => {
       }
     }
     expect(shades).toBeGreaterThan(20);
+  }, 300000);
+});
+
+/**
+ * The 'a lower layer took the room' run of tests/layers.test.ts (review R17 S1), restricted to Swiss in one dialect: of
+ * the designs where a layer is flagged, how many free the highest flagged level's room when every lower layer is off.
+ */
+export function crowdedRun(dialect: Dialect, seeds = 40): { crowded: number; fixed: number; which: string[] } {
+  let crowded = 0, fixed = 0;
+  const which: string[] = [];
+  for (let i = 0; i < seeds; i++) {
+    const s = defaultSpec({ layout: 950 + i, colour: 2, graphic: 3, type: 4 });
+    s.style = 'swiss'; s.format = '9:16'; s.pick.dialect = dialect;
+    s.text = [
+      { id: 'h1', level: 'headline', v: 'Signal and noise', on: true, pos: null },
+      { id: 's1', level: 'subhead', v: 'A modular identity system', on: true, pos: null },
+      { id: 'd1', level: 'data', v: [{ k: 'Where', v: 'Lisboa' }, { k: 'When', v: '23 Nov 2026' }], on: true, pos: null },
+      { id: 'c1', level: 'caption', v: 'Printed in an edition of forty, numbered by hand', on: true, pos: null },
+      { id: 's2', level: 'subhead', v: 'Rules and seeded randomness, set by hand', on: true, pos: null },
+      { id: 'h2', level: 'headline', v: 'Second title', on: true, pos: null },
+    ];
+    const sc = solve(s, stubMeasure).scene, fl = sc.flagged ?? [];
+    if (!fl.length || sc.layout === 'fallback') continue;
+    crowded++;
+    const rank = (id: string) => ['headline', 'subhead', 'data', 'body', 'label', 'caption'].indexOf(s.text.find((l) => l.id === id)!.level);
+    const top = Math.min(...fl.map(rank));
+    const off = { ...s, text: s.text.map((l) => (rank(l.id) > top ? { ...l, on: false } : l)) };
+    const fl2 = solve(off, stubMeasure).scene.flagged ?? [];
+    if (fl.filter((id) => rank(id) === top && fl2.includes(id)).length < fl.filter((id) => rank(id) === top).length) { fixed++; which.push(`${sc.frame} seed ${i}`); }
+  }
+  return { crowded, fixed, which };
+}
+describe('the lowest levels give way first in each dialect (spec 8.6, review R25 E1)', () => {
+  // Basel, Programme and Now (Zurich's own share on these lists is older than R25 and Carried). Programme and Now flag
+  // nothing on these lists today, so their runs hold only while that is so
+  for (const d of NEW) test(`${d}: a lower layer keeps a higher one out in a tenth of the crowded lists of 120 at most`, () => {
+    const r = crowdedRun(d, 120);
+    console.log(`crowded swiss ${d} (stub): ${r.fixed} of ${r.crowded} freed by turning the lower layers off: ${r.which.join(', ')}`);
+    expect(r.fixed, r.which.join(', ')).toBeLessThanOrEqual(Math.ceil(r.crowded * 0.1));
   }, 300000);
 });
 

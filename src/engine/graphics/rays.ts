@@ -41,6 +41,8 @@ export function raysGeom(R: Rect, p: Record<string, number>, r: () => number) {
 
 export const rays: Constructed = {
   name: 'rays',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'weight'],
   params: {
     count: { min: 6, max: 64, def: 24, int: true, log: true },
     series: SERIES_RANGE,

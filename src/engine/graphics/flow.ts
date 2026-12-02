@@ -42,6 +42,8 @@ export function flowGeom(box: Rect, p: Record<string, number>, r: () => number):
 
 export const flow: Constructed = {
   name: 'flow',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'weight'],
   keepInk: true,
   params: {
     count: { min: 20, max: 900, def: 220, int: true, log: true },

@@ -5,6 +5,8 @@ import type { Graphic } from './types';
 
 export const rings: Graphic = {
   name: 'rings',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'weight'],
   params: {
     count: { min: 2, max: 40, def: 10, int: true, log: true },
     weight: { min: 0.2, max: 0.9, def: 0.4 },      // the heaviest ring, share of the pitch

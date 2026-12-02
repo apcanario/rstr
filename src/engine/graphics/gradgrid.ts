@@ -79,6 +79,8 @@ export function gradgridGeom(R: Rect, p: Record<string, number>, _r: () => numbe
 
 export const gradgrid: Constructed = {
   name: 'gradgrid',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['cols', 'levels', 'hi'],
   params: {
     cols: { min: 4, max: 40, def: 12, int: true, log: true },
     prim: { min: 0, max: 6, def: 0, int: true },     // disc, ring, square, triangle, cross, half disc, bar

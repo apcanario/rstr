@@ -38,6 +38,8 @@ export function quarterGeom(R: Rect, p: Record<string, number>, r: () => number)
 
 export const quarter: Constructed = {
   name: 'quarter',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['cols', 'tiles'],
   params: {
     cols: { min: 2, max: 12, def: 5, int: true },
     rule: { min: 0, max: 3, def: 1, int: true },     // ordered, mirrored, by row, by the seed

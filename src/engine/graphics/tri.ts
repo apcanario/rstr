@@ -49,6 +49,8 @@ export function triGeom(R: Rect, p: Record<string, number>, r: () => number) {
 
 export const tri: Constructed = {
   name: 'tri',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: (p) => (Math.round(p.form) === 0 ? ['module'] : ['count']),
   params: {
     count: { min: 1, max: 80, def: 12, int: true, log: true },
     form: { min: 0, max: 3, def: 1, int: true },     // one wedge, a row, chevrons, a tessellation

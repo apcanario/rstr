@@ -5,8 +5,8 @@
  *   item at most, and that is a graphic). `contrast`: the title oversize in its band, every other layer at its least
  *   size in the far corner. `counter`: the title reversed out of the form, on a plate of the form's colour.
  * - Programme: small and even, no oversize class, all lower case (the title always, by rule); labels and caption in the
- *   pairing's `labels` face (its label face where it has none), tracked. The cells' indices are micro labels drawn with
- *   the grid (graphics), not text.
+ *   pairing's `labels` face (its label face where it has none), tracked. The cells' indices are label text in that face,
+ *   one under each cell (review R25 S7).
  * - Now: the title as typed or upper case (the type stream; Advanced `type.case` wins), very tight; width contrast, the
  *   pairing's `narrow` and `wide` on alternate lines (where it has one of them, against the display face; with neither,
  *   the display weight against the text weight); labels and caption in the `labels` face, small, upper case, tracked.
@@ -14,10 +14,14 @@
  * Every text level of 8.6 is set: the slots here, body and label by the shared placer from each dialect's LevelSets.
  */
 import { mix, rng } from '../../rng';
+import { needRatio } from '../../colour';
+import { mkText } from '../../items';
+import { fitLine } from '../../text';
+import { inkOn } from '../shared/field';
 import type { FontRef, Item } from '../../scene';
 import type { Pairing } from '../../../data/pairings';
 import type { PartCtx, Plan, SizeClass } from '../types';
-import { setSwiss, titleTrack, type SwissOpts } from './swiss';
+import { MIN, setSwiss, titleTrack, type SwissOpts } from './swiss';
 
 export { BASEL_LEVELS, NOW_LEVELS, PROGRAMME_LEVELS } from './swiss-levels';
 
@@ -57,6 +61,25 @@ export function widthFaces(T: Pairing, weight = false): FontRef[] {
 }
 const trackOf = (spec: { params: Record<string, unknown> }, def: number) => (typeof spec.params['type.track'] === 'number' ? titleTrack(spec) : def);
 
+/**
+ * Programme's cell indices (spec 8.1: labels in the `labels` face; review R25 S7): 01, 02, ... as label text, one in
+ * the strip under each cell, tracked, at the label size and never under the minimum, in the ink that reads on the
+ * ground. Text, so 9.2 reads them and the hairlines keep off them (`dialectAfter`).
+ */
+export const PROGRAMME_INDEX_TRACK = 0.08;
+function cellIndices(c: PartCtx, plan: Plan, lab: FontRef): Item[] {
+  const { W, m, P } = c, out: Item[] = [];
+  const size = Math.max(MIN.info, Math.round(W * 0.017));
+  plan.cellLabels!.forEach((r, i) => {
+    const s = String(i + 1).padStart(2, '0');
+    const f = fitLine(m, s, lab, size, MIN.info, r.w, PROGRAMME_INDEX_TRACK, false, Math.max(r.h, MIN.info * 1.2));
+    if (!f) return;
+    const ink = inkOn(P, P.ground, needRatio(f.size));
+    out.push({ ...mkText(m, { slot: 'info', part: 'index' + i, font: lab, size: f.size, tracking: f.tracking, runs: [{ s: f.lines[0], x: r.x + f.metrics[0].left, y: r.y + f.asc }], fill: ink, ink: [ink], min: MIN.info }), furniture: true });
+  });
+  return out;
+}
+
 /** The slots of Basel, Programme and Now (spec 8.1) on the Swiss setter. */
 export function dialectType(c: PartCtx, plan: Plan): Item[] | null {
   const { spec, T, P } = c, solo = !!plan.solo;
@@ -64,11 +87,15 @@ export function dialectType(c: PartCtx, plan: Plan): Item[] | null {
   let o: SwissOpts;
   if (plan.dialect === 'basel') {
     o = { caseK: baselCase(spec), track: titleTrack(spec), labAccent: false, capUpper: true, labUpper: true, sizes: BASEL_SIZE, titleBox: box };
-    if (plan.frame === 'contrast' && !solo) o.smallest = true;
+    // contrast: every layer but the title at its least size, a further subhead, data or caption too (review R25 E1: set
+    // at its own size it is more than 1.25 of its lead's and finds no room)
+    if (plan.frame === 'contrast' && (!solo || !c.tx.title.on)) o.smallest = true;
     if (plan.frame === 'counter' && box) o.titlePlate = P.ink;
   } else if (plan.dialect === 'programme') {
     const lab = T.labels ?? T.label ?? T.text;
     o = { caseK: 'lower', track: titleTrack(spec), labAccent: false, capUpper: false, labUpper: false, lower: true, labelFace: lab, capFace: lab, sizes: PROGRAMME_SIZE, titleBox: box, subWith: true };
+    const out = setSwiss(c, plan, o);
+    return out && !solo && plan.cellLabels?.length ? [...out, ...cellIndices(c, plan, lab)] : out;
   } else {
     const lab = T.labels ?? T.label ?? T.text;
     o = { caseK: nowCase(spec), track: trackOf(spec, NOW_TRACK), labAccent: true, capUpper: true, labUpper: true, labelFace: lab, capFace: lab, sizes: NOW_SIZE, titleBox: box, subWith: true, titleFonts: widthFaces(T, typeof spec.params['type.weight'] === 'number') };

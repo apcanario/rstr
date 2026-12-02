@@ -152,13 +152,18 @@ export interface Plan {
   solo?: boolean;
   /** The cells of a series (Swiss Programme, spec 8.1): each the graphic box of one cell, in page order. */
   cells?: Rect[];
-  /** Where each cell's index (01, 02, ...) goes, beside its cell (spec 8.1, 7.2); absent: no index. */
+  /** Where each cell's index (01, 02, ...) goes, under its cell (spec 8.1): set by the type part as label text (review R25 S7); absent: no index. */
   cellLabels?: Rect[];
   /** The fields the info pairs are set in, one pair a field (Swiss Now `ticket` and `edge`); absent: the grid's columns. */
   infoCols?: Rect[];
   /** The flat form the title is reversed out of (Swiss Basel `counter`, spec 8.1), in the page. */
   form?: FormGeom;
-  /** Hairlines the layout draws (Swiss Programme's visible grid, Now's frame, leaders, field borders and arrows). */
+  /**
+   * The arrow each info label carries (Swiss Now `edge` and `ticket`, spec 8.1: labels "with arrows"), drawn by the type
+   * part after the label's ink, pointing right, up or down (review R25 S2); absent: none.
+   */
+  labelArrow?: 'right' | 'up' | 'down';
+  /** Hairlines the layout draws (Swiss Programme's visible grid, Now's frame, leaders and field borders). */
   rulings?: Seg[];
   /** The page's inner margin where a hairline frame stands one margin in (Swiss Now): text keeps this far from the edge. */
   inner?: number;

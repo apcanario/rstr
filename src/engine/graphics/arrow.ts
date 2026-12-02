@@ -4,6 +4,8 @@ import type { Graphic } from './types';
 
 export const arrow: Graphic = {
   name: 'arrow',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'weight'],
   params: {
     dir: { min: 0, max: 3, def: 0, int: true },        // right, left, up, down
     count: { min: 1, max: 5, def: 1, int: true },       // arrows in a row

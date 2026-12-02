@@ -42,6 +42,8 @@ export function stepsGeom(R: Rect, p: Record<string, number>, r: () => number) {
 
 export const steps: Constructed = {
   name: 'steps',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'top', 'gap'],
   params: {
     count: { min: 3, max: 24, def: 8, int: true },
     series: { ...SERIES_RANGE, def: 0 },

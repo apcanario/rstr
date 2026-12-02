@@ -444,13 +444,18 @@ with served() as url, browser() as b:
         # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
         # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
         # build's figures on this machine (R7_BENCH; R19: at most twice them without a changelog line); the four tiles
-        for fin in ['clean', 'grain', 'grunge', 'vhs', 'glitch']:
-            for style, d in [('swiss', None), ('pomo', 'icecream'), ('pomo', 'photocopy'), ('brutal', None), ('vapor', None)]:
+        # Swiss is pinned to Zurich, the design R7 timed: since R25 the layout seed draws one of four dialects, and these
+        # seeds drew Programme `matrix` with twelve ridges cells, another design, not a slower engine (review R25 S8).
+        # Basel, Programme and Now get a line each (Clean) with no R7 figure to compare with
+        benches = [(fin, style, d) for fin in ['clean', 'grain', 'grunge', 'vhs', 'glitch'] for style, d in [('swiss', 'zurich'), ('pomo', 'icecream'), ('pomo', 'photocopy'), ('brutal', None), ('vapor', None)]]
+        benches += [('clean', 'swiss', d) for d in ['basel', 'programme', 'now']]
+        for fin, style, d in benches:
                 spec = pg.evaluate('([s, d, fin]) => { const x = window.__rstr.spec(); x.style = s; x.format = "9:16"; x.finish = fin; x.marks = "full"; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; if (d) x.pick.dialect = d; return x; }', [style, d, fin])
                 runs = [pg.evaluate('(s) => window.__rstr.bench(s)', spec) for _ in range(3)]
                 t = sorted(runs, key=lambda x: x['total'])[1]
-                key = f'{fin} {style} {d or ""}'.strip()
-                was, runs7 = R7_BENCH.get(key), [r['bench'][key] for r in base7['benchRuns'] if key in r['bench']]
+                # R7's key for Swiss names no dialect: it drew Zurich
+                key = f'{fin} {style} {"" if d == "zurich" else d or ""}'.strip()
+                was, runs7 = (R7_BENCH.get(key), [r['bench'][key] for r in base7['benchRuns'] if key in r['bench']]) if style != 'swiss' or d == 'zurich' else (None, [])
                 print(f'export 9:16 {fin:6} {style:6} {d or "":9}  total {t["total"]:6.0f} ms' + (f' ({t["total"] / was:.2f} x R7\'s {was} ms; R7 timed at {", ".join(map(str, runs7))})' if was else '') + f' (scene {t["scene"]:.0f}, paint {t["paint"]:.0f}, effect {t["effect"]:.0f}, text {t["text"]:.0f}, guard {t["guard"]:.0f}, jpeg {t["encode"]:.0f})' + (f'; copier pass alone {t["pass"]:.0f} ms' if t['pass'] else ''))
                 if t['total'] > 8000:
                     fail(f'export 9:16 {fin} {style}: {t["total"]:.0f} ms', spec)

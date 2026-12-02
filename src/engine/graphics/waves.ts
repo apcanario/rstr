@@ -5,6 +5,8 @@ import type { Graphic } from './types';
 
 export const waves: Graphic = {
   name: 'waves',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'amp', 'weight'],
   params: {
     count: { min: 3, max: 40, def: 12, int: true, log: true },
     amp: { min: 0.005, max: 0.2, def: 0.04, log: true },    // share of the box height

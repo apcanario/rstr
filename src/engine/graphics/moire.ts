@@ -44,6 +44,8 @@ export function moireGeom(R: Rect, p: Record<string, number>, _r: () => number) 
 
 export const moire: Constructed = {
   name: 'moire',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['pitch', 'weight', 'delta'],
   params: {
     kind: { min: 0, max: 1, def: 0, int: true },     // lines, rings
     pitch: { min: 0.004, max: 0.08, def: 0.016, log: true },  // share of the canvas width: hairline to bar

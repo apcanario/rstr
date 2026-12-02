@@ -176,7 +176,9 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
   // (a graphic marked to knock out round the glyphs keeps off them once the type is set, and where the style's text
   // crosses graphics by rule it carries its own contrast: neither is read here)
   const crosses = !!type.soloOver?.(plan);
-  const sofar: Item[] = [...below.filter((i) => !(i.kind === 'graphic' && (i.knock || (crosses && i.layer !== 'ground' && !i.pass)))), ...text.map(world)];
+  // a graphic that keeps off the text (`yields`, Swiss R25) is cut round every text item after the type part, so it is
+  // never behind one placed here; the Scene's own check reads it once cut (review R25 S10)
+  const sofar: Item[] = [...below.filter((i) => !(i.kind === 'graphic' && (i.knock || i.yields || (crosses && i.layer !== 'ground' && !i.pass)))), ...text.map(world)];
   const legal = (out: Item[]) => {
     const items = [...sofar, ...out.map(world)];
     const sc = { items, ground: c.P.ground, w: W, h: H, format: c.spec.format } as unknown as Scene;

@@ -20,6 +20,8 @@ export const allowRender = (v: number, allowed: readonly number[]): number => (a
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 export function shadeShape(R: Rect, p: Record<string, number>): Shape {
+  // the whole box (an item param, not a ranged one: the layout's choice, Swiss Now `edge`, review R25 S3)
+  if (p.whole === 1) return { t: 'rect', x: R.x, y: R.y, w: R.w, h: R.h };
   const S = Math.min(R.w, R.h) * p.size, cx = R.x + R.w / 2, cy = R.y + R.h / 2, h = S / 2;
   switch (SHADE_SHAPES[Math.round(p.shape)] ?? 'disc') {
     case 'ring': return { t: 'ring', x: cx, y: cy, r0: h * 0.45, r1: h };
@@ -93,6 +95,8 @@ export function shadeGeom(R: Rect, p: Record<string, number>, _r: () => number) 
 
 export const shade: Constructed = {
   name: 'shade',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: (p) => (Math.round(p.render) === 0 ? ['steps', 'size'] : ['size']),
   params: {
     shape: { min: 0, max: 6, def: 0, int: true },    // disc, ring, half disc, square, band, triangle, pill
     render: { min: 0, max: 4, def: 0, int: true },   // steps, halftone, line screen, dither, blend

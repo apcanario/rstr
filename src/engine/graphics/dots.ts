@@ -5,6 +5,8 @@ import type { Graphic } from './types';
 
 export const dots: Graphic = {
   name: 'dots',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['pitch', 'falloff'],
   params: {
     pitch: { min: 0.012, max: 0.22, def: 0.04, log: true },   // share of the canvas width
     falloff: { min: 0.3, max: 3, def: 1.6, log: true },

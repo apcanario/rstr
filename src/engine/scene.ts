@@ -43,6 +43,8 @@ export interface TextItem {
   lid?: string;
   /** Set by the shared layer placer (a layer beyond the four slots), not by the style's own slot rules. */
   extra?: boolean;
+  /** Text of the design itself, not of a text layer (Swiss Programme's cell indices, review R25 S7): no layer draws it. */
+  furniture?: true;
   /** A fill (and its ink) mixed from two palette colours: a colour edit mixes it again (recolour.ts, review R12 S1). */
   mixed?: { fill: Mix };  /** The photocopy title's boxed word (paper letters on a toner box, spec 8.2): marked for the smoke's read (review R12 M5). */
   boxed?: true;

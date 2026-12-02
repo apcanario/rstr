@@ -45,6 +45,8 @@ export function numeralGeom(R: Rect, p: { weight: number; scale: number; x: numb
 
 export const numeral: Graphic = {
   name: 'numeral',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['weight', 'scale'],
   params: {
     digit: { min: 0, max: 9, def: 1, int: true },
     weight: { min: 0.06, max: 0.22, def: 0.16 },   // stroke, share of the figure's height

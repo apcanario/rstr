@@ -82,11 +82,11 @@ function layoutOf(c: PartCtx, list: string[]): string {
   return p && list.includes(p) ? p : list[Math.floor(u * list.length)];
 }
 /** A transform the dialect allows: a quarter turn about one roll in six where it has one; Advanced wins within what it allows. */
-function transformOf(c: PartCtx, turns: boolean): Transform {
+function transformOf(c: PartCtx, turns: boolean, odds = 1 / 6): Transform {
   const u = c.rf(), pt = c.spec.params['layout.transform'];
   if (!turns) return 'none';
   if (pt === 'none' || pt === 'quarter') return pt;
-  return u < 1 / 6 ? 'quarter' : 'none';
+  return u < odds ? 'quarter' : 'none';
 }
 /** The size class: small or normal from the candidate (no oversize but where a layout says so); Advanced within that. */
 function sizeOf(c: PartCtx): SizeClass {
@@ -128,7 +128,9 @@ function basel(c: PartCtx): Plan {
     }
     const atTop = k[2] < 0.5;
     const th = Math.min(innerH, Math.max(snap(innerH * 0.34, g.ru), snapUp(textNeed(c.tx, W, tc * mod, G, 0.06), g.ru)));
-    plan.boxes.text = { x: M, y: atTop ? top : bot - th, w: tc * mod, h: atTop ? Math.min(pg.h - top - M, th + c.keep) : th };
+    // the room kept for layers beyond the slots (spec 8.6) is inside the block and its plate, at the top or the foot:
+    // the glyph fills the rest of the page (review R25 E1)
+    plan.boxes.text = { x: M, y: atTop ? top : bot - th, w: tc * mod, h: Math.min(pg.h - (atTop ? top : bot - th) - M, th + c.keep) };
     const P = plan.boxes.text, d = Math.min(G, M * 0.6);
     plan.boxes.panel = { x: P.x - d, y: P.y - d, w: P.w + 2 * d, h: P.h + 2 * d };
     return finish(plan, g, { x: 0, y: 0, w: pg.w, h: pg.h });
@@ -141,7 +143,7 @@ function basel(c: PartCtx): Plan {
     plan.boxes.title = { x: M, y: atTop ? top : bot - th, w: innerW, h: th };
     // the far corner: half the grid, the whole measure where layers beyond the slots are set there too (spec 8.6)
     const cw = c.keep > 0 ? cols : Math.max(Math.min(cols, 3), Math.ceil(cols / 2 - 1e-9));
-    const ch = Math.min(innerH - th - G1, Math.max(snap(innerH * 0.2, g.ru), snapUp(textNeed(only(c.tx, ['subtitle', 'info', 'caption']), W, cw * mod, G) * 0.8, g.ru)));
+    const ch = Math.min(innerH - th - G1, Math.max(snap(innerH * 0.2, g.ru), snapUp(textNeed(only(c.tx, ['subtitle', 'info', 'caption']), W, cw * mod, G) * 0.8 + c.keep, g.ru)));
     plan.boxes.text = { x: right ? M + (cols - cw) * mod : M, y: atTop ? bot - ch : top, w: cw * mod, h: ch };
     const T = plan.boxes.title, B = plan.boxes.text;
     const yA = atTop ? T.y + T.h + G1 : B.y + B.h + G1, yB = atTop ? B.y - G1 : T.y - G1;
@@ -181,27 +183,30 @@ function counterGeom0(c: PartCtx, g: Grid, kind: FormKind, sx: number, sy: numbe
   const L = M, R = pg.w - M, T = top, B = bot;
   const cw = Math.max(Math.min(cols, 3), Math.ceil(cols / 2 - 1e-9)) * mod;
   // the other layers' block: subtitle, info and caption, at the block's width
-  const need = Math.max(g.ru, snapUp(textNeed(only(c.tx, ['subtitle', 'info', 'caption']), W, cw, G) + c.keep * 0, g.ru));
+  const need = Math.max(g.ru, snapUp(textNeed(only(c.tx, ['subtitle', 'info', 'caption']), W, cw, G) + c.keep, g.ru));
   const cornerX = sx > 0 ? 0 : pg.w, cornerY = sy > 0 ? 0 : pg.h;
   const textBox = (): Rect => ({ x: sx > 0 ? R - cw : L, y: sy > 0 ? B - need : T, w: cw, h: need });
   const bandText = (atStart: boolean, edge: number): Rect => (atStart ? { x: L, y: edge + G1, w: innerW, h: B - edge - G1 } : { x: L, y: T, w: innerW, h: edge - G1 - T });
   let form: FormGeom, text: Rect, title: Rect | null = null;
+  // a corner form made again under one more condition (no title box: the other layers' band must stay clear of it)
+  let refit: ((also: (f: FormGeom) => boolean) => FormGeom) | null = null;
   const fit = (make: (v: number) => FormGeom, lo: number, hi: number, clear: (f: FormGeom) => boolean) => {
     // the largest size whose share is at most s, then smaller until the other layers' box is clear of it grown to its most
     let a = lo, b = hi;
     for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (formShare(make(m), pg) <= s) a = m; else b = m; }
     let v = a;
-    for (let i = 0; i < 40 && !clear(make(v)) && v > lo; i++) v *= 0.96;
+    for (let i = 0; i < 80 && !clear(make(v)) && v > lo; i++) v *= 0.96;
     return make(v);
   };
   switch (kind) {
     case 'block': {
-      // a band of the page from the top or the bottom edge, full width
-      const atTop = sy > 0, maxD = atTop ? B - need - G1 : pg.h - T - need - G1;
-      const d = Math.max(g.ru * 2, Math.min(maxD, s * pg.h));
+      // a band of the page from the top or the bottom edge, full width; the other layers' band starts a gutter and a
+      // half off the band grown to its most (1.15, review R25 S6), so the grown block never runs into their text
+      const atTop = sy > 0, maxD = ((atTop ? B : pg.h - T) - need - G1 + 2) / 1.15 - 2;
+      const d = Math.max(g.ru * 2, Math.min(maxD, s * pg.h)), d1 = (d + 2) * 1.15 - 2;
       form = { kind, px: -2, py: atTop ? -2 : pg.h + 2, a: pg.w + 4, b: d + 2, sx: 1, sy: atTop ? 1 : -1 };
       title = atTop ? { x: L, y: T, w: innerW, h: d - T - G } : { x: L, y: pg.h - d + G, w: innerW, h: B - (pg.h - d + G) };
-      text = bandText(atTop, atTop ? d : pg.h - d);
+      text = bandText(atTop, atTop ? d1 : pg.h - d1);
       break;
     }
     case 'half': {
@@ -223,7 +228,10 @@ function counterGeom0(c: PartCtx, g: Grid, kind: FormKind, sx: number, sy: numbe
         ? { kind, px: pg.w * (sx > 0 ? 0.36 : 0.64), py: pg.h * (sy > 0 ? 0.34 : 0.66), a: v, b: v, sx, sy }
         : kind === 'wedge' ? { kind, px: cornerX, py: cornerY, a: v * pg.w, b: v * pg.h, sx, sy } : { kind, px: cornerX, py: cornerY, a: v, b: v, sx, sy };
       const hi = kind === 'wedge' ? 2 : Math.hypot(pg.w, pg.h);
-      form = fit(make, kind === 'wedge' ? 0.2 : g.ru, hi, (f) => rectClearOf(grown(f, 1.15), { x: tb.x - G, y: tb.y - G, w: tb.w + 2 * G, h: tb.h + 2 * G }));
+      const clearTb = (f: FormGeom) => rectClearOf(grown(f, 1.15), { x: tb.x - G, y: tb.y - G, w: tb.w + 2 * G, h: tb.h + 2 * G });
+      form = fit(make, kind === 'wedge' ? 0.2 : g.ru, hi, clearTb);
+      // (down to a quarter of the least size the form takes otherwise: on a wide grid a module is a third of the page)
+      refit = (also) => fit(make, kind === 'wedge' ? 0.05 : g.ru / 4, hi, (f) => clearTb(f) && also(f));
       const f = form;
       if (kind === 'disc') title = { x: Math.max(L, f.px - 0.74 * f.a), y: Math.max(T, f.py - 0.44 * f.a), w: 0, h: 0 };
       else if (kind === 'wedge') title = { x: sx > 0 ? L : Math.max(L, f.px - 0.44 * f.a), y: sy > 0 ? T : Math.max(T, f.py - 0.44 * f.b), w: 0, h: 0 };
@@ -249,8 +257,30 @@ function counterGeom0(c: PartCtx, g: Grid, kind: FormKind, sx: number, sy: numbe
       if (lines > 2 || lines * 40 * 0.94 > title.h) title = null;
     }
   }
-  // with no title box in the form, the title joins the other layers: their box takes the rest of the text area clear of it
-  if (!title) text = { x: L, y: T, w: innerW, h: B - T };
+  // with no title box in the form, the title joins the other layers: their box takes the rest of the text area clear of
+  // the form grown to its most (review R25 S6: the whole text area set text over the form, which was cut round it). A
+  // band form's text band is clear already; a corner form's is the largest band of the text area beside or past it
+  if (!title && kind !== 'block' && kind !== 'half') {
+    const fb = grownBounds(grown(form, 1.15));
+    const bands: Rect[] = [
+      { x: L, y: T, w: innerW, h: fb.y - G1 - T }, { x: L, y: fb.y + fb.h + G1, w: innerW, h: B - (fb.y + fb.h + G1) },
+      { x: L, y: T, w: fb.x - G1 - L, h: B - T }, { x: fb.x + fb.w + G1, y: T, w: R - (fb.x + fb.w + G1), h: B - T },
+    ].map((r) => {
+      // on column lines: the band's left edge snaps right to the next line, its width down to whole columns less a gutter
+      const x = L + Math.ceil((r.x - L) / mod - 1e-6) * mod, cw0 = Math.floor((r.x + r.w - x + G) / mod + 1e-6);
+      return { x, y: r.y, w: cw0 * mod - G, h: r.h };
+    }).filter((r) => r.w >= Math.min(3, cols) * mod - G && r.h >= g.ru);
+    const best = bands.sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    text = best && best.w * best.h > text.w * text.h ? best : text;
+    // every layer, the title too, needs this much depth across the measure (from the words): where no band holds it, the
+    // form is made smaller until a band of that depth at the edge away from it is clear (as the corner block's room is)
+    const needAll = snapUp(textNeed(c.tx, W, innerW, G, 0.06), g.ru);
+    if (refit && text.h < needAll) {
+      const band: Rect = sy > 0 ? { x: L, y: Math.max(T, B - needAll), w: innerW, h: Math.min(B - T, needAll) } : { x: L, y: T, w: innerW, h: Math.min(B - T, needAll) };
+      form = refit((f) => rectClearOf(grown(f, 1.15), { x: band.x - G, y: band.y - G1, w: band.w + 2 * G, h: band.h + 2 * G1 }));
+      text = band;
+    }
+  }
   // a second graphic's box on the ground, where a square of two modules is clear of the form and the text
   let g2: Rect | null = null;
   const gs = Math.min(2 * mod, (B - T) / 5);
@@ -259,6 +289,14 @@ function counterGeom0(c: PartCtx, g: Grid, kind: FormKind, sx: number, sy: numbe
     if (rectClearOf(grown(form, 1.15), { x: r.x - G, y: r.y - G, w: r.w + 2 * G, h: r.h + 2 * G }) && !rectsMeet(r, text, G) && !(title && rectsMeet(r, title, G))) { g2 = r; break; }
   }
   return { form, title, text, g2 };
+}
+
+/** The bounds of a form (its extent from the anchor). */
+function grownBounds(f: FormGeom): Rect {
+  if (f.kind === 'disc') return { x: f.px - f.a, y: f.py - f.a, w: 2 * f.a, h: 2 * f.a };
+  if (f.kind === 'half') return { x: f.px - f.a, y: f.sy > 0 ? f.py : f.py - f.a, w: 2 * f.a, h: f.a };
+  const a = f.a, b = f.kind === 'wedge' || f.kind === 'block' ? f.b : f.a;
+  return { x: f.sx > 0 ? f.px : f.px - a, y: f.sy > 0 ? f.py : f.py - b, w: a, h: b };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -280,7 +318,13 @@ function programme(c: PartCtx): Plan {
   plan.inert = ['layout.transform', 'layout.share', 'layout.axis', 'layout.flag', 'type.case', 'graphics.cut', 'graphics.second', 'graphics.cutShape'];
   const withIdx = k[4] < 0.6, lh = withIdx ? Math.round(W * 0.032) : 0;
   const cells: Rect[] = [], idx: Rect[] = [];
-  const cell = (x: number, y: number, w: number, h: number) => { cells.push({ x, y, w, h: h - lh }); if (withIdx) idx.push({ x, y: y + h - lh + 4, w, h: lh - 4 }); };
+  // a cell keeps its index strip only where the cell above it is at least as deep as the strip; a tier with no depth
+  // holds no cell (review R25 S7: in a fallback a cell of -5 px drew over its index)
+  const cell = (x: number, y: number, w: number, h: number) => {
+    if (!(h > 0) || !(w > 0)) return;
+    if (withIdx && h - lh >= lh) { cells.push({ x, y, w, h: h - lh }); idx.push({ x, y: y + h - lh + 4, w, h: lh - 4 }); }
+    else cells.push({ x, y, w, h });
+  };
   const lines: Seg[] = [];
   if (name === 'matrix') {
     // cells in rows and columns over 55 to 75% of the page, the text in a block above or below on the same grid
@@ -341,7 +385,8 @@ function programme(c: PartCtx): Plan {
     }
   }
   plan.cells = cells;
-  if (withIdx) plan.cellLabels = idx;
+  // indices on every cell or on none
+  if (withIdx && idx.length && idx.length === cells.length) plan.cellLabels = idx;
   const all = cells.reduce((a, r) => ({ x: Math.min(a.x, r.x), y: Math.min(a.y, r.y), x1: Math.max(a.x1, r.x + r.w), y1: Math.max(a.y1, r.y + r.h) }), { x: Infinity, y: Infinity, x1: -Infinity, y1: -Infinity });
   if (cells.length) plan.boxes.graphic = { x: all.x, y: all.y, w: all.x1 - all.x, h: all.y1 - all.y };
   // the visible grid: hairline column and row lines over the page, or ticks at the margins
@@ -362,9 +407,10 @@ function programme(c: PartCtx): Plan {
 
 function now(c: PartCtx): Plan {
   const { spec, W } = c;
-  const name = layoutOf(c, NOW_LAYOUTS), cols = colsOf(spec, c.rf()), t0 = transformOf(c, true);
   // edge turned on its side leaves the title a band too short for its words (9:16 and, with the real fonts, 3:4): it
-  // stays upright, as Zurich's diagonal does
+  // stays upright, as Zurich's diagonal does; orbit and ticket turn one roll in four, so Now as a whole turns about one
+  // in six (spec 8.1; review R25 M2)
+  const name = layoutOf(c, NOW_LAYOUTS), cols = colsOf(spec, c.rf()), t0 = transformOf(c, true, 1 / 4);
   const transform: Transform = name === 'edge' ? 'none' : t0;
   const framedU = c.rf();
   const size0 = sizeOf(c);
@@ -381,7 +427,7 @@ function now(c: PartCtx): Plan {
   const M0 = g0.M;
   // the hairline frame one margin in (spec 8.1); the text keeps a gutter inside it
   if (framed) {
-    const fy0 = g.transform === 'none' && g.story ? M0 : M0, fy1 = pg.h - M0;
+    const fy0 = M0, fy1 = pg.h - M0;
     lines.push([M0, fy0, pg.w - M0, fy0, 0], [pg.w - M0, fy0, pg.w - M0, fy1, 0], [pg.w - M0, fy1, M0, fy1, 0], [M0, fy1, M0, fy0, 0]);
     plan.inner = M;
   }
@@ -394,18 +440,17 @@ function now(c: PartCtx): Plan {
     const have = Math.round((B.w + G) / mod), span = Math.max(Math.floor(have / n), Math.ceil(pairW / mod - 1e-6));
     return span > 0 && span * n <= have ? Array.from({ length: n }, (_, i) => ({ x: B.x + i * span * mod, y: B.y, w: span * mod - G, h: B.h })) : [];
   };
-  /** An arrow beside a field's label: at its top right, pointing along `dir` (right, up or down). */
-  const arrowAt = (f: Rect, dir: 'right' | 'up' | 'down', y: number): Seg => {
-    const L = Math.round(W * 0.026), x1 = f.x + f.w - 2;
-    return dir === 'right' ? [x1 - L, y, x1, y, 1] : dir === 'up' ? [x1 - 4, y + L, x1 - 4, y, 1] : [x1 - 4, y, x1 - 4, y + L, 1];
-  };
   const room = Math.round(W * 0.034);
   if (name === 'edge') {
     // the title to the full measure at the top or bottom edge, as large as fits; a shaped gradient or graded grid in the
     // rest; the labels in a row at the other edge
     const atTop = k[0] < 0.5;
     const lh = Math.max(g.ru, snapUp(textNeed(only(c.tx, ['info', 'caption']), W, innerW, G) + G, g.ru));
-    const th = Math.min(innerH - lh - G1 - g.ru * 2, Math.max(snap(innerH * (0.3 + 0.1 * k[1]), g.ru), snapUp(textNeed(only(c.tx, ['title', 'subtitle']), W, innerW, G, 0.1), g.ru)));
+    // the title's box as deep as the title set to the measure needs (from the words, never a face), up to 55% of the
+    // text area (review R25 S3: at 30 to 40% the title was held by its depth to half the measure)
+    // (the gradient keeps a module's depth at least)
+    const most = Math.min(innerH - lh - 2 * G1 - g.ru, snap(innerH * 0.55, g.ru));
+    const th = Math.min(most, Math.max(snap(innerH * 0.3, g.ru), snapUp(edgeNeed(c.tx, W, innerW, G, most), g.ru)));
     plan.boxes.title = { x: M, y: atTop ? top : bot - th, w: innerW, h: th };
     plan.boxes.text = { x: M, y: atTop ? bot - lh : top, w: innerW, h: lh };
     plan.titleSide = atTop ? 'top' : 'bottom';
@@ -414,7 +459,8 @@ function now(c: PartCtx): Plan {
     const gb: Rect = framed ? { x: M, y: y0, w: innerW, h: y1 - y0 } : { x: 0, y: y0, w: pg.w, h: y1 - y0 };
     if (pairs && fieldsIn(B, pairs).length) {
       plan.infoCols = fieldsIn(B, pairs).map((f) => ({ ...f, w: f.w - room }));
-      for (const f of fieldsIn(B, pairs)) lines.push(arrowAt(f, atTop ? 'up' : 'down', atTop ? B.y + 2 : B.y + 4));
+      // each label's arrow, set by the type part after the label's ink (review R25 S2): towards the title
+      plan.labelArrow = atTop ? 'up' : 'down';
     }
     plan.graphics = ['shade', 'gradgrid'];
     plan.rulings = lines;
@@ -424,18 +470,23 @@ function now(c: PartCtx): Plan {
     // one large disc, ring or arc construction off centre, on one side of the grid; the title at normal size and the
     // labels in the two corners of the other side, each label tied to the construction by a hairline
     const qx = k[0] < 0.5, qy = k[1] < 0.5;
-    // the labels' block as wide as its pairs need (from the words), never more than all but two columns
-    const tc0 = Math.max(2, Math.ceil(cols / 2 - 1e-9)), tl = Math.min(cols - 1, Math.max(tc0, pairs, Math.ceil((pairs * pairW) / mod - 1e-6))), tc = Math.max(tc0, tl);
-    const tw = tc0 * mod - G, lw = tl * mod - G;
+    // the title's block on half the grid; the labels' block under (or over) it where its pairs fit there (from the
+    // words), else across the whole measure at that edge, so the construction keeps its size (review R25 S4: a wide
+    // labels' block left the construction a scrap at the page's edge)
+    const tc0 = Math.max(2, Math.ceil(cols / 2 - 1e-9)), wide = pairs > 0 && tc0 < Math.max(pairs, Math.ceil((pairs * pairW) / mod - 1e-6));
+    const tw = tc0 * mod - G, lw = wide ? innerW : tw;
     const th = Math.min(innerH * 0.5, Math.max(snap(innerH * 0.22, g.ru), snapUp(textNeed(only(c.tx, ['title', 'subtitle']), W, tw, G, 0.07), g.ru)));
     const lh = Math.min(innerH - th - G1, Math.max(g.ru, snapUp(textNeed(only(c.tx, ['info', 'caption']), W, lw, G) + G, g.ru)));
     plan.boxes.title = { x: qx ? M : M + (cols - tc0) * mod, y: qy ? top : bot - th, w: tw, h: th };
-    plan.boxes.text = { x: qx ? M : M + (cols - tl) * mod, y: qy ? bot - lh : top, w: lw, h: lh };
+    plan.boxes.text = { x: wide || qx ? M : M + (cols - tc0) * mod, y: qy ? bot - lh : top, w: lw, h: lh };
     const B = plan.boxes.text;
-    // the construction on the other side, a gutter and a half off the blocks, bleeding off the far edge by up to a fifth
-    const x0 = qx ? M + tc * mod + G1 - G : M + (cols - tc) * mod - G1 + G, free = qx ? pg.w - x0 : x0;
-    const S = Math.min(pg.h * 0.9, free * (1.1 + 0.15 * k[2]));
-    const cy = pg.h * (qy ? 0.56 : 0.44), cx = qx ? x0 + S / 2 : x0 - S / 2;
+    // the construction on the other side, a gutter and a half off the title's block, bleeding off the far edge by up to
+    // a fifth of its size (at most 1.25 of the free width), at least 0.6 of the page's shorter side, and clear of a
+    // labels' block across the measure
+    const x0 = qx ? M + tc0 * mod + G1 - G : M + (cols - tc0) * mod - G1 + G, free = qx ? pg.w - x0 : x0, short = Math.min(pg.w, pg.h);
+    const vLo = wide && !qy ? B.y + B.h + G1 : 0, vHi = wide && qy ? B.y - G1 : pg.h;
+    const S = Math.max(0, Math.min(pg.h * 0.9, vHi - vLo, free * 1.25, Math.max(short * 0.6, free * (1.1 + 0.15 * k[2]))));
+    const cy = Math.max(vLo + S / 2, Math.min(vHi - S / 2, pg.h * (qy ? 0.56 : 0.44))), cx = qx ? x0 + S / 2 : x0 - S / 2;
     const gb: Rect = { x: cx - S / 2, y: cy - S / 2, w: S, h: S };
     plan.anchor = { x: 0.5, y: 0.5 };
     plan.graphics = ['arcs', 'rings', 'disc', 'shade'];
@@ -477,12 +528,43 @@ function now(c: PartCtx): Plan {
     const I: Rect = { x: M, y: yI + (titleTop ? G * 0.5 : 0), w: innerW, h: infoH - G };
     const fs = fieldsIn(I, pairs);
     plan.infoCols = fs.map((f) => ({ ...f, w: f.w - room }));
-    fs.forEach((f, i) => { lines.push(arrowAt(f, 'right', f.y + Math.round(W * 0.01))); if (i) lines.push([f.x - G / 2, f.y - G / 2, f.x - G / 2, f.y + f.h, 0]); });
+    plan.labelArrow = 'right';
+    fs.forEach((f, i) => { if (i) lines.push([f.x - G / 2, f.y - G / 2, f.x - G / 2, f.y + f.h, 0]); });
     if (hasCap) lines.push([M0, I.y + I.h + G * 0.3, pg.w - M0, I.y + I.h + G * 0.3, 0]);
   }
   plan.graphics = ['gradgrid'];
   plan.rulings = lines;
   return finish(plan, g, ge.w > 0 && ge.h > 0 ? ge : null);
+}
+
+/**
+ * Now \`edge\`'s title and subtitle depth (spec 8.1: the title to the full measure, as large as fits), from the words:
+ * the largest size at which the title's longest line, at about 0.62 em a letter, reaches 0.95 of the measure in one to
+ * three lines (two at least for two words or more, as the width contrast sets them), held to the room \`most\`.
+ */
+export function edgeNeed(tx: PartCtx['tx'], W: number, inner: number, G: number, most: number): number {
+  const sub = tx.subtitle.on && tx.subtitle.v.trim() ? W * 0.036 * 1.18 * 2 + G : 0;
+  if (!(tx.title.on && tx.title.v.trim())) return sub;
+  const words = tx.title.v.trim().split(/\s+/), lens = words.map((w) => w.length);
+  // the shortest longest line, in letters, for each count of lines
+  const best = (n: number): number => {
+    if (n <= 1 || words.length <= 1) return lens.reduce((a, b) => a + b, 0) + words.length - 1;
+    let out = Infinity;
+    const go = (i: number, left: number, worst: number) => {
+      if (left === 1) { out = Math.min(out, Math.max(worst, lens.slice(i).reduce((a, b) => a + b, 0) + words.length - i - 1)); return; }
+      for (let j = i + 1; j <= words.length - left + 1; j++) go(j, left - 1, Math.max(worst, lens.slice(i, j).reduce((a, b) => a + b, 0) + j - i - 1));
+    };
+    go(0, Math.min(n, words.length), 0);
+    return out;
+  };
+  // the count of lines that sets the title largest within the room; where none fits, the one that needs least
+  let fitPx = 0, fitH = 0, need = Infinity;
+  for (let n = words.length > 1 ? 2 : 1; n <= Math.min(3, words.length); n++) {
+    const px = (0.95 * inner) / (Math.max(1, best(n)) * 0.62), h = n * px * 0.94 + sub;
+    if (h <= most && px > fitPx) { fitPx = px; fitH = h; }
+    need = Math.min(need, h);
+  }
+  return fitPx ? fitH : Math.min(need, most);
 }
 
 /** The plan of a dialect of R25. */

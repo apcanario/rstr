@@ -744,6 +744,12 @@ def run(b, url, fail):
             got_opts = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].map((b) => b.dataset.dialect)')
             if got_opts != ['either', 'zurich', 'basel', 'programme', 'now']:
                 fail(f'{at}: the Swiss Dialect control offers {got_opts}')
+            # every option's name drawn whole, neither shortened nor overflowing, under a Dialect caption (review R25 S11)
+            cut = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect] [data-fit]")].filter((l) => l.textContent !== l.dataset.fit || l.scrollWidth > l.clientWidth + 0.5 || l.closest("button").scrollWidth > l.closest("button").clientWidth + 0.5).map((l) => l.dataset.fit + " as " + l.textContent)')
+            if cut:
+                fail(f'{at}: Swiss Dialect labels not drawn whole: {cut}')
+            if not pg.evaluate('() => [...document.querySelectorAll("[data-row=dialect] [data-fit]")].some((l) => l.dataset.fit === "Dialect")'):
+                fail(f'{at}: the Swiss Dialect rows have no caption')
             frames = {'basel': ['letter', 'contrast', 'counter'], 'programme': ['matrix', 'strip', 'modules'], 'now': ['edge', 'orbit', 'ticket']}
             for d in ['basel', 'programme', 'now', 'zurich', 'either']:
                 find_on_look(f'button[data-dialect="{d}"]')

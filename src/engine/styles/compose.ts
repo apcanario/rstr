@@ -47,7 +47,7 @@ export function composeBase(parts: Parts, c: PartCtx): Base | null {
   // text layers (spec 8.6): each slot's items draw the lead layer of its level; every other layer is set by the shared
   // placer in the room left (parts/shared/layers.ts)
   const leads = leadsOf(c.spec.text);
-  for (const it of text) if (it.kind === 'text' && leads[it.slot]) it.lid = leads[it.slot]!.id;
+  for (const it of text) if (it.kind === 'text' && leads[it.slot] && !it.furniture) it.lid = leads[it.slot]!.id;
   const extras = extrasOf(c.spec.text);
   if (extras.length) {
     let r = placeLayers(c, plan, below, text, parts.type, extras);
@@ -63,7 +63,7 @@ export function composeBase(parts: Parts, c: PartCtx): Base | null {
       const c2 = { ...c, tx }, plan2 = { ...plan };
       const text2 = parts.type.set(c2, plan2, below);
       if (text2) {
-        for (const it of text2) if (it.kind === 'text' && leads[it.slot]) it.lid = leads[it.slot]!.id;
+        for (const it of text2) if (it.kind === 'text' && leads[it.slot] && !it.furniture) it.lid = leads[it.slot]!.id;
         const r2 = placeLayers(c2, plan2, below, text2, parts.type, [...extras, ...lower.map((s) => leads[s]!)]);
         if (flagWeight(c.spec.text, r2.flagged) < flagWeight(c.spec.text, r.flagged)) { text = text2; r = r2; plan.inert = plan2.inert; }
       }

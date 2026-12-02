@@ -4,6 +4,8 @@ import type { Graphic } from './types';
 
 export const rules: Graphic = {
   name: 'rules',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count'],
   params: {
     count: { min: 6, max: 30, def: 9, int: true },
     weight: { min: 0.008, max: 0.07, def: 0.012, log: true },  // share of the canvas width

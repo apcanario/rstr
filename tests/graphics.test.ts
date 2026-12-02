@@ -68,13 +68,21 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
   // On the Scene this can only fail through placement: boxes and fills are set before parameters matter and
   // every draw is clipped to its box. What an extreme can break in pixels is checked in smoke (graphicLeak).
   // Here: every text variant at each end, no fallback, and the value reaches every Scene that has the graphic.
-  for (const style of STYLE_IDS) {
-    test(style, () => {
+  // Swiss's 27 graphics run in two halves, each its own test: whole, it ran within a few per cent of the 240 s limit and
+  // timed out at 243 s in a full check with one more process beside it (review R25 M6)
+  const halves = (style: string): [string, string[]][] => {
+    const all = usesOf(style as never);
+    if (style !== 'swiss') return [[style, all]];
+    const h = Math.ceil(all.length / 2);
+    return [[`${style} (graphics 1 to ${h})`, all.slice(0, h)], [`${style} (graphics ${h + 1} to ${all.length})`, all.slice(h)]];
+  };
+  for (const style of STYLE_IDS) for (const [title, uses] of halves(style)) {
+    test(title, () => {
       let ends = 0;
       const missing: string[] = [];
       // a parameter's ends as the style draws it: its own range where it draws less than the library (review R22 S2)
       const own = STYLES[style].parts.graphics.ranges ?? {};
-      for (const name of usesOf(style)) for (const [k, R0] of Object.entries(GRAPHICS[name].params)) for (const v of own[name]?.[k] ?? [R0.min, R0.max]) {
+      for (const name of uses) for (const [k, R0] of Object.entries(GRAPHICS[name].params)) for (const v of own[name]?.[k] ?? [R0.min, R0.max]) {
         ends++;
         const pick = pickForGraphic(style, name);
         let reached = 0, absent = 0, n = 0, fallbacks = 0;
@@ -100,7 +108,7 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
       }
       // every style places its graphic (Brutalist's band too since R8: a picked motif takes the small title)
       expect(missing, style).toEqual([]);
-      expect(ends).toBeGreaterThanOrEqual(usesOf(style).length * 6);
+      expect(ends).toBeGreaterThanOrEqual(uses.length * 6);
       // review bundle 6 S1: Postmodern's push of later words clear of the boxed word took this run from 83 s to 111 s
       // alone and past 120 s inside the whole check (two cores), so the limit is the config's 240 s
     }, 240000);

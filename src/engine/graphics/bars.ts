@@ -5,6 +5,8 @@ import type { Graphic } from './types';
 
 export const bars: Graphic = {
   name: 'bars',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['angle', 'count', 'weight'],
   params: {
     angle: { min: -75, max: 75, def: 45 },               // degrees
     count: { min: 3, max: 24, def: 8, int: true },

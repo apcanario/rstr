@@ -2,8 +2,11 @@
  * One flat form (Swiss Basel `counter`, spec 8.1, R25): a block, a disc, a half disc, a wedge or a quarter disc that
  * takes 45 to 70% of the page in one colour, the title reversed out of it. Its geometry is the layout's (the title sits
  * in it), carried in the item's params (`kind`, `px`, `py`, `a`, `b`, `sx`, `sy`); the ranged parameters change only
- * what lies outside the part the text is set in: `grow` scales the form out from its anchor, `line` and `at` cut one
- * ground-coloured hairline across its far half. Colours: a (the form), bg (the cut).
+ * what lies outside the part the text is set in: `grow` scales the form out from its anchor; `line` and `at` cut one
+ * ground-coloured hairline across its far half, in Advanced only (review R25 S5: rolled, the cut read as a glitch and
+ * broke "one flat form"; they are `own`, so the graphic stream never draws them and the line stays 0). The form is the
+ * layout's geometry more than a library graphic (spec 8.1), so it has one rolled parameter, not 8.0's three.
+ * Colours: a (the form), bg (the cut).
  */
 import { val } from './params';
 import type { Rect } from '../geom';
@@ -70,8 +73,8 @@ export const form: Graphic = {
   name: 'form',
   params: {
     grow: { min: 1, max: 1.15, def: 1 },      // scale out from the anchor
-    line: { min: 0, max: 0.01, def: 0 },      // a ground-coloured hairline across the far half, share of the width (0: none)
-    at: { min: 0.55, max: 0.95, def: 0.8 },   // where it crosses, share of the form's extent from the anchor
+    line: { min: 0, max: 0.01, def: 0, own: true },      // a ground-coloured hairline across the far half, share of the width (0: none); Advanced only
+    at: { min: 0.55, max: 0.95, def: 0.8, own: true },   // where it crosses, share of the form's extent from the anchor; Advanced only
   },
   draw(ctx, g, _r, T) {
     const G = form, f = grown(formOf(g.params), val(g, G, 'grow') * T.rev(0));

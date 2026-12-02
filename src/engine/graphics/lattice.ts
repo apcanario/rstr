@@ -4,6 +4,8 @@ import type { Graphic } from './types';
 
 export const lattice: Graphic = {
   name: 'lattice',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['cols', 'weight'],
   params: {
     cols: { min: 2, max: 24, def: 6, int: true },
     weight: { min: 0.003, max: 0.03, def: 0.003, log: true },   // share of the canvas width

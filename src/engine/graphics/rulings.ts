@@ -1,7 +1,7 @@
 /**
  * Hairlines the layout draws (Swiss Programme and Now, spec 8.1, R25): the visible grid (column and row lines over the
- * page, or ticks at the margins), Now's frame one margin in, the hairlines that tie labels to a construction, the
- * borders of a ticket's fields and the arrows beside its labels. The lines are the layout's, carried in the item's
+ * page, or ticks at the margins), Now's frame one margin in, the hairlines that tie labels to a construction and the
+ * borders of a ticket's fields (the labels' arrows and the cells' indices are the type part's since review R25 S2, S7). The lines are the layout's, carried in the item's
  * `segs` (x0 y0 x1 y1 head; ... in the box's frame); the ranged parameters are only how they are drawn: `weight` (px at
  * 1080), `dash` (0 solid, 1 dashed), `head` (arrowhead length as a multiple of 14 px). Every text item is avoided by
  * the part that places it (`avoid`), so a line never runs behind type. Colour: ink.
@@ -45,14 +45,6 @@ export const rulings: Graphic = {
       ctx.lineTo(ex - hl * Math.cos(a) - hl * 0.45 * Math.sin(a), ey - hl * Math.sin(a) + hl * 0.45 * Math.cos(a));
       ctx.closePath();
       ctx.fill();
-    }
-    // micro labels (a Programme cell's index): the marks' face, its top-left at x, y
-    const labs = String(g.params.labels ?? '').split(';').filter(Boolean);
-    if (labs.length) {
-      const px = Math.round(19 * k);
-      ctx.font = `400 ${px}px "DM Mono"`;
-      ctx.textBaseline = 'alphabetic';
-      for (const l of labs) { const [x, y, ...w] = l.split(' '); ctx.fillText(w.join(' '), Number(x), Number(y) + px * 0.8); }
     }
     ctx.restore();
   },

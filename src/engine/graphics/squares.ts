@@ -30,6 +30,8 @@ export function squaresGeom(R: Rect, _p: Record<string, number>, _r: () => numbe
 
 export const squares: Constructed = {
   name: 'squares',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['size'],
   params: {
     count: { min: 3, max: 14, def: 8, int: true },
     series: { ...SERIES_RANGE, def: 0 },

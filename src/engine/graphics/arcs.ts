@@ -34,6 +34,8 @@ export function arcsGeom(R: Rect, p: Record<string, number>, r: () => number) {
 
 export const arcs: Constructed = {
   name: 'arcs',
+  // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
+  series: ['count', 'reach', 'length'],
   params: {
     count: { min: 4, max: 16, def: 8, int: true },
     series: SERIES_RANGE,
