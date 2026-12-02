@@ -47,7 +47,9 @@ export const baselCase = (spec: { params: Record<string, unknown> }): string => 
  * Now's title faces line by line (spec 8.1: width contrast): narrow against wide where the pairing has both; one of them
  * against the display face; with neither, the display weight against the text weight.
  */
-export function widthFaces(T: Pairing): FontRef[] {
+export function widthFaces(T: Pairing, weight = false): FontRef[] {
+  // a title weight picked in Advanced (spec 10.3 `type.weight`) is the display face's: it leads, against one width
+  if (weight) return [T.display, T.narrow ?? T.wide ?? T.text];
   if (T.narrow && T.wide) return [T.narrow, T.wide];
   if (T.narrow) return [T.display, T.narrow];
   if (T.wide) return [T.wide, T.display];
@@ -69,7 +71,7 @@ export function dialectType(c: PartCtx, plan: Plan): Item[] | null {
     o = { caseK: 'lower', track: titleTrack(spec), labAccent: false, capUpper: false, labUpper: false, lower: true, labelFace: lab, capFace: lab, sizes: PROGRAMME_SIZE, titleBox: box, subWith: true };
   } else {
     const lab = T.labels ?? T.label ?? T.text;
-    o = { caseK: nowCase(spec), track: trackOf(spec, NOW_TRACK), labAccent: true, capUpper: true, labUpper: true, labelFace: lab, capFace: lab, sizes: NOW_SIZE, titleBox: box, subWith: true, titleFonts: widthFaces(T) };
+    o = { caseK: nowCase(spec), track: trackOf(spec, NOW_TRACK), labAccent: true, capUpper: true, labUpper: true, labelFace: lab, capFace: lab, sizes: NOW_SIZE, titleBox: box, subWith: true, titleFonts: widthFaces(T, typeof spec.params['type.weight'] === 'number') };
   }
   return setSwiss(c, plan, o);
 }
