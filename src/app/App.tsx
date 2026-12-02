@@ -548,7 +548,9 @@ export function App({ ready }: { ready: Promise<void> }) {
     marksRow,
     <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group">{FACETS.map(rerollBtn)}</div></div>,
     // the Dialect control where the style has one (spec 8.1 Swiss, 8.2 Postmodern)
-    ...(dialects ? [<div class="captioned"><L t="Dialect" c="cap" />{seg(dialects, spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>] : []),
+    // Swiss's five options take the row's whole width (no caption): at 360 wide a caption left them under 48 px (R25)
+    ...(dialects ? [dialects.length > 4 ? <div class="rows-one" data-row="dialect" aria-label="Dialect">{seg(dialects, spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>
+      : <div class="captioned"><L t="Dialect" c="cap" />{seg(dialects, spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>] : []),
   ]), ...paged(elementRows)];
 
   // Advanced (spec 10.3): the controls the parts list for the design on screen, drawn by kind

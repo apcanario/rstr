@@ -267,7 +267,8 @@ def run_elements(pg, at, fail):
             fail(f'{at} {style}: New graphic changed the filter')
         if style == 'swiss':
             sc = pg.evaluate('(x) => window.__rstr.scene(x)', spec(pg))
-            off = [g for g in sc['graphics'] if g not in want]
+            # the graphics a layout fixes whatever the filter says (R25: Basel's glyph and form, the hairlines) aside
+            off = [g for g in sc['graphics'] if g not in want and g not in ('glyph', 'form', 'rulings')]
             if off:
                 fail(f'{at} {style}: the filter {want} drew {off}')
         # a style change clears it
@@ -739,6 +740,7 @@ def run(b, url, fail):
             fail(f'{at}: no Dialect control for Swiss')
         else:
             n += check_layout(pg, f'{at} swiss Dialect row', fail)
+            find_on_look('button[data-dialect="programme"]')
             got_opts = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].map((b) => b.dataset.dialect)')
             if got_opts != ['either', 'zurich', 'basel', 'programme', 'now']:
                 fail(f'{at}: the Swiss Dialect control offers {got_opts}')
