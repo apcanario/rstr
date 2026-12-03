@@ -243,6 +243,9 @@ def run_elements(pg, at, fail):
                 fail(f'{at} {style}: the {fam} tile is {w:.0f} x {hh:.0f} px')
             if l < box[0] - 0.5 or t < box[1] - 0.5 or r > box[2] + 0.5 or bt > box[3] + 0.5:
                 fail(f'{at} {style}: the {fam} tile is outside its page')
+        # the first row is captioned "Elements", as the Dialect and Marks rows are (review bundle 9 M3)
+        if not pg.evaluate('() => [...document.querySelectorAll(".page [data-row=elements-cap-0] [data-fit]")].some((l) => l.dataset.fit === "Elements" && l.textContent === "Elements")'):
+            fail(f'{at} {style}: the Elements tiles have no "Elements" caption drawn whole')
         if not pg.query_selector('button[data-family="all"][aria-pressed="true"]'):
             fail(f'{at} {style}: All is not on with no filter')
         fam = tiles[1][0]

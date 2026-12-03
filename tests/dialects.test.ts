@@ -400,8 +400,8 @@ describe('Now (spec 8.1)', () => {
     expect(blends).toBeGreaterThan(40);
     expect(lows, lows.slice(0, 3).join('\n')).toEqual([]);
   }, 300000);
-  test('edge: the title set to the measure or as deep as its box allows; the gradient or graded grid inks most of its box. orbit: the construction large and mostly on the page. A quarter turn about one roll in six (review R25 S3, S4, M2)', () => {
-    let edges = 0, orbits = 0, quarter = 0, wideLabels = 0;
+  test('edge: the title set to the measure or as deep as its box allows; the gradient or graded grid inks most of its box. orbit: the construction large and mostly on the page. A quarter turn about one roll in six (review R25 S3, S4, M2). the edge gradient runs to the labels; the orbit hairlines start at their pairs (review bundle 9 S4, M2)', () => {
+    let edges = 0, orbits = 0, quarter = 0, wideLabels = 0, hairlines = 0;
     for (let i = 0; i < 600; i++) {
       const s = swiss(i, 'now', 0x7072), sc = solve(s, stubMeasure).scene;
       if (sc.transform === 'quarter') quarter++;
@@ -446,11 +446,20 @@ describe('Now (spec 8.1)', () => {
         expect(gb.w / short, `orbit construction ${(gb.w / short).toFixed(2)} of the shorter side ${at}`).toBeGreaterThanOrEqual(wide ? 0.45 : 0.55);
         expect(on, `orbit construction ${(on * 100).toFixed(0)}% on the page ${at}`).toBeGreaterThanOrEqual(0.8);
         for (const it of sc.items) if (it.kind === 'graphic' && it.name === 'shade') expect(Math.round(Number(it.params.shape)), 'orbit shade a disc, ring or half disc').toBeLessThanOrEqual(2);
+        // each hairline starts within a gutter of its pair's ink, over its label or under its value (spec 8.1 "tied to
+        // it by hairlines"; review bundle 9 M2: they started 8 px off the labels' box, a line or more off the labels)
+        const ic = p.infoCols ?? [], info = texts(sc).filter((t) => t.slot === 'info' && !t.extra).map((t) => bounds(t.quad));
+        for (const sg of ic.length && info.length ? (p.rulings ?? []).slice(-ic.length) : []) {
+          const d = Math.min(...info.map((b) => Math.hypot(Math.max(b.x - sg[0], 0, sg[0] - b.x - b.w), Math.max(b.y - sg[1], 0, sg[1] - b.y - b.h))));
+          expect(d, `orbit hairline starts ${d.toFixed(0)} px off the labels ${at}`).toBeLessThanOrEqual(p.gutter);
+          hairlines++;
+        }
       }
     }
     console.log(`Now: ${edges} edge, ${orbits} orbit (${wideLabels} with the labels across the measure), ${quarter} of 600 turned`);
     expect(edges).toBeGreaterThan(120);
     expect(orbits).toBeGreaterThan(100);
+    expect(hairlines).toBeGreaterThan(200);
     expect(Math.abs(quarter / 600 - 1 / 6)).toBeLessThan(0.04);
   }, 300000);
   test('a title of two words or more uses the pairing\'s narrow and wide where it has them (the display weight against the text weight where it has neither)', () => {

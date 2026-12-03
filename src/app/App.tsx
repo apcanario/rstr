@@ -536,9 +536,14 @@ export function App({ ready }: { ready: Promise<void> }) {
   const setElements = (next: string[] | null) => commit((s) => ({ ...s, pick: { ...s.pick, elements: next } }));
   const famTiles = [{ id: 'all', label: 'All', on: !els, go: () => setElements(null) },
     ...fams.map((f) => ({ id: f.id, label: f.label, on: familyOn(els, f, elList), go: () => setElements(toggleFamily(els, f, elList)) }))];
+  // captioned "Elements" on its first row, as the Dialect and Marks rows are (review bundle 9 M3); the rows after it
+  // keep the caption's column empty, as Dialect's second row does
   const elementRows = chunk(famTiles, SEG_MAX).map((part, k) => (
-    <div class="seg" role="group" data-row={'elements-' + k} data-fit-row="">
-      {part.map((t) => <button class={t.on ? 'on' : ''} aria-pressed={t.on} data-family={t.id} onClick={t.go}><L t={t.label} /></button>)}
+    <div class="captioned" data-row={'elements-cap-' + k} aria-label={k ? 'Elements, continued' : 'Elements'}>
+      {k ? <span class="cap" /> : <L t="Elements" c="cap" />}
+      <div class="seg" role="group" data-row={'elements-' + k} data-fit-row="">
+        {part.map((t) => <button class={t.on ? 'on' : ''} aria-pressed={t.on} data-family={t.id} onClick={t.go}><L t={t.label} /></button>)}
+      </div>
     </div>
   ));
   const lookPages = [...paged([

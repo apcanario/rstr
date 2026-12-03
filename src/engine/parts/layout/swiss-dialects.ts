@@ -511,12 +511,22 @@ function now(c: PartCtx): Plan {
     if (pairs && fieldsIn(B, pairs).length) {
       const fs = fieldsIn(B, pairs);
       plan.infoCols = fs;
-      // a hairline from the top of each field, on the construction's side, to a point inside it
-      for (const f of fs) {
-        const sx0 = qx ? f.x + f.w - 2 : f.x + 2, sy0 = qy ? f.y - 8 : f.y + f.h + 8;
+      // the info pairs at the edge of their block that faces the construction, the caption at the other, so each
+      // hairline starts at its label (over it) or at the info's rule (under the value), not across the room the rhythm
+      // unit adds to the block (review bundle 9 M2); their rows' places change nothing
+      plan.pos = { ...plan.pos, info: qy ? 'head' : 'foot', caption: qy ? 'foot' : 'head' };
+      plan.inert.push('pos.info', 'pos.caption');
+      // a hairline from each label, to a point inside the construction: over the label (towards the construction, by
+      // about 0.55 em a letter at the label's size, short of any face's capitals, so the start stays over its ink), or
+      // under the rule at the value's first letter
+      const labS = W * 0.017 * (g.story ? 1.12 : 1);
+      const ks = c.tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim());
+      fs.forEach((f, i) => {
+        const lw = Math.min(f.w - 4, (ks[i]?.k.trim().length ?? 0) * 0.55 * labS);
+        const sx0 = qx && qy ? f.x + Math.max(2, lw) : f.x + 2, sy0 = qy ? f.y - 8 : f.y + f.h + 2;
         const dx = sx0 - cx, dy = sy0 - cy, dd = Math.hypot(dx, dy) || 1, r = S * 0.3;
         lines.push([sx0, sy0, cx + (dx / dd) * r, cy + (dy / dd) * r, 0]);
-      }
+      });
     }
     plan.rulings = lines;
     return finish(plan, g, gb);
