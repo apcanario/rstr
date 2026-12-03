@@ -470,10 +470,17 @@ function now(c: PartCtx): Plan {
     // the labels and caption at the page's edge, so what the rhythm unit adds to their box lies on the gradient's
     // side, and the gradient runs over it to a gutter and a half off their text (review bundle 9 S4: the box snapped to
     // the rhythm unit left a bare band of ground between the gradient and the labels); their rows' places change nothing
-    plan.pos = { ...plan.pos, info: atTop ? 'foot' : 'head', caption: atTop ? 'foot' : 'head' };
-    plan.inert.push('pos.info', 'pos.caption');
+    // (with text layers beyond the slots, spec 8.6, that room is theirs: the box and the gradient stay as they were, and
+    // the bundle 9 fixer's crowded-list run, tests/dialects.test.ts, freed 4 of 11 crowded Now lists by turning the
+    // lower layers off when the gradient took it)
+    const run = c.keep <= 0;
+    if (run) {
+      plan.pos = { ...plan.pos, info: atTop ? 'foot' : 'head', caption: atTop ? 'foot' : 'head' };
+      plan.inert.push('pos.info', 'pos.caption');
+    }
     const T = plan.boxes.title, B = plan.boxes.text;
-    const y0 = atTop ? T.y + T.h + G1 : Math.min(B.y + B.h + G1, top + labNeed + G1), y1 = atTop ? Math.max(B.y - G1, bot - labNeed - G1) : T.y - G1;
+    const y0 = atTop ? T.y + T.h + G1 : run ? Math.min(B.y + B.h + G1, top + labNeed + G1) : B.y + B.h + G1;
+    const y1 = atTop ? (run ? Math.max(B.y - G1, bot - labNeed - G1) : B.y - G1) : T.y - G1;
     const gb: Rect = framed ? { x: M, y: y0, w: innerW, h: y1 - y0 } : { x: 0, y: y0, w: pg.w, h: y1 - y0 };
     if (pairs && fieldsIn(B, pairs).length) {
       plan.infoCols = fieldsIn(B, pairs).map((f) => ({ ...f, w: f.w - room }));
