@@ -26,6 +26,8 @@ import type { Seg } from '../../graphics/rulings';
 import { colsOf, SWISS_MARGIN, SWISS_POS, textNeed } from './swiss';
 
 import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
+/** The least size of an info value at 1080 (the Swiss setter's, spec 8.1): Now `edge` reads it to judge, from the words, whether a value takes one line. */
+const MIN_INFO = 16;
 export { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS };
 
 /** What every dialect plan starts from: the frame, the grid and the text area. */
@@ -450,7 +452,13 @@ function now(c: PartCtx): Plan {
     // the title to the full measure at the top or bottom edge, as large as fits; a shaped gradient or graded grid in the
     // rest; the labels in a row at the other edge
     const atTop = k[0] < 0.5;
-    const lh = Math.max(g.ru, snapUp(textNeed(only(c.tx, ['info', 'caption']), W, innerW, G) + G, g.ru));
+    // the labels' text from the words (never a face, 9.3), a step larger in 9:16 as the setter sets it there
+    // (textNeed counts two lines a value; where every value fits one line of its field at the least size, about 0.62 em
+    // a letter, the setter sets one, review bundle 9 S4)
+    const vals = c.tx.info.on ? c.tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim()) : [];
+    const oneLine = vals.length > 0 && vals.every((p) => p.v.trim().length * 0.62 * MIN_INFO <= innerW / vals.length - G - room);
+    const labNeed = (textNeed(only(c.tx, ['info', 'caption']), W, innerW, G) - (oneLine ? W * 0.026 * 1.2 : 0)) * (g.story ? 1.12 : 1);
+    const lh = Math.max(g.ru, snapUp(labNeed + G, g.ru));
     // the title's box as deep as the title set to the measure needs (from the words, never a face), up to 55% of the
     // text area (review R25 S3: at 30 to 40% the title was held by its depth to half the measure)
     // (the gradient keeps a module's depth at least)
@@ -459,8 +467,13 @@ function now(c: PartCtx): Plan {
     plan.boxes.title = { x: M, y: atTop ? top : bot - th, w: innerW, h: th };
     plan.boxes.text = { x: M, y: atTop ? bot - lh : top, w: innerW, h: lh };
     plan.titleSide = atTop ? 'top' : 'bottom';
+    // the labels and caption at the page's edge, so what the rhythm unit adds to their box lies on the gradient's
+    // side, and the gradient runs over it to a gutter and a half off their text (review bundle 9 S4: the box snapped to
+    // the rhythm unit left a bare band of ground between the gradient and the labels); their rows' places change nothing
+    plan.pos = { ...plan.pos, info: atTop ? 'foot' : 'head', caption: atTop ? 'foot' : 'head' };
+    plan.inert.push('pos.info', 'pos.caption');
     const T = plan.boxes.title, B = plan.boxes.text;
-    const y0 = atTop ? T.y + T.h + G1 : B.y + B.h + G1, y1 = atTop ? B.y - G1 : T.y - G1;
+    const y0 = atTop ? T.y + T.h + G1 : Math.min(B.y + B.h + G1, top + labNeed + G1), y1 = atTop ? Math.max(B.y - G1, bot - labNeed - G1) : T.y - G1;
     const gb: Rect = framed ? { x: M, y: y0, w: innerW, h: y1 - y0 } : { x: 0, y: y0, w: pg.w, h: y1 - y0 };
     if (pairs && fieldsIn(B, pairs).length) {
       plan.infoCols = fieldsIn(B, pairs).map((f) => ({ ...f, w: f.w - room }));

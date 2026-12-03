@@ -80,6 +80,15 @@ function cellIndices(c: PartCtx, plan: Plan, lab: FontRef): Item[] {
   return out;
 }
 
+/** Every word of the four slots in lower case (Programme, spec 8.1). */
+const lc = (v: string) => v.toLocaleLowerCase();
+function lowerText(tx: PartCtx['tx']): PartCtx['tx'] {
+  return {
+    title: { ...tx.title, v: lc(tx.title.v) }, subtitle: { ...tx.subtitle, v: lc(tx.subtitle.v) }, caption: { ...tx.caption, v: lc(tx.caption.v) },
+    info: { ...tx.info, v: tx.info.v.map((p) => ({ ...p, k: lc(p.k), v: lc(p.v) })) },
+  };
+}
+
 /** The slots of Basel, Programme and Now (spec 8.1) on the Swiss setter. */
 export function dialectType(c: PartCtx, plan: Plan): Item[] | null {
   const { spec, T, P } = c, solo = !!plan.solo;
@@ -94,7 +103,9 @@ export function dialectType(c: PartCtx, plan: Plan): Item[] | null {
   } else if (plan.dialect === 'programme') {
     const lab = T.labels ?? T.label ?? T.text;
     o = { caseK: 'lower', track: titleTrack(spec), labAccent: false, capUpper: false, labUpper: false, lower: true, labelFace: lab, capFace: lab, sizes: PROGRAMME_SIZE, titleBox: box, subWith: true };
-    const out = setSwiss(c, plan, o);
+    // all lower case (spec 8.1): the subtitle and the info values too, not only the title, labels and caption (review
+    // bundle 9 S3); a further layer of a slot's level comes through here as well
+    const out = setSwiss({ ...c, tx: lowerText(c.tx) }, plan, o);
     return out && !solo && plan.cellLabels?.length ? [...out, ...cellIndices(c, plan, lab)] : out;
   } else {
     const lab = T.labels ?? T.label ?? T.text;

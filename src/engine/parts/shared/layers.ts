@@ -53,13 +53,13 @@ function block(c: PartCtx, L: TextLayer, s: LevelSet, size: number, maxW: number
     const pairs = pairsOf(L);
     const lf = T.label ?? T.text, vf = T.text, ls = Math.max(s.min, Math.round(size * 0.78));
     const lt = 0.12 * ls, gap = size * 0.7, pitch = size * 1.32;
-    const labs = pairs.map((p) => (p.k.trim() ? upper(p.k.trim()) : ''));
+    const labs = pairs.map((p) => (p.k.trim() ? (s.lower ? p.k.trim().toLocaleLowerCase() : upper(p.k.trim())) : ''));
     const lw = Math.max(0, ...labs.map((l) => (l ? inkW(m(l, lf, ls, lt)) : 0)));
     const vx = lw ? lw + gap : 0;
     const out: Block = { w: 0, h: 0, size, texts: [] };
     let y = 0;
     for (let i = 0; i < pairs.length; i++) {
-      const v = pairs[i].v.replace(/\s*\n\s*/g, ' ').trim(), mt = v ? m(v, vf, size, 0) : null, ml = labs[i] ? m(labs[i], lf, ls, lt) : null;
+      const v0 = pairs[i].v.replace(/\s*\n\s*/g, ' ').trim(), v = s.lower ? v0.toLocaleLowerCase() : v0, mt = v ? m(v, vf, size, 0) : null, ml = labs[i] ? m(labs[i], lf, ls, lt) : null;
       const vw = mt ? inkW(mt) : 0;
       if (vx + vw > maxW) return null;
       const asc = Math.max(mt?.ascent ?? 0, ml?.ascent ?? 0), base = y + asc;
@@ -71,7 +71,7 @@ function block(c: PartCtx, L: TextLayer, s: LevelSet, size: number, maxW: number
     out.h = y;
     return out.texts.length ? out : null;
   }
-  const font = faceOf(T, s), text = s.upper ? upper(stringOf(L)) : stringOf(L);
+  const font = faceOf(T, s), text = s.upper ? upper(stringOf(L)) : s.lower ? stringOf(L).toLocaleLowerCase() : stringOf(L);
   const f = fit(m, { text, font, maxW, maxH: Infinity, start: size, min: size, lh: s.lh, maxLines: s.lines, track: s.track, step: 1 });
   if (!f) return null;
   const lineW = (i: number) => Math.max(0, f.metrics[i].left) + f.metrics[i].right;

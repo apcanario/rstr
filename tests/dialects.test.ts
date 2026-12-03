@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { choosePairing, choosePalette, partCtx, resolvePairing, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { check } from '../src/engine/invariants';
-import { runIndependence, runInvariants, runLayers, runVariety, shuffleSeeds, varietyBase } from '../src/engine/proof';
+import { layerMix, runIndependence, runInvariants, runLayers, runVariety, shuffleSeeds, varietyBase } from '../src/engine/proof';
 import { defaultSpec, lead, type Dialect, type Spec } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
 import { swissDialectOf, swissLayout, SWISS_ALL_LAYOUTS, SWISS_LAYOUTS_OF } from '../src/engine/parts/layout/swiss';
@@ -75,6 +75,9 @@ describe('variety (spec 8.0, 8.1)', () => {
       console.log(`variety swiss ${d} ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty, `${d} ${f}`).toBe(true);
       expect(v.missing, `${d} ${f}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
+      // R24 Done-when: none of Zurich's 12 layouts takes more than 25% of 300 (review bundle 9 S5: the unpinned Swiss
+      // variety test reads 21 layouts of four dialects since R25)
+      if (d === 'zurich') expect(v.top.share, `zurich ${f} top layout ${v.top.layout}`).toBeLessThanOrEqual(0.25);
       for (let w = 0; w < 10; w++) expect(runVariety(stubMeasure, 'swiss', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 31) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
     }
   }, 900000);
@@ -276,6 +279,18 @@ describe('Programme (spec 8.1)', () => {
     }
     expect(titles).toBeGreaterThan(150);
   }, 300000);
+  test('every text item is lower case: the slots and the layers beyond them (spec 8.1 "all lower case"; review bundle 9 S3)', () => {
+    let items = 0, layered = 0;
+    for (let i = 0; i < 160; i++) {
+      const s = swiss(i, 'programme', 0x5c35);
+      // every other design takes a list of one to eight layers of mixed levels, in capitals where the words have them
+      if (i % 2) { s.text = layerMix(i); layered++; }
+      const sc = solve(s, stubMeasure).scene;
+      for (const t of texts(sc)) for (const r of t.runs) { items++; expect(r.s, `${t.slot}.${t.part}${t.extra ? ' (layer)' : ''} ${JSON.stringify(s.seeds)}`).toBe(r.s.toLocaleLowerCase()); }
+    }
+    expect(layered).toBe(80);
+    expect(items).toBeGreaterThan(800);
+  }, 300000);
 });
 
 describe('a graphic that keeps off the text is held to it (spec 9.2; review R25 S10)', () => {
@@ -400,6 +415,14 @@ describe('Now (spec 8.1)', () => {
           const w = Math.max(...ts.map((t) => bounds(t.quad).w)), blk = texts(sc).filter((t) => (t.slot === 'title' || t.slot === 'subtitle') && !t.extra).map((t) => bounds(t.quad));
           const depth = Math.max(...blk.map((b) => b.y + b.h)) - Math.min(...blk.map((b) => b.y));
           expect(w >= 0.85 * TB.w || depth >= 0.8 * TB.h, `edge title ${(w / TB.w).toFixed(2)} of the measure, ${(depth / TB.h).toFixed(2)} of the depth ${at}`).toBe(true);
+        }
+        // the gradient runs to the labels: a tenth of the width at most between its box and their text, which sits at
+        // the page's edge (review bundle 9 S4: the labels' box, snapped to the rhythm unit, left up to 247 px of ground)
+        const gb = p.boxes.graphic!, lab = texts(sc).filter((t) => (t.slot === 'info' || t.slot === 'caption') && !t.extra).map((t) => bounds(t.quad));
+        if (lab.length) {
+          const gap = p.titleSide === 'top' ? Math.min(...lab.map((b) => b.y)) - (gb.y + gb.h) : gb.y - Math.max(...lab.map((b) => b.y + b.h));
+          expect(gap, `edge: ${gap.toFixed(0)} px between the gradient and the labels ${at}`).toBeLessThanOrEqual(0.1 * sc.w);
+          expect(gap, `edge: the labels over the gradient ${at}`).toBeGreaterThan(0);
         }
         const g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && (x.name === 'shade' || x.name === 'gradgrid') && x.layer !== 'ground');
         if (g && !g.cut) {

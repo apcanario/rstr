@@ -241,6 +241,8 @@ export interface GraphicsPart {
 export interface LevelSet {
   font: 'display' | 'text' | 'label' | 'serif' | 'mono' | 'pixel' | 'heavy' | 'labels';
   upper: boolean; size: number; min: number; lh: number; lines: number; track: number;
+  /** Set in lower case where not upper (Swiss Programme, spec 8.1). */
+  lower?: boolean;
   from: 'top' | 'bottom'; align: 'left' | 'centre'; plate: 'ground' | 'paper' | 'window';
   /**
    * The places a layer of the level may go, the first its default (spec 8.6, 10.3): `head` looks for room from the
