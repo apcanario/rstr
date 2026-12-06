@@ -21,7 +21,7 @@ import { BRUTAL_GRAPHICS } from '../src/engine/parts/graphics/brutal';
 import { BRUTAL_ADVANCED, BRUTAL_LAYOUTS, brutalLayout } from '../src/engine/parts/layout/brutal';
 import { lineFillOf } from '../src/engine/parts/type/brutal';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
-import { runCropped, runInvariants, runVariety, shuffleSeeds, specs } from '../src/engine/proof';
+import { runCropped, runIndependence, runInvariants, runVariety, shuffleSeeds, specs } from '../src/engine/proof';
 import { rng, skip } from '../src/engine/rng';
 import type { GraphicItem, Item, Scene, TextItem } from '../src/engine/scene';
 import { defaultSpec, type Spec } from '../src/engine/spec';
@@ -268,7 +268,7 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
     expect(lines).toBeGreaterThan(150);
   });
   test('a split line\'s two parts are in register: the same run, face and size, their clips meeting at one height; two colours', () => {
-    let pairs = 0;
+    let pairs = 0, two = 0;
     for (let i = 0; i < 200; i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': 'split' };
       const sc = solve(s, stubMeasure).scene;
@@ -280,11 +280,13 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
         expect(JSON.stringify(b.runs)).toBe(JSON.stringify(a.runs));
         expect(JSON.stringify([b.font, b.size, b.tracking, b.xf])).toBe(JSON.stringify([a.font, a.size, a.tracking, a.xf]));
         expect(Math.abs(a.clip!.y + a.clip!.h - b.clip!.y)).toBeLessThan(1e-6);
-        expect(b.fill).not.toBe(a.fill);
+        if (b.fill !== a.fill) two++;
         expect(a.group).toBe(b.group);
       }
     }
     expect(pairs).toBeGreaterThan(150);
+    // two colours wherever one reads on what is behind the line (else both parts in the line's ink, 9.3)
+    expect(two / pairs).toBeGreaterThan(0.5);
   });
   test('no design has two fills other than solid (outlined repeats count as outline), over 300 shuffles and every fill and layout set', () => {
     const kinds = (sc: Scene) => new Set([...texts(sc).flatMap((t) => (t.lineFill ? [t.lineFill] : [])), ...texts(sc).flatMap((t) => (t.echoes?.some((e) => e.outline) ? ['outline'] : []))]);
@@ -317,6 +319,17 @@ const bad = (it: Item): string | null => {
   }
   return Object.keys(it.params).some((k) => /blur|soft|glow/i.test(k)) ? 'a blur' : null;
 };
+
+describe('R26: 9.3 with the new layouts and fills', () => {
+  test('the colour seed moves no box, the type seed no graphic, in wall, repeat, cells and cropped with every fill', () => {
+    for (const layout of ['wall', 'repeat', 'cells', 'cropped']) for (const fill of ['solid', 'outline', 'split']) {
+      const r = runIndependence(stubMeasure, { styles: ['brutal'], n: 12, variants: 'cycle', pick: { layout }, params: { 'type.fill': fill } });
+      expect(r.failures.map((f) => f.facet + ' ' + JSON.stringify(f.spec.seeds)), `${layout} ${fill}`).toEqual([]);
+    }
+    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: 40, variants: 'cycle' });
+    expect(r.failures.length).toBe(0);
+  }, 240000);
+});
 
 describe('R26: clean edges (spec 8.3: no blend, no blur, no soft shadow)', () => {
   test('no Scene item of any Brutalist design carries a blend, a blur or a soft shadow in 300 shuffles', () => {

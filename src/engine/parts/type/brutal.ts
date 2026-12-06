@@ -197,11 +197,10 @@ export const brutalType: TypePart = {
       // a split line is not set over a photo: the plate a photo puts under one part would carry the other (spec 8.9)
       let fill: LineFill = LF.fill === 'split' && spec.photo ? 'solid' : LF.fill, rep = LF.rep;
       const repeat = plan.frame === 'repeat' && !up && !B.title2 && !plan.solo;
+      // every decision that shapes an item is the same in every palette form (9.3: the colour seed moves no box): a
+      // split fill takes solid repeats; the accent repeats are in ink where the accent does not read on the ground
       const accentShows = contrast(P.accent, P.ground) >= 1.5;
-      if (repeat) {
-        if (rep === 'accent' && !accentShows) rep = 'outline';
-        if (fill === 'split' && rep !== 'accent') { if (accentShows) rep = 'accent'; else fill = 'solid'; }
-      }
+      if (repeat && fill === 'split' && rep !== 'accent') rep = 'accent';
       // the parts of the title: one, or two where the layout splits it (the first half of the lines on top)
       const n1 = B.title2 ? Math.ceil(all.length / 2) : all.length;
       const parts: { box: Rect; lines: string[]; side: 'top' | 'bottom' }[] = [{ box: B.title, lines: all.slice(0, n1), side: B.title2 ? 'bottom' : plan.titleSide }];
@@ -241,12 +240,12 @@ export const brutalType: TypePart = {
           f = { lines, ...brutalBlock(m, lines, fam, AF, lenF, gap) };
         }
         if (side) {
-          // each line loses at most the crop's share at its side, and at most 0.38 of the glyph at that end (spec 8.3:
+          // each line loses at most the crop's share at its side, and at most 0.3 of the glyph at that end (its ink alone; kerning and side bearings in the line move it, so not 0.4) (spec 8.3:
           // at least 60% of every glyph's width stays on the canvas): it is set to reach the far margin from past the edge
           const xs: number[] = [];
           for (const o of f.ls) {
             const ch = crop!.side === 'left' ? o.l[0] : o.l[o.l.length - 1], g = m(ch, fam, 200), lineInk = lenF / o.s;
-            const si = Math.max(0, Math.min(crop!.s, (0.38 * (g.left + g.right)) / lineInk));
+            const si = Math.max(0, Math.min(crop!.s, (0.3 * (g.left + g.right)) / lineInk));
             const L = len / (1 - si), k = L / lenF;
             o.s *= k; o.h *= k;
             xs.push(crop!.side === 'left' ? p.box.x + len - L : p.box.x);
@@ -287,7 +286,7 @@ export const brutalType: TypePart = {
             const rg = f.rgap ?? gap, yk = f.height - reps * (h + rg) + rg + k * (h + rg);
             const outline = rep === 'outline' || (rep === 'alternate' && k % 2 === 0) || (fill === 'outline' && rep === 'alternate');
             const w = Math.max(2, LF.frac * h);
-            return outline ? { dx: 0, dy: yk, paint: ink, outline: w } : { dx: 0, dy: yk, paint: rep === 'accent' ? P.accent : ink };
+            return outline ? { dx: 0, dy: yk, paint: ink, outline: w } : { dx: 0, dy: yk, paint: rep === 'accent' && accentShows ? P.accent : ink };
           }) : undefined;
           const outline = fill === 'outline' && idx % 2 === LF.start && !(reps && li === 0);
           const sx = o.s, sy = o.s * f.ky;
@@ -304,7 +303,9 @@ export const brutalType: TypePart = {
             }));
           } else {
             const run = { s: o.l, x: lx + o.left * sx, y: ty + o.asc * sy, sx, sy };
-            const second = fill === 'split' ? [P.accent, P.ink, P.ground].find((c2) => c2 !== ink && contrast(c2, under) >= needRatio(px)) : undefined;
+            // the second colour: the first of accent, ink and ground that reads on what is behind the line; where none
+            // does the line's own ink (both parts drawn alike: the items are the same in every palette form, 9.3)
+            const second = fill === 'split' ? [P.accent, P.ink, P.ground].find((c2) => c2 !== ink && contrast(c2, under) >= needRatio(px)) ?? ink : undefined;
             if (second) {
               // cut level at the design's height, the two parts in two colours, in register (spec 8.3)
               const cut = ty + h * LF.cut, wide = { x: lx - len, w: len * 3 };
