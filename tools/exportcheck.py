@@ -138,9 +138,9 @@ def run(pg, fail):
     # a strip-rendered export is pixel-identical to a single-canvas one, at 3x: every finish, every style, marks,
     # the photocopy copier pass, a treated photo (ground, box, turned), a guard that puts an item back
     t1 = time.time()
-    # R26: the Brutalist Grunge case moved from seed set 2 to 9, the first whose guard puts an item back now that R26
+    # R26: the Brutalist Grunge case moved from seed set 2 to 30, the first whose guard puts an item back now that R26
     # changed every Brutalist Scene (seed set 2 no longer did, so the strips' guard rounds went untested)
-    cases = [('swiss', '9:16', 'clean', 'full', 0, None), ('pomo', 'A', 'grain', 'light', 1, None), ('brutal', '3:4', 'grunge', 'full', 9, None),
+    cases = [('swiss', '9:16', 'clean', 'full', 0, None), ('pomo', 'A', 'grain', 'light', 1, None), ('brutal', '3:4', 'grunge', 'full', 30, None),
              ('vapor', '9:16', 'vhs', 'light', 3, None), ('pomo', '9:16', 'glitch', 'full', 4, None), ('vapor', 'A', 'glitch', 'off', 5, None),
              ('swiss', 'A', 'grain', 'off', 6, {'id': 'test-portrait', 'treatment': 'halftone', 'place': {'role': 'ground'}}),
              ('brutal', '9:16', 'clean', 'light', 7, {'id': 'test-landscape', 'treatment': 'dither', 'place': {'role': 'box'}}),

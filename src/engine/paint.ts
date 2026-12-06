@@ -123,6 +123,9 @@ export function knockText(ctx: Ctx, it: TextItem, pad: number) {
 function knockText1(ctx: Ctx, it: TextItem, pad: number) {
   ctx.save();
   place(ctx, it.xf);
+  // a split line's part (Brutalist, R26) keeps to its own side of the cut: past it lies the other part's ink, not what
+  // is behind the text (the finish guard read it as background and put the whole title back)
+  if (it.lineFill === 'split' && it.clip) { ctx.beginPath(); ctx.rect(it.clip.x - 2 * pad, it.clip.y, it.clip.w + 4 * pad, it.clip.h); ctx.clip(); }
   ctx.font = fontCss(it.font, it.size);
   (ctx as any).letterSpacing = it.tracking + 'px';
   ctx.textBaseline = 'alphabetic';
