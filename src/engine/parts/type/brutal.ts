@@ -4,12 +4,15 @@
  * cannot fit the height even at the least stretch, words join onto fewer lines (shared/brutal.ts). The title may read
  * up the edge (plan.titleUp) or be split in two parts (boxes.title2). A panel is drawn as a thick border (boxed).
  */
-import { firstInk, needRatio } from '../../colour';
+import { contrast, firstInk, needRatio } from '../../colour';
+import { mix, rng } from '../../rng';
+import type { Spec } from '../../spec';
+import { paramChoice, withDrawn } from '../../controls';
 import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Item, TextItem } from '../../scene';
 import { fitLine } from '../../text';
-import { blockInk, breaksFrom, brutalBlock, brutalFit, brutalLines, brutalMetrics, KX_OK } from '../shared/brutal';
+import { blockInk, breaksFrom, brutalBlock, brutalFit, brutalLines, brutalMetrics, KX_OK, KY_MAX, KY_MIN, type BlockLine } from '../shared/brutal';
 import { upper } from '../shared/text';
 import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
@@ -24,6 +27,43 @@ export const BRUTAL_LEVELS: LevelSets = {
   data: lv('display', false, 0.03, 16, 1.2, 1, 0, 'bottom'),
 };
 
+
+/** Brutalist's line fills (spec 8.3, R26; Advanced `type.fill`): solid, outline (alternate lines stroked), split. */
+export const LINE_FILLS = ['solid', 'outline', 'split'] as const;
+export type LineFill = (typeof LINE_FILLS)[number];
+/** How the repeats of the `repeat` layout are drawn (spec 8.3): in outline, in the accent, or in alternating fills. */
+export const REPEAT_FILLS = ['outline', 'accent', 'alternate'] as const;
+const FILL_SALT = 0x46494c4c;
+/**
+ * The line fill of a design and its settings, from the type stream (a salted stream of the type seed, so no older draw
+ * moves): solid about six rolls in ten, outline and split two each; which lines an outline strokes (every other one,
+ * from the first or the second); the stroke's share of the line's height (0.04 to 0.08); where a split cuts the line
+ * (0.35 to 0.65 of its height); how repeats are drawn. Advanced `type.fill` wins over the roll.
+ */
+export function lineFillOf(spec: Pick<Spec, 'seeds' | 'params'>): { fill: LineFill; start: number; frac: number; cut: number; rep: (typeof REPEAT_FILLS)[number] } {
+  const r = rng(mix(spec.seeds.type, FILL_SALT)), u = r(), u2 = r(), u3 = r(), u4 = r(), u5 = r();
+  const set = spec.params['type.fill'];
+  const fill: LineFill = (LINE_FILLS as readonly string[]).includes(String(set)) ? (set as LineFill) : u < 0.6 ? 'solid' : u < 0.8 ? 'outline' : 'split';
+  return { fill, start: u2 < 0.5 ? 0 : 1, frac: 0.04 + 0.04 * u3, cut: 0.35 + 0.3 * u4, rep: REPEAT_FILLS[Math.min(2, Math.floor(u5 * 3))] };
+}
+
+/**
+ * The `repeat` layout's block (spec 8.3): the title's lines and r repeats of its first line, stretched together to fill
+ * the height A; as many repeats as fill it near no stretch, at least one. The first break that holds them at full width
+ * within the stretch range; null where none does (the title is then set alone).
+ */
+function repeatFit(m: Parameters<typeof blockInk>[0], breaks: string[][], fam: TextItem['font'], A: number, len: number, gap: number, rgap = gap): { lines: string[]; ls: BlockLine[]; ky: number; kx: number; height: number; reps: number; rgap: number } | null {
+  for (const lines of breaks) {
+    const b = blockInk(m, lines, fam, len, gap), h0 = b.ls[0].h;
+    for (let r = Math.max(1, Math.round((A - b.ink - b.gaps) / (h0 + rgap))); r >= 1; r--) {
+      const ky = (A - b.gaps - r * rgap) / (b.ink + r * h0);
+      if (ky < KY_MIN) continue;
+      const k = Math.min(KY_MAX, ky);
+      return { lines, ls: b.ls, ky: k, kx: 1, height: (b.ink + r * h0) * k + b.gaps + r * rgap, reps: r, rgap };
+    }
+  }
+  return null;
+}
 
 const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
 
@@ -51,20 +91,27 @@ export const brutalType: TypePart = {
       const n = Math.max(1, c.tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim()).length);
       r = { ...r, h: Math.min(r.h, n * Math.round(c.W * 0.066)) };
     } else if (slot === 'subtitle') r = { ...r, h: Math.min(r.h, Math.round(c.W * 0.078)) };
-    return soloPlan(plan, slot, r, { emphasis: -1, titleSide: 'top', boxes: { text: r, [slot]: r } });
+    // the page's own furniture stays with the page: no crop, no repeats, no grid borders for a second layer (R26)
+    return soloPlan(plan, slot, r, { emphasis: -1, titleSide: 'top', boxes: { text: r, [slot]: r }, crop: undefined, frames: undefined, frame: plan.frame === 'repeat' || plan.frame === 'wall' ? 'title-top' : plan.frame });
   },
   soloFree: ['title'],
   id: 'brutal', min: MIN,
+  // spec 10.3 Type: the line fill (Brutalist Heavy, R26), where a title is drawn; it shows the fill the design draws
+  controls: ({ spec, scene }) => (scene.items.some((i) => i.kind === 'text' && i.slot === 'title')
+    ? [withDrawn(paramChoice('type.fill', 'Fill', LINE_FILLS, (v) => ({ solid: 'Solid', outline: 'Outline', split: 'Split' })[String(v)] ?? String(v)), lineFillOf(spec).fill)]
+    : []),
   set(c, plan) {
     const { W, H, spec, m, P, T } = c, tx = c.tx, force = c.fallback, B = plan.boxes;
     const { R, ms } = brutalMetrics(W), gap = plan.gutter;
     // a slot with text the layout gave no row cannot be held by this candidate
     const pairs = tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim());
     const wants = { caption: tx.caption.on && !!tx.caption.v.trim(), info: tx.info.on && pairs.length > 0, subtitle: tx.subtitle.on && !!tx.subtitle.v.trim(), title: tx.title.on && !!tx.title.v.trim() };
-    if (!force && (Object.keys(wants) as (keyof typeof wants)[]).some((s) => wants[s] && !B[s])) return null;
+    // the wall's strip holds every slot but the title (spec 8.3, R26)
+    const inStrip = (s: keyof typeof wants) => !!B.strip && s !== 'title';
+    if (!force && (Object.keys(wants) as (keyof typeof wants)[]).some((s) => wants[s] && !B[s] && !inStrip(s))) return null;
     // the fallback under another style's layout (spec 8.8): a slot it gave no row gets one from the text area,
     // caption at its head, info and the subtitle at its foot, and the title keeps what is left
-    if (force && (['caption', 'info', 'subtitle'] as const).some((s) => wants[s] && !B[s])) {
+    if (force && !B.strip && (['caption', 'info', 'subtitle'] as const).some((s) => wants[s] && !B[s])) {
       const X = B.text, own = { ...B };
       let y0 = X.y, y1 = X.y + X.h;
       if (wants.caption && !own.caption) { own.caption = { x: X.x, y: y0, w: X.w, h: R + ms * 2.1 + R / 2 }; y0 += own.caption.h + gap; }
@@ -79,6 +126,22 @@ export const brutalType: TypePart = {
       // the boxed page: a thick border
       const { x, y, w, h } = B.panel, t = R;
       for (const r of [{ x, y, w, h: t }, { x, y: y + h - t, w, h: t }, { x, y, w: t, h }, { x: x + w - t, y, w: t, h }]) rects.push(mkRect(r, P.ink));
+    }
+    if (B.strip) {
+      // the wall's strip (spec 8.3): a rule, a row of mono for each slot (caption with the format tag, subtitle, the
+      // table's pairs on one line), a rule
+      const { x, y, w, h } = B.strip, rows = (['caption', 'subtitle', 'info'] as const).filter((s) => wants[s]);
+      const rowH = (h - R) / Math.max(1, rows.length);
+      rects.push(mkRect({ x, y, w, h: R / 2 }, P.ink), mkRect({ x, y: y + h - R / 2, w, h: R / 2 }, P.ink));
+      for (const [i, slot] of rows.entries()) {
+        const base = y + R / 2 + rowH * i + rowH * 0.5 + ms * 0.36;
+        const tag = slot === 'caption' && !plan.solo ? 'RSTR/' + spec.format : '', tagW = tag ? m(tag, mono, ms).width : 0;
+        const words = slot === 'caption' ? tx.caption.v : slot === 'subtitle' ? tx.subtitle.v : pairs.map((p) => [p.k, p.v].filter((x) => x.trim()).join(' ')).join(' / ');
+        const f = fitLine(m, upper(words), mono, ms, MIN[slot], w - tagW - (tag ? ms * 2 : 0), 0.08, force);
+        if (!f) { if (!force) return null; continue; }
+        texts.push(mkText(m, { slot, part: slot === 'caption' ? 'line0' : 'row', font: mono, size: f.size, tracking: f.tracking, runs: [{ s: f.lines[0], x, y: base }], fill: P.ink, ink: [P.ink], min: MIN[slot] }));
+        if (tag) texts.push(mkText(m, { slot: 'caption', part: 'tag', font: mono, size: ms, runs: [{ s: tag, x: x + w - tagW, y: base }], fill: P.ink, ink: [P.ink], min: MIN.caption }));
+      }
     }
     if (B.caption) {
       const { x, y, w } = B.caption;
@@ -127,19 +190,42 @@ export const brutalType: TypePart = {
       }
     }
     if (B.title && wants.title) {
-      const up = !!plan.titleUp, hot = plan.emphasis;
+      const up = !!plan.titleUp, hot = plan.emphasis, crop = plan.crop, wall = plan.frame === 'wall';
       const all = brutalLines(tx.title.v), typed = upper(tx.title.v).includes('\n');
+      // the line fill (spec 8.3, R26) and, in `repeat`, how the repeats are drawn: one fill other than solid at most
+      const LF = lineFillOf(spec);
+      // a split line is not set over a photo: the plate a photo puts under one part would carry the other (spec 8.9)
+      let fill: LineFill = LF.fill === 'split' && spec.photo ? 'solid' : LF.fill, rep = LF.rep;
+      const repeat = plan.frame === 'repeat' && !up && !B.title2 && !plan.solo;
+      const accentShows = contrast(P.accent, P.ground) >= 1.5;
+      if (repeat) {
+        if (rep === 'accent' && !accentShows) rep = 'outline';
+        if (fill === 'split' && rep !== 'accent') { if (accentShows) rep = 'accent'; else fill = 'solid'; }
+      }
       // the parts of the title: one, or two where the layout splits it (the first half of the lines on top)
       const n1 = B.title2 ? Math.ceil(all.length / 2) : all.length;
       const parts: { box: Rect; lines: string[]; side: 'top' | 'bottom' }[] = [{ box: B.title, lines: all.slice(0, n1), side: B.title2 ? 'bottom' : plan.titleSide }];
       if (B.title2 && all.length > n1) parts.push({ box: B.title2, lines: all.slice(n1), side: 'top' });
       let idx = 0, count = 0;
-      const set: { box: Rect; f: ReturnType<typeof brutalFit>; side: 'top' | 'bottom' }[] = [];
+      type Fit = ReturnType<typeof brutalFit> & { reps?: number; rgap?: number; xs?: number[]; y0?: number; pitch?: number };
+      const set: { box: Rect; f: Fit; side: 'top' | 'bottom' }[] = [];
       for (const p of parts) {
         // up the edge the lines run along the strip's height and stack across its width
         const len = up ? p.box.h : p.box.w, A = up ? p.box.w : p.box.h;
         if (A < MIN.title * 1.2) { if (!force) return null; continue; }
-        let f = brutalFit(m, breaksFrom(p.lines, typed), fam, A, len, gap);
+        const breaks = breaksFrom(p.lines, typed);
+        // a side crop sets the lines wider than the box by up to its share; a top or bottom crop sets the block taller
+        const side = crop && (crop.side === 'left' || crop.side === 'right'), end = crop && !side;
+        const lenF = side ? len / (1 - crop!.s) : len, AF = end ? A / (1 - crop!.s) : A;
+        let f: Fit = (repeat && repeatFit(m, breaks, fam, A, len, gap)) || brutalFit(m, breaks, fam, AF, lenF, gap);
+        // an outlined last repeat reaches half its stroke past its glyphs: the repeats leave it that room at the foot
+        // and half its stroke into the gap above it: outlined repeats are spaced by the gap and the stroke
+        if (repeat && f.reps && rep !== 'accent') {
+          for (let i = 0; i < 2 && f.reps; i++) {
+            const h0 = f.ls[0].h * f.ky, over = Math.max(2, LF.frac * h0) * Math.max(1, f.ky) + 2;
+            f = repeatFit(m, [f.lines], fam, A - over / 2, len, gap, gap + over) ?? f;
+          }
+        }
         // a candidate keeps every line at full width; only the fallback narrows them, and shortens the longest
         // line (then drops the last one) until every line is at least the minimum size
         if (f.kx < KX_OK && !force) return null;
@@ -152,35 +238,95 @@ export const brutalType: TypePart = {
           else if (widest.l.replace(/…$/, '').length > 3) lines = lines.map((l) => (l === widest.l ? widest.l.replace(/…$/, '').slice(0, -1) + '…' : l));
           else if (lines.length > 1) lines = lines.slice(0, -1);
           else break;
-          f = { lines, ...brutalBlock(m, lines, fam, A, len, gap) };
+          f = { lines, ...brutalBlock(m, lines, fam, AF, lenF, gap) };
         }
+        if (side) {
+          // each line loses at most the crop's share at its side, and at most 0.38 of the glyph at that end (spec 8.3:
+          // at least 60% of every glyph's width stays on the canvas): it is set to reach the far margin from past the edge
+          const xs: number[] = [];
+          for (const o of f.ls) {
+            const ch = crop!.side === 'left' ? o.l[0] : o.l[o.l.length - 1], g = m(ch, fam, 200), lineInk = lenF / o.s;
+            const si = Math.max(0, Math.min(crop!.s, (0.38 * (g.left + g.right)) / lineInk));
+            const L = len / (1 - si), k = L / lenF;
+            o.s *= k; o.h *= k;
+            xs.push(crop!.side === 'left' ? p.box.x + len - L : p.box.x);
+          }
+          f = { ...f, xs, height: f.ls.reduce((a, o) => a + o.h * f.ky, 0) + gap * (f.ls.length - 1) };
+        }
+        if (end) {
+          // the block runs past the canvas's top or bottom by what it is taller than its box, at most the crop's share
+          // (a block shorter than its box is cut by the same share: it sits against the edge it is cut by)
+          const off = crop!.s * f.height;
+          f = { ...f, y0: crop!.side === 'top' ? p.box.y - off : p.box.y + A - f.height + off };
+        }
+        if (wall && f.ls.length > 1 && f.height < A) f = { ...f, pitch: gap + (A - f.height) / (f.ls.length - 1) };
+        else if (wall && f.height < A) f = { ...f, y0: p.box.y + (A - f.height) / 2 };
         set.push({ box: p.box, f, side: p.side });
         count += f.ls.length;
       }
-      const hotAt = count && hot >= 0 ? hot % count : -1;
+      // one line on the accent bar; none in `repeat`, whose first line carries its repeats
+      const hotAt = count && hot >= 0 && !repeat ? hot % count : -1;
       for (const { box, f, side } of set) {
         const len = up ? box.h : box.w, A = up ? box.w : box.h;
         const xf: Xf | undefined = up ? { x: box.x, y: box.y + box.h, rot: -Math.PI / 2 } : undefined;
-        const ox = up ? 0 : box.x, oy = up ? 0 : box.y;
-        let ty = oy + (side === 'bottom' ? A - f.height : 0);
-        f.ls.forEach((o) => {
-          const h = o.h * f.ky, on = idx === hotAt;
+        const ox = up ? 0 : box.x, oy = up ? 0 : box.y, pitch = f.pitch ?? gap;
+        let ty = f.y0 ?? oy + (side === 'bottom' ? A - f.height : 0);
+        const reps = f.reps ?? 0;
+        f.ls.forEach((o, li) => {
+          const h = o.h * f.ky, on = idx === hotAt, lx = f.xs ? f.xs[li] : ox;
           // the accent bar bleeds off the canvas both ways, however the page is turned
           // up the edge it stops short of the caption strip above the title, where there is one
           // (its far end, up the page) and of the subtitle bar under it (its near end)
           const far = up && B.caption ? gap / 2 : 2 * (W + H), near = up && B.subtitle ? gap / 2 : 2 * (W + H);
           if (on) rects.push(mkRect({ x: ox - near, y: ty - gap / 2, w: len + near + far, h: h + gap }, P.accent, { plate: true, xf }));
           // the line's ink on the bar meets the ratio of its drawn size (spec 5, barInk)
-          const ink = on ? barInk(P, 200 * o.s * Math.min(1, f.ky)) : P.ink;
-          texts.push(mkText(m, {
-            slot: 'title', part: 'line' + idx, font: fam, size: 200, xf,
-            runs: [{ s: o.l, x: ox + o.left * o.s, y: ty + o.asc * o.s * f.ky, sx: o.s, sy: o.s * f.ky }],
-            fill: ink, ink: [ink], min: MIN.title,
-          }));
-          ty += h + gap;
+          const px = 200 * o.s * Math.min(1, f.ky), ink = on ? barInk(P, px) : P.ink, under = on ? P.accent : P.ground;
+          const group = reps ? 'title-repeat' : undefined;
+          // the repeats of the first line (spec 8.3 `repeat`): part of its item, as echoes, down the rest of the area
+          const echoes = reps && li === 0 ? Array.from({ length: reps }, (_, k) => {
+            const rg = f.rgap ?? gap, yk = f.height - reps * (h + rg) + rg + k * (h + rg);
+            const outline = rep === 'outline' || (rep === 'alternate' && k % 2 === 0) || (fill === 'outline' && rep === 'alternate');
+            const w = Math.max(2, LF.frac * h);
+            return outline ? { dx: 0, dy: yk, paint: ink, outline: w } : { dx: 0, dy: yk, paint: rep === 'accent' ? P.accent : ink };
+          }) : undefined;
+          const outline = fill === 'outline' && idx % 2 === LF.start && !(reps && li === 0);
+          const sx = o.s, sy = o.s * f.ky;
+          if (outline) {
+            // stroked, not filled, the stroke 0.04 to 0.08 of the line's height, inside the line's own box
+            const wv = Math.max(2, LF.frac * h), lw = wv / Math.min(sx, sy), ex = (lw * sx) / 2, ey = (lw * sy) / 2;
+            const mt = m(o.l, fam, 200), inkW = (mt.left + mt.right) * sx;
+            const kx = Math.max(0.5, (inkW - 2 * ex) / inkW), kv = Math.max(0.5, (h - 2 * ey) / h);
+            const sx2 = sx * kx, sy2 = sy * kv, w2 = Math.min((2 * ex * Math.min(sx2, sy2)) / sx2, (2 * ey * Math.min(sx2, sy2)) / sy2);
+            texts.push(mkText(m, {
+              slot: 'title', part: 'line' + idx, font: fam, size: 200, xf, hollow: true, lineFill: 'outline',
+              runs: [{ s: o.l, x: lx + ex + o.left * sx2, y: ty + ey + o.asc * sy2, sx: sx2, sy: sy2 }],
+              fill: ink, stroke: { paint: ink, width: w2 }, ink: [ink], min: MIN.title, ...(group ? { group } : {}),
+            }));
+          } else {
+            const run = { s: o.l, x: lx + o.left * sx, y: ty + o.asc * sy, sx, sy };
+            const second = fill === 'split' ? [P.accent, P.ink, P.ground].find((c2) => c2 !== ink && contrast(c2, under) >= needRatio(px)) : undefined;
+            if (second) {
+              // cut level at the design's height, the two parts in two colours, in register (spec 8.3)
+              const cut = ty + h * LF.cut, wide = { x: lx - len, w: len * 3 };
+              const g2 = group ?? 'split' + idx;
+              texts.push(mkText(m, { slot: 'title', part: 'line' + idx, font: fam, size: 200, xf, runs: [run], clip: { ...wide, y: ty - h, h: cut - (ty - h) }, fill: ink, ink: [ink], min: MIN.title, group: g2, lineFill: 'split', ...(echoes ? { echoes } : {}) }));
+              texts.push(mkText(m, { slot: 'title', part: 'line' + idx + 's', font: fam, size: 200, xf, runs: [run], clip: { ...wide, y: cut, h: ty + 2 * h - cut }, fill: second, ink: [second], min: MIN.title, group: g2, lineFill: 'split' }));
+            } else {
+              texts.push(mkText(m, {
+                slot: 'title', part: 'line' + idx, font: fam, size: 200, xf, runs: [run],
+                fill: ink, ink: [ink], min: MIN.title, ...(group ? { group } : {}), ...(echoes ? { echoes } : {}),
+              }));
+            }
+          }
+          ty += h + pitch;
           idx++;
         });
       }
+    }
+    // the exposed grid's borders (spec 8.3 `cells`), over the cells' graphics and the accent bar
+    for (const r of plan.frames ?? []) {
+      const t = Math.max(3, Math.round(R / 2));
+      for (const b of [{ x: r.x, y: r.y, w: r.w, h: t }, { x: r.x, y: r.y + r.h - t, w: r.w, h: t }, { x: r.x, y: r.y, w: t, h: r.h }, { x: r.x + r.w - t, y: r.y, w: t, h: r.h }]) rects.push(mkRect(b, P.ink));
     }
     return [...rects, ...texts];
   },

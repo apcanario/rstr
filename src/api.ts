@@ -11,10 +11,10 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runIndependence, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
+import { clumsyOf, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
-import { bench, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
+import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
 import { labelsOf, markOverlaps } from './engine/marks';
 import { clearTreated } from './engine/paint';
 import { thumb } from './engine';
@@ -85,6 +85,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     /** Graphic pixels inside text masks where the Scene says none, or of a colour it did not declare (9.2 at the pixel level). */
     graphicLeak: (raw: unknown) => { const s = migrate(raw); return graphicLeak(s, useOf(s)); },
     ghostShows: (raw: unknown) => { const s = migrate(raw); return ghostShows(s, useOf(s)); },
+    /** R26: Brutalist's outlined lines against what is drawn under them, read on pixels (spec 8.3). */
+    outline: (raw: unknown) => { const s = migrate(raw); return outlineProof(s, useOf(s)); },
     /** Row R7: a finish against Clean, text ink and contrast (spec 7.1). */
     finishProof: (raw: unknown) => { const s = migrate(raw); return finishProof(s, useOf(s)); },
     /** Row R19 (spec 9.4): each finish against Clean at strength 1 (./engine/finishstats). */
@@ -227,6 +229,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       advanced: (o: Opts) => runAdvanced(browserMeasure(), o, resolve),
       /** Review bundle 4 M5: Brutalist title lines at the full width with the real faces. */
       brutalWidth: (o: Opts) => runBrutalWidth(browserMeasure(), o, resolve),
+      /** R26: the cropped title through its waiver of rule 1 and the 60% glyph rule, real fonts (spec 8.3). */
+      cropped: (o: Opts) => runCropped(browserMeasure(), o, resolve),
       /** R21 (spec 10.3 `type.weight`): 9.2 at every title weight offered, real fonts. */
       weights: (o: Parameters<typeof runWeights>[1]) => runWeights(browserMeasure(), o, resolve),
       /** The title weights any display family of the style offers (one weights call per weight, so a run reports as it goes). */

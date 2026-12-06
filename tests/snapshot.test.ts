@@ -7,6 +7,8 @@
  * Swiss hash 42fe1942 to 48d623c3 for the bundle 9 viewer fixes (on purpose: Programme sets every text item in lower case,
  * review S3; Now edge's gradient runs to the labels set at the page's edge, S4; Now orbit's info pairs face the
  * construction and its hairlines start at them, M2).
+ * Brutalist hash 1f2af508 to 4adb44ea for R26 (on purpose: eleven layouts rolled where eight were, 24 graphics, 14
+ * palettes, the line fills from the type stream); Swiss, Postmodern and Vaporwave held.
  */
 import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
@@ -17,7 +19,7 @@ import type { StyleId } from '../src/engine/spec';
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
   swiss: '48d623c3',
   pomo: '1a873d7d',
-  brutal: '1f2af508',
+  brutal: '4adb44ea',
   vapor: 'cabbe2a2',
 };
 

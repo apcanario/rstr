@@ -6,8 +6,8 @@ import type { Slot } from './spec';
 
 export interface TextIn {
   slot: Slot; part: string; font: FontRef; size: number; tracking?: number; runs: Run[]; xf?: Xf; clip?: Rect;
-  fill: Paint; stroke?: { paint: Paint; width: number; halo?: boolean }; echoes?: { dx: number; dy: number; paint: Paint; halo?: Paint }[];
-  ink: string[]; min: number; group?: string; waive?: number[];
+  fill: Paint; stroke?: { paint: Paint; width: number; halo?: boolean }; echoes?: { dx: number; dy: number; paint: Paint; halo?: Paint; outline?: number }[];
+  ink: string[]; min: number; group?: string; waive?: number[]; hollow?: true; lineFill?: 'outline' | 'split';
 }
 
 /** Local ink rect of one run. */
@@ -22,9 +22,22 @@ export function mkText(m: Measure, o: TextIn): TextItem {
   for (const r of o.runs) {
     if (!r.s) continue;
     let ink = runInk(m, o.font, o.size, tracking, r);
-    const sw = o.stroke ? o.stroke.width : 0;   // paint shows the outer half of a stroke twice this wide
-    if (sw) ink = { x: ink.x - sw, y: ink.y - sw, w: ink.w + 2 * sw, h: ink.h + 2 * sw };
-    const all = [ink, ...(o.echoes ?? []).map((e) => ({ ...ink, x: ink.x + e.dx, y: ink.y + e.dy }))];
+    const ink0 = ink;
+    if (o.hollow && o.stroke) {
+      // a hollow line's stroke is centred on the contours, its local width the world width over the thinner scale
+      const sx = r.sx ?? 1, sy = r.sy ?? 1, lw = o.stroke.width / Math.min(sx, sy), ex = (lw * sx) / 2, ey = (lw * sy) / 2;
+      ink = { x: ink.x - ex, y: ink.y - ey, w: ink.w + 2 * ex, h: ink.h + 2 * ey };
+    } else {
+      const sw = o.stroke ? o.stroke.width : 0;   // paint shows the outer half of a stroke twice this wide
+      if (sw) ink = { x: ink.x - sw, y: ink.y - sw, w: ink.w + 2 * sw, h: ink.h + 2 * sw };
+    }
+    // an outlined echo (Brutalist's repeats, R26) reaches past the glyphs by half its stroke
+    const echoBox = (e: { dx: number; dy: number; outline?: number }) => {
+      if (!e.outline) return { ...ink, x: ink.x + e.dx, y: ink.y + e.dy };
+      const sx = r.sx ?? 1, sy = r.sy ?? 1, lw = e.outline / Math.min(sx, sy), ex = (lw * sx) / 2, ey = (lw * sy) / 2;
+      return { x: ink0.x + e.dx - ex, y: ink0.y + e.dy - ey, w: ink0.w + 2 * ex, h: ink0.h + 2 * ey };
+    };
+    const all = [ink, ...(o.echoes ?? []).map(echoBox)];
     rects.push(union(all));
   }
   let local = rects.length ? union(rects) : { x: 0, y: 0, w: 0, h: 0 };
@@ -37,7 +50,7 @@ export function mkText(m: Measure, o: TextIn): TextItem {
   return {
     kind: 'text', slot: o.slot, part: o.part, font: o.font, size: o.size, tracking, runs: o.runs, xf: o.xf, clip: o.clip,
     fill: o.fill, stroke: o.stroke, echoes: o.echoes, quad: xfQuad(o.xf, rectQuad(local)), ink: o.ink,
-    ...(o.group ? { group: o.group } : {}), ...(o.waive ? { waive: o.waive } : {}),
+    ...(o.group ? { group: o.group } : {}), ...(o.waive ? { waive: o.waive } : {}), ...(o.hollow ? { hollow: true as const } : {}), ...(o.lineFill ? { lineFill: o.lineFill } : {}),
     px: o.size * (Number.isFinite(scale) ? scale : 1), min: o.min,
   };
 }

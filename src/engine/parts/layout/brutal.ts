@@ -17,12 +17,31 @@ import { isCoreFace, PAIRINGS } from '../../../data/pairings';
 import type { Rect } from '../../geom';
 import { bleed, frameFor } from '../frame';
 import { breaksFrom, brutalHeightAt, brutalLines, brutalMetrics, brutalMinHeight, blockInk, KY_MAX, KY_MIN } from '../shared/brutal';
+import { rng } from '../../rng';
 import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, type Transform } from '../types';
-import { layoutPicker, sizeControl, transformControl } from '../../controls';
+import { human, layoutPicker, paramChoice, sizeControl, transformControl, withDrawn, type Control, type Ranged } from '../../controls';
 
-export const BRUTAL_LAYOUTS = ['title-top', 'title-bottom', 'table-first', 'split', 'boxed', 'title-up', 'screen', 'slab'];
-/** The layouts where every title line spans the full inner width (all but the fallback; title-up spans the strip's height). */
-export const FULL_WIDTH = ['title-top', 'title-bottom', 'table-first', 'split', 'boxed', 'screen', 'slab'];
+/** Every Heavy layout (spec 8.3): R8's eight, R26's three, and `cropped`, which Shuffle never rolls (Advanced only). */
+export const BRUTAL_LAYOUTS = ['title-top', 'title-bottom', 'table-first', 'split', 'boxed', 'title-up', 'screen', 'slab', 'wall', 'repeat', 'cells', 'cropped'];
+/** The layouts offered only by the Advanced Layout picker, never rolled (spec 8.3: `cropped`, off by default). */
+export const BRUTAL_ADVANCED = ['cropped'];
+/** The layouts the layout stream rolls. */
+export const BRUTAL_ROLLED = BRUTAL_LAYOUTS.filter((l) => !BRUTAL_ADVANCED.includes(l));
+/** The layouts where every title line spans the full inner width (all but the fallback; title-up spans the strip's height; cropped spans past it). */
+export const FULL_WIDTH = ['title-top', 'title-bottom', 'table-first', 'split', 'boxed', 'screen', 'slab', 'wall', 'repeat', 'cells'];
+/** The margin's range as a share of the style's own (spec 10.3: `layout.margin`, 0.5 to 1.5 of about 48 px at 1080). */
+export const BRUTAL_MARGIN = { min: 0.5, max: 1.5 };
+/** The cropped title's limits (spec 8.3, the waiver of rule 1): a side crop of a line's width, a top or bottom crop of the block's height. */
+export const CROP_SIDE_MAX = 0.12, CROP_END_MAX = 0.15;
+export const CROP_SIDES = ['left', 'right', 'top', 'bottom'] as const;
+export type CropSide = (typeof CROP_SIDES)[number];
+/** The cropped title's amount as a share of its limit (Advanced `layout.cropBy`); unset, the layout stream draws 0.5 to 1. */
+export const CROP_BY = { min: 0.25, max: 1 };
+const marginControl = (): Ranged => ({ kind: 'range', id: 'layout.margin', label: 'Margin', where: { at: 'params', key: 'layout.margin' }, facet: 'layout', min: BRUTAL_MARGIN.min, max: BRUTAL_MARGIN.max, step: 0.05, shown: 1 });
+const cropControls = (drawn?: { side: string; by: number }): Control[] => [
+  withDrawn(paramChoice('layout.crop', 'Crop', CROP_SIDES, (v) => human(String(v))), drawn?.side),
+  { kind: 'range', id: 'layout.cropBy', label: 'Crop by', where: { at: 'params', key: 'layout.cropBy' }, facet: 'layout', min: CROP_BY.min, max: CROP_BY.max, step: 0.05, shown: drawn?.by ?? 1 },
+];
 /** The bundled display faces of the Brutalist pairings: the band's reference. */
 const REF_FACES = [...new Map(PAIRINGS.brutal.filter((p) => isCoreFace(p.display)).map((p) => [p.display.family + p.display.weight, p.display])).values()];
 const SHARE: Record<SizeClass, number> = { small: 0.5, normal: 0.7, oversize: 1 };
@@ -30,12 +49,16 @@ const SHARE: Record<SizeClass, number> = { small: 0.5, normal: 0.7, oversize: 1 
 type Force = { name: string; transform: Transform } | null;
 
 export const brutalLayout: LayoutPart = {
-  id: 'brutal', layouts: BRUTAL_LAYOUTS, margin: 49,
-  // spec 10.3 Layout: the layout, the transform (no quarter turn for the title already up the edge), the title size
-  // class (the screen and slab layouts set their own; where no class moves the band, Advanced's trial hides it)
-  controls: ({ scene }) => [
-    layoutPicker(BRUTAL_LAYOUTS), transformControl(scene.frame === 'title-up' ? ['none', 'tilt'] : undefined),
-    ...(['screen', 'slab'].includes(scene.frame) ? [] : [sizeControl()]),
+  id: 'brutal', layouts: BRUTAL_LAYOUTS, advanced: BRUTAL_ADVANCED, margin: 49,
+  // spec 10.3 Layout: the layout, the transform (no quarter turn for the title already up the edge, none for the
+  // cropped title), the title size class (the screen, slab, wall and repeat layouts set their own; where no class moves
+  // the band, Advanced's trial hides it), the margin (not on the wall, which has none), and the crop (`cropped` only)
+  controls: ({ scene, spec }) => [
+    layoutPicker(BRUTAL_LAYOUTS),
+    ...(scene.frame === 'cropped' ? [] : [transformControl(scene.frame === 'title-up' ? ['none', 'tilt'] : undefined)]),
+    ...(['screen', 'slab', 'wall', 'repeat'].includes(scene.frame) ? [] : [sizeControl()]),
+    ...(scene.frame === 'wall' ? [] : [marginControl()]),
+    ...(scene.frame === 'cropped' ? cropControls(cropOf(spec)) : []),
   ],
   plan(c) {
     // a picked motif needs a band; where the rolled layout and transform leave none (the band never takes the
@@ -56,12 +79,28 @@ export const brutalLayout: LayoutPart = {
   },
 };
 
+/**
+ * The cropped title's side and amount (spec 8.3, 10.3 `layout.crop`, `layout.cropBy`): Advanced's, else the layout
+ * stream's sixth and seventh draws (after the emphasised line's), so the Layout tab can show the crop drawn. 9:16 takes
+ * only a side crop: its top and bottom belong to the story interface.
+ */
+export function cropOf(spec: { seeds: { layout: number }; params: Record<string, unknown>; format: string }): { side: CropSide; by: number; s: number } {
+  const r = rng(spec.seeds.layout);
+  for (let i = 0; i < 5; i++) r();
+  const uc = r(), uk = r();
+  let side: CropSide = (CROP_SIDES as readonly string[]).includes(String(spec.params['layout.crop'])) ? (spec.params['layout.crop'] as CropSide) : (['left', 'right', 'left', 'right', 'top', 'bottom'] as CropSide[])[Math.floor(uc * 6)];
+  if (spec.format === '9:16' && (side === 'top' || side === 'bottom')) side = side === 'top' ? 'left' : 'right';
+  const set = spec.params['layout.cropBy'];
+  const by = typeof set === 'number' && Number.isFinite(set) ? Math.max(CROP_BY.min, Math.min(CROP_BY.max, set)) : 0.5 + 0.5 * uk;
+  return { side, by, s: by * (side === 'left' || side === 'right' ? CROP_SIDE_MAX : CROP_END_MAX) };
+}
+
 function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnType<LayoutPart['plan']> {
     const { W, H, spec, m, story } = c, prm = spec.params, tx = c.tx;
     // the layout stream, in a fixed order: layout, transform, tilt angle, size class, then the emphasised line
     const li = BRUTAL_LAYOUTS.indexOf(spec.pick.layout ?? '');
     const ul = c.rf(), ut = c.rf(), ua = c.rf(), us = c.rf();
-    let name = li >= 0 ? BRUTAL_LAYOUTS[li] : BRUTAL_LAYOUTS[Math.floor(ul * BRUTAL_LAYOUTS.length)];
+    let name = li >= 0 ? BRUTAL_LAYOUTS[li] : BRUTAL_ROLLED[Math.floor(ul * BRUTAL_ROLLED.length)];
     if (li < 0 && spec.pick.motif && name === 'screen') name = 'title-top';
     let transform: Transform = (['none', 'none', 'none', 'none', 'tilt', 'quarter'] as Transform[])[Math.floor(ut * 6)];
     if (force) { name = force.name; transform = force.transform; }
@@ -69,6 +108,8 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     // a title already up the edge is not turned again (it would read sideways): the style rule wins over Advanced,
     // whose Turn control does not offer it there (review R10 S2)
     if (name === 'title-up' && transform === 'quarter') transform = 'none';
+    // the cropped title is cut by the canvas's own edge: never turned (spec 8.3)
+    if (name === 'cropped') transform = 'none';
     let size: SizeClass = (['small', 'small', 'normal', 'normal', 'normal', 'oversize'] as SizeClass[])[Math.floor(us * 6)];
     // a picked motif needs a band: the small title (it leaves the most room), and the screen layout (whose band is
     // thin) gives way; an Advanced size still wins
@@ -77,15 +118,23 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     // with text layers beyond the slots (spec 8.6) the oversize title would take the room kept for them: normal
     // (review R17 S5), unless Advanced asks for it
     if (c.keep && size === 'oversize' && !SIZE_CLASSES.includes(prm['layout.size'] as SizeClass)) size = 'normal';
-    if (name === 'screen') size = 'oversize';
+    if (name === 'screen' || name === 'wall') size = 'oversize';
     if (name === 'slab') size = 'small';
+    // a repeated title fills its whole area with its repeats: no band, no class (spec 8.3)
+    if (name === 'repeat') size = 'oversize';
+    // the exposed grid keeps a row of empty cells under the title unless Advanced asks for the oversize title
+    if (name === 'cells' && size === 'oversize' && !SIZE_CLASSES.includes(prm['layout.size'] as SizeClass)) size = 'normal';
     const hot = c.cand([0, 1, 2]);
+    // the crop's two draws (cropOf reads them the same way), drawn for every layout so the stream reads alike
+    c.rf(); c.rf();
     const deg = (ua < 0.5 ? -1 : 1) * (9 + 5 * ((ua * 2) % 1));
     const fr = frameFor(transform, deg, W, H, story), pg = fr.page;
 
     const BAND = W * 0.09, THIN = W * 0.065;
-    const M = Math.round(W * 0.045), gap = Math.round(W * 0.02), { R, ms } = brutalMetrics(W);
-    const up0 = transform === 'none' ? c.top : M, dn0 = transform === 'none' ? c.bot : pg.h - M - c.keep;
+    // the margin (spec 8.3, 10.3: about 48 px at 1080, Advanced 0.5 to 1.5 of it)
+    const mkv = prm["layout.margin"], mgn = typeof mkv === 'number' && Number.isFinite(mkv) ? Math.max(BRUTAL_MARGIN.min, Math.min(BRUTAL_MARGIN.max, mkv)) : 1;
+    const M = Math.round(W * 0.045 * mgn), gap = Math.round(W * 0.02), { R, ms } = brutalMetrics(W);
+    const up0 = transform === 'none' ? (story ? c.top : M) : M, dn0 = transform === 'none' ? (story ? c.bot : H - M - c.keep) : pg.h - M - c.keep;
     const plan = basePlan(name, pg, M);
     plan.transform = transform;
     plan.xf = fr.xf;
@@ -111,6 +160,8 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     const subOn = tx.subtitle.on && !!tx.subtitle.v.trim();
     const tiny = name === 'screen';
     // the split needs two lines and a table to put between them; otherwise it is set as the title at the top
+    // the wall, the repeated title and the exposed grid are built round a title: with none, the rows at the top
+    if (!hasT && ['wall', 'repeat', 'cells'].includes(name)) { name = 'title-top'; plan.frame = name; }
     let split = name === 'split' && hasT && brutalLines(tx.title.v).length > 1 && (subOn || pairs > 0);
     const capH = R + ms * 2.1 + R / 2, rh = Math.round(W * (tiny ? 0.052 : 0.066)), bh = Math.round(W * (tiny ? 0.054 : 0.078));
 
@@ -138,34 +189,103 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
       return plan;
     }
 
+    // the wall (R26): no band and no margin; the title fills the page edge to edge and top to bottom at oversize, every
+    // other layer in one thin strip of mono between two rules at the foot (spec 8.3)
+    if (name === 'wall' && hasT) {
+      // a hairline from the edge; with marks on (spec 7.2) the margin, as every other layout keeps, so they find room
+      const e = mk ? M : Math.max(2, Math.round(W * 0.004));
+      const wx = e + sideMk, ww = pg.w - 2 * e - 2 * sideMk;
+      const wt = (transform === 'none' && story ? c.top : e) + endMk;
+      const wb = (transform === 'none' ? (story ? c.bot : H - e - c.keep) : pg.h - e - c.keep) - endMk;
+      const rows = (capOn ? 1 : 0) + (subOn ? 1 : 0) + (pairs ? 1 : 0);
+      const stripH = rows ? rows * Math.round(ms * 1.6) + R : 0;
+      if (rows) B.strip = { x: wx, y: wb - stripH, w: ww, h: stripH };
+      B.title = { x: wx, y: wt, w: ww, h: wb - wt - (rows ? stripH + Math.round(gap / 2) : 0) };
+      B.text = { x: wx, y: wt, w: ww, h: wb - wt };
+      plan.margin = e;
+      plan.titleSide = 'top';
+      plan.inert = ['layout.margin'];
+      return plan;
+    }
+
     // the rows above and below the title area, in the layout's order
     const iw = w0;
     const takeTop = (h: number): Rect => { const r = { x: x0, y: top, w: iw, h }; top += h; return r; };
     const takeBot = (h: number): Rect => { bot -= h; return { x: x0, y: bot, w: iw, h }; };
-    if (capOn) { B.caption = takeTop(capH); top += gap; }
     const lines = brutalLines(tx.title.v);
     // the least and most height the title can take, by the bundled faces (the band never moves with the type seed)
     const typed = tx.title.v.includes('\n');
-    const minH = (ls: string[]) => Math.max(...REF_FACES.map((f) => brutalMinHeight(m, breaksFrom(ls, typed), f, iw, gap)));
-    const maxH = (ls: string[]) => Math.min(...REF_FACES.map((f) => brutalHeightAt(m, ls, f, iw, gap, KY_MAX)));
+    const minH = (ls: string[], w = iw) => Math.max(...REF_FACES.map((f) => brutalMinHeight(m, breaksFrom(ls, typed), f, w, gap)));
+    const maxH = (ls: string[], w = iw) => Math.min(...REF_FACES.map((f) => brutalHeightAt(m, ls, f, w, gap, KY_MAX)));
     // the rule's own lines at the least stretch, by the tallest bundled face: in every size class a band never takes
     // the room the title needs to keep them (spec 8.3; review R8 E1, S2)
-    const ruleH = (ls: string[]) => Math.max(...REF_FACES.map((f) => brutalHeightAt(m, ls, f, iw, gap, 0)));
+    const ruleH = (ls: string[], w = iw) => Math.max(...REF_FACES.map((f) => brutalHeightAt(m, ls, f, w, gap, 0)));
     /** The least height the title may be given: the rule's lines where the area holds them, else (height binds) the joined minimum. */
-    const need = (A: number, ls: string[]) => (A >= ruleH(ls) ? ruleH(ls) : minH(ls));
-    const band = (A: number, t: string[], share: number) => {
+    const need = (A: number, ls: string[], w = iw) => (A >= ruleH(ls, w) ? ruleH(ls, w) : minH(ls, w));
+    const band = (A: number, t: string[], share: number, w = iw) => {
       // where the rule's lines leave less than a band, a band down to THIN (never at oversize) rather than none
-      if (A >= ruleH(t)) { const left = A - Math.max(ruleH(t), Math.min(maxH(t), A * share)) - gap; return left >= BAND || (size !== 'oversize' && left >= THIN) ? left : 0; }
+      if (A >= ruleH(t, w)) { const left = A - Math.max(ruleH(t, w), Math.min(maxH(t, w), A * share)) - gap; return left >= BAND || (size !== 'oversize' && left >= THIN) ? left : 0; }
       // the area is too low for the rule's lines (they join whatever the band does): only a thin band, not at
       // oversize, where the joined title leaves it room
-      return size !== 'oversize' && A - Math.max(minH(t), Math.min(maxH(t), A * share)) - gap >= BAND * 1.2 ? Math.round(BAND * 1.2) : 0;
+      return size !== 'oversize' && A - Math.max(minH(t, w), Math.min(maxH(t, w), A * share)) - gap >= BAND * 1.2 ? Math.round(BAND * 1.2) : 0;
     };
+
+    // the exposed grid (R26): every text layer in its own bordered cell, the title's the largest; the empty cells hold
+    // the accent or a blunt graphic (spec 8.3). Where the title's cell cannot hold its lines, the title at the top.
+    if (name === 'cells' && hasT) {
+      const bw = Math.max(3, Math.round(R / 2)), pad = bw + Math.round(gap * 0.6);
+      const ins = (r: Rect, d = pad): Rect => ({ x: r.x + d, y: r.y + d, w: r.w - 2 * d, h: r.h - 2 * d });
+      const frames: Rect[] = [], empty: Rect[] = [];
+      let y = top;
+      const out: Partial<typeof B> = {};
+      if (capOn) { const cell = { x: x0, y, w: w0, h: capH + 2 * pad }; frames.push(cell); out.caption = ins(cell); y += cell.h; }
+      // the foot: the subtitle over the table in one column, an empty cell beside them, on a side the layout stream sets
+      const footH = (subOn ? bh + 2 * pad : 0) + (pairs ? pairs * rh + 2 * pad : 0), tw = Math.round(w0 * 0.62);
+      const left = (ul * 7) % 1 < 0.5, footY = bot - footH;
+      if (footH) {
+        const tx0 = left ? x0 : x0 + w0 - tw, ex = left ? x0 + tw : x0;
+        let fy = footY;
+        if (subOn) { const cell = { x: tx0, y: fy, w: tw, h: bh + 2 * pad }; frames.push(cell); out.subtitle = ins(cell); fy += cell.h; }
+        if (pairs) { const cell = { x: tx0, y: fy, w: tw, h: pairs * rh + 2 * pad }; frames.push(cell); out.info = ins(cell); }
+        const cell = { x: ex, y: footY, w: w0 - tw, h: footH };
+        frames.push(cell); empty.push(cell);
+      }
+      const A = footY - y, iwT = w0 - 2 * pad;
+      if (A - 2 * pad >= need(A - 2 * pad, lines, iwT) && A - 2 * pad >= 40 * 1.3) {
+        // a row of two empty cells under the title where it leaves a band (the title keeps the rule's lines)
+        const gb = band(A - 2 * pad, lines, SHARE[size], iwT);
+        const g = gb ? gb + gap : 0;
+        const tcell = { x: x0, y, w: w0, h: A - g };
+        frames.push(tcell);
+        out.title = ins(tcell);
+        if (g) {
+          const f = 0.38 + 0.24 * ((ut * 5) % 1), wl = Math.round(w0 * f);
+          const a = { x: x0, y: y + A - g, w: wl, h: g }, b = { x: x0 + wl, y: y + A - g, w: w0 - wl, h: g };
+          frames.push(a, b);
+          empty.unshift(...(wl >= w0 - wl ? [a, b] : [b, a]));
+        }
+        Object.assign(B, out);
+        if (empty.length) { B.graphic = ins(empty[0], bw); plan.cells = empty.slice(1).map((r) => ins(r, bw)); }
+        plan.frames = frames;
+        plan.titleSide = 'top';
+        return plan;
+      }
+      name = 'title-top';
+      plan.frame = name;
+    }
+
+    // the cropped title (R26, spec 8.3): the title at the top, cut by the canvas's edge at one side, or at the top or the
+    // bottom of the canvas (the caption then at the foot, or the table at the top); the type part sets the cut
+    const crop = name === 'cropped' ? cropOf(spec) : null;
+    if (crop) { plan.crop = { side: crop.side, s: crop.s }; if (crop.side === 'top') top = 0; if (crop.side === 'bottom') bot = pg.h; }
+    if (capOn) { if (crop?.side === 'top') { B.caption = takeBot(capH); bot -= gap; } else { B.caption = takeTop(capH); top += gap; } }
     // the split needs room for both halves at full width; where the table leaves too little, the title takes the top
     if (split) {
       const n1 = Math.ceil(lines.length / 2), tab = (pairs ? pairs * rh : 0) + (subOn ? bh : 0) + (pairs && subOn ? R * 1.4 : 0);
-      if (bot - top - tab - 2 * gap < minH(lines.slice(0, n1)) + minH(lines.slice(n1))) split = false;
+      // (each half at least the type part's least title area, 1.2 x 40 px: review R26, a wide margin on a tilt)
+      if (bot - top - tab - 2 * gap < Math.max(48, minH(lines.slice(0, n1))) + Math.max(48, minH(lines.slice(n1)))) split = false;
     }
-    if (name === 'table-first') {
+    if (name === 'table-first' || crop?.side === 'bottom') {
       if (pairs) { B.info = takeTop(pairs * rh); top += R * 1.4; }
       if (subOn) { B.subtitle = takeTop(bh); top += gap; }
     } else if (split) {
@@ -192,7 +312,7 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
       // where the halves join (height binds) the band is only thin, as in band() below
       const g = rule ? (X - want - gap >= BAND || (size !== 'oversize' && X - want - gap >= THIN) ? X - want - gap : 0) : size !== 'oversize' && X - want - gap >= BAND * 1.2 ? Math.round(BAND * 1.2) : 0;
       const T = X - (g ? g + gap : 0);
-      const h1 = T * (lo1 / lo);
+      const h1 = Math.max(48, Math.min(T * (lo1 / lo), T - 48));
       B.title = { x: x0, y: top, w: iw, h: h1 };
       let y = top + h1 + gap;
       if (g) { B.graphic = { x: x0, y, w: iw, h: g }; y += g + gap; }
@@ -213,8 +333,14 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     } else if (name === 'screen') {
       // the rest is tiny: a thin band of graphic over the footer, where the title leaves it room
       g = A - need(A, t) - gap >= BAND * 1.2 ? Math.round(BAND * 1.2) : 0;
+    } else if (name === 'repeat') {
+      // the repeated title (R26) takes the whole area: the title's lines and at least one repeat of its first line, at
+      // the least stretch, by the tallest bundled face, its words joined onto one line where need be (the type part
+      // tries the rule's lines first); where even that cannot fit, the title at the top
+      const one = Math.max(...REF_FACES.map((f) => blockInk(m, [t.join(' ')], f, iw, gap).ink * KY_MIN));
+      if (A < 2 * one + gap) { name = 'title-top'; plan.frame = name; g = band(A, t, SHARE[size]); }
     } else g = band(A, t, SHARE[size]);
-    const graphicFirst = name === 'title-bottom' || name === 'slab';
+    const graphicFirst = name === 'title-bottom' || name === 'slab' || crop?.side === 'bottom';
     if (g) {
       let gb: Rect = graphicFirst ? { x: x0, y: areaTop, w: iw, h: g } : { x: x0, y: areaBot - g, w: iw, h: g };
       // the slab bleeds off both sides of the page (spec 8.0 depth); on a tilt every band does, so the corners the
@@ -223,6 +349,9 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
       B.graphic = gb;
     }
     B.title = graphicFirst ? { x: x0, y: areaTop + (g ? g + gap : 0), w: iw, h: A - (g ? g + gap : 0) } : { x: x0, y: areaTop, w: iw, h: A - (g ? g + gap : 0) };
-    plan.titleSide = name === 'table-first' || name === 'title-bottom' ? 'bottom' : 'top';
+    // a side crop: the title's box runs from the canvas's edge to the far margin (its lines run past that edge)
+    if (crop?.side === 'left') B.title = { ...B.title, x: 0, w: x0 + iw };
+    if (crop?.side === 'right') B.title = { ...B.title, w: pg.w - x0 };
+    plan.titleSide = name === 'table-first' || name === 'title-bottom' || crop?.side === 'bottom' ? 'bottom' : 'top';
     return plan;
 }

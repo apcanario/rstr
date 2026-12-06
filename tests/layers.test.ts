@@ -43,7 +43,10 @@ import { FORMAT_LIST } from '../src/engine/formats';
  * frame changed) were recorded again then, `"R23 review"` added to their marks; nothing else changed. R24 (1 Dec 2026)
  * lands spec v3 (Swiss twelve layouts on a grid of 4 to 12 columns, 27 graphics, 14 palettes, the lower-case roll): 0
  * of the 168 Swiss entries still draw the same Scene (every one changed frame), so all 168 were recorded again, `"R24"`
- * added to their marks; all 504 Postmodern, Brutalist and Vaporwave entries draw the same Scene as before.
+ * added to their marks; all 504 Postmodern, Brutalist and Vaporwave entries draw the same Scene as before. R26 (6 Dec
+ * 2026) widens Brutalist's Heavy (eleven layouts rolled where eight were, 24 graphics, 14 palettes, the line fills): 0 of
+ * the 168 Brutalist entries still draw the same Scene (every one changed frame), so all 168 were recorded again, `"R26"`
+ * added to their marks; all 504 Swiss, Postmodern and Vaporwave entries draw the same Scene as before.
  */
 const FIX: { spec: Record<string, unknown>; fp: string; frame: string }[] = JSON.parse(readFileSync(new URL('./fixtures/v1-kept.json', import.meta.url), 'utf8'));
 const strip = (k: string, v: unknown) => (k === 'lid' || k === 'flagged' || k === 'mixed' || k === 'boxed' ? undefined : v);

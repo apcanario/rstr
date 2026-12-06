@@ -72,7 +72,10 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   for (const style of STYLE_IDS) {
     test(`${style}: an unset stepper shows what the design draws wherever one of its options draws this design (review bundle 4 S1)`, () => {
       const missing: string[] = [], wrong: string[] = [], shown = new Set<string>();
-      for (const s of [...base(style, 3), ...perLayout(style)]) {
+      // R26: Brutalist's seed sets 0 to 2 now roll the wall, the repeated title and the title up the edge, which cut no
+      // graphic in: three more seed sets so the second graphic's stepper is read where one is drawn
+      const more = style === 'brutal' ? [...specs({ styles: [style], start: 3, n: 3, variants: 'cycle', marks: 'light', finish: 'grain' })] : [];
+      for (const s of [...base(style, 3), ...more, ...perLayout(style)]) {
         const sc = sceneOf(s), s0 = sig(s, sc);
         for (const c of allControls(advancedOf(s, sc))) {
           // a stepper: a choice longer than a row of segments (App.tsx SEG_MAX 4), unset

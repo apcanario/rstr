@@ -270,7 +270,8 @@ export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, 
   }
   const st = STYLES[style], d = pick.dialect ?? null;
   // with a dialect picked, the lists are that dialect's own (spec 8.2: each dialect alone meets the tests)
-  const layouts = (d && st.parts.layout.layoutsOf?.[d]) || st.layouts, vocab = (d && st.parts.graphics.vocabOf?.[d]) || st.parts.graphics.vocab;
+  // a layout offered only in Advanced (Brutalist `cropped`, spec 8.3) is never rolled, so it is not counted
+  const layouts = ((d && st.parts.layout.layoutsOf?.[d]) || st.layouts).filter((l) => !st.parts.layout.advanced?.includes(l)), vocab = (d && st.parts.graphics.vocabOf?.[d]) || st.parts.graphics.vocab;
   return varietyOf(rows, { layouts, graphics: vocab, palettes: st.parts.palette.list.map((p) => p.id), pairings: PAIRINGS[style].map((p) => p.id) });
 }
 
@@ -434,14 +435,17 @@ export function runBrutalWidth(m: Measure, o: Opts = {}, resolve?: Resolve, read
     if (sc.layout === 'fallback') { if (r.fallbacks++ < 10) r.fallbackSpecs.push(spec); continue; }
     const T = PAIRINGS.brutal.find((p) => p.id === sc.pairing)!;
     const plan = STYLES.brutal.parts.layout.plan(partCtx(spec, m, choosePalette(spec), T, Number(sc.layout.slice(1))));
-    const ts = sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
+    // the lead title's lines, once each (a split line's second part is the same run, R26)
+    const ts = sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !i.extra && !/^line\d+s$/.test(i.part));
     // every Brutalist layout promises it (FULL_WIDTH: all but title-up, whose lines span the strip's height)
     if (!plan || !ts.length) continue;
     r.designs++;
     if (words > 1) { r.multi++; if (ts.length === words) r.oneWord++; }
     const box = plan.boxes.title!, want = plan.titleUp ? box.h : box.w;
     for (const t of ts) {
-      const run = t.runs[0], mt = read(run.s, t.font, t.size), got = (mt.left + mt.right) * (run.sx ?? 1);
+      // a hollow line's stroke reaches half its width past the glyphs at each side (spec 8.3 outline, R26)
+      const run = t.runs[0], mt = read(run.s, t.font, t.size), lw = t.hollow && t.stroke ? t.stroke.width / Math.min(run.sx ?? 1, run.sy ?? 1) : 0;
+      const got = (mt.left + mt.right) * (run.sx ?? 1) + lw * (run.sx ?? 1);
       r.lines++;
       if (Math.abs(got - want) / want >= 0.01 && r.off.length < 50) r.off.push({ spec, line: run.s, got, want });
     }
@@ -557,6 +561,48 @@ export function runLayers(m: Measure, o: { styles?: StyleId[]; n?: number; start
       if (scene.flagged?.includes(L.id)) r.flagged++;
       else if (!drawn && r.drawnOrFlagged.length < 20) r.drawnOrFlagged.push(`${style} ${s.format} seed ${i} ${L.id} ${L.level}`);
     }
+  }
+  return r;
+}
+
+/**
+ * The cropped title (spec 8.3, R26), over the specs of `o` with `pick.layout` set to `cropped`: the waiver's limits are
+ * read by `check` (rule 1, `cropFailures`); here, on top, at least 60% of every glyph's width stays on the canvas (read
+ * glyph by glyph along each title line's run with the measure), a crop happens at all on most designs, and a design
+ * that fell back is counted. 9:16 is cropped only at a side (`check` fails a top or bottom crop there by its story rule).
+ */
+export interface CropReport { count: number; fallbacks: number; titled: number; cropped: number; sides: Record<string, number>; failures: { spec: Spec; failures: Failure[] }[]; glyphs: number; lowGlyph: { spec: Spec; line: string; share: number }[] }
+export function runCropped(m: Measure, o: Opts = {}, resolve?: Resolve): CropReport {
+  const r: CropReport = { count: 0, fallbacks: 0, titled: 0, cropped: 0, sides: {}, failures: [], glyphs: 0, lowGlyph: [] };
+  for (const spec of specs({ ...o, styles: ['brutal'], pick: { ...o.pick, layout: 'cropped' } })) {
+    r.count++;
+    const sc = solve(spec, m, resolve?.(spec)).scene;
+    if (sc.layout === 'fallback') { r.fallbacks++; continue; }
+    const f = check(sc);
+    if (f.length && r.failures.length < 20) r.failures.push({ spec, failures: f });
+    const ts = sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !i.extra);
+    let off = '';
+    if (ts.length) r.titled++;
+    for (const t of ts) {
+      const xs = t.quad.map((p) => p[0]), ys = t.quad.map((p) => p[1]);
+      if (Math.min(...xs) < -0.5) off = 'left'; else if (Math.max(...xs) > sc.w + 0.5) off = 'right';
+      else if (Math.min(...ys) < -0.5) off = 'top'; else if (Math.max(...ys) > sc.h + 0.5) off = 'bottom';
+      // glyph by glyph along the run (no tracking, no turn: the cropped title is never turned)
+      for (const run of t.runs) {
+        const sx = run.sx ?? 1;
+        for (let k = 0; k < run.s.length; k++) {
+          const ch = run.s[k];
+          if (!ch.trim()) continue;
+          const g = m(ch, t.font, t.size), at = run.x + m(run.s.slice(0, k), t.font, t.size).width * sx;
+          const x0 = at - g.left * sx, x1 = at + g.right * sx, w = x1 - x0;
+          if (w <= 0) continue;
+          r.glyphs++;
+          const share = (Math.min(sc.w, x1) - Math.max(0, x0)) / w;
+          if (share < 0.6 - 1e-6 && r.lowGlyph.length < 20) r.lowGlyph.push({ spec, line: run.s + ' [' + ch + ']', share });
+        }
+      }
+    }
+    if (off) { r.cropped++; r.sides[off] = (r.sides[off] ?? 0) + 1; }
   }
   return r;
 }

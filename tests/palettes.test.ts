@@ -16,7 +16,8 @@ const NEEDS: Record<StyleId, (P: Form) => [string, number][]> = {
   pomo: (P) => [['ink on ground', contrast(P.ink, P.ground)], ['type on accent', onPlate(P, P.accent)], ['type on accent2', onPlate(P, P.accent2!)], ['type on accent3', onPlate(P, P.accent3!)],
     // photocopy (R6): toner on paper, and type on a strip of the spot colour
     ['toner on paper', contrast(P.toner!, P.paper!)], ['type on spot', Math.max(contrast(P.toner!, P.spot!), contrast(P.paper!, P.spot!))]],
-  brutal: (P) => [['ink on ground', contrast(P.ink, P.ground)], ['type on accent', onPlate(P, P.accent)]],
+  // R26: Neo sets type on cards of accent2 and accent3 (spec 5, 8.3)
+  brutal: (P) => [['ink on ground', contrast(P.ink, P.ground)], ['type on accent', onPlate(P, P.accent)], ['type on accent2', onPlate(P, P.accent2!)], ['type on accent3', onPlate(P, P.accent3!)]],
   vapor: (P) => [
     ['window ink', contrast(P.windowInk!, P.window!)],
     ['title bar', Math.max(contrast(P.chrome!, P.gradient![1]), contrast(P.windowInk!, P.gradient![1]))],
@@ -51,6 +52,12 @@ describe('palettes (spec 5)', () => {
     for (const p of PALETTES.swiss) for (const mode of ['light', 'dark'] as const)
       expect(Object.keys(p[mode]).sort(), p.id + ' ' + mode).toEqual(['accent', 'accent2', 'gradient', 'ground', 'ink']);
     expect(PALETTES.swiss.length).toBeGreaterThanOrEqual(14);
+  });
+  test('Brutalist: 14, every form with accent2 and accent3 (spec 5, 8.3; R26)', () => {
+    for (const p of PALETTES.brutal) for (const mode of ['light', 'dark'] as const)
+      expect(Object.keys(p[mode]).sort(), p.id + ' ' + mode).toEqual(['accent', 'accent2', 'accent3', 'ground', 'ink']);
+    expect(PALETTES.brutal.length).toBeGreaterThanOrEqual(14);
+    for (const id of ['plain', 'newsprint', 'link', 'terminal', 'pop', 'clash', 'riot']) expect(PALETTES.brutal.some((p) => p.id === id), id).toBe(true);
   });
   test('Vaporwave forms carry a sky, window and chrome; Postmodern forms three accents', () => {
     for (const p of PALETTES.vapor) for (const mode of ['light', 'dark'] as const) {

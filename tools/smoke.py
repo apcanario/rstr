@@ -150,6 +150,39 @@ with served() as url, browser() as b:
                 for f in r['failures'][:5]:
                     fail(f'9.2 swiss {fmt} {tr}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
     if part_on('e2'):
+        # R26 (spec 8.3): the cropped title with the real fonts, N seeds per format through its waiver of rule 1 (the
+        # limits, one side, 9:16 at a side only), at least 60% of every glyph on the canvas, rules 2 to 5, no fallback
+        t2 = time.time()
+        for fmt in FORMATS:
+            r = pg.evaluate('(o) => window.__rstr.proof.cropped(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle'})
+            print(f'cropped brutal {fmt:4}: {r["count"]} designs, {r["titled"]} with a title, {r["cropped"]} cropped {r["sides"]}, {r["glyphs"]} glyphs, {len(r["lowGlyph"])} under 60%, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+            if r['fallbacks']:
+                fail(f'cropped brutal {fmt}: {r["fallbacks"]} fallbacks')
+            for f in r['failures'][:5]:
+                fail(f'cropped brutal {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+            for x in r['lowGlyph'][:5]:
+                fail(f'cropped brutal {fmt}: {x["line"]} keeps {100 * x["share"]:.0f}% of its width on the canvas', x['spec'])
+            if fmt == '9:16' and any(k in r['sides'] for k in ('top', 'bottom')):
+                fail(f'cropped brutal 9:16: cropped at the top or bottom {r["sides"]}')
+        # R26 (spec 8.3): an outlined line reaches 3:1 as drawn, read on pixels: every pixel its stroke covers against the
+        # same pixel painted without it; the 10th percentile of every line at 3:1 or more
+        no = nl = 0
+        worst = 99
+        for fmt in FORMATS:
+            for i in range(max(8, N // 10)):
+                spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 2600 + i * 7919, colour: 2610 + i * 104729, graphic: 2620 + i, type: 2630 + i * 31}; x.params = {"type.fill": "outline"}; x.pick.layout = ["wall", "repeat", "cells", null][i % 4]; return x; }', [fmt, i])
+                r = pg.evaluate('(s) => window.__rstr.outline(s)', spec)
+                if not r['items']:
+                    continue
+                no += 1
+                nl += r['items']
+                worst = min(worst, r['worst'])
+                for p in r['parts']:
+                    if p['p10'] < 3:
+                        fail(f'outline brutal {fmt}: {p["part"]} reads {p["p10"]:.2f}:1 at its 10th percentile on pixels, under 3:1', spec)
+        print(f'outlined lines on pixels: {nl} lines in {no} designs, lowest 10th percentile {worst:.2f}:1 ({time.time() - t2:.0f} s with the cropped run)')
+        if no < 8:
+            fail(f'outline brutal: only {no} designs drew an outlined line')
         # 9.2 with every graphic parameter at both ends of its range (row R13), every text variant, no fallback; and
         # at the pixel level (review R13 S2): inside every text item's mask, a graphic shows only where the Scene
         # puts one behind it, and only in colours it declared. Each end is also painted once at 9:16 for time.

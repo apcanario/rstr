@@ -6,14 +6,15 @@
  */
 export interface Family { id: string; label: string; members: readonly string[]; }
 
-/** The families of spec 8.0, in order; `lattice` is Swiss's grid. Whatever else a style lists goes in `more`. */
+/** The families of spec 8.0, in order; `lattice` is Swiss's grid. R26 puts Brutalist's own four where they read: hazard
+ * stripes with the lines, cells and the placeholder with the shapes, the burst with the signs. Whatever else a style lists goes in `more`. */
 export const FAMILIES: readonly Family[] = [
-  { id: 'lines', label: 'Lines', members: ['lines', 'rules', 'bars', 'steps', 'rays', 'moire'] },
+  { id: 'lines', label: 'Lines', members: ['lines', 'rules', 'bars', 'steps', 'rays', 'moire', 'hazard'] },
   { id: 'dots', label: 'Dots', members: ['dots', 'gradgrid', 'relief'] },
   { id: 'topo', label: 'Topo', members: ['topo', 'ridges', 'flow', 'sections', 'waves'] },
   { id: 'circles', label: 'Circles', members: ['disc', 'rings', 'arcs', 'quarter'] },
-  { id: 'shapes', label: 'Shapes', members: ['blocks', 'squares', 'tri', 'shade', 'overprint', 'grid', 'lattice'] },
-  { id: 'signs', label: 'Signs', members: ['numeral', 'arrow', 'crosshairs'] },
+  { id: 'shapes', label: 'Shapes', members: ['blocks', 'squares', 'tri', 'shade', 'overprint', 'grid', 'lattice', 'cells', 'placeholder'] },
+  { id: 'signs', label: 'Signs', members: ['numeral', 'arrow', 'crosshairs', 'burst'] },
 ];
 export const MORE: Family = { id: 'more', label: 'More', members: [] };
 

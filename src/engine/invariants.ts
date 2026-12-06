@@ -37,6 +37,8 @@ export const haloOf = (t: TextItem): string[] | null => (t.stroke?.halo && t.str
  * text itself and count as its own ink, not as background (changelog, R1 Choices).
  */
 export function inkOf(t: TextItem): string[] {
+  // a hollow line is its stroke alone (Brutalist's outline fill, R26)
+  if (t.hollow && t.stroke) return coloursOf(t.stroke.paint);
   if (t.stroke && t.stroke.width >= OUTLINE_MIN * t.size - 1e-9) return coloursOf(t.stroke.paint);
   return coloursOf(t.fill);
 }
@@ -85,6 +87,35 @@ export function lowContrast(scene: Scene, i: number): string | null {
   return null;
 }
 
+/** The cropped title's limits (spec 8.3, the waiver of rule 1, R26): a share of a line's width at one side, of the block's height at the top or bottom. */
+export const CROP_LIMITS = { side: 0.12, end: 0.15 };
+/** The title items the waiver of rule 1 covers: the lead title's lines in Brutalist's `cropped` layout. */
+export const cropWaived = (scene: Scene, t: TextItem) => scene.style === 'brutal' && scene.frame === 'cropped' && t.slot === 'title' && !t.extra;
+
+/**
+ * Rule 1 for the cropped title (spec 8.3): every line may leave the canvas at one side by at most 12% of its width, the
+ * same side for all, or the block at the top or the bottom by at most 15% of its height; never both; in 9:16 only at a
+ * side, and the story zones hold. Read on the items' quads; the 60% of every glyph is read with a measure (proof.ts).
+ */
+export function cropFailures(scene: Scene): Failure[] {
+  const f: Failure[] = [], tol = 0.5, W = scene.w, H = scene.h;
+  const ts = scene.items.filter((i): i is TextItem => i.kind === 'text' && cropWaived(scene, i));
+  if (!ts.length) return f;
+  const ys = ts.flatMap((t) => t.quad.map((p) => p[1])), blockH = Math.max(...ys) - Math.min(...ys);
+  const sides = new Set<string>();
+  for (const t of ts) {
+    const xs = t.quad.map((p) => p[0]), qy = t.quad.map((p) => p[1]), name = t.slot + '.' + t.part;
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...qy), y1 = Math.max(...qy), w = x1 - x0;
+    const off = { left: -x0, right: x1 - W, top: -y0, bottom: y1 - H };
+    for (const [k, v] of Object.entries(off)) if (v > tol) sides.add(k);
+    if (off.left > CROP_LIMITS.side * w + tol || off.right > CROP_LIMITS.side * w + tol) f.push({ rule: 1, part: name, msg: `cropped by ${Math.round(Math.max(off.left, off.right))} px, over 12% of its width` });
+    if (off.top > CROP_LIMITS.end * blockH + tol || off.bottom > CROP_LIMITS.end * blockH + tol) f.push({ rule: 1, part: name, msg: `cropped by ${Math.round(Math.max(off.top, off.bottom))} px, over 15% of the block's height` });
+    if (scene.format === '9:16' && (y0 < STORY_TEXT_TOP - tol || y1 > STORY_TEXT_BOTTOM + tol)) f.push({ rule: 1, part: name, msg: 'enters a story zone' });
+  }
+  if (sides.size > 1) f.push({ rule: 1, part: 'title', msg: `cropped at ${[...sides].join(' and ')}` });
+  return f;
+}
+
 export function check(scene: Scene, rules: number[] = [1, 2, 3, 4, 5]): Failure[] {
   const f: Failure[] = [];
   const story = scene.format === '9:16';
@@ -92,7 +123,7 @@ export function check(scene: Scene, rules: number[] = [1, 2, 3, 4, 5]): Failure[
   const tol = 0.5;
   for (const [t, i] of texts) {
     const name = t.slot + '.' + t.part;
-    if (rules.includes(1)) {
+    if (rules.includes(1) && !cropWaived(scene, t)) {
       const ys = t.quad.map((p) => p[1]), xs = t.quad.map((p) => p[0]);
       if (Math.min(...xs) < -tol || Math.max(...xs) > scene.w + tol || Math.min(...ys) < -tol || Math.max(...ys) > scene.h + tol)
         f.push({ rule: 1, part: name, msg: 'leaves the canvas' });
@@ -114,6 +145,7 @@ export function check(scene: Scene, rules: number[] = [1, 2, 3, 4, 5]): Failure[
     }
     if (rules.includes(5) && t.px < t.min - 1e-6) f.push({ rule: 5, part: name, msg: `${t.px.toFixed(1)} px under the minimum ${t.min}` });
   }
+  if (rules.includes(1)) f.push(...cropFailures(scene));
   if (rules.includes(2)) {
     for (let a = 0; a < texts.length; a++) for (let b = a + 1; b < texts.length; b++) {
       const ga = texts[a][0].group;

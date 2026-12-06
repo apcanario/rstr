@@ -65,6 +65,14 @@ function paintText1(ctx: Ctx, it: TextItem, spread: number) {
     ctx.translate(r.x, r.y);
     ctx.scale(sx, sy);
     for (const e of it.echoes ?? []) {
+      if (e.outline) {
+        // an outlined echo: stroked, centred on the contours, not filled (Brutalist's repeats, R26)
+        ctx.lineWidth = e.outline / Math.min(sx, sy);
+        ctx.lineJoin = 'miter';
+        ctx.strokeStyle = style(ctx, e.paint, it.size);
+        ctx.strokeText(r.s, e.dx / sx, e.dy / sy);
+        continue;
+      }
       if (e.halo && it.stroke) {
         ctx.lineWidth = (2 * it.stroke.width) / Math.min(sx, sy);
         ctx.lineJoin = 'round';
@@ -73,6 +81,15 @@ function paintText1(ctx: Ctx, it: TextItem, spread: number) {
       }
       ctx.fillStyle = style(ctx, e.paint, it.size);
       ctx.fillText(r.s, e.dx / sx, e.dy / sy);
+    }
+    if (it.hollow && it.stroke) {
+      // a hollow line (Brutalist's outline fill, R26): the stroke alone, centred on the contours
+      ctx.lineWidth = it.stroke.width / Math.min(sx, sy);
+      ctx.lineJoin = 'miter';
+      ctx.strokeStyle = style(ctx, it.stroke.paint, it.size);
+      ctx.strokeText(r.s, 0, 0);
+      ctx.restore();
+      continue;
     }
     if (it.stroke) {
       // an outline drawn under the fill at twice the width: only its outer half shows, so overlapping

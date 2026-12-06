@@ -75,6 +75,8 @@ export interface Boxes {
   graphic2?: Rect;
   /** A plate of ground the text sits on. */
   panel?: Rect;
+  /** One thin strip that holds every text layer but the title, a row each (Brutalist `wall`, spec 8.3). */
+  strip?: Rect;
   /**
    * A full or split field of colour (spec 8.1): the accent where some ink reaches 4.5:1 on it, else the ink
    * (`fieldColour` in parts/shared/field.ts). Graphics draws it under everything; type sets text on it in an ink
@@ -167,6 +169,10 @@ export interface Plan {
   rulings?: Seg[];
   /** The page's inner margin where a hairline frame stands one margin in (Swiss Now): text keeps this far from the edge. */
   inner?: number;
+  /** Every bordered cell of an exposed grid (Brutalist `cells`, spec 8.3), drawn as borders by the type part. */
+  frames?: Rect[];
+  /** The cropped title (Brutalist `cropped`, spec 8.3): the side the canvas cuts it at and the share it loses there. */
+  crop?: { side: 'left' | 'right' | 'top' | 'bottom'; s: number };
 }
 
 /** A plan with every shared value at its neutral setting, for a layout to fill in. */
@@ -190,6 +196,8 @@ export interface GroundPart {
 }
 export interface LayoutPart {
   id: string; layouts: string[]; /** at 1080 wide */ margin: number; plan(c: PartCtx): Plan | null;
+  /** Layouts the Layout picker offers that the layout stream never rolls (Brutalist `cropped`, spec 8.3); the variety tests leave them out. */
+  advanced?: string[];
   /** The dialects it can lay out, where the style has more than one (spec 8.2). */
   dialects?: Dialect[];
   /** The layouts of each dialect. */

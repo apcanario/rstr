@@ -149,7 +149,8 @@ describe('layout', () => {
         expect(STYLES[style].layouts).toContain(sc.frame);
         seen.add(sc.frame);
       }
-      expect(seen.size, style).toBe(STYLES[style].layouts.length);
+      // a layout offered only in Advanced (Brutalist `cropped`, R26) is never rolled
+      expect(seen.size, style).toBe(STYLES[style].layouts.filter((l) => !STYLES[style].parts.layout.advanced?.includes(l)).length);
       for (const id of STYLES[style].layouts) {
         const s = defaultSpec({ layout: 5, colour: 8, graphic: 7, type: 6 });
         s.style = style; s.pick.layout = id;

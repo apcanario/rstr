@@ -6,7 +6,7 @@ import { GRAPHICS } from '../src/engine/graphics';
 import { choosePairing, choosePalette, partCtx, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { BRUTAL_CUTS, BRUTAL_GRAPHICS, brutalDraw, NUMERAL_MIN, numeralFits, numeralHeight } from '../src/engine/parts/graphics/brutal';
-import { BRUTAL_LAYOUTS, FULL_WIDTH, brutalLayout } from '../src/engine/parts/layout/brutal';
+import { BRUTAL_LAYOUTS, BRUTAL_ROLLED, FULL_WIDTH, brutalLayout } from '../src/engine/parts/layout/brutal';
 import { brutalBreaks, brutalLines } from '../src/engine/parts/shared/brutal';
 import { barInk } from '../src/engine/parts/type/brutal';
 import { contrast, LARGE_TEXT_PX } from '../src/engine/colour';
@@ -16,20 +16,24 @@ import { counted, rng } from '../src/engine/rng';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { lead, slotsOf, defaultSpec, type Spec } from '../src/engine/spec';
 
-const titles = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
+/** The title's lines, once each (a split line's second part, R26, is the same run). */
+const titles = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !/^line\d+s$/.test(i.part));
 const brutal = (i: number, f: Spec['format'] = '3:4') => { const s = defaultSpec(shuffleSeeds(i)); s.style = 'brutal'; s.format = f; return s; };
 const planOf = (s: Spec, sc: Scene) => brutalLayout.plan(partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), Number(sc.layout.slice(1))))!;
 /** A title line's ink length along its run, in the page's frame. */
-const inkLen = (t: TextItem) => { const r = t.runs[0], mt = stubMeasure(r.s, t.font, t.size); return (mt.left + mt.right) * (r.sx ?? 1); };
+/** With a hollow line's stroke, which reaches half its width past the glyphs at each end (R26). */
+const inkLen = (t: TextItem) => { const r = t.runs[0], mt = stubMeasure(r.s, t.font, t.size), lw = t.hollow && t.stroke ? t.stroke.width / Math.min(r.sx ?? 1, r.sy ?? 1) : 0; return (mt.left + mt.right + lw) * (r.sx ?? 1); };
 
 describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
   const N = 600;
   const plans = Array.from({ length: N }, (_, i) => { const s = brutal(i, FORMAT_LIST[i % 3]); return { s, plan: brutalLayout.plan(partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), 0))! }; });
-  test('eight layouts, each rolled and none over 20%', () => {
-    expect(BRUTAL_LAYOUTS).toHaveLength(8);
+  // R26: twelve layouts, eleven rolled (wall, repeat and cells join R8's eight); cropped is Advanced only
+  test('eleven layouts rolled, each rolled and none over 20%; cropped never', () => {
+    expect(BRUTAL_LAYOUTS).toHaveLength(12);
+    expect(BRUTAL_ROLLED).toHaveLength(11);
     const n = new Map<string, number>();
     for (const p of plans) n.set(p.plan.frame, (n.get(p.plan.frame) ?? 0) + 1);
-    expect([...n.keys()].sort()).toEqual([...BRUTAL_LAYOUTS].sort());
+    expect([...n.keys()].sort()).toEqual([...BRUTAL_ROLLED].sort());
     for (const [k, v] of n) expect(v / N, k).toBeLessThan(0.2);
   });
   test('tilt and quarter each about one in six (never a quarter turn with the title up the edge)', () => {
@@ -38,8 +42,8 @@ describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
     expect(Math.abs(quarter / N - 1 / 6)).toBeLessThan(0.06);
     for (const p of plans) if (p.plan.frame === 'title-up') expect(p.plan.transform).not.toBe('quarter');
   });
-  test('20 graphics from the shared library (twelve from R8, eight from R22), arrow included', () => {
-    expect(BRUTAL_GRAPHICS).toHaveLength(20);
+  test('24 graphics from the shared library (twelve from R8, eight from R22, four from R26), arrow included', () => {
+    expect(BRUTAL_GRAPHICS).toHaveLength(24);
     for (const g of BRUTAL_GRAPHICS) expect(GRAPHICS[g], g).toBeDefined();
     for (const g of ['barcode', 'slab', 'asterisks', 'arrow', 'numeral']) expect(BRUTAL_GRAPHICS).toContain(g);
     expect(Object.keys(GRAPHICS.arrow.params).length).toBeGreaterThanOrEqual(3);
@@ -157,7 +161,7 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
   test('every title line of four words or fewer spans the full inner width within 1%, in every layout that promises it, every format, every text variant', () => {
     let n = 0, lines = 0;
     const seen = new Set<string>();
-    for (const s of specs({ styles: ['brutal'], n: 24, picks: 'none' })) {
+    for (const s of specs({ styles: ['brutal'], n: 40, picks: 'none' })) {
       if (slotsOf(s.text).title.v.trim().split(/\s+/).length > 4) continue;
       const sc = solve(s, stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
@@ -174,8 +178,8 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
         lines++;
       }
     }
-    expect([...seen].sort()).toEqual([...BRUTAL_LAYOUTS].sort());
-    expect(FULL_WIDTH.length).toBe(7);
+    expect([...seen].sort()).toEqual([...BRUTAL_ROLLED].sort());
+    expect(FULL_WIDTH.length).toBe(10);
     expect(lines).toBeGreaterThan(n * 1.5);
     console.log(`R8 full width: ${lines} title lines in ${n} designs`);
   }, 120000);
@@ -218,7 +222,8 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
       const k = `${plan.size} ${plan.frame}`, c = by.get(k) ?? [0, 0];
       by.set(k, [c[0] + (one ? 1 : 0), c[1] + 1]);
       // where words join at normal or oversize, height bound: the band is thin (1.2 x 9% of the width) or absent
-      if (plan.size !== 'small' && !one && !plan.titleUp) {
+      // (the exposed grid's graphic sits in a cell beside the table, not in a band under the title, R26)
+      if (plan.size !== 'small' && !one && !plan.titleUp && plan.frame !== 'cells') {
         const g = plan.boxes.graphic;
         expect(g ? g.h : 0, `${k} ${s.format} ${pairing} ${JSON.stringify(s.seeds)}: ${ts.map((t) => t.runs[0].s).join(' / ')}`).toBeLessThanOrEqual(Math.round(sc.w * 0.09 * 1.2) + 1);
       }
@@ -249,9 +254,10 @@ describe('R8: the band and the marks (Carried R8 from R13 and from R7)', () => {
   // where the area only just holds them (a tilted page, mostly): 78% in 1:1, 74% in 3:4, 89% in 9:16 at the R8 fix
   test('with the default text the band graphic is drawn in most shuffles, in every format', () => {
     for (const f of FORMAT_LIST) {
-      let with_ = 0;
-      for (let i = 0; i < 300; i++) if (solve(brutal(i, f), stubMeasure).scene.graphics.length) with_++;
-      expect(with_ / 300, f).toBeGreaterThan(0.7);
+      // the wall and the repeated title have no band by rule (spec 8.3, R26): counted over the layouts that have one
+      let with_ = 0, n = 0;
+      for (let i = 0; i < 300; i++) { const sc = solve(brutal(i, f), stubMeasure).scene; if (sc.frame === 'wall' || sc.frame === 'repeat') continue; n++; if (sc.graphics.length) with_++; }
+      expect(with_ / n, f).toBeGreaterThan(0.7);
     }
   });
   test('the underline bar never sits in a slit: 24 px clear of any other text on the side away from the title', () => {

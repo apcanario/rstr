@@ -77,13 +77,13 @@ function mapItem(it: Item, f: (c: string) => string, ground: string): Item {
 
 /** The text item with c as the colour that carries it (its fill, or its outline where the outline carries it). */
 function withInk(t: TextItem, c: string): TextItem {
-  if (!haloOf(t) && t.stroke && t.stroke.width >= OUTLINE_MIN * t.size - 1e-9) return { ...t, stroke: { ...t.stroke, paint: c }, ink: [c] };
+  if ((t.hollow || !haloOf(t)) && t.stroke && (t.hollow || t.stroke.width >= OUTLINE_MIN * t.size - 1e-9)) return { ...t, stroke: { ...t.stroke, paint: c }, ink: [c] };
   return { ...t, fill: c, ink: [c] };
 }
 
 /** The lowest contrast of the item's ink against bg. */
 function worst(t: TextItem, bg: string[]): number {
-  const inks = haloOf(t) ? coloursOf(t.fill) : t.stroke && t.stroke.width >= OUTLINE_MIN * t.size - 1e-9 ? coloursOf(t.stroke.paint) : coloursOf(t.fill);
+  const inks = t.hollow && t.stroke ? coloursOf(t.stroke.paint) : haloOf(t) ? coloursOf(t.fill) : t.stroke && t.stroke.width >= OUTLINE_MIN * t.size - 1e-9 ? coloursOf(t.stroke.paint) : coloursOf(t.fill);
   let w = Infinity;
   for (const c of inks) for (const b of bg) w = Math.min(w, contrast(c, b));
   return w;

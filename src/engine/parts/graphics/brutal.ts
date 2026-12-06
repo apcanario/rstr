@@ -11,7 +11,7 @@ import { GRAPHICS, prepare } from '../../graphics';
 import { BRUTAL_RENDERS, allowRender } from '../../graphics/shade';
 import { numeralGeom } from '../../graphics/numeral';
 import { chooseParams, clampTo } from '../../graphics/params';
-import { mkGraphic } from '../../items';
+import { mkGraphic, mkRect } from '../../items';
 import { mix, pick } from '../../rng';
 import type { Item } from '../../scene';
 import type { GraphicsPart } from '../types';
@@ -23,8 +23,10 @@ import { pinnedCut } from './swiss';
 export const BRUTAL_GRAPHICS_R8: readonly string[] = ['barcode', 'slab', 'asterisks', 'arrow', 'numeral', 'bars', 'lines', 'rules', 'dots', 'blocks', 'disc', 'lattice'];
 /** The eight constructed graphics R22 adds to Brutalist (spec 8.0; not moire, not overprint). */
 export const BRUTAL_GRAPHICS_R22: readonly string[] = ['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares'];
-/** Heavy, as built (spec 8.3): the twelve of R8 and eight constructed graphics of R22 (not moire, not overprint). */
-export const BRUTAL_GRAPHICS: string[] = [...BRUTAL_GRAPHICS_R8, ...BRUTAL_GRAPHICS_R22];
+/** The four graphics of Brutalist's own built at R26 (spec 8.3): hazard stripes, cells, a placeholder, a burst. */
+export const BRUTAL_GRAPHICS_R26: readonly string[] = ['hazard', 'cells', 'placeholder', 'burst'];
+/** Heavy, as built (spec 8.3): the twelve of R8, eight constructed graphics of R22 (not moire, not overprint), and the four of R26: 24. */
+export const BRUTAL_GRAPHICS: string[] = [...BRUTAL_GRAPHICS_R8, ...BRUTAL_GRAPHICS_R22, ...BRUTAL_GRAPHICS_R26];
 /** The list the graphic stream picks from (as Swiss's, review R22 M1): BRUTAL_GRAPHICS_R8 only for the smoke's Glitch run. */
 let PICK: readonly string[] = BRUTAL_GRAPHICS;
 /** For the smoke's Glitch comparison with the R7 build only (api.ts `graphic.before22`); never called by the app. */
@@ -58,6 +60,11 @@ const HEAVY: Record<string, Record<string, 'hi' | 'lo'>> = {
   tri: { count: 'lo' },
   steps: { count: 'lo', gap: 'lo' },
   squares: { count: 'lo' },
+  // R26: thick stripes, borders and outlines
+  hazard: { pitch: 'hi' },
+  cells: { border: 'hi', cols: 'lo', rows: 'lo' },
+  placeholder: { weight: 'hi' },
+  burst: { weight: 'hi' },
 };
 function heavyParams(name: string, specParams: Record<string, unknown>, rg: () => number): Record<string, number> {
   const G = GRAPHICS[name], out = chooseParams(G, {}, rg), h = HEAVY[name] ?? {};
@@ -184,7 +191,7 @@ export const brutalGraphics: GraphicsPart = {
   ranges: BRUTAL_RANGES,
   controls: (q) => cutControls(q, BRUTAL_GRAPHICS, BRUTAL_CUTS, () => BRUTAL_CUTS, { disc: 'Disc', column: 'Column', strip: 'Strip' }, BRUTAL_RANGES),
   place(c, plan) {
-    const { spec, P, W } = c, band = plan.boxes.graphic;
+    const { spec, P, W } = c, band = plan.boxes.graphic, rg = c.rg;
     if (!band) return [];
     // the title's height (both halves of a split); up the edge the band stands beside the title, not under it
     const T = plan.titleUp ? 0 : [plan.boxes.title, plan.boxes.title2].reduce((a, b) => a + (b ? b.h : 0), 0);
@@ -206,6 +213,17 @@ export const brutalGraphics: GraphicsPart = {
       g.plate = P[cut.role];
       g = prepare(g, GRAPHICS[cut.name]);
       g.layer = 'front';
+      out.push(g);
+    });
+    // the exposed grid's other empty cells (spec 8.3 `cells`, R26): each the accent, or one more blunt graphic alone,
+    // from the graphic stream after the band's draws (so nothing above moves)
+    (plan.cells ?? []).forEach((cell, k) => {
+      const allowed = allowedOf(spec.pick.elements, PICK).filter((n) => n !== 'numeral' || numeralFits(cell, W));
+      if (rg() < 0.5 || !allowed.length) { out.push(mkRect(cell, P.accent)); return; }
+      const name = pick(rg, allowed), C = coloursOn(P, P.ground);
+      let g = mkGraphic(name, cell, seed(20 + k), 0, C, [...new Set(Object.values(C))], { W, mod, ...heavyParams(name, spec.params, rg) });
+      g = prepare(g, GRAPHICS[name]);
+      g.layer = 'back';
       out.push(g);
     });
     return out;

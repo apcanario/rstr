@@ -227,6 +227,11 @@ export const VALUE_NAMES: Record<string, Record<string, string[]>> = {
   quarter: { rule: QUARTER_RULES.map((x) => (x === 'seed' ? 'By the seed' : x === 'row' ? 'By row' : human(x))) },
   squares: { ...shared('squares'), fill: ['Accent and ground', 'Accent and ink', 'Ink and accent'] },
   moire: { ...shared('moire'), kind: ['Lines', 'Rings'] },
+  // R26: Brutalist's own four
+  hazard: { form: ['Band', 'Block', 'Border'], dir: ['Up', 'Down'], base: ['Bare', 'On ink'] },
+  cells: { form: ['Cells', 'Columns'] },
+  placeholder: { fill: ['Bare', 'Filled'] },
+  burst: { outline: ['Solid', 'Outline'] },
 };
 
 /**

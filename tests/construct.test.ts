@@ -7,7 +7,7 @@ import type { Form } from '../src/data/palettes/types';
 import { contrast, mixHex, mulHex, type Mix } from '../src/engine/colour';
 import { PALETTES, formOf } from '../src/data/palettes';
 import { fieldColour } from '../src/engine/parts/shared/field';
-import { CONSTRUCTED, GRAPHICS, prepare } from '../src/engine/graphics';
+import { BRUTAL_OWN, CONSTRUCTED, GRAPHICS, prepare } from '../src/engine/graphics';
 import { arcsGeom } from '../src/engine/graphics/arcs';
 import { clock } from '../src/engine/graphics/clock';
 import { INK_TINT, MODULES, SERIES, isConstructed, paramsOf, term, type Constructed } from '../src/engine/graphics/construct';
@@ -218,7 +218,7 @@ describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1,
   test('the style lists: Swiss 27 with all ten (22 at R22, four more at R23, arrow at R24), Brutalist 20 without moire and overprint; the render lists', () => {
     expect(SWISS_GRAPHICS).toHaveLength(27);
     for (const n of CONSTRUCTED) expect(SWISS_GRAPHICS).toContain(n);
-    expect(BRUTAL_GRAPHICS).toHaveLength(20);
+    expect(BRUTAL_GRAPHICS).toHaveLength(24);
     for (const n of CONSTRUCTED) expect(BRUTAL_GRAPHICS.includes(n)).toBe(n !== 'moire' && n !== 'overprint');
     expect(SWISS_RENDERS.map((r) => SHADE_RENDERS[r])).toEqual(['steps', 'halftone', 'screen']);
     expect(BRUTAL_RENDERS.map((r) => SHADE_RENDERS[r])).toEqual(['steps', 'halftone', 'screen', 'dither']);
@@ -358,7 +358,8 @@ describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form,
     return out;
   };
   test('every constructed graphic, every Swiss palette, both forms, every plate: at least 0.9 of the pixels a distinct accent paints', () => {
-    expect(ALL.length).toBe(CONSTRUCTED.length + TOPO_FAMILY.length);
+    // R26: Brutalist's own four are constructed too
+    expect(ALL.length).toBe(CONSTRUCTED.length + TOPO_FAMILY.length + BRUTAL_OWN.length);
     const low: string[] = [];
     let n = 0, eq = 0;
     for (const name of ALL) {

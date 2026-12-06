@@ -30,7 +30,14 @@ export interface TextItem {
   stroke?: { paint: Paint; width: number; halo?: boolean };
   /** Offset copies drawn under the text; `halo`: the copy gets its own outline at the text's stroke width, so it
    *  reads as its own copy over what is under it (the photocopy ghost, review R6 E1). */
-  echoes?: { dx: number; dy: number; paint: Paint; halo?: Paint }[];
+  echoes?: { dx: number; dy: number; paint: Paint; halo?: Paint; outline?: number }[];
+  /**
+   * The line is stroked, not filled (Brutalist's outline fill, spec 8.3, R26): `stroke` is drawn centred on the glyphs'
+   * contours, `stroke.width` px wide in its thinner direction, and nothing fills the letters; the stroke carries legibility.
+   */
+  hollow?: true;
+  /** Which of Brutalist's line fills drew it (spec 8.3, R26); absent: solid. */
+  lineFill?: 'outline' | 'split';
   /** Text items of one group may overlap each other (the photocopy title's colliding words, spec 8.2); never another item. */
   group?: string;
   /** Rules of 9.2 waived for this item, by number: only rule 4, only for photocopy title words with the paper edge off (spec 8.2). */
