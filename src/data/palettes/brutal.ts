@@ -31,22 +31,23 @@ export const BRUTAL: Palette[] = [
   { id: 'riot', name: 'Riot',
     light: { ground: '#FFD6E8', ink: '#0A0A0A', accent: '#FF0F7B', accent2: '#00D1C1', accent3: '#FFE600' },
     dark: { ground: '#0A0A0A', ink: '#FFD6E8', accent: '#FF0F7B', accent2: '#00D1C1', accent3: '#FFE600' } },
-  // R26: plain black on white, the accent a flat grey (no colour; Neo's two others are the primaries)
+  // R26: plain black on white, the accent a flat grey (no colour; Neo's two others are the primaries). No channel of a
+  // ground or ink at 0 or 255 (R26 smoke: Grain's noise clipped there fell under spec 9.4's 7 levels on a wall of type)
   { id: 'plain', name: 'Plain',
-    light: { ground: '#FFFFFF', ink: '#000000', accent: '#BDBDBD', accent2: '#FF2B2B', accent3: '#FFE500' },
-    dark: { ground: '#000000', ink: '#FFFFFF', accent: '#5C5C5C', accent2: '#FF2B2B', accent3: '#2B5BFF' } },
+    light: { ground: '#F4F4F2', ink: '#141414', accent: '#BDBDBD', accent2: '#FF2B2B', accent3: '#FFE500' },
+    dark: { ground: '#121212', ink: '#F4F4F2', accent: '#5C5C5C', accent2: '#FF2B2B', accent3: '#2B5BFF' } },
   // newsprint: grey-beige paper, black, one red
   { id: 'newsprint', name: 'Newsprint',
     light: { ground: '#E9E5DA', ink: '#1A1A1A', accent: '#B0201C', accent2: '#2F5DA8', accent3: '#F2C200' },
     dark: { ground: '#1F1E1B', ink: '#E9E5DA', accent: '#F05A55', accent2: '#5C8BD6', accent3: '#F2C200' } },
   // the link blue on white, visited purple as the accent
   { id: 'link', name: 'Link',
-    light: { ground: '#FFFFFF', ink: '#0000EE', accent: '#551A8B', accent2: '#E00000', accent3: '#FFFF00' },
+    light: { ground: '#F6F6F4', ink: '#1414E6', accent: '#551A8B', accent2: '#E00000', accent3: '#FFFF00' },
     dark: { ground: '#0A0A2A', ink: '#A8B8FF', accent: '#C9A0FF', accent2: '#FF5050', accent3: '#FFFF00' } },
   // a terminal: phosphor green on black, amber as the accent
   { id: 'terminal', name: 'Terminal',
-    light: { ground: '#E4F0E2', ink: '#003300', accent: '#007A00', accent2: '#FFB000', accent3: '#0057FF' },
-    dark: { ground: '#000000', ink: '#33FF33', accent: '#FFB000', accent2: '#00B7FF', accent3: '#FF3EA5' } },
+    light: { ground: '#E4F0E2', ink: '#143D14', accent: '#007A00', accent2: '#FFB000', accent3: '#0057FF' },
+    dark: { ground: '#121612', ink: '#3DF03D', accent: '#FFB000', accent2: '#00B7FF', accent3: '#FF3EA5' } },
   // three clashing sets for Neo (spec 5): flat, bright, one accent dominant
   { id: 'pop', name: 'Pop',
     light: { ground: '#FFF4D6', ink: '#111111', accent: '#FF5C8A', accent2: '#3DD6D0', accent3: '#FFD23F' },

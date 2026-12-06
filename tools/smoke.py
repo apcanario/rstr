@@ -451,8 +451,21 @@ with served() as url, browser() as b:
         # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
         # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
         # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
-        keep = [i for i, spec in enumerate(gcases) if spec['style'] != 'swiss']
+        # R26 changes every Brutalist Scene the same way (eleven layouts rolled, 14 palettes, the line fills): its cases
+        # are compared with the baseline tools/glitchbase.py brutal recorded on the R26 build, as Swiss's are since R24
+        keep = [i for i, spec in enumerate(gcases) if spec['style'] not in ('swiss', 'brutal')]
         hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in keep]
+        bw = base7.get('glitchBrutalR26')
+        bidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'brutal']
+        bhashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in bidx]
+        if not bw or bw['cases'] != bidx:
+            fail(f'R26: no Brutalist Glitch baseline for these {len(bidx)} cases in finish-r7.json (run tools/glitchbase.py brutal)')
+        else:
+            bmoved = [bidx[j] for j, (a, b2) in enumerate(zip(bhashes, bw['hashes'])) if a != b2]
+            if bmoved:
+                fail(f'R26: Glitch drew other pixels than the R26 baseline on {len(bmoved)} of {len(bidx)} Brutalist cases (cases {bmoved[:8]})')
+            else:
+                print(f'R26: Glitch drew the R26 baseline\'s pixels on all {len(bidx)} Brutalist cases')
         # review R24 M5: the Swiss cases against the baseline tools/glitchbase.py recorded on the R24 review build (the
         # Glitch code is unchanged since R7), so Glitch is checked on all of R7's cases again
         sw = base7.get('glitchSwissR24')
@@ -470,9 +483,9 @@ with served() as url, browser() as b:
         want = [base7['glitch'][i] for i in keep if i < len(base7['glitch'])]
         moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
         if len(gcases) != len(base7['glitch']) or moved:
-            fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} non-Swiss test seeds (cases {moved[:8]})')
+            fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} Postmodern and Vaporwave test seeds (cases {moved[:8]})')
         else:
-            print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s non-Swiss test seeds ({len(gcases) - len(keep)} Swiss cases left out since R24), each with the pairing R7 drew')
+            print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s Postmodern and Vaporwave test seeds ({len(gcases) - len(keep)} Swiss and Brutalist cases against their own baselines, since R24 and R26), each with the pairing R7 drew')
     if part_on('e4'):
         # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
         # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
