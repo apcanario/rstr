@@ -173,6 +173,26 @@ export interface Plan {
   frames?: Rect[];
   /** The cropped title (Brutalist `cropped`, spec 8.3): the side the canvas cuts it at and the share it loses there. */
   crop?: { side: 'left' | 'right' | 'top' | 'bottom'; s: number };
+  /** Full-width rules the type part draws in ink (Brutalist Raw `document`, spec 8.3): solid bars. */
+  rules?: Rect[];
+  /** The border of every bordered box and table cell, px (Brutalist Raw, spec 8.3: 2 to 6 at 1080). */
+  border?: number;
+  /**
+   * Neo's card style for the design (spec 8.3): the outline weight `o` (6 to 12 px at 1080), the thinner second weight
+   * for small things, and the one hard shadow's offset (down, and to one side). Read by type and graphics alike.
+   */
+  neo?: { o: number; thin: number; dx: number; dy: number };
+  /** The role each Neo text card is filled with (the dominant accent on the largest; spec 8.3). */
+  roles?: Partial<Record<Slot, 'accent' | 'accent2' | 'accent3' | 'ground'>>;
+  /** Neo's graphic cards (spec 8.3: each graphic drawn as a card), drawn under the text cards, with the role each is filled with. */
+  cards?: { r: Rect; role: 'accent' | 'accent2' | 'accent3' | 'ground' }[];
+  /** How Neo sets the info and the caption (spec 8.3): in a window or a table card; in a pill or a tag. */
+  infoAs?: 'window' | 'table';
+  capAs?: 'pill' | 'tag';
+  /** Where the title is set inside its card where that is less than the card (Neo `window`: the body clear of the small windows). */
+  titleRoom?: Rect;
+  /** Where Neo's billboard ground is: the full-bleed accent field under the title (spec 8.3). */
+  bill?: Rect;
 }
 
 /** A plan with every shared value at its neutral setting, for a layout to fill in. */
@@ -247,7 +267,7 @@ export interface GraphicsPart {
  * for from, alignment, and the plate it sits on (a palette role; the ground where the form has none).
  */
 export interface LevelSet {
-  font: 'display' | 'text' | 'label' | 'serif' | 'mono' | 'pixel' | 'heavy' | 'labels';
+  font: 'display' | 'text' | 'label' | 'serif' | 'mono' | 'pixel' | 'heavy' | 'labels' | 'plain';
   upper: boolean; size: number; min: number; lh: number; lines: number; track: number;
   /** Set in lower case where not upper (Swiss Programme, spec 8.1). */
   lower?: boolean;
@@ -291,7 +311,7 @@ export interface TypePart {
   /** It reads a title weight (spec 10.3 Type, `type.weight`, R21): the pairing is drawn with its title at that weight. */
   titleWeight?: boolean;
   /** The pairing roles beyond the drawn ones each dialect sets text in (spec 6: only the faces the drawn dialect uses are fetched). */
-  rolesOf?: Partial<Record<Dialect, ('labels' | 'narrow' | 'wide')[]>>;
+  rolesOf?: Partial<Record<Dialect, ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold')[]>>;
 }
 export interface PalettePart { id: string; list: Palette[]; }
 

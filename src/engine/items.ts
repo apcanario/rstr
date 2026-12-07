@@ -60,11 +60,11 @@ export function mkText(m: Measure, o: TextIn): TextItem {
   };
 }
 
-export function mkRect(r: Rect, fill: Paint, o: { xf?: Xf; plate?: boolean; shadow?: { dx: number; dy: number; fill: string }; stroke?: { colour: string; width: number } } = {}): RectItem {
+export function mkRect(r: Rect, fill: Paint, o: { xf?: Xf; plate?: boolean; shadow?: { dx: number; dy: number; fill: string }; stroke?: { colour: string; width: number }; round?: number; part?: RectItem['part'] } = {}): RectItem {
   const sw = o.stroke ? o.stroke.width / 2 : 0;
   const rr = sw ? { x: r.x - sw, y: r.y - sw, w: r.w + 2 * sw, h: r.h + 2 * sw } : r;
   return {
-    kind: 'rect', r, xf: o.xf, fill, plate: o.plate, shadow: o.shadow, stroke: o.stroke,
+    kind: 'rect', r, xf: o.xf, fill, plate: o.plate, shadow: o.shadow, stroke: o.stroke, ...(o.round ? { round: o.round } : {}), ...(o.part ? { part: o.part } : {}),
     quad: xfQuad(o.xf, rectQuad(rr)),
     shadowQuad: o.shadow ? xfQuad(o.xf, rectQuad({ ...r, x: r.x + o.shadow.dx, y: r.y + o.shadow.dy })) : undefined,
   };

@@ -426,7 +426,8 @@ export interface WidthReport {
 }
 export function runBrutalWidth(m: Measure, o: Opts = {}, resolve?: Resolve, read: Measure = m): WidthReport {
   const r: WidthReport = { designs: 0, lines: 0, skipped: 0, fallbacks: 0, off: [], multi: 0, oneWord: 0, fallbackSpecs: [] };
-  for (const spec of specs({ ...o, styles: ['brutal'] })) {
+  // every title line at the full width is Heavy's rule (spec 8.3): the run is in Heavy unless a dialect is given
+  for (const spec of specs({ ...o, styles: ['brutal'], pick: { dialect: 'heavy', ...o.pick } })) {
     const tt = slotsOf(spec.text).title, words = tt.v.trim().split(/\s+/).length;
     if (!tt.on || words > 4) continue;
     const use = resolve?.(spec);

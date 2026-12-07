@@ -24,14 +24,39 @@ function place(ctx: Ctx, xf?: { x: number; y: number; rot: number }) {
   ctx.rotate(xf.rot);
 }
 
+/** A rounded rectangle as arcs (no reliance on roundRect, which an older WebView lacks). */
+function roundPath(ctx: Ctx, x: number, y: number, w: number, h: number, q: number) {
+  ctx.moveTo(x + q, y);
+  ctx.lineTo(x + w - q, y);
+  ctx.arc(x + w - q, y + q, q, -Math.PI / 2, 0);
+  ctx.lineTo(x + w, y + h - q);
+  ctx.arc(x + w - q, y + h - q, q, 0, Math.PI / 2);
+  ctx.lineTo(x + q, y + h);
+  ctx.arc(x + q, y + h - q, q, Math.PI / 2, Math.PI);
+  ctx.lineTo(x, y + q);
+  ctx.arc(x + q, y + q, q, Math.PI, Math.PI * 1.5);
+  ctx.closePath();
+}
+
 function paintRect(ctx: Ctx, it: RectItem) {
   ctx.save();
   place(ctx, it.xf);
   const r = it.r;
+  if (it.round) {
+    // Neo's pill (spec 8.3, R27): the one rounded form; its shadow, fill and outline share the radius
+    const path = (x: number, y: number) => { ctx.beginPath(); roundPath(ctx, x, y, r.w, r.h, Math.min(it.round!, r.w / 2, r.h / 2)); };
+    if (it.shadow) { ctx.fillStyle = it.shadow.fill; path(r.x + it.shadow.dx, r.y + it.shadow.dy); ctx.fill(); }
+    ctx.fillStyle = style(ctx, it.fill);
+    path(r.x, r.y); ctx.fill();
+    if (it.stroke) { ctx.strokeStyle = it.stroke.colour; ctx.lineWidth = it.stroke.width; path(r.x, r.y); ctx.stroke(); }
+    ctx.restore();
+    return;
+  }
   if (it.shadow) { ctx.fillStyle = it.shadow.fill; ctx.fillRect(r.x + it.shadow.dx, r.y + it.shadow.dy, r.w, r.h); }
   ctx.fillStyle = style(ctx, it.fill);
   ctx.fillRect(r.x, r.y, r.w, r.h);
-  if (it.stroke) { ctx.strokeStyle = it.stroke.colour; ctx.lineWidth = it.stroke.width; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+  // square corners (spec 8.3: no rounded corner): a mitred outline
+  if (it.stroke) { ctx.strokeStyle = it.stroke.colour; ctx.lineWidth = it.stroke.width; ctx.lineJoin = 'miter'; ctx.strokeRect(r.x, r.y, r.w, r.h); }
   ctx.restore();
 }
 

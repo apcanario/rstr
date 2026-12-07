@@ -17,6 +17,8 @@ import { upper } from '../shared/text';
 import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
+import { NEO_LEVELS, RAW_LEVELS, neoSet, rawSet, rawTypeOf } from './brutal-dialects';
+import { NEO_LAYOUTS, RAW_LAYOUTS } from '../shared/brutal-lists';
 /** Text layers beyond the slots (spec 8.6): upper case, heavy face or mono (8.3), on ground plates. */
 export const BRUTAL_LEVELS: LevelSets = {
   headline: lv('display', true, 0.1, 40, 0.92, 3, 0),
@@ -89,9 +91,22 @@ export function barInk(P: { ink: string; ground: string; accent: string }, px: n
 
 export const brutalType: TypePart = {
   levels: BRUTAL_LEVELS,
+  levelsOf: { heavy: BRUTAL_LEVELS, raw: RAW_LEVELS, neo: NEO_LEVELS },
+  // Raw sets its title in the pairing's plain face, bold where it has one (spec 6, 8.3): fetched only where Raw is drawn
+  rolesOf: { raw: ['plain', 'plainBold'] },
   // a second headline is a second full-width block of title lines (8.3), at its own unstretched height where the room
   // allows; no accent bar (one hot line per page); a second subtitle, table or caption strip as the slot's own row
   solo(plan, slot, room, _region, c) {
+    // Raw and Neo set a second layer of a slot's level by their own rules in its room, without the page's furniture
+    // (rules, frames, the graphic cards, the billboard, the window's room)
+    if (plan.dialect === 'raw' || plan.dialect === 'neo') {
+      let r = room;
+      if (slot === 'info' && plan.dialect === 'raw') {
+        const n = Math.max(1, c.tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim()).length);
+        r = { ...r, h: Math.min(r.h, n * Math.round(c.W * 0.06)) };
+      }
+      return soloPlan(plan, slot, r, { rules: undefined, frames: undefined, cards: undefined, bill: undefined, titleRoom: undefined, emphasis: -1, frame: plan.dialect === 'raw' ? 'document' : 'cards', ...(plan.dialect === 'neo' ? { infoAs: 'table' as const } : {}) });
+    }
     // the rows' own measure (inside a boxed page's border), not the whole text area
     const X = plan.boxes.caption ?? plan.boxes.subtitle ?? plan.boxes.info ?? (plan.titleUp ? undefined : plan.boxes.title);
     let r = X ? { ...room, x: X.x, w: X.w } : room;
@@ -110,10 +125,22 @@ export const brutalType: TypePart = {
   // spec 10.3 Type: the line fill (Brutalist Heavy, R26), where a title is drawn; it shows the fill the design draws
   // the fill shown as drawn is the one the Scene draws (review R26 S2): a split whose parts are alike, or an outline
   // fill that outlined nothing, is drawn solid
-  controls: ({ scene }) => (scene.items.some((i) => i.kind === 'text' && i.slot === 'title')
+  controls: ({ scene, spec }) => {
+    const titled = scene.items.some((i) => i.kind === 'text' && i.slot === 'title');
+    // Raw: the title's case (spec 10.3, the case decision of 27 Nov 2026) and the underline; Neo sets its own type
+    if (RAW_LAYOUTS.includes(scene.frame)) return titled ? [
+      withDrawn(paramChoice('type.case', 'Case', ['typed', 'upper', 'lower'], (v) => (v === 'upper' ? 'Upper' : v === 'lower' ? 'Lower' : 'As typed')), 'typed'),
+      // the underline where the layout sets the title in lines it can underline (not `clash`)
+      ...(scene.frame === 'clash' ? [] : [withDrawn(paramChoice('type.underline', 'Underline', ['on', 'off'], (v) => (v === 'on' ? 'On' : 'Off')), rawTypeOf(spec).under ? 'on' : 'off')]),
+    ] : [];
+    if (NEO_LAYOUTS.includes(scene.frame)) return [];
+    return titled
     ? [withDrawn(paramChoice('type.fill', 'Fill', LINE_FILLS, (v) => ({ solid: 'Solid', outline: 'Outline', split: 'Split' })[String(v)] ?? String(v)), drawnFill(scene))]
-    : []),
+    : [];
+  },
   set(c, plan) {
+    if (plan.dialect === 'raw') return rawSet(c, plan);
+    if (plan.dialect === 'neo') return neoSet(c, plan);
     const { W, H, spec, m, P, T } = c, tx = c.tx, force = c.fallback, B = plan.boxes;
     const { R, ms } = brutalMetrics(W), gap = plan.gutter;
     // a slot with text the layout gave no row cannot be held by this candidate

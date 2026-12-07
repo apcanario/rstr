@@ -200,7 +200,8 @@ describe('layout never measures with a face that is not loaded', () => {
         const s = defaultSpec(seedSet(i));
         s.style = 'brutal';
         s.pick.pairing = p.id;
-        const fams = solve(s, stubMeasure).scene.fonts.filter((f) => f !== p.display.family && f !== p.mono.family && f !== p.text.family);
+        const fams = solve(s, stubMeasure).scene.fonts.filter((f) => f !== p.display.family && f !== p.mono.family && f !== p.text.family && f !== p.plain?.family && f !== p.plainBold?.family);
+        // (R27: Raw sets its title in the pairing's plain face)
         expect(fams.every((f) => CORE_FAMILIES.includes(f)), fams.join()).toBe(true);
       }
     }

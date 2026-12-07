@@ -266,12 +266,15 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
     { level: 'subhead', a: 'A modular identity system', b: 'Set by hand' },
     { level: 'caption', a: 'Vol. 01 generated', b: 'Lisboa 2026' },
   ] as const;
-  for (const style of STYLE_IDS) {
-    test(`${style}: lead and second layer of one level: same faces, same case, size 0.8 to 1.25 of the lead (Brutalist: every line at the full width), 9.2 holds`, () => {
+  // Brutalist in each of its dialects (R27): Heavy's second headline at the full width; Raw's and Neo's set free (their
+  // own title rules), every other level held to 0.8 to 1.25 of the lead
+  for (const [style, dialect] of [...STYLE_IDS.filter((x) => x !== 'brutal').map((x) => [x, null] as const), ['brutal', 'heavy'], ['brutal', 'raw'], ['brutal', 'neo']] as const) {
+    test(`${style}${dialect ? ' ' + dialect : ''}: lead and second layer of one level: same faces, same case, size 0.8 to 1.25 of the lead (Brutalist Heavy: every line at the full width), 9.2 holds`, () => {
       let n = 0;
       for (const p of pairs) for (let i = 0; i < 24; i++) {
         const s = defaultSpec({ layout: 600 + i, colour: 7, graphic: 8, type: 9 });
         s.style = style; s.format = FORMAT_LIST[i % 4]; s.mode = i % 8 < 4 ? 'light' : 'dark';
+        if (dialect) s.pick.dialect = dialect;
         s.text = [{ id: 'a', level: p.level, v: p.a, on: true, pos: null }, { id: 'b', level: p.level, v: p.b, on: true, pos: null }];
         if (p.level !== 'headline') s.text.unshift({ id: 'h', level: 'headline', v: 'Signal', on: true, pos: null });
         const sc = solve(s, stubMeasure).scene;
@@ -284,6 +287,7 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
         const fa = new Set(A.map((t) => t.font.family));
         for (const t of B) expect(fa.has(t.font.family), `${style} ${p.level} ${t.font.family} not in ${[...fa]}`).toBe(true);
         if (!(style === 'pomo' && sc.frame.startsWith('copy-') && p.level === 'headline')) expect(caseOf(B)).toBe(caseOf(A));
+        if (style === 'brutal' && dialect !== 'heavy' && p.level === 'headline') continue;
         if (style === 'brutal' && p.level === 'headline') {
           // every line of the second block at the full width of the rows, as the lead's are (8.3)
           const w = (t: TextItem) => { const r = t.runs[0], mt = stubMeasure(r.s, t.font, t.size); return (mt.left + mt.right) * (r.sx ?? 1); };

@@ -128,6 +128,19 @@ with served() as url, browser() as b:
                     fail(f'9.2 layers swiss {d} {fmt}: a fallback the layers caused: {x}')
                 if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING['swiss']:
                     fail(f'9.2 layers swiss {d} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over Swiss\'s real-font ceiling of {100 * FLAG_CEILING["swiss"]:.0f}%')
+        # R27: the layer lists in each Brutalist dialect alone, the flagged share under Brutalist's ceiling (spec 8.3, 8.6)
+        for d in ['heavy', 'raw', 'neo']:
+            for fmt in FORMATS:
+                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'dialect': d})
+                print(f'9.2 brutal {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
+                for f in r['failures'][:5]:
+                    fail(f'9.2 layers brutal {d} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+                for x in r['drawnOrFlagged'][:5]:
+                    fail(f'9.2 layers brutal {d} {fmt}: a layer neither drawn nor flagged: {x}')
+                for x in r['layerFallbacks'][:5]:
+                    fail(f'9.2 layers brutal {d} {fmt}: a fallback the layers caused: {x}')
+                if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING['brutal']:
+                    fail(f'9.2 layers brutal {d} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over Brutalist\'s real-font ceiling of {100 * FLAG_CEILING["brutal"]:.0f}%')
         # review R17 S6: the layer lists also through marks light and full (no mark on a text item, labels from the spec),
         # with a photo (9.2 and the "It shows" run inside it), and below through the finishes and the copier pass
         LN = max(25, N // 8)
@@ -175,7 +188,7 @@ with served() as url, browser() as b:
         for fmt in FORMATS:
             for i in range(max(8, N // 10)):
                 photo = i % 4 == 3
-                spec = pg.evaluate('([f, i, ph]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 2600 + i * 7919, colour: 2610 + i * 104729, graphic: 2620 + i, type: 2630 + i * 31}; x.params = {"type.fill": "outline"}; x.pick.layout = ["wall", "repeat", "cells", null][i % 4]; if (ph) x.photo = {id: "test-portrait", treatment: null, place: null}; return x; }', [fmt, i, photo])
+                spec = pg.evaluate('([f, i, ph]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 2600 + i * 7919, colour: 2610 + i * 104729, graphic: 2620 + i, type: 2630 + i * 31}; x.params = {"type.fill": "outline"}; x.pick.dialect = "heavy"; x.pick.layout = ["wall", "repeat", "cells", null][i % 4]; if (ph) x.photo = {id: "test-portrait", treatment: null, place: null}; return x; }', [fmt, i, photo])
                 r = pg.evaluate('(s) => window.__rstr.outline(s)', spec)
                 nspill += r['spill']
                 for p in r['parts']:
@@ -464,6 +477,10 @@ with served() as url, browser() as b:
             # stream as before R25; unpinned, the layout seed now draws Basel, Programme or Now for some of them)
             if spec['style'] == 'swiss':
                 spec['pick']['dialect'] = 'zurich'
+            # R27: the Brutalist cases in Heavy, the dialect the R26 baseline was drawn in (unpinned, the layout seed now
+            # draws Raw or Neo for some of them)
+            if spec['style'] == 'brutal':
+                spec['pick']['dialect'] = 'heavy'
         # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
         # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
         # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
@@ -509,15 +526,17 @@ with served() as url, browser() as b:
         # Swiss is pinned to Zurich, the design R7 timed: since R25 the layout seed draws one of four dialects, and these
         # seeds drew Programme `matrix` with twelve ridges cells, another design, not a slower engine (review R25 S8).
         # Basel, Programme and Now get a line each (Clean) with no R7 figure to compare with
-        benches = [(fin, style, d) for fin in ['clean', 'grain', 'grunge', 'vhs', 'glitch'] for style, d in [('swiss', 'zurich'), ('pomo', 'icecream'), ('pomo', 'photocopy'), ('brutal', None), ('vapor', None)]]
+        benches = [(fin, style, d) for fin in ['clean', 'grain', 'grunge', 'vhs', 'glitch'] for style, d in [('swiss', 'zurich'), ('pomo', 'icecream'), ('pomo', 'photocopy'), ('brutal', 'heavy'), ('vapor', None)]]
         benches += [('clean', 'swiss', d) for d in ['basel', 'programme', 'now']]
+        # R27: Brutalist pinned to Heavy, the design R7 timed; Raw and Neo a line each (Clean)
+        benches += [('clean', 'brutal', d) for d in ['raw', 'neo']]
         for fin, style, d in benches:
                 spec = pg.evaluate('([s, d, fin]) => { const x = window.__rstr.spec(); x.style = s; x.format = "9:16"; x.finish = fin; x.marks = "full"; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; if (d) x.pick.dialect = d; return x; }', [style, d, fin])
                 runs = [pg.evaluate('(s) => window.__rstr.bench(s)', spec) for _ in range(3)]
                 t = sorted(runs, key=lambda x: x['total'])[1]
                 # R7's key for Swiss names no dialect: it drew Zurich
-                key = f'{fin} {style} {"" if d == "zurich" else d or ""}'.strip()
-                was, runs7 = (R7_BENCH.get(key), [r['bench'][key] for r in base7['benchRuns'] if key in r['bench']]) if style != 'swiss' or d == 'zurich' else (None, [])
+                key = f'{fin} {style} {"" if d in ("zurich", "heavy") else d or ""}'.strip()
+                was, runs7 = (R7_BENCH.get(key), [r['bench'][key] for r in base7['benchRuns'] if key in r['bench']]) if (style != 'swiss' or d == 'zurich') and (style != 'brutal' or d == 'heavy') else (None, [])
                 print(f'export 9:16 {fin:6} {style:6} {d or "":9}  total {t["total"]:6.0f} ms' + (f' ({t["total"] / was:.2f} x R7\'s {was} ms; R7 timed at {", ".join(map(str, runs7))})' if was else '') + f' (scene {t["scene"]:.0f}, paint {t["paint"]:.0f}, effect {t["effect"]:.0f}, text {t["text"]:.0f}, guard {t["guard"]:.0f}, jpeg {t["encode"]:.0f})' + (f'; copier pass alone {t["pass"]:.0f} ms' if t['pass'] else ''))
                 if t['total'] > 8000:
                     fail(f'export 9:16 {fin} {style}: {t["total"]:.0f} ms', spec)
@@ -579,7 +598,7 @@ with served() as url, browser() as b:
             tot = {'designs': 0, 'lines': 0, 'off': 0, 'fallbacks': 0, 'multi': 0, 'oneWord': 0}
             every = {'designs': 0, 'fallbacks': 0}
             for fmt in FORMATS:
-                r = pg.evaluate('(o) => window.__rstr.proof.brutalWidth(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle', 'pick': {'pairing': pid}})
+                r = pg.evaluate('(o) => window.__rstr.proof.brutalWidth(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle', 'pick': {'pairing': pid, 'dialect': 'heavy'}})
                 for k in tot:
                     tot[k] += len(r[k]) if k == 'off' else r[k]
                 if r['designs'] == 0 or r['skipped']:

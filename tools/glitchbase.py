@@ -28,6 +28,9 @@ def swiss_glitch_hashes(b, url, base7, style='swiss'):
         # R25: the Swiss cases in Zurich (smoke.py draws them so)
         if spec['style'] == 'swiss':
             spec['pick']['dialect'] = 'zurich'
+        # R27: the Brutalist cases in Heavy, the dialect the R26 baseline was drawn in (smoke.py draws them so)
+        if spec['style'] == 'brutal':
+            spec['pick']['dialect'] = 'heavy'
     idx = [i for i, spec in enumerate(gcases) if spec['style'] == style]
     hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in idx]
     gctx.close()

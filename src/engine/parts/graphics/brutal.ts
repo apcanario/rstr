@@ -15,7 +15,9 @@ import { mkGraphic, mkRect } from '../../items';
 import { mix, pick } from '../../rng';
 import type { Item } from '../../scene';
 import type { GraphicsPart } from '../types';
-import { cutControls } from '../../controls';
+import { cutControls, libraryControls, motifPicker, withDrawn } from '../../controls';
+import { NEO_GRAPHICS, NEO_RANGES, RAW_GRAPHICS, RAW_RANGES, neoPlace, rawPlace } from './brutal-dialects';
+import { NEO_LAYOUTS, RAW_LAYOUTS } from '../shared/brutal-lists';
 import { allowedOf } from '../../elements';
 import { pinnedCut } from './swiss';
 
@@ -66,7 +68,7 @@ const HEAVY: Record<string, Record<string, 'hi' | 'lo'>> = {
   placeholder: { weight: 'hi' },
   burst: { weight: 'hi' },
 };
-function heavyParams(name: string, specParams: Record<string, unknown>, rg: () => number): Record<string, number> {
+export function heavyParams(name: string, specParams: Record<string, unknown>, rg: () => number): Record<string, number> {
   const G = GRAPHICS[name], out = chooseParams(G, {}, rg), h = HEAVY[name] ?? {};
   for (const [k, end] of Object.entries(h)) {
     const R = G.params[k], t = (out[k] - R.min) / (R.max - R.min || 1);
@@ -85,7 +87,7 @@ function heavyParams(name: string, specParams: Record<string, unknown>, rg: () =
 }
 
 /** Colours of a graphic on a plate of one colour: ink and accent that show on it, and the plate itself. */
-function coloursOn(P: Form, under: string): Record<string, string> {
+export function coloursOn(P: Form, under: string): Record<string, string> {
   const ink = [P.ink, P.ground, P.accent].find((x) => x !== under) ?? P.ink;
   const a = [P.accent, P.ink, P.ground].find((x) => x !== under && x !== ink) ?? ink;
   return { ink, accent: a, a, bg: under };
@@ -181,6 +183,8 @@ export function brutalDraw(spec: { pick: { motif: string | null; elements?: stri
 
 export const brutalGraphics: GraphicsPart = {
   id: 'brutal', uses: BRUTAL_GRAPHICS, vocab: BRUTAL_GRAPHICS, motifs: BRUTAL_GRAPHICS,
+  // what each dialect lists (spec 8.3): Heavy every graphic, Raw thirteen, Neo fifteen
+  vocabOf: { heavy: BRUTAL_GRAPHICS, raw: RAW_GRAPHICS, neo: NEO_GRAPHICS },
   // spec 8.9 (R15): two colours and one accent (8.3): hard two-tone pictures, threshold first. A taste call for
   // Pedro to veto (review R15 M5): no full colour, and mono's greys are allowed though they are not palette colours
   treatments: { allow: ['mono', 'threshold', 'halftone', 'dither', 'duotone'], favourite: 'threshold' },
@@ -189,8 +193,18 @@ export const brutalGraphics: GraphicsPart = {
   // where the design has no band (a picked one can still bring a band, review R10 S1)
   // Advanced offers only the shade renders Brutalist draws (review R22 S2)
   ranges: BRUTAL_RANGES,
-  controls: (q) => cutControls(q, BRUTAL_GRAPHICS, BRUTAL_CUTS, () => BRUTAL_CUTS, { disc: 'Disc', column: 'Column', strip: 'Strip' }, BRUTAL_RANGES),
+  controls: (q) => {
+    // Raw and Neo cut nothing in (spec 8.3): the first graphic from the dialect's list and the parameters of each drawn
+    const f = q.scene.frame;
+    // (the first graphic only where the design draws one: Raw and Neo make no room for a picked graphic)
+    const own = (list: string[], ranges: typeof RAW_RANGES) => (list.includes(q.scene.graphics[0]) ? [withDrawn(motifPicker(list, 'Graphic'), q.scene.graphics[0]), ...libraryControls(q, list, ranges)] : []);
+    if (RAW_LAYOUTS.includes(f)) return own(RAW_GRAPHICS, RAW_RANGES);
+    if (NEO_LAYOUTS.includes(f)) return own(NEO_GRAPHICS, NEO_RANGES);
+    return cutControls(q, BRUTAL_GRAPHICS, BRUTAL_CUTS, () => BRUTAL_CUTS, { disc: 'Disc', column: 'Column', strip: 'Strip' }, BRUTAL_RANGES);
+  },
   place(c, plan) {
+    if (plan.dialect === 'raw') return rawPlace(c, plan);
+    if (plan.dialect === 'neo') return neoPlace(c, plan);
     const { spec, P, W } = c, band = plan.boxes.graphic, rg = c.rg;
     if (!band) return [];
     // the title's height (both halves of a split); up the edge the band stands beside the title, not under it

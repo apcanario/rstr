@@ -13,6 +13,26 @@ STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
 FORMATS = ['1:1', '3:4', '9:16', 'A']
 
 
+BRUTAL_D = {'heavy': None, 'raw': ['document', 'frames', 'clash'], 'neo': ['cards', 'window', 'billboard']}
+
+
+def brutal_dialect_sheets(pg, out=None):
+    """`shots/sheet-brutal-heavy.jpg`, `-raw`, `-neo` (R27)."""
+    for d, lays in BRUTAL_D.items():
+        rows = []
+        for row in range(2):
+            cells = []
+            for i in range(6):
+                n = row * 6 + i
+                lay = lays[n % 3] if lays else None
+                spec = pg.evaluate('([d, n, f, l]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = (n + Math.floor(n / 4)) % 2 ? "dark" : "light"; x.seeds = {layout: 8100 + n * 7919, colour: 8200 + n * 104729, graphic: 8300 + n * 1299709, type: 8400 + n * 31}; x.pick = {palette: null, pairing: null, motif: null, layout: l, dialect: d, elements: null}; x.params = {}; x.finish = "clean"; x.marks = "off"; return x; }', [d, n, FORMATS[n % len(FORMATS)], lay])
+                sc = pg.evaluate('(s) => { const c = window.__rstr.scene(s); return [c.frame, c.transform, c.graphics.slice(0, 2).join("+"), c.palette, c.layout].join(" "); }', spec)
+                cells.append((img(pg, spec), sc))
+            rows.append(cells)
+        strip(rows).save(os.path.join(out or OUT, f'sheet-brutal-{d}.jpg'), quality=85)
+        print('wrote', f'shots/sheet-brutal-{d}.jpg')
+
+
 fontcheck.require_bundle('sheet')
 with served() as url, browser() as b:
     pg, errors = open_app(b, url)
@@ -79,6 +99,9 @@ with served() as url, browser() as b:
             rows.append(cells)
         strip(rows).save(os.path.join(OUT, f'sheet-swiss-{d}.jpg'), quality=85)
         print('wrote', f'shots/sheet-swiss-{d}.jpg')
+    # Brutalist per dialect (R27): 12 designs each across the four formats, light and dark alternating, the three layouts
+    # of Raw and Neo in turn (Heavy: its own layouts as the layout stream rolls them)
+    brutal_dialect_sheets(pg)
     # per style: 24 shuffles at 3:4, labelled with what the variety tests count (row R13)
     for style in STYLES:
         rows = []

@@ -69,6 +69,13 @@ export interface RectItem {
   shadowQuad?: Quad;
   /** A fill mixed from two palette colours: a colour edit mixes it again (recolour.ts, review R12 S1). */
   mixed?: { fill: Mix };
+  /** Corner radius, px: Neo's pill only (spec 8.3: no rounded corner in Brutalist but the pill, R27). */
+  round?: number;
+  /**
+   * What the rect is in Brutalist's Raw and Neo dialects (spec 8.3, R27), for the tests: a Neo card or pill (outline and
+   * shadow), a window's title bar or one of its squares, a Raw table or frame cell, the title's underline, a full rule.
+   */
+  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule';
 }
 
 export interface GraphicItem {

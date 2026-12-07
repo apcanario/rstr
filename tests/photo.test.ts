@@ -229,7 +229,9 @@ describe('the spec and the controls', () => {
     for (const style of STYLE_IDS) for (let i = 0; i < 12 && plated < 8; i++) {
       const s: Spec = { ...defaultSpec(), seeds: seedSet(500 + i), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: i % 2 ? 'dark' : 'light', photo: withRole(PORTRAIT, 'ground') };
       const sc = solve(s, stubMeasure).scene, g = photoOfScene(sc)!;
-      const k = sc.items.findIndex((t) => t.kind === 'text' && g.regions?.some((r) => contains(r.quad, t.quad)));
+      // (text set on its own cell or card over the photo, Brutalist Raw and Neo since R27, reads on that, not on the photo)
+      const gi = sc.items.indexOf(g);
+      const k = sc.items.findIndex((t, ti) => t.kind === 'text' && g.regions?.some((r) => contains(r.quad, t.quad)) && !sc.items.slice(gi + 1, ti).some((x) => x.kind === 'rect' && !!x.part && contains(x.quad, t.quad)));
       if (k < 0) continue;
       const t = sc.items[k] as TextItem, reg = g.regions!.find((r) => contains(r.quad, t.quad))!;
       const ink = inkOf(t)[0].toLowerCase(), d = designColours(choosePalette(s), s, sc).find((x) => x.now === ink);

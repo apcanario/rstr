@@ -18,7 +18,8 @@ import { lead, slotsOf, defaultSpec, type Spec } from '../src/engine/spec';
 
 /** The title's lines, once each (a split line's second part, R26, is the same run). */
 const titles = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !/^line\d+s$/.test(i.part));
-const brutal = (i: number, f: Spec['format'] = '3:4') => { const s = defaultSpec(shuffleSeeds(i)); s.style = 'brutal'; s.format = f; return s; };
+/** R27: Heavy, the dialect these R8 tests are about (unpinned, the layout seed now draws Raw or Neo for some). */
+const brutal = (i: number, f: Spec['format'] = '3:4') => { const s = defaultSpec(shuffleSeeds(i)); s.style = 'brutal'; s.format = f; s.pick.dialect = 'heavy'; return s; };
 const planOf = (s: Spec, sc: Scene) => brutalLayout.plan(partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), Number(sc.layout.slice(1))))!;
 /** A title line's ink length along its run, in the page's frame. */
 /** With a hollow line's stroke, which reaches half its width past the glyphs at each end (R26). */
@@ -104,7 +105,7 @@ describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
 });
 
 describe('review bundle 4: the huge numeral, and the band over a short title', () => {
-  const designs = () => specs({ styles: ['brutal'], n: 200, variants: 'cycle', picks: 'none' });
+  const designs = () => specs({ styles: ['brutal'], n: 200, variants: 'cycle', picks: 'none', pick: { dialect: 'heavy' } });
   test('every numeral drawn unpinned is at least a quarter of the canvas width tall, first graphic or cut-in (S2); numerals still drawn', () => {
     let n = 0;
     const small: string[] = [];
@@ -144,7 +145,7 @@ describe('review bundle 4: the huge numeral, and the band over a short title', (
     expect(tall).toBeGreaterThan(0);
     expect(cut, `${cut} of ${tall} bands taller than the title carry a cut-in`).toBe(0);
     // Advanced's cut-in count still wins over the rule
-    const one = specs({ styles: ['brutal'], n: 60, variants: 'cycle', picks: 'none', params: { 'graphics.cut': 1 } });
+    const one = specs({ styles: ['brutal'], n: 60, variants: 'cycle', picks: 'none', pick: { dialect: 'heavy' }, params: { 'graphics.cut': 1 } });
     let forced = 0;
     for (const s of one) { const sc = solve(s, stubMeasure).scene; if (sc.items.some((g) => g.kind === 'graphic' && g.layer !== 'mark' && g.cut)) forced++; }
     expect(forced).toBeGreaterThan(0);
@@ -161,7 +162,7 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
   test('every title line of four words or fewer spans the full inner width within 1%, in every layout that promises it, every format, every text variant', () => {
     let n = 0, lines = 0;
     const seen = new Set<string>();
-    for (const s of specs({ styles: ['brutal'], n: 40, picks: 'none' })) {
+    for (const s of specs({ styles: ['brutal'], n: 40, picks: 'none', pick: { dialect: 'heavy' } })) {
       if (slotsOf(s.text).title.v.trim().split(/\s+/).length > 4) continue;
       const sc = solve(s, stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
@@ -209,7 +210,7 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
     const core = PAIRINGS.brutal.filter((p) => isCoreFace(p.display)).map((p) => p.id);
     const by = new Map<string, [number, number]>();
     let all = 0, kept = 0;
-    for (const pairing of core) for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', pick: { pairing } })) {
+    for (const pairing of core) for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', pick: { pairing, dialect: 'heavy' } })) {
       const tt = slotsOf(s.text).title, words = tt.v.trim().split(/\s+/).filter(Boolean).length;
       if (words < 2 || words > 4 || tt.v.includes('\n') || !tt.on) continue;
       const sc = solve(s, stubMeasure).scene;

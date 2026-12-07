@@ -13,6 +13,9 @@
  * contours, so its glyphs are set smaller inside the same box, S1; outlined repeats are spaced for it; a repeat with a
  * split fill keeps its repeats in its item's box, E1; a one-line title is outlined and a repeat with an outline fill
  * outlines its repeats, S2); Swiss, Postmodern and Vaporwave held.
+ * Brutalist hash 9bf54414 to ae4bbb89 for R27 (on purpose: the layout seed draws Raw and Neo beside Heavy for a design with
+ * no dialect set); the same 240 Scenes with the dialect pinned to Heavy still hash to 9bf54414 (a Heavy design reads its
+ * layout stream as before R27); Swiss, Postmodern and Vaporwave held.
  */
 import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
@@ -23,7 +26,7 @@ import type { StyleId } from '../src/engine/spec';
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
   swiss: '48d623c3',
   pomo: '1a873d7d',
-  brutal: '9bf54414',
+  brutal: 'ae4bbb89',
   vapor: 'cabbe2a2',
 };
 

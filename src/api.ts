@@ -256,7 +256,7 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /** Wait for a pairing's fonts (at most ms): true if they all loaded. */
       // with every role a dialect may draw (R25: Programme's and Now's labels, Now's narrow and wide), so the tools load
       // what any dialect asks for and no design is drawn with the default for want of one of them
-      ensure: (id: string, ms?: number) => { const p = pairingById(id)!; return ensure({ ...p, draws: (['labels', 'narrow', 'wide'] as const).filter((r) => p[r]) }, ms); },
+      ensure: (id: string, ms?: number) => { const p = pairingById(id)!; return ensure({ ...p, draws: (['labels', 'narrow', 'wide', 'plain', 'plainBold'] as const).filter((r) => p[r]) }, ms); },
       available: (id: string) => available(pairingById(id)!),
       /** R21: wait for a pairing's fonts at every title weight its family offers; the weights that did not load. */
       ensureWeights: async (id: string, ms?: number) => {

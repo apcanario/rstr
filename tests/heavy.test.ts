@@ -32,7 +32,7 @@ import { paintText } from '../src/engine/paint';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
-const brutal = (i: number, f: Spec['format'] = '3:4', base = 0x2626): Spec => { const s = defaultSpec(shuffleSeeds(i, base)); s.style = 'brutal'; s.format = f; s.mode = i % 2 ? 'dark' : 'light'; return s; };
+const brutal = (i: number, f: Spec['format'] = '3:4', base = 0x2626): Spec => { const s = defaultSpec(shuffleSeeds(i, base)); s.style = 'brutal'; s.format = f; s.mode = i % 2 ? 'dark' : 'light'; s.pick.dialect = 'heavy'; return s; };
 const planOf = (s: Spec, sc: Scene) => brutalLayout.plan(partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), sc.layout === 'fallback' ? -1 : Number(sc.layout.slice(1))))!;
 const texts = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text');
 const show = (fs: unknown[]) => fs.slice(0, 3).map((f) => JSON.stringify(f)).join('\n');
@@ -267,7 +267,7 @@ describe('R26: wall, repeat, cells (spec 8.3)', () => {
 describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
   for (const margin of [0.5, 1.5]) {
     test(`layout.margin at ${margin} passes 9.2 over 200 seeds in every format, and moves the margin`, () => {
-      const r = runInvariants(stubMeasure, { styles: ['brutal'], n: 200, variants: 'cycle', params: { 'layout.margin': margin } });
+      const r = runInvariants(stubMeasure, { styles: ['brutal'], n: 200, variants: 'cycle', pick: { dialect: 'heavy' }, params: { 'layout.margin': margin } });
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks).toBe(0);
       const s = brutal(2); s.params = { 'layout.margin': margin, 'layout.transform': 'none' }; s.pick.layout = 'title-top';

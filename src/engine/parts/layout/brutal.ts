@@ -19,10 +19,48 @@ import { bleed, frameFor } from '../frame';
 import { breaksFrom, brutalHeightAt, brutalLines, brutalMetrics, brutalMinHeight, blockInk, KY_MAX, KY_MIN } from '../shared/brutal';
 import { rng } from '../../rng';
 import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, type Transform } from '../types';
-import { human, layoutPicker, paramChoice, sizeControl, transformControl, withDrawn, type Control, type Ranged } from '../../controls';
+import { choice, human, layoutPicker, paramChoice, sizeControl, transformControl, withDrawn, type Control, type Ranged } from '../../controls';
+import { mix } from '../../rng';
+import type { Dialect, Spec } from '../../spec';
+import { BRUTAL_DIALECTS, BRUTAL_DIALECT_ODDS, BRUTAL_DIALECT_SALT, NEO_LAYOUTS, NEO_OUTLINE, NEO_SHADOW, RAW_COLS, RAW_LAYOUTS } from '../shared/brutal-lists';
+import { brutalDialectPlan } from './brutal-dialects';
+export { BRUTAL_DIALECTS, NEO_LAYOUTS, RAW_LAYOUTS };
 
 /** Every Heavy layout (spec 8.3): R8's eight, R26's three, and `cropped`, which Shuffle never rolls (Advanced only). */
 export const BRUTAL_LAYOUTS = ['title-top', 'title-bottom', 'table-first', 'split', 'boxed', 'title-up', 'screen', 'slab', 'wall', 'repeat', 'cells', 'cropped'];
+/** Each dialect's layouts (spec 8.3): Heavy's twelve, Raw's and Neo's three. */
+export const BRUTAL_LAYOUTS_OF: Partial<Record<Dialect, string[]>> = { heavy: BRUTAL_LAYOUTS, raw: RAW_LAYOUTS, neo: NEO_LAYOUTS };
+/** Every Brutalist layout: Heavy's twelve, then Raw's and Neo's (spec 8.0: 18). */
+export const BRUTAL_ALL_LAYOUTS = [...BRUTAL_LAYOUTS, ...RAW_LAYOUTS, ...NEO_LAYOUTS];
+/**
+ * The dialect a Brutalist spec draws in (spec 3, 8.3): a picked layout names its dialect and wins; then `pick.dialect`;
+ * a first graphic picked by hand with no dialect set draws in Heavy, the dialect that lists every graphic; else the
+ * layout seed by BRUTAL_DIALECT_ODDS, from a salted stream. Never the colour or type seed (9.3).
+ */
+export function brutalDialectOf(spec: Pick<Spec, 'pick' | 'seeds'> & { style?: Spec['style'] }): Dialect {
+  if (spec.style && spec.style !== 'brutal') return 'heavy';
+  const l = spec.pick.layout;
+  if (l) for (const d of BRUTAL_DIALECTS) if (BRUTAL_LAYOUTS_OF[d]!.includes(l)) return d;
+  if (spec.pick.dialect && BRUTAL_DIALECTS.includes(spec.pick.dialect)) return spec.pick.dialect;
+  if (spec.pick.motif) return 'heavy';
+  const u = rng(mix(spec.seeds.layout, BRUTAL_DIALECT_SALT))() * 100;
+  let acc = 0;
+  for (const [d, w] of BRUTAL_DIALECT_ODDS) { acc += w; if (u < acc) return d; }
+  return 'heavy';
+}
+/** The Dialect control (spec 8.3, 10.2): Any lets the layout stream pick; a picked layout of another dialect goes. */
+export function brutalDialectControl() {
+  const names: Record<string, string> = { heavy: 'Heavy', raw: 'Raw', neo: 'Neo' };
+  const d = choice('pick.dialect', 'Dialect', { at: 'pick', key: 'dialect' }, null, BRUTAL_DIALECTS, (v) => names[String(v)] ?? String(v));
+  d.options[0].label = 'Any';
+  d.set = (s, v) => {
+    const dialect = (v === null ? null : v) as Dialect | null, of = dialect ? BRUTAL_LAYOUTS_OF[dialect] : null;
+    return { ...s, pick: { ...s.pick, dialect, layout: of && s.pick.layout && !of.includes(s.pick.layout) ? null : s.pick.layout } };
+  };
+  return d;
+}
+const rangeControl = (key: string, label: string, R: { min: number; max: number }, step: number): Ranged => ({ kind: 'range', id: key, label, where: { at: 'params', key }, facet: 'layout', min: R.min, max: R.max, step, shown: (R.min + R.max) / 2 });
+
 /** The layouts offered only by the Advanced Layout picker, never rolled (spec 8.3: `cropped`, off by default). */
 export const BRUTAL_ADVANCED = ['cropped'];
 /** The layouts the layout stream rolls. */
@@ -49,18 +87,43 @@ const SHARE: Record<SizeClass, number> = { small: 0.5, normal: 0.7, oversize: 1 
 type Force = { name: string; transform: Transform } | null;
 
 export const brutalLayout: LayoutPart = {
-  id: 'brutal', layouts: BRUTAL_LAYOUTS, advanced: BRUTAL_ADVANCED, margin: 49,
+  id: 'brutal', layouts: BRUTAL_ALL_LAYOUTS, advanced: BRUTAL_ADVANCED, margin: 49, dialects: BRUTAL_DIALECTS, layoutsOf: BRUTAL_LAYOUTS_OF,
+  dialectOf: (spec) => brutalDialectOf(spec),
   // spec 10.3 Layout: the layout, the transform (no quarter turn for the title already up the edge, none for the
   // cropped title), the title size class (the screen, slab, wall and repeat layouts set their own; where no class moves
   // the band, Advanced's trial hides it), the margin (not on the wall, which has none), and the crop (`cropped` only)
-  controls: ({ scene, spec }) => [
-    layoutPicker(BRUTAL_LAYOUTS),
+  controls: ({ scene, spec }) => {
+    const d = brutalDialectOf(spec), dc = withDrawn(brutalDialectControl(), d);
+    const list = spec.pick.dialect ? BRUTAL_LAYOUTS_OF[spec.pick.dialect] ?? BRUTAL_ALL_LAYOUTS : BRUTAL_ALL_LAYOUTS;
+    // Raw: no tilt, the size class normal or oversize, the frames' columns; Neo: no quarter turn, the outline and the
+    // shadow (spec 8.3); both the margin
+    if (d === 'raw') return [dc, layoutPicker(list), transformControl(['none', 'quarter']), sizeControl(['normal', 'oversize']),
+      ...(scene.frame === 'frames' ? [paramChoice('layout.cols', 'Columns', RAW_COLS, (v) => String(v))] : []), marginControl()];
+    if (d === 'neo') return [dc, layoutPicker(list), transformControl(['none', 'tilt']), marginControl(),
+      rangeControl('layout.outline', 'Outline', NEO_OUTLINE, 1), rangeControl('layout.shadow', 'Shadow', NEO_SHADOW, 1)];
+    return [dc, ...heavyControls(scene, spec, list)];
+  },
+  plan(c) {
+    const dialect = brutalDialectOf(c.spec);
+    if (dialect !== 'heavy') return brutalDialectPlan(c, dialect);
+    const p = heavyPlan(c);
+    if (p) p.dialect = 'heavy';
+    return p;
+  },
+};
+
+function heavyControls(scene: { frame: string }, spec: Spec, list: string[]): Control[] {
+  return [
+    layoutPicker(list),
     ...(scene.frame === 'cropped' ? [] : [transformControl(scene.frame === 'title-up' ? ['none', 'tilt'] : undefined)]),
     ...(['screen', 'slab', 'wall', 'repeat'].includes(scene.frame) ? [] : [sizeControl()]),
     ...(scene.frame === 'wall' ? [] : [marginControl()]),
     ...(scene.frame === 'cropped' ? cropControls(cropOf(spec)) : []),
-  ],
-  plan(c) {
+  ];
+}
+
+function heavyPlan(c: Parameters<LayoutPart['plan']>[0]): ReturnType<LayoutPart['plan']> {
+  {
     // a picked motif needs a band; where the rolled layout and transform leave none (the band never takes the
     // title's own lines, review R8 E1), the plan is made again as the title at the top, untilted, from the same
     // draws (replayed, so the layout stream reads as it did), unless Advanced or a picked layout set them
@@ -76,8 +139,8 @@ export const brutalLayout: LayoutPart = {
     if (p.frame === 'title-top' && p.transform === 'none') return p;
     const out = replay({ name: 'title-top', transform: 'none' }) ?? p;
     return out;
-  },
-};
+  }
+}
 
 /**
  * The cropped title's side and amount (spec 8.3, 10.3 `layout.crop`, `layout.cropBy`): Advanced's, else the layout

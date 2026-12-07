@@ -29,7 +29,7 @@ export interface Pairing {
    * The roles beyond ROLES the design drawn with this pairing sets text in (spec 6, R25: the Swiss dialect's `labels`,
    * `narrow`, `wide`), set by the engine on the pairing it chooses; their faces are fetched and loaded with the rest.
    */
-  draws?: ('labels' | 'narrow' | 'wide')[];
+  draws?: ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold')[];
 }
 
 /** Where an alias family comes from on Google Fonts: the real family and a fixed width. */

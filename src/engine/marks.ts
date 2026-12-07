@@ -8,7 +8,7 @@
  */
 import { contrast } from './colour';
 import { coverOf } from './cover';
-import { bounds, overlaps, pad, rectQuad, union, type Quad, type Rect } from './geom';
+import { bounds, contains, overlaps, pad, rectQuad, union, type Quad, type Rect } from './geom';
 import { sample } from './invariants';
 import type { Measure } from './measure';
 import { mix, rng, shuffle, type Rng } from './rng';
@@ -141,6 +141,8 @@ function flat(c: Ctx, b: Rect): boolean {
     if (it.kind === 'graphic' && cover(it) === 0) continue;
     const R = bb(it.quad);
     if (it.kind === 'rect' && !it.xf && R.x <= b.x && R.y <= b.y && R.x + R.w >= b.x + b.w && R.y + R.h >= b.y + b.h) continue;
+    // a turned rect over the whole canvas is the page's own field (Neo's billboard on a tilt, R27): one surface too
+    if (it.kind === 'rect' && contains(it.quad, rectQuad({ x: 0, y: 0, w: c.W, h: c.H }))) continue;
     return false;
   }
   return true;

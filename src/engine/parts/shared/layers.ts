@@ -163,6 +163,8 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
   for (const it of text) keep(it);
   const leadQ = text.filter((i) => i.kind === 'text').map((i) => xfQuad(plan.xf, i.quad));
   for (const it of below) {
+    // a Neo graphic card (spec 8.3, R27), its shadow with it, is in the way as a graphic is
+    if (it.kind === 'rect' && it.part === 'card') { soft.push(toLocal(it.shadowQuad ? [...it.quad, ...it.shadowQuad] : it.quad)); continue; }
     if (it.kind !== 'graphic' || it.layer === 'ground' || it.pass || it.yields) continue;
     const b = toLocal(it.quad);
     if (type.keepOff?.(it)) { hard.push({ x: b.x - G * 0.5, y: b.y - G * 0.5, w: b.w + G, h: b.h + G }); continue; }

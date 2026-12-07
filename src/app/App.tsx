@@ -45,6 +45,7 @@ const MARKS: [Marks, string][] = [['off', 'Off'], ['light', 'Light'], ['full', '
 const DIALECT: Partial<Record<Spec['style'], [string, string][]>> = {
   pomo: [['either', 'Either'], ['icecream', 'Ice cream'], ['photocopy', 'Photocopy']],
   swiss: [['either', 'Any'], ['zurich', 'Zurich'], ['basel', 'Basel'], ['programme', 'Programme'], ['now', 'Now']],
+  brutal: [['either', 'Any'], ['heavy', 'Heavy'], ['raw', 'Raw'], ['neo', 'Neo']],
 };
 /** The six levels of spec 8.6: the row's level button (short) and the field's name. */
 const LEVEL_SHORT: Record<Level, string> = { headline: 'Head', subhead: 'Sub', body: 'Body', label: 'Label', caption: 'Cap', data: 'Data' };
