@@ -196,7 +196,8 @@ function knockText1(ctx: Ctx, it: TextItem, pad: number) {
     if (!r.s) continue;
     const sx = r.sx ?? 1, sy = r.sy ?? 1;
     // the echoes are not cut by a split's clip (review R26 E1): only the run is
-    for (const [offs, cut] of [[it.echoes ?? [], false], [[{ dx: 0, dy: 0, outline: undefined as number | undefined }], !!split]] as const) {
+    // the run first, then its echoes: the order every knock-out was drawn in before R26's review (finish pixels hold)
+    for (const [offs, cut] of [[[{ dx: 0, dy: 0, outline: undefined as number | undefined }], !!split], [it.echoes ?? [], false]] as const) {
       if (!offs.length) continue;
       ctx.save();
       if (cut && it.clip) { ctx.beginPath(); ctx.rect(it.clip.x - 2 * pad, it.clip.y, it.clip.w + 4 * pad, it.clip.h); ctx.clip(); }
