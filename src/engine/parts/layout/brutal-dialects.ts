@@ -236,6 +236,7 @@ function neo(c: PartCtx): Plan {
   const capW = Math.min(iw * 0.8, Math.round(c.tx.caption.v.trim().length * ms * 0.66 + 2 * pad + ms * 2.2) + extra);
   const subW = (f: number) => Math.round(iw * f);
   const subH = (w: number) => Math.ceil(Math.min(3, estLines(c.tx.subtitle.v, sts, w - extra - 2 * pad, 0.64)) * sts * 1.25) + 2 * pad + extra;
+  if (s.name === 'window') plan.infoAs = 'window';
   const infoH = (plan.infoAs === 'window' ? bar : 0) + h.pairs * rh + 2 * pad + extra;
   const cards: { r: Rect; role: Role }[] = [];
   const roles: Plan['roles'] = {};
@@ -292,9 +293,12 @@ function neo(c: PartCtx): Plan {
     const sH = h.sub ? subH(sw) : 0, iH = h.pairs ? infoH : 0, small = Math.max(sH, iH);
     // the graphic card behind a top corner of the big window
     const gs = Math.round(Math.min(iw * 0.3, (bot - y) * 0.22) * (0.8 + 0.2 * k[8])), left = k[9] < 0.5;
-    const e = Math.round(gs / 2);
+    // where the corner card would leave the title less than three lines at its least size, the window takes the corner
+    const roomAt = (e0: number) => bot - y - e0 - small - bar - o - 2 * pad;
+    const corner = roomAt(Math.round(gs / 2)) >= W * 0.15;
+    const e = corner ? Math.round(gs / 2) : 0;
     const bigF = { x: left ? x0 + e : x0, y: y + e, w: iw - e, h: Math.round(bot - y - e - small * (2 / 3)) };
-    gcard({ x: left ? x0 : x0 + iw - gs, y, w: gs, h: gs }, roleAt(2));
+    if (corner) gcard({ x: left ? x0 : x0 + iw - gs, y, w: gs, h: gs }, roleAt(2));
     const big = C(bigF);
     if (h.title) {
       B.title = big; roles.title = 'accent';
@@ -305,7 +309,6 @@ function neo(c: PartCtx): Plan {
     const subRight = k[10] < 0.5;
     if (h.sub) textCard('subtitle', { x: both ? (subRight ? x0 + iw - sw : x0) : (subRight ? x0 + iw - sw : x0), y: ySmall, w: sw, h: sH });
     if (h.pairs) textCard('info', { x: both ? (subRight ? x0 : x0 + iw - sw) : (subRight ? x0 : x0 + iw - sw), y: ySmall, w: sw, h: iH });
-    plan.infoAs = 'window';
   } else {
     // billboard: the accent field over the whole page; the title huge on it; the other layers on cards at the foot
     plan.bill = { x: -2, y: -2, w: s.pg.w + 4, h: s.pg.h + 4 };

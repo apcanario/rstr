@@ -249,8 +249,17 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
       card(r, fill);
       const win = plan.frame === 'window' && !plan.solo;
       if (win) winBar(r);
-      const room = inset(win && plan.titleRoom ? plan.titleRoom : { x: r.x + n.o / 2, y: r.y + n.o / 2, w: r.w - n.o, h: r.h - n.o }, pad);
-      const f = room.w > 0 && room.h > 0 ? fit(m, { text: t, font: T.display, maxW: room.w, maxH: room.h, start: Math.min(room.h, W * 0.3) * c.cap, min: MIN.title, lh: 0.92, maxLines: 3, force }) : null;
+      const inner = win && plan.titleRoom ? plan.titleRoom : { x: r.x + n.o / 2, y: r.y + n.o / 2, w: r.w - n.o, h: r.h - n.o };
+      // one to three lines inside the card's pad; where the widest faces (Climate Crisis, Rubik Mono) cannot hold a long
+      // title so at the least size, a tighter pad, then a fourth line, before the design gives up
+      let room = inset(inner, pad), f: ReturnType<typeof fit> = null;
+      for (const [d, lines] of [[pad, 3], [Math.round(pad / 3), 3], [Math.round(pad / 3), 4]] as const) {
+        room = inset(inner, d);
+        if (room.w <= 0 || room.h <= 0) continue;
+        f = fit(m, { text: t, font: T.display, maxW: room.w, maxH: room.h, start: Math.min(room.h, W * 0.3) * c.cap, min: MIN.title, lh: 0.92, maxLines: lines, force: false });
+        if (f) break;
+      }
+      if (!f && force && room.w > 0 && room.h > 0) f = fit(m, { text: t, font: T.display, maxW: room.w, maxH: room.h, start: Math.min(room.h, W * 0.3) * c.cap, min: MIN.title, lh: 0.92, maxLines: 4, force });
       if (!f) { if (!force) return null; }
       else {
         const y0 = room.y + (room.h - f.height) / 2 + f.asc;
