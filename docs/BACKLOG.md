@@ -16,12 +16,13 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 10 | R26, R27 | Brutalist as a prime style: the cropped title, three more Heavy layouts, line fills, four graphics, 14 palettes; then two new dialects: Raw, Neo. R26 closed 7 Dec 2026 |
 | 11 | R28, R29 | Phase 2 starts. A full-size preview with zoom; the palette library: Wada, riso and chromotome palettes imported by a tool, tagged pastel to fluoro. Pedro strikes palettes out before bundle 12 |
 | 12 | R30, R31 | Simple rebuilt: six moods and three energies in place of styles, five proposed palettes with New palettes, icons on every tab and option; a logo in Advanced (transparent PNG or SVG, recoloured) |
-| 13 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11 |
-| 14 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks bar defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12 |
-| 15 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist |
-| 16 | R33, R34 | Bauhaus / New Typography, De Stijl. Needs a Fable design chat first (spec 11, H12) |
-| 17 | R35, R36 | Constructivist, Art Deco. Needs a Fable design chat first |
-| 18 | R37 | Punk / Zine. Needs a Fable design chat first |
+| 13 | R38, R39 | Tiles, a fifth style: the page cut into flat-colour tiles, one thing in each (title, text, list, figure, graphic, photo, colour); you set how many of each, Shuffle changes their order, size and colour; photos drawn black and white into their tile's colour, then up to four photos, one per module. Added 7 Dec 2026 |
+| 14 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11, then 13 |
+| 15 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks bar defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12, then 14 |
+| 16 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist |
+| 17 | R33, R34 | Bauhaus / New Typography, De Stijl. Needs a Fable design chat first (spec 11, H12) |
+| 18 | R35, R36 | Constructivist, Art Deco. Needs a Fable design chat first |
+| 19 | R37 | Punk / Zine. Needs a Fable design chat first |
 | later | M | Motion, then the APK. Needs a Fable chat first (spec 11) |
 | later | | Styles, phase 3: Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for the phase 2 styles (spec 11) |
 
@@ -31,7 +32,9 @@ Bundle numbers changed again on 27 Nov 2026 (design chat, Fable 5.2; Pedro's add
 
 Bundle numbers changed a third time on 29 Nov 2026 (design chat, Fable 5.2; phase 2, from Pedro's requests of 28 Nov 2026). Bundles 8 to 10 are untouched. New bundles 11 and 12 hold R28 to R31: the preview, the palette library, Simple on moods and the logo are what Pedro asked for from using the app on his phone, and R30's recipes need the dialects bundles 9 and 10 build, so they run straight after bundle 10. Old bundle 11 (R18, Mix) is now 13 and old 12 (R20) is now 14; neither row changed. New bundles 15 to 18 hold R32 to R37. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
 
-Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026; R28 to R37 on 29 Nov 2026.
+Bundle numbers changed a fourth time on 7 Dec 2026 (design chat, Fable 5.2; the Tiles style, from Pedro's request of 6 and 7 Dec 2026: "Let's push this to the rstr backlog! Check it, adapt and push"). Bundles 10 to 12 are untouched. New bundle 13 holds R38 and R39. It sits after bundle 12 because Tiles uses what bundles 11 and 12 build (the palette library's Any style switch, the moods' recipes, the logo) and before Mix because it needs nothing from Mix; put last it would wait behind bundles that cannot start until H12 is done. Old bundles 13 to 18 are now 14 to 19; none of their rows changed. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
+
+Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026; R28 to R37 on 29 Nov 2026; R38 and R39 on 7 Dec 2026.
 
 ## Carried
 
@@ -77,8 +80,9 @@ Items named **Retouch** were targeted at R12, closed 27 Nov 2026 (review bundle 
 - **H7. Judge the new dialects.** They have no reference image (spec 8). After bundle 9: `shots/sheet-swiss-zurich.jpg`, `-basel`, `-programme`, `-now`, and each on the phone through the Dialect control. After bundle 10: `sheet-brutal-heavy`, `-raw`, `-neo`. Say which to keep, which to change and which to drop; a dropped dialect is switched off in the data with a changelog line. Open until Pedro says done.
 - **H9. Strike palettes out.** After bundle 11: look at `shots/palettes-wada.jpg`, `-riso.jpg`, `-chromotome.jpg`, `-movement.jpg` and send the ids to drop in the bundle 12 starter's `Notes:` line; R30 switches them off before it builds the offers. No note means none dropped. Open until Pedro says done.
 - **H10. Judge the moods.** After bundle 12, on the phone in Simple: each of the six moods at each energy for a dozen shuffles. Say which mood draws the wrong thing, which name is wrong, and whether the five palette offers are any good; the recipe weights are data and are changed from the note. Open until Pedro says done.
-- **H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 18, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 11).
-- **H12. Start the design chat for the phase 2 styles** before bundle 16: a Fable chat (RUN 6) that researches the five movements, writes `docs/design/<style>.md` for each with sources, writes their sections of spec 8 and rewrites R33 to R37 with scope and Done-when lines. Until it has run, bundles 16 to 18 cannot start.
+- **H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 19, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 11).
+- **H12. Start the design chat for the phase 2 styles** before bundle 17: a Fable chat (RUN 6) that researches the five movements, writes `docs/design/<style>.md` for each with sources, writes their sections of spec 8 and rewrites R33 to R37 with scope and Done-when lines. Until it has run, bundles 17 to 19 cannot start.
+- **H13. Tiles.** (1) Before bundle 13, change one rule in `CLAUDE.md` (agents may not edit it): after H11 it reads "text, one photo and one logo"; add "in Tiles, up to four photos" (spec 8.12). (2) After R38: `shots/sheet-tiles-light.jpg`, `-dark`, `modules-tiles.jpg`, and on the phone in Advanced: set the Modules steppers, type into the layers, add a photo, shuffle. Say whether it is what the sketch promised, which tilings, palettes and pairings to drop, and whether photos read well in their tile's colour. (3) After R39, with your own photos, four in one design. (4) Rule on what the design chat left open (`docs/design/tiles.md` 6): locks per module; whether the title may leave the top; a second manner with gutters and a margin; the name "Tiles"; Tiles in the Geometric and Quirky moods at 20 each. Open until Pedro says done.
 - **H8. Add the font-bundle step to `CLAUDE.md`.** (R21; agents may not edit `CLAUDE.md`.) Under Stack and Commands: the tools need `pip install fonttools brotli`, and `python3 tools/fetch_fonts.py --from npm` must have run once (it fills `public/fonts/gf/`; `check` fails and `smoke` and `sheet` stop with a banner without it). README "How it is built" and RUN.md section 1 already say it. Open until done.
 - **H3. Run the online type checks.** (Once R21 has landed, only the two Google-only checks of Carried R3 are left for this.) Where Google Fonts is reachable (your computer): `npm ci`, `npm run smoke`, `python3 tools/fetch_fonts.py --check`, `npm run sheet`; report the output or send it as `Notes:`. Detail in Carried R3. Open until done.
 - **H4. Try the A3 export on the phone** once bundle 5 lands: export a design with a photo and Grunge at Print size, and say whether it saves and how long it takes; also say whether the Export sheet lags the first time it opens, and time a Print PNG (A3 with bleed, written in strips).
@@ -211,7 +215,60 @@ Read spec 3 (v4, the logo field), 5.1, 8.10, 9.4, 10.1 (icons), 10.2, 10.3 and 1
 - The same spec and logo give the same pixels; a design with a logo opens in Simple and draws it (tested).
 - `shots/logo.jpg` exists.
 
-## Bundle 13: mix
+## Bundle 13: Tiles
+
+Read spec 2, 3, 5, 6, 8.0, 8.6, 8.7, 8.9, 8.12, 9 and 10.3, and `docs/design/tiles.md`. Open `docs/design/refs/tiles-sketch.html` in a browser and shuffle it: it is the behaviour Pedro approved on 6 Dec 2026 ("This is precisely it!", "PERFECT"). It is a reference, not code to port: it uses `Math.random()`, CSS and network fonts. There is no reference image; the references Pedro photographed are described in words in `tiles.md` 1 and are not in the repo. Pedro looks at the R38 sheet before R39 if the chat stops between them; it need not.
+
+### R38. Tiles: the style
+
+- The style `tiles` as five parts (8.7, 8.12): ground (paper; the tiling inset for marks), layout (the grid of 6 columns by 6, 8 or 10 rows, the eight tilings, the cut rule, a need per text module, the module in each tile), type (title, statement, list, figure), graphics (one per graphic module, in the tile's text colour), palette (`fields`, a field per tile).
+- The seven module kinds; text modules from the text layers of 8.6, every level; `pick.modules` and its cut and fill rules; the layout stream's counts when it is null (spec 3, 8.12).
+- Four graphics in the shared library: `network`, `loop`, `nest`, `plot`, each with at least three parameters (8.0); the style's list of 20; the Elements filter.
+- At least 8 palettes with `fields` in a light and a dark form, the sketch's first; the data tests of spec 5 (text colour per field) and 8.12 (the lightness band).
+- At least 8 pairings, each a condensed heavy display face with a text serif, taken from npm and measured as R21 did; a face that does not fit is swapped or dropped with a changelog line. Default Anton with Instrument Serif.
+- The `tile` treatment (8.12), offered in Tiles only; the design's one photo in the first photo module, cropped to cover its tile about `photo.focus`; halftone, threshold and dither in the tile's text colour.
+- Advanced: the fifth style tile; the Layout tab's layout picker, Modules steppers with the count line, title size; title case on the Type tab; Focus on the Photo tab (10.3). Simple is untouched until R39 (after R30 a style is not chosen there).
+- Finishes, marks and, where R31 has landed, the logo inside one tile.
+- `tools/tune.py` counts Tiles; a sheet of 12 designs per mode, a palette sheet, a sheet of one module list shuffled 12 times, and a text sheet (1, 3 and 8 title words; 1 to 8 layers).
+
+**Done when:**
+- Tiles passes 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone (tested).
+- The tiles of every design cover the canvas exactly, no two overlap, and each is at least 2 by 2 cells (tested).
+- Nothing a module draws lies outside its tile: every text box, rule and graphic on the Scene, and the photo on pixels (tested).
+- No two tiles that share an edge share a field; paper takes at most a third of the tiles (tested).
+- Everything drawn on a field is in that field's text colour, and every text item passes the contrast rule of 5 on its field (tested).
+- The lead title's tile is at least as large as every other tile (tested); the title is scaled the same both ways (tested).
+- With the text layers and `pick.modules` held, 60 shuffles give 60 designs with the same count of each kind and the same words; the tiling, the module in each tile or the fields differ between every two (tested).
+- Changing only the colour seed or only the type seed moves no tile edge; changing only the layout seed changes neither palette nor pairing (tested, 9.3).
+- Counts over nine drop colour, then graphic, then photo modules; under three, colour modules are added; the control shows the counts drawn (tested).
+- Eight layers of every level draw with the flagged share under a ceiling the row measures and writes into the smoke run; no text is set under 24 px at 1080 (tested).
+- The variety tests of 8.12: 60 shuffles, 300 shuffles, no layout over 25% (tested).
+- `tile` on a light field gives the field's colour where the photo is white and the text colour where it is black; on a field whose text colour is `ground` the picture is still a positive (tested on pixels). With `focus` set, the focus point is inside the middle half of the photo's tile in every tiling of 200 seeds where the photo's size allows (tested).
+- Each of the four new graphics draws inside its box at the extremes of its parameters and holds no text item (tested).
+- The default pairing draws offline from the core fonts; every kept pairing passes 9.2 with its real fonts (tested).
+- The Modules steppers, the layout picker and Focus are at least 48 px, write `pick.modules`, `pick.layout` and `photo.focus`, and Shuffle keeps `pick.modules` while a style change clears it (tested in smoke).
+- `shots/sheet-tiles-light.jpg`, `sheet-tiles-dark.jpg`, `palettes-tiles.jpg`, `modules-tiles.jpg` and `text-tiles.jpg` exist. Whether it looks like what he asked for is Pedro's call (H13).
+
+### R39. Tiles: a photo per module; the moods
+
+- Needs H13 (the `CLAUDE.md` rule on photos); if Pedro has not changed it, the row says so in its reply and builds anyway, since the spec is settled.
+- Up to four photos in a Tiles design: `photo.more` (spec 3), each kept on the device as the first is (8.9), each with its own treatment and focus, drawn one per photo module in list order.
+- The Photo tab in Tiles: one slot per photo module (add or replace, remove, treatment, Focus); the Photo stepper of Modules and the slots stay in step (10.3).
+- Other styles draw the first photo only; the others are kept in the spec and on the device through a style change and come back in Tiles (tested). Removing a design from Kept removes photos no other design uses, as for the first.
+- Export and the A3 print with four photos: the export sheet's pixel line (8.9) per photo.
+- Tiles joins the recipes of Geometric and Quirky at 20 each (10.4), if R30 has landed; if not, the row says so and leaves the recipes alone.
+- A sheet: four test photos, 12 shuffles of one module list, light and dark.
+
+**Done when:**
+- With four test photos, 9.2 and the Tiles lines of 9.4 pass over 200 seeds in every format and mode (tested); the same spec and photos give the same pixels (tested).
+- Each photo is drawn in its own module with its own treatment and focus, and no photo is drawn twice while a photo module is empty (tested).
+- A design with four photos switched to Swiss and back draws the same Tiles pixels as before (tested); in Swiss it draws only the first (tested).
+- A fifth photo cannot be added; the Photo stepper stops at 4 (tested in smoke).
+- The A3 print of a design with four photos completes in headless Chrome; its time and peak memory are recorded in the changelog.
+- With a mood of Geometric or Quirky, Tiles is drawn within 6 points of 20 in 100 over 600 shuffles, and no style name is in Simple's DOM (tested), where R30 has landed.
+- `shots/photos-tiles.jpg` exists. Pedro tries it on the phone with his own photos (H13).
+
+## Bundle 14: mix
 
 Read spec 8.7 and 8.8.
 
@@ -223,7 +280,7 @@ Read spec 8.7 and 8.8.
 
 **Done when:** every allowed pair passes 9.2 over 200 seeds in every format (tested); a failed part falls back and the design still draws (tested); Mix is unreachable in Simple (tested); a sheet per pair exists. Which crosses are worth keeping is Pedro's call.
 
-## Bundle 14: carried engineering
+## Bundle 15: carried engineering
 
 ### R20. Carried engineering
 
@@ -233,7 +290,7 @@ Read spec 8.7 and 8.8.
 
 **Done when:** a tracking control for each of the three styles passes 9.2 over 200 seeds in every format with the real fonts of every pairing (tested); every Brutalist design gets three marks or the test names why not (tested); Vaporwave under Grain and under Grunge has the guard put back under 5% of text items over the R19 seeds (tested), `GUARD_CEILING` is removed from `tools/smoke.py` and the Vaporwave exception from spec 9.4.
 
-## Bundle 15: Japanese text
+## Bundle 16: Japanese text
 
 Read spec 6, 8.11 and 9.4.
 
@@ -252,7 +309,7 @@ Read spec 6, 8.11 and 9.4.
 - The size on disk of each of the four families is in the changelog, for the APK chat.
 - `shots/japanese.jpg` exists. Whether the faces are right is Pedro's call.
 
-## Bundle 16: Bauhaus / New Typography, De Stijl
+## Bundle 17: Bauhaus / New Typography, De Stijl
 
 **Not ready to build.** A Fable design chat comes first (H12, RUN 6): it writes `docs/design/bauhaus.md` and `docs/design/destijl.md` with sources, the two sections of spec 8, and replaces the outlines below with rows that have scope and Done-when lines. A build chat that finds this paragraph still here stops and says so.
 
@@ -264,9 +321,9 @@ Read spec 6, 8.11 and 9.4.
 
 - Five parts, the same floors; joins Geometric. Starting notes in spec 11.
 
-## Bundle 17: Constructivist, Art Deco
+## Bundle 18: Constructivist, Art Deco
 
-**Not ready to build**, as bundle 16.
+**Not ready to build**, as bundle 17.
 
 ### R35. Constructivist (outline)
 
@@ -276,9 +333,9 @@ Read spec 6, 8.11 and 9.4.
 
 - Five parts, the same floors, and a centred layout family the app does not have yet; joins Geometric. Starting notes in spec 11.
 
-## Bundle 18: Punk / Zine
+## Bundle 19: Punk / Zine
 
-**Not ready to build**, as bundle 16.
+**Not ready to build**, as bundle 17.
 
 ### R37. Punk / Zine (outline)
 

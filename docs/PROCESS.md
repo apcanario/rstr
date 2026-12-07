@@ -32,6 +32,27 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 6 to 7 Dec 2026 · Design · chat 1 (Fable 5.2; Sun 6 Dec 10:43 to 10:50 and Mon 7 Dec from 08:34 Lisbon by the message clock)
+
+- Started from, verbatim, 6 Dec 10:43, with four photos of posters on a screen: "Holy shit. What is this pseudo-Swiss design graphic poster style? I love this. I need to add this to the raster system. Let's not work on the repo now. Let's just brainstorm around this. How would we fit something like this into raster? But also, more importantly, what is this? Because I love the juxtaposition of brutalist typography with block colors and monochrome photograph and illustration layered in. It's so modular and colorful and yet simple and somehow monotone. It's gorgeous. Research and let's go." ("raster" is RSTR, dictated.)
+- Main chat model: Fable 5.2. No agents. The chat ran in Pedro's Learning Project on claude.ai, on his phone, not in a chat started for RSTR; the repo was cloned only on 7 Dec. It wrote no app code.
+- Rows: none built. R38 and R39 written; bundle 13 created; old bundles 13 to 18 renumbered 14 to 19.
+- 6 Dec 10:43. Four web searches (Geigy, Paula Scher's Public Theater posters, bento grids, Otl Aicher's Munich 1972 palette). The chat read Pedro's notes on RSTR from its memory, not the repo. Reply: the style has no name; four borrowed parts (wood-type bands after Scher, a mono image on flat colour after Geigy, the bento grid, a Munich-like palette with its rules broken); why it reads as one tone; a guess, not checked, that the posters are image-model output; a first fit to RSTR as a composition mode with tile kinds; a recommendation to build the type-only bands first.
+- 10:45. Pedro sent a fifth poster: "Another example". The chat read four more rules off it, the first being that content crosses tile edges.
+- 10:47. Pedro: "Ignore the container overflow. I like the modules being self contained. Whatever it is, i want something like this. That we can build to be modular, upload images for each module, assign text to each model, and define the number of modules and type of modules i want in the page, and the when i click shuffle, their order, size and color changes. See what i mean?" The overflow rule of the reply before was dropped; so was the bands-first recommendation, which he did not take up. The chat answered with a working sketch as an inline widget (shuffle with fixed content, a module count stepper) and four open points: locks, text fit, image crop, Simple.
+- 10:49. Pedro: "This is precisely it! We just need to add the option to upload a photo and make it black and white with color blend to background". The sketch gained a photo upload: grey, contrast raised, multiplied onto the tile's colour, kept off the dark blue.
+- 10:50. Pedro: "PERFECT".
+- 7 Dec 08:34. Pedro: "Let's push this to the rstr backlog! Check it, adapt and push". The chat cloned the repo at 82e4474, checked from `git log` and the bundle 10 process entry that no build chat was running (bundle 10's chat stopped after R26), read the files listed in the changelog entry, and wrote: spec 8.12 and the edits around it, `docs/design/tiles.md`, `docs/design/refs/tiles-sketch.html`, rows R38 and R39, H13, the renumbering, the plan page card, the README table, this entry.
+- Checks: no check, smoke or sheet run (no source file changed). The sketch was never seen rendered by the chat, on either day; the standalone copy was not opened in a browser. Sources were read as search excerpts. No font was checked.
+- Errors made and fixed before the push: the first draft of 8.12 had a `thirds` layout (narrow, wide, narrow) that cannot exist on six columns with tiles of at least two cells; replaced by `columns`. One source address in `tiles.md` was written from memory in a shortened form and corrected to the address the search returned.
+- Not done: the plan page was edited in place, not rebuilt (RUN 4e). Pedro's reference photos are not in the repo. Nothing was built or drawn in the engine, so no rule of 8.12 has been seen on a sheet.
+- Choices taken without asking: C1 to C16 in the changelog entry.
+- Human input during the chat: the six messages above, each verbatim.
+- Stopped: finished; the plan landed in one commit.
+- Commits: one on main after 82e4474.
+- Usage: not visible.
+- Carried out of this chat: none. By hand: H13.
+
 ### 6 to 8 Dec 2026 · Bundle 10 · chat 1 (Sonnet 5.5, thin main chat; started Sun 6 Dec 09:04 Lisbon by the message clock, closed R26 on 7 Dec)
 - Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nRepo allowed". No `Notes:` line.
 - Main chat model: Sonnet 5.5. It read `CLAUDE.md`, `docs/RUN.md`, `docs/BACKLOG.md`, `docs/PROCESS.md`, the head of `docs/CHANGELOG.md`, and parts of `docs/reviews/R26.md`; no spec and no source files. It ran no check, smoke or sheet itself (see Scripts).

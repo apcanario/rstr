@@ -1,6 +1,6 @@
 # RSTR spec
 
-Settled on 23 Nov 2026, revised the same evening (plug and play, variety, photo, print, text layers, mix). Revised 27 Nov 2026 by a design chat: the finishes retouched (7.1), Swiss and Brutalist as the prime styles, each with dialects (8, 8.0, 8.1, 8.3), 80 pairings with roles (6), palettes that serve every dialect (5), the Elements filter (8.0), the cropped-title waiver (8.3). Revised 29 Nov 2026 by a design chat (phase 2): the full-size preview and icons (10.1), Simple rebuilt on moods and energy (10.2, 10.4), the palette library (5.1), a logo (8.10), Japanese text (8.11), five more styles in outline (11). A builder follows this; a reviewer checks against it. Where it is silent, take the most reasonable reading and record the choice in the changelog.
+Settled on 23 Nov 2026, revised the same evening (plug and play, variety, photo, print, text layers, mix). Revised 27 Nov 2026 by a design chat: the finishes retouched (7.1), Swiss and Brutalist as the prime styles, each with dialects (8, 8.0, 8.1, 8.3), 80 pairings with roles (6), palettes that serve every dialect (5), the Elements filter (8.0), the cropped-title waiver (8.3). Revised 29 Nov 2026 by a design chat (phase 2): the full-size preview and icons (10.1), Simple rebuilt on moods and energy (10.2, 10.4), the palette library (5.1), a logo (8.10), Japanese text (8.11), five more styles in outline (11). Revised 7 Dec 2026 by a design chat: the Tiles style (8.12, rows R38 and R39), its module counts (3, `pick.modules`), palettes with `fields` (5), the `tile` treatment and up to four photos in Tiles only (2, 8.9). A builder follows this; a reviewer checks against it. Where it is silent, take the most reasonable reading and record the choice in the changelog.
 
 ## 1. What it is
 
@@ -15,7 +15,7 @@ A poster generator for a phone. Pick a style, tap Shuffle until something lands,
 ## 2. What it is not
 
 - **No AI image generation.** Nothing calls a model. No server, no key, no cost per image.
-- **No figurative illustration.** Graphics are procedural: geometry, pattern, line, gradient, texture. The only picture is one photo Pedro uploads (8.9).
+- **No figurative illustration.** Graphics are procedural: geometry, pattern, line, gradient, texture. The only picture is one photo Pedro uploads (8.9); in Tiles, from R39, up to four (8.12).
 - **No free-form editor.** Nothing is dragged. Pedro chooses and tunes rules; the engine places things.
 - **No licensed fonts.** Helvetica, Akzidenz and the like are never bundled.
 - **No libraries to manage.** No font upload, no saved palettes, no brand kits, no import or export of designs as data. A logo (8.10) travels with one design as the photo does; it is not a kit and there is no list of logos.
@@ -51,6 +51,7 @@ A design is one JSON document, the **spec**. The image is never stored; it is dr
 - From row R24 the spec is `"v": 3`: `pick` gains `elements` (null, or a list of graphic ids), and `pick.dialect` takes a dialect of the design's own style (`icecream`, `photocopy`; `zurich`, `basel`, `programme`, `now`; `heavy`, `raw`, `neo`); an id of another style reads as null. A v2 design of Swiss or Brutalist migrates with `pick.dialect` set to `zurich` or `heavy`, the only manner those styles had, so a Kept design stays in its family. It is not promised the same pixels: new layouts, graphics, palettes and pairings join the rolls, as they did in every earlier row that re-recorded a style's snapshot. The row that lands v3 counts how many of the kept fixtures still draw the same Scene and records the number (settled 27 Nov 2026; Pedro may veto and ask for old designs to be frozen).
 - From row R30 the spec is `"v": 4`: `pick` gains `mood` (null, or `clean`, `geometric`, `textonly`, `quirky`, `raw`, `dreamy`) and `energy` (null, or `soft`, `bold`, `wild`), both settings like the dialect: Shuffle keeps them. With a mood set, Shuffle's new layout seed also draws `style`, `pick.dialect` and `pick.elements` from the mood's recipe (10.4) and writes them into the spec, so the document always names a real style and draws the same in Advanced. Locking Layout holds all three. `pick.elements` may be an empty list: no graphic is drawn. A v3 design migrates with both null and draws the same pixels.
 - From row R31 the spec may carry `"logo": null | { "id": "...", "colour": null, "place": null, "size": "m" }` (8.10). It needs no version step: an older build ignores the field.
+- From row R38 `style` may be `tiles` and `pick` may carry `modules` (null, or `{ "graphic": n, "photo": n, "colour": n }`, 8.12), a setting like the dialect: Shuffle keeps it, a style change clears it. From row R39 `photo` may carry `"more": [ { "id": "...", "treatment": null, "focus": null }, ... ]`, up to three further photos, read by Tiles only, and `"focus": { "x": 0.5, "y": 0.5 }`. Neither needs a version step: an older build ignores the fields, and reads a style it does not know as its default.
 - A spec with an unknown field or an older `v` is migrated or the unknown part ignored; it never crashes the app.
 
 ### Formats
@@ -96,6 +97,7 @@ A **palette** is roles, not colours in fixed places:
 - Each style lists its palettes in `src/data/palettes/<style>.ts`, at least 8 each by the end of phase 1. The spike's palettes are the starting set.
 - The prime styles list at least 14 each (Swiss at R24, Brutalist at R26). Swiss gains among others a black and white with the accent equal to ink, a red ground, a black ground with one colour, and two ink pairs chosen to overprint well; Brutalist a plain black on white, a newsprint, a link blue on white, a terminal green on black, and three clashing sets for Neo.
 - **A palette serves every dialect of its style**, so the colour seed never depends on the dialect (9.3). Every Swiss palette carries `accent2` and a `gradient` of two or three stops (used by the Now dialect only, 8.1); every Brutalist palette carries `accent2` and `accent3` (used by Neo only, 8.3). A dialect ignores the roles it does not use.
+- **Fields (Tiles, R38).** A Tiles palette also carries `fields`, a list of five to eight flat colours in each form, as a Vaporwave palette carries `gradient`. `ground` is the paper and counts as one more field; `accent`, `accent2` and `accent3` are the first three of the list, so the per-design edit below and every other reader of roles work unchanged. Each field takes one text colour, `ink` where ink reaches 4.5:1 on it and `ground` where only that does; a colour on which neither passes is not listed (tested on the data). At most two fields of a form take `ground`. What the style does with them is 8.12.
 - **Mixed and blended colour.** Where the `overprint` graphic overlaps two flat shapes, the overlap is the two roles multiplied, as two inks would print; a `shade` runs between two roles. Both are mixed again from edited roles, like every mixed colour (below). Text over a blend, an overprint or a graded grid is read on pixels as text over a photo is (8.9), or set on a plate.
 - **Palettes are a fixed list.** Nothing is added, saved or deleted by the user. From R29 the list is the library of 5.1; what a style lists itself is its default.
 - **Edit for this design (Advanced):** the three to five colours of the design on screen can be changed one by one. The edit is stored in that design's spec as `pick.colours` and nowhere else. Shuffle clears it unless Colour is locked. Kept designs keep theirs.
@@ -207,7 +209,7 @@ A layer of small technical graphics over any style: brackets, tick rulers, a cro
 
 A style is a rule set: its layouts, the graphics it allows, how it sets type, its grounds, its palettes and pairings. `docs/design/refs/` shows each.
 
-**Swiss and Brutalist are the prime styles** (Pedro, 27 Nov 2026: "those should be the prime styles on the app. More fonts, more visual styles, more graphics, more emphasis on topographical element variety and styles, geometric compositions, geometric shaped gradients like the circle gradient grid"). They carry the most dialects, layouts, graphics, palettes and pairings, and come first on the Style tab: Swiss, Brutalist, Postmodern, Vaporwave. What each movement is, what was missing and where each rule below comes from: `docs/design/swiss-brutalist.md`. The six new dialects have no reference image: the first sheets of rows R25 and R27 are the first look, and Pedro judges them.
+**Swiss and Brutalist are the prime styles** (Pedro, 27 Nov 2026: "those should be the prime styles on the app. More fonts, more visual styles, more graphics, more emphasis on topographical element variety and styles, geometric compositions, geometric shaped gradients like the circle gradient grid"). They carry the most dialects, layouts, graphics, palettes and pairings, and come first on the Style tab: Swiss, Brutalist, Postmodern, Vaporwave; from R38 Tiles is the fifth tile (8.12). What each movement is, what was missing and where each rule below comes from: `docs/design/swiss-brutalist.md`. The six new dialects have no reference image: the first sheets of rows R25 and R27 are the first look, and Pedro judges them.
 
 Approved by Pedro on 23 Nov 2026: Swiss and ice-cream Postmodern as first shown, then the variety pass on Swiss and the photocopy dialect of Postmodern (`refs/v2-*.jpg`, "this is it"). Those files are the target. Brutalist and Vaporwave refs are a first pass he has seen but not judged.
 
@@ -439,11 +441,11 @@ A cross of two styles: each part comes from one parent.
 
 ### 8.9 Photo (rows R14, R15)
 
-One photo per design, chosen from the phone. It never leaves the phone.
+One photo per design, chosen from the phone. It never leaves the phone. Tiles alone takes up to four from R39, one per photo module (8.12); everything below holds for each of them.
 
 - Kept on the device (IndexedDB), scaled on import so its long edge is at most 5000 px, orientation corrected. The spec holds only its id.
 - **Shuffle moves it.** The layout stream decides its role and crop: full-bleed ground; inside the graphic box; cut into a disc, column or band; tilted with the composition. Scale from fitting to 2.5 times, offset anywhere that keeps the box covered. Locking Layout holds role and crop.
-- **Treatments,** picked by the graphic stream unless chosen: colour, monochrome, duotone (two palette roles), halftone, threshold, posterise (three to five palette colours), dither. Each style lists the treatments it allows and its favourite. That list governs only the graphic stream's pick: a treatment picked by hand (the Treatment tiles, `photo.treatment`) may be any of the seven, except posterise on a palette of fewer than three colours, where it is not offered.
+- **Treatments,** picked by the graphic stream unless chosen: colour, monochrome, duotone (two palette roles), halftone, threshold, posterise (three to five palette colours), dither. Tiles adds an eighth, `tile` (8.12), offered in Tiles only. Each style lists the treatments it allows and its favourite. That list governs only the graphic stream's pick: a treatment picked by hand (the Treatment tiles, `photo.treatment`) may be any of the seven, except posterise on a palette of fewer than three colours, where it is not offered.
 - Finishes and the copier pass apply to the photo like any graphic.
 - **Text over a photo** sits on a plate or a scrim unless the measured contrast against the actual pixels behind it passes section 5.
 - **It shows** (review R14 S1). Wherever it sits, at least 35% of the photo's box shows once text, plates and the graphics over it are drawn (read on the Scene: text, plates, fields and graphics on a plate cover it, an open graphic counts as half, the copier pass is a surface, not a cover; the smoke reads it on pixels). A placement that shows less tries the next placement of its role, then the next role from the layout stream; where none does (a role pinned in Advanced, or a page full of type) the placement that shows most is drawn. `ground` lies over every ground-layer item and every field or graphic that covers more than 80% of the canvas, and, as its second placement, over every field.
@@ -470,6 +472,86 @@ Pedro, 28 Nov 2026: Latin type only, "and probably Japanese characters as well, 
 - **Fetched only when needed.** A Japanese family is several megabytes. The web app fetches one only when a layer holds Japanese, with the 4 s rule of 6; none is in the core set. What the APK bundles is for the APK chat; R32 records each family's size on disk.
 - **Line breaks** follow Japanese rules: no line starts with a closing bracket, a full stop, a comma, a long vowel mark or a small kana; none ends with an opening bracket. Text is measured and fitted as Latin is (9.2).
 - **Vertical setting** is a layout option in Swiss and Brutalist for a title that is all Japanese: columns read top to bottom, right to left. Advanced, `layout.vertical`; the layout stream may pick it.
+
+### 8.12 Tiles (rows R38, R39)
+
+The page is cut into flat-colour tiles and each tile holds one thing. Pedro, 6 Dec 2026, on five reference posters: "I love the juxtaposition of brutalist typography with block colors and monochrome photograph and illustration layered in. It's so modular and colorful and yet simple and somehow monotone." And: "something like this. That we can build to be modular, upload images for each module, assign text to each model, and define the number of modules and type of modules i want in the page, and the when i click shuffle, their order, size and color changes." What it is, where each part comes from and what was checked against this spec: `docs/design/tiles.md`. The target is `docs/design/refs/tiles-sketch.html`, the sketch he approved ("This is precisely it!", then "PERFECT" with the photo): open it and shuffle. It is a reference for behaviour, not code to port. There is no reference image; the first sheet of R38 is the first drawing (H13).
+
+Not a prime style. One manner, no dialects. Five parts like every style (8.7).
+
+**Modules.** A design is a list of modules, three to nine. A module is one of seven kinds:
+
+| Kind | Holds | Comes from |
+|---|---|---|
+| `title` | A headline in the display face | Every headline layer that is on (8.6); the first is the lead |
+| `statement` | Running text in the text serif | Every subhead, body, label and caption layer, at its level's size |
+| `list` | Rows of key and value with a hairline between rows | A data layer of three pairs or more |
+| `figure` | One or two values set very large, a hairline between two, the keys small beneath | A data layer of one or two pairs |
+| `graphic` | One graphic of the style's list | `pick.modules.graphic` |
+| `photo` | One photo (below) | `pick.modules.photo` |
+| `colour` | Nothing: the tile's flat field | `pick.modules.colour` |
+
+- **Text is assigned by the layers.** Each text layer that is on and has words is one module, so adding, removing and changing the level of a layer on the Text tab (8.6) is how a text module is added, removed or changed. Nothing else is needed to "assign text to a module".
+- **`pick.modules`** counts the other three kinds: graphic 0 to 4, photo 0 to 4, colour 0 to 3. It is a setting (3): Shuffle keeps it. Where the text modules and these counts come to more than nine, colour modules are left out first, then graphic, then photo, and the control shows the counts drawn. Where they come to fewer than three, colour modules are added.
+- **With `pick.modules` null** (Simple, and Advanced until a stepper is touched) the layout stream picks the counts so that the design has five to eight modules: one photo module if the design has a photo and none otherwise, one to three graphic modules, the rest colour.
+- A photo module with no photo to draw is drawn as a graphic module.
+
+**What Shuffle changes.** Order, size and colour, and nothing a module holds.
+- The layout stream picks the tiling, which module sits in which tile, the title's size class and each photo's scale. Locking Layout holds all of it.
+- The colour stream picks the palette and the field of each tile.
+- The graphic stream picks the graphic of each graphic module with its parameters, and each photo's treatment where none is picked.
+- The type stream picks the pairing.
+- 9.3 holds: the colour seed and the type seed move no tile edge.
+
+**Layout: the tiling.** The canvas is a grid of 6 columns by 6 rows (1:1), 8 (3:4 and A) or 10 (9:16). A tile is a rectangle of whole cells, at least 2 by 2. The tiles cover the canvas exactly: no gutter, no margin, no overlap (tested). With marks on, the whole tiling is drawn inside the strip the marks need (7.2). Eight layouts; each is a rule for the first cuts, and the rest of the page is then cut in two, again and again, along grid lines chosen by the layout stream, until there is a tile for every module:
+
+| Layout | First cuts |
+|---|---|
+| `head` | The lead title across the full width at the top, 2 to 4 rows |
+| `head-side` | The lead title over 4 columns at the top, a 2-column tile beside it, on either side |
+| `foot` | As `head`, at the bottom |
+| `band` | The lead title across the full width, with at least 2 rows above it and 2 below |
+| `spine` | The lead title in a column of 2 or 3 columns over the full height, set one word to a line |
+| `columns` | `head`, then the rest in three columns of 2 cells, each cut across; two neighbours are merged into one of 4 where a module needs the width |
+| `rows` | Full-width bands only, each whole or cut once into two |
+| `mosaic` | No fixed cut: the page is cut freely and the lead title takes the largest tile |
+
+- **The lead title's tile is at least as large as every other** (tested). Further titles take the next largest.
+- **Each text module gets room for its words.** The layout reads the words, never the faces (9.3): a need in cells from the layer's level and its letter count on the stub measure. A tiling that cannot give every text module its need is rejected and the next is tried; where none can, the one that misses least is drawn and the layer that does not fit is flagged on its row (8.6). Text is never set below its minimum size and never drawn past its tile.
+- **9:16:** text inside a tile keeps to the text zone of the format (3). Tiles that lie wholly in the story zones go to graphic, photo and colour modules where the design has them.
+- **What 8.0 asks and Tiles does not do.** No tilt, no quarter turn, no bleed, no depth beyond field and content, no second graphic cut into the first, no oversize title: nothing crosses a tile's edge (Pedro, 6 Dec 2026: "Ignore the container overflow. I like the modules being self contained."). Its variety is the tiling. The floors of 8.0 that count things (layouts, graphics, palettes, pairings) bind it; the transform and combination rolls do not.
+
+**Colour.**
+- One field per tile from the palette's `fields` and its paper (5). **Two tiles that share an edge never share a field** (tested); tiles that meet only at a corner may. Paper takes at most a third of the tiles.
+- **One ink.** Everything drawn on a field is in that field's text colour (5): type, rules, graphics, the dark end of a photo. No tint, no gradient, no second colour inside a tile.
+- A photo module does not take a field whose text colour is `ground` in the light form, where another is free.
+- At least 8 palettes, each with a light and a dark form written by hand. In the dark form the paper is the deep ground and ink is light. The first palette is the sketch's: yellow, pink, blue, orange, green, violet on cream with black. The fields of a palette sit close in lightness, the fields that take `ground` aside: that is what makes many hues read as one tone (`docs/design/tiles.md` 2); the data test is that the lightest and darkest of them differ by no more than 25 of 100 in L (OKLCH), a first figure, moved on the sheet.
+- From R29 a palette of the library may serve Tiles (Any style on) when its completed roles give at least four fields that pass 5; otherwise it is not offered here.
+
+**Type.**
+- A Tiles pairing is a condensed heavy grotesque for `display` and a text serif for `text`; `labels` if it has one is used for list keys. At least 8 pairings. Default: Anton with Instrument Serif, both in the core set (6). Candidates, from memory of Google Fonts and not checked: display League Gothic, Big Shoulders Display, Bebas Neue, Oswald, Antonio, Barlow Condensed, Sofia Sans Extra Condensed, Fjalla One, Archivo at its narrowest width; serif Newsreader, Source Serif 4, Fraunces, Literata, Libre Caslon Text, EB Garamond, Lora. R38 takes each from npm, measures it as R21 did and may swap or drop any with a changelog line.
+- **The title** is upper case (`type.case` in Advanced: as typed, upper, lower), left, at the top of its tile, in one to four lines of one size, leading 0.88 to 0.95. It is scaled, not stretched: the largest size at which every line fits the tile inside its padding (size class normal), or 0.7 of that (small).
+- **Padding** is a quarter of a cell's width on every side of every tile that holds text (45 px at 1080).
+- **Statement** sizes at 1080: subhead 44 to 64 px, body 30 to 38, label and caption 24 to 28, left, at the top of the tile, a short rule under the first block where there are two. **List:** rows of key and value. **Figure:** values 120 to 220 px. The minimum text size is 24 px at 1080 (9.2).
+- Text never sits over a photo or a graphic: a tile holds one thing.
+
+**Graphics.** One graphic per graphic module, centred in its tile with the padding above, drawn in the tile's text colour, line or flat. No plate, no cut-in, no word and no number in it: a label there would read as a fact (7.2).
+- Four graphics join the shared library, after the diagrams of the references: `network` (5 to 14 nodes of two or three sizes joined by straight or arced links, some dashed, inside a dotted ring or none), `loop` (a closed path with arrowheads: a circle, a figure of eight, or two discs joined by two arcs), `nest` (3 to 6 circles or squares one inside the other, touching at one side or concentric), `plot` (two axes and one curve: rising, a wave that climbs, a bell, steps).
+- The style's list, 20: those four and `rings`, `arcs`, `rays`, `quarter`, `gradgrid`, `steps`, `squares`, `tri`, `moire`, `topo` (hairline, index and dashed renders only), `flow`, `lines`, `dots`, `disc`, `arrow`, `crosshairs`. The Elements filter of 8.0 applies. Two graphic modules of one design draw different graphics where the list allows.
+
+**Photo.** Pedro, 6 Dec 2026: "upload a photo and make it black and white with color blend to background".
+- A photo fills its tile edge to edge, cropped to cover it, and nothing is drawn over it, so the "It shows" rule of 8.9 always holds.
+- **The `tile` treatment** is Tiles' favourite (six rolls in ten; the rest halftone, threshold and dither, each in the tile's text colour on its field; never colour unless picked by hand, 8.9). The photo is made grey with its contrast raised (a first figure: 1.35 about mid-grey), then its tones run between two colours: the darker of the tile's text colour and field at black, the lighter at white. On a light field that is ink multiplied onto the field, as in the sketch; on a deep field the picture stays a positive.
+- **Focus.** `focus` is the point of the photo that must stay in view, 0 to 1 each way, the centre if unset. Whatever the tile's shape, the crop keeps the focus inside the middle half of the tile where the photo's size allows (tested). The layout stream picks a scale from covering to 1.6 times.
+- **R38** draws the design's one photo (8.9) in the first photo module. **R39** adds up to three more (`photo.more`, 3), one per photo module in list order, each with its own treatment and focus, kept on the device as the first is. Other styles draw only the first and ignore the rest; they are kept when the style changes.
+
+**Other layers.** Finishes and marks apply as to every style. A logo (8.10) sits inside one tile, a colour or paper tile where the design has one, and never across an edge. Japanese text (8.11) is set as elsewhere.
+
+**Simple.** Tiles is one more style the moods may draw (10.4). Simple has no Modules control and shows one photo.
+
+**Proof of variety** (in place of 8.0's test on layout, transform and graphics, which a tiling does not have): in 60 consecutive shuffles of one module list in one format no two designs share the set of tile rectangles, the module in each tile and the palette; in 300, every layout, every graphic, every palette and every pairing appears, and no layout takes more than 25%.
+
+**Left out, on purpose.** Engravings and any other figurative illustration (2). Content that crosses a tile edge. Locks per module, gutters and margins as a second manner: raised in the design chat, not asked for; Pedro rules after the first sheets (H13).
 
 ## 9. Proof
 
@@ -508,6 +590,7 @@ Any failure prints the spec that caused it, so it can be opened in the app.
 - Palette library (R29): every palette of every shelf passes the contrast rule of 5 in both forms with its roles completed (tested); every tag holds at least 12 palettes (tested).
 - Moods (R30): the same seeds, mood and energy give the same design (tested); the colour seed and the type seed move no box and the layout seed changes no palette, with a mood set (tested, as 9.3); Text only draws no graphic over 300 seeds (tested); no style, dialect or movement name is in Simple's DOM (tested).
 - Logo (R31): 9.2 passes with a test logo in every style over 300 seeds; an SVG with a script draws with the script gone (tested); a two-colour logo set to one colour has pixels of that colour only wherever it is fully opaque (tested).
+- Tiles (R38, R39): the tiles of every design cover the canvas exactly and none overlaps another (tested); nothing a module draws lies outside its tile (tested on the Scene, and on pixels for a photo); no two tiles that share an edge share a field (tested); the lead title's tile is at least as large as every other (tested); with `pick.modules` and the text layers held, 60 shuffles give 60 designs with the same count of each kind (tested); the variety tests in the form 8.12 gives them.
 - Japanese (R32): mixed Latin and Japanese titles fit their boxes over 200 seeds in every format (tested); the line-break rule holds (tested); no Japanese font is requested for a design with no Japanese (tested).
 
 ### 9.5 What the scripts cannot say
@@ -600,6 +683,7 @@ Everything Simple has, plus the parameters. Seven tabs: Style, Layout, Graphic, 
 | Text | Each slot or layer: field, on/off, position, and from R17 level, add, remove, reorder |
 | Photo | Role, scale, offset, treatment and its parameters (duotone roles, halftone screen, threshold level); from R31 a second page, Logo: add or replace, remove, Colour (Original, One colour, By colour), the role tiles, Place (Auto, Corner, Footer), Size (S, M, L) (8.10; reference `refs/ui-p2-4-advanced-logo.jpg`) |
 
+- **Tiles (R38, R39).** The Layout tab shows the layout picker (the eight tilings), Modules (three steppers: Graphic, Photo, Colour, each with its count; the line under them says how many modules the design has with its text layers, of 9) and title size (small, normal); no transform, margin, columns or graphic share. The Graphic tab has no second-graphic picker and no cut-in. The Type tab has the pairing and title case. From R39 the Photo tab shows one slot per photo module, up to four: add or replace, remove, treatment, and Focus (tap the point of the photo that must stay in view).
 - Every Advanced control writes a `pick` or a `params` value. A value set by hand survives Shuffle only if its facet is locked; otherwise Shuffle clears it.
 - A style shows only the controls it has. Controls are generated from the parts' parameter lists, not written per style.
 - Built at R10. Keys: `layout.transform`, `layout.size`, Swiss `layout.axis` and `layout.flag` (where the layout reads them), Swiss `layout.share` (the graphic's share in graphic-above and graphic-below, 0.6 to 1 of the style's own; Brutalist's band is set by its size class, 8.3), Vaporwave `layout.horizon` (with a horizon, 0.56 to 0.64 of the height), Postmodern's dialect; `pick.motif` (the first graphic), Vaporwave `vapor.first`, `vapor.second`, `vapor.extras`, `graphics.cut`, Swiss and Brutalist `graphics.second` and `graphics.cutShape` (the first cut-in's graphic and its shape; picking one cuts one in), and `g.<graphic>.<param>` for each graphic the design draws (a Tune stepper picks whose); `pick.pairing` by full name, `type.case` (Swiss), `type.track` (Swiss, the title's tracking, -0.06 to 0.04 em), `type.cap` (0.6 to 1, every style whose type reads the size cap: not Brutalist), the Paper edge (photocopy); `pick.palette` and `pick.colours`; `text.<slot>.pos` (Swiss, Postmodern); `finish.<name>.strength` and `marks.no.<kind>` (which marks are allowed); from R15 `photo.treatment` and the treatment's parameters `photo.duo` (the two roles), `photo.contrast` (mono), `photo.screen` and `photo.angle` (halftone), `photo.level` (threshold), `photo.levels` (posterise) and `photo.dot` (dither), each offered for the treatment drawn. Facets: `layout.*` and the positions are Layout's, `g.*`, `graphics.*`, `vapor.*`, `photo.treatment` and the `photo.*` treatment parameters Graphic's (the photo's role, scale and offset are Layout's), and a style change clears the treatment and its parameters, `type.*` and the Paper edge Type's, the colours Colour's. The finish strength and the marks allowed belong to no facet: Shuffle keeps them, as it keeps the finish and the marks (spec 3). A choice of up to four options is a row of segments with Auto first; a longer one is a stepper, which shows what the design draws while it is unset. A control is shown only on a design it changes: a part names the ones its design ignores, and the size class and size cap, whose effect hangs on how the text fits, are tried with the fonts in use. A transform a layout's rules refuse is not offered there. Open items of this table are in Carried (`docs/BACKLOG.md`).
@@ -629,6 +713,7 @@ A mood is a recipe in data, `src/data/moods.ts`: weights over style and dialect,
 - The weights are a first pick; they are tuned on the sheets and are Pedro's call (H10). A style switched off, or not built yet, is left out and the rest are scaled up.
 - A new design in Simple starts with mood Clean, energy Bold. A v3 design opened in Simple has no mood: the Mood tab shows none chosen and Shuffle keeps its style until one is tapped.
 - Every mood works with a photo; Photo is a tab, not a mood.
+- **Tiles joins two recipes at R39**, as the first paragraph of this section provides: Geometric at 20 and Quirky at 20, the other weights of those two moods scaled down in proportion. A first pick, Pedro's call on the phone (H13).
 
 ## 11. Later, outline only
 
@@ -637,6 +722,7 @@ Each needs a Fable chat to specify before it is built.
 - **Motion:** a device test of MP4 export first (WebCodecs with an MP4 muxer; MediaRecorder as the fallback), then entrances and loops per style, 6 s default, 30 fps, silent. The motion vocabulary to start from is at the end of `docs/design/elements.md`.
 - **The APK.**
 - **More styles, phase 2** (Pedro, 28 Nov 2026: "everything looks good. We just need more"): Bauhaus and the New Typography, De Stijl, Constructivist, Art Deco, Punk / Zine (rows R33 to R37). Each needs its design chat first, which writes `docs/design/<style>.md` with sources, as `swiss-brutalist.md` was written, and the style's section of 8. Starting notes, from general design history and not sourced: *Bauhaus / New Typography*: circle, square and triangle; heavy rules and bars; lower case; red and black on paper; asymmetry. *De Stijl*: right angles only; black bars dividing the page; primaries with white and grey. *Constructivist*: diagonals at fixed angles; wedge and circle; red, black and cream; condensed capitals; a duotone photo cut into shapes. *Art Deco*: symmetry on a centre axis; sunburst rays; stepped forms; chevrons; tall capitals; gold and black. *Punk / Zine*: cut-out letters in mixed faces; torn paper; tape; typewriter text; black and white with one fluorescent. Pedro: what he had in mind as postmodern is this cut-and-paste look, so Punk / Zine becomes its own style and takes the copier pass and the photocopy graphics; Postmodern keeps its photocopy dialect until he has seen Punk on the phone (H11).
+- **Tiles** (8.12, rows R38 and R39) was added on 7 Dec 2026 ahead of these five. It is a current hybrid, not a movement (`docs/design/tiles.md`), and it is not a parent in Mix until Mix pairs are chosen for it in phase 3.
 - **Neo-brutalism** needs no new style: it is Brutalist's Neo dialect (8.3, R27).
 - **Styles, phase 3:** Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for the phase 2 styles.
 - **Illustration-led movements** (the Polish school, Push Pin, psychedelia): out, because the engine draws no figures (2). A shapes-only imitation may be tried in a later phase; psychedelia, through warped type and vibrating colour pairs, is the most reachable.

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rstr · Tiles sketch (6 Dec 2026)</title>
+<!--
+  Reference, not code to ship. The sketch Pedro approved in the design chat of 6 Dec 2026
+  ("This is precisely it!", then "PERFECT" once the photo was added). It shows the behaviour of
+  spec 8.12: the content of the modules stays, Shuffle changes their order, size and colour, and
+  an uploaded photo is drawn black and white, multiplied onto its tile's colour.
+  It breaks the app's rules on purpose: Math.random(), CSS instead of the engine, fonts from the
+  network (Anton, Newsreader; it falls back to system faces offline), one photo, no seeds.
+  Port the rules from docs/SPEC.md 8.12 and docs/design/tiles.md, not this file.
+-->
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0c;color:#e8e6df;font-family:system-ui,sans-serif}
+main{max-width:440px;margin:0 auto;padding:16px}
+#pst{position:relative;width:100%;aspect-ratio:3/4;background:#F1E9DA;overflow:hidden}
+#pst .t{position:absolute;overflow:hidden;container-type:size;transition:all .35s ease;color:#0b0b0b}
+#pst .in{position:absolute;inset:0;padding:8cqmin;display:flex;flex-direction:column;justify-content:flex-start}
+#pst .ttl{font-family:Anton,Impact,sans-serif-condensed,sans-serif;font-weight:400;text-transform:uppercase;line-height:.92;font-size:min(21cqw,40cqh);letter-spacing:-.01em}
+#pst .ser{font-family:Newsreader,Georgia,serif;line-height:1.2}
+#pst .num{font-family:Newsreader,Georgia,serif;font-size:min(44cqh,34cqw);line-height:1}
+#pst svg{width:100%;height:100%}
+#pst img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.35) brightness(1.08);mix-blend-mode:multiply}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px}
+button{height:48px;min-width:48px;background:#131316;color:#e8e6df;border:1px solid #33333a;border-radius:8px;font:inherit}
+#cnt{min-width:96px;text-align:center;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<div id="pst"></div>
+<div class="row">
+  <button id="mn" aria-label="Fewer modules">−</button>
+  <span id="cnt">7 modules</span>
+  <button id="pl" aria-label="More modules">+</button>
+  <button id="sh" style="flex:1">Shuffle</button>
+</div>
+<div class="row">
+  <button id="up" style="flex:1">Upload photo</button>
+  <button id="rm" aria-label="Remove photo">×</button>
+  <input type="file" id="fi" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+</div>
+</main>
+<script>
+(function(){
+const C=6,R=8,BLUE='#2743C7',PAL=['#F2B94B','#E0559F',BLUE,'#F0663A','#5FA86A','#A070E0','#F1E9DA'];
+let n=7,photo=null,last=null;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+function net(){let p=[],s='';for(let i=0;i<7;i++)p.push([rnd(12,88),rnd(12,88),rnd(3,7)]);
+for(let i=0;i<p.length;i++){const j=(i+rnd(1,3))%p.length;s+=`<line x1="${p[i][0]}" y1="${p[i][1]}" x2="${p[j][0]}" y2="${p[j][1]}" stroke="#0b0b0b" stroke-width=".8" ${i%2?'stroke-dasharray="2 2"':''}/>`}
+p.forEach(q=>s+=`<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}" fill="#0b0b0b"/>`);
+return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">${s}</svg>`}
+const IMG=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><defs><pattern id="hx" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="3" stroke="#0b0b0b" stroke-width="1.3"/></pattern></defs><circle cx="70" cy="28" r="11" fill="#0b0b0b"/><path d="M0 100 L30 45 L52 78 L68 58 L100 100 Z" fill="url(#hx)" stroke="#0b0b0b" stroke-width="1"/></svg>`;
+const KINDS=['text','image','list','net','num','text2','blank'];
+const HTML={
+text:()=>`<div class="in"><div class="ser" style="font-size:clamp(12px,10cqmin,22px)">Content stays.<br>Arrangement moves.</div></div>`,
+image:()=>`<div class="in" style="padding:0">${IMG}</div>`,
+list:()=>`<div class="in"><div class="ser" style="font-size:clamp(11px,8cqmin,16px)"><div style="font-weight:500;margin-bottom:4px">Shuffle changes</div>Order<br>Size<br>Colour</div></div>`,
+net:()=>`<div class="in" style="padding:6cqmin">${net()}</div>`,
+num:()=>`<div class="in"><div class="num">7</div><div class="ser" style="font-size:clamp(11px,8cqmin,15px)">hues, one ink.</div></div>`,
+text2:()=>`<div class="in"><div class="ser" style="font-size:clamp(11px,8cqmin,16px)">Each module keeps its own text and image.</div></div>`,
+blank:()=>``};
+function layout(){
+const tw=n<=4?6:[4,6][rnd(0,1)],right=Math.random()<.5,th=3;
+let out=[{x:tw<6&&right?2:0,y:0,w:tw,h:th,k:'title'}];
+if(tw<6)out.push({x:right?0:4,y:0,w:2,h:th});
+let pool=[{x:0,y:th,w:C,h:R-th}],need=n-out.length;
+while(pool.length<need){
+const c=pool.filter(r=>r.w>=4||r.h>=4).sort((a,b)=>b.w*b.h-a.w*a.h);
+if(!c.length)break;
+const r=c[Math.min(c.length-1,rnd(0,1))];pool.splice(pool.indexOf(r),1);
+const v=r.w>=4&&(r.h<4||Math.random()<.6);
+if(v){const k=rnd(2,r.w-2);pool.push({x:r.x,y:r.y,w:k,h:r.h},{x:r.x+k,y:r.y,w:r.w-k,h:r.h})}
+else{const k=rnd(2,r.h-2);pool.push({x:r.x,y:r.y,w:r.w,h:k},{x:r.x,y:r.y+k,w:r.w,h:r.h-k})}}
+const rs=out.concat(shuf(pool));let ci=0;
+rs.forEach(r=>{if(!r.k)r.k=KINDS[ci++%KINDS.length]});
+return rs}
+const adj=(a,b)=>((a.x+a.w==b.x||b.x+b.w==a.x)&&Math.min(a.y+a.h,b.y+b.h)>Math.max(a.y,b.y))||((a.y+a.h==b.y||b.y+b.h==a.y)&&Math.min(a.x+a.w,b.x+b.w)>Math.max(a.x,b.x));
+function paint(rs){
+const el=document.getElementById('pst');el.innerHTML='';
+rs.forEach(r=>{const d=document.createElement('div');d.className='t';
+d.style.cssText=`left:${r.x/C*100}%;top:${r.y/R*100}%;width:${r.w/C*100}%;height:${r.h/R*100}%;background:${r.c};${r.c==BLUE?'color:#F1E9DA;':''}`;
+if(r.k=='title')d.innerHTML=`<div class="in"><div class="ttl">Shuffle<br>theory</div></div>`;
+else if(r.k=='image'&&photo){const im=document.createElement('img');im.className='ph';im.alt='Uploaded photo';im.src=photo;d.appendChild(im)}
+else{if(!r.h_)r.h_=HTML[r.k]();d.innerHTML=r.h_}
+if(r.c==BLUE)d.querySelectorAll('svg *').forEach(s=>{if(s.getAttribute('stroke'))s.setAttribute('stroke','#F1E9DA');if(s.getAttribute('fill')=='#0b0b0b')s.setAttribute('fill','#F1E9DA')});
+el.appendChild(d)});
+document.getElementById('cnt').textContent=rs.length+' modules'}
+function draw(){
+const rs=layout();
+rs.forEach((r,i)=>{const used=rs.filter((o,j)=>j<i&&adj(r,o)).map(o=>o.c);
+let ok=PAL.filter(c=>!used.includes(c));if(r.k=='image')ok=ok.filter(c=>c!=BLUE);
+shuf(ok);r.c=ok[0]||PAL[rnd(0,1)]});
+last=rs;paint(rs)}
+const fi=document.getElementById('fi');
+document.getElementById('sh').onclick=draw;
+document.getElementById('mn').onclick=()=>{n=Math.max(4,n-1);draw()};
+document.getElementById('pl').onclick=()=>{n=Math.min(8,n+1);draw()};
+document.getElementById('up').onclick=()=>fi.click();
+document.getElementById('rm').onclick=()=>{if(photo)URL.revokeObjectURL(photo);photo=null;fi.value='';paint(last)};
+fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f||!f.type.startsWith('image/'))return;if(photo)URL.revokeObjectURL(photo);photo=URL.createObjectURL(f);paint(last)};
+draw();
+})();
+</script>
+</body>
+</html>
