@@ -150,6 +150,9 @@ def run(pg, fail):
     # a photocopy design with Grunge and full marks at 9:16
     guard_case = pg.evaluate('() => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = "9:16"; x.mode = "light"; x.marks = "full"; x.finish = "grunge"; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: "photocopy"}; x.params = {}; x.photo = null; return x; }')
     specs = [spec(pg, *c) for c in cases] + [guard_case]
+    # R27: the Brutalist Grunge case in Heavy, the dialect seed set 30 drew at R26 (unpinned, the layout seed now draws Raw
+    # or Neo for it, whose guard puts nothing back)
+    specs[2]['pick'] = {**specs[2]['pick'], 'dialect': 'heavy'}
     # a turned photo (the composition tilted): the treated box is drawn through the transform
     turned = spec(pg, 'swiss', '3:4', 'clean', 'off', 11, {'id': 'test-portrait', 'treatment': 'posterise', 'place': {'role': 'box'}})
     turned['params'] = {'layout.transform': 'tilt'}
