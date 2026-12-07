@@ -10,7 +10,8 @@ A phone app in Simple and Advanced modes: pick a style (Swiss, Brutalist, Postmo
 
 - **Plug and play:** fonts, palettes and graphics are built in. Nothing to manage.
 - **Four styles:** Swiss, Postmodern (ice cream and photocopy grunge), Brutalist, Vaporwave, each with wide variety: many layouts, tilts and turns, graphics combined and pushed to extremes.
-- **Two prime styles:** Swiss (dialects Zurich, Basel, Programme, Now) and Brutalist (Heavy, Raw, Neo), with the most layouts, graphics, palettes and faces; constructed geometry on named progressions, graded grids and shaped gradients, and topography drawn many ways. An Elements filter picks which graphics Shuffle may use.
+- **Two prime styles:** Swiss (dialects Zurich, Basel, Programme, Now) and Brutalist (Heavy today; Raw and Neo are row R27), with the most layouts, graphics, palettes and faces; constructed geometry on named progressions, graded grids and shaped gradients, and topography drawn many ways. An Elements filter picks which graphics Shuffle may use.
+- **Brutalist Heavy, widened (row R26):** 24 graphics (hazard, cells, placeholder, burst added), 14 palettes, three more layouts (`wall`, where the title is the graphic; `repeat`; `cells`), line fills (solid, outline, split), a margin control, and, in Advanced only and never rolled, a title cropped at the page edge. Whether Heavy is heavier is Pedro's call.
 - **Five finishes** over any style: Clean, Grain, Grunge (a photocopy of the whole page), VHS, Glitch.
 - **Marks:** an optional layer of small technical graphics.
 - **Light and dark** for every palette; the colours of the design on screen can be edited.
@@ -36,7 +37,7 @@ A phone app in Simple and Advanced modes: pick a style (Swiss, Brutalist, Postmo
 | 7 | Finishes retouched (Grunge as a real photocopy, stronger Grain and VHS); real fonts in the workspace, 75 pairings, title weight for Swiss | Done: R19 (finishes retouched) and R21 (real fonts from npm, 75 pairings, Swiss title weight) closed; bundle viewer check (fix) applied. Closed 28 Nov 2026 |
 | 8 | The graphics library: ten constructed graphics, topography in many renders and landforms | Done: R22 (ten constructed graphics) and R23 (topography) and the viewer check (fix applied). Closed 30 Nov 2026 |
 | 9 | Swiss as a prime style: grids, constructive layouts, the Elements filter, 14 palettes; dialects Basel, Programme, Now | Done: R24 (grids, four constructive layouts, the Elements filter, 14 palettes, lower-case roll) closed 1 Dec 2026 and R25 (the dialects Basel, Programme, Now) closed 2 Dec 2026; the bundle viewer check ran 2 Dec 2026 (fix: 1 error, 5 should-fix, 4 minor), its fixes applied 3 Dec 2026; Pedro looks at Swiss before bundle 10 (H7) |
-| 10 | Brutalist as a prime style: cropped title, more Heavy layouts and fills, 14 palettes; dialects Raw, Neo | Queued (R26, R27) |
+| 10 | Brutalist as a prime style: cropped title, more Heavy layouts and fills, 14 palettes; dialects Raw, Neo | R26 done (Heavy widened: four graphics, 14 palettes, a margin control, the cropped title in Advanced, the layouts wall, repeat and cells, solid, outline and split line fills; closed 7 Dec 2026, review fix: 2 errors, 5 should-fix, 7 minor, all applied); R27 (the dialects Raw and Neo) queued |
 | 11 | Phase 2: full-size preview; the palette library (Wada, riso, chromotome, tagged pastel to fluoro) | Queued (R28, R29) |
 | 12 | Simple on six moods and three energies, proposed palettes, icons throughout; a logo in Advanced | Queued (R30, R31) |
 | 13 | Mix | Queued (R18; was bundle 7 until 27 Nov 2026, 11 until 29 Nov 2026) |

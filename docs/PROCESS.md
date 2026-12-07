@@ -32,6 +32,23 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 6 to 8 Dec 2026 · Bundle 10 · chat 1 (Sonnet 5.5, thin main chat; started Sun 6 Dec 09:04 Lisbon by the message clock, closed R26 on 7 Dec)
+- Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nRepo allowed". No `Notes:` line.
+- Main chat model: Sonnet 5.5. It read `CLAUDE.md`, `docs/RUN.md`, `docs/BACKLOG.md`, `docs/PROCESS.md`, the head of `docs/CHANGELOG.md`, and parts of `docs/reviews/R26.md`; no spec and no source files. It ran no check, smoke or sheet itself (see Scripts).
+- Rows: 2 in the bundle (R26, R27) / 1 attempted and closed (R26) / R27 not started: the chat stopped after closing R26 (RUN 4c, out of room: R26 alone took about two days of wall time through seven server restarts).
+- Agents, in order, all `opus`, one at a time:
+  - R26 builder (4fed51e, 4686a2d, b4ca9a6, 8d9e35b): built all bullets; stopped by server restarts three times (after 3h46, 2h08 and 39 min), resumed from its transcript each time; its first full `check` failed 5 tests, later runs were per file or per smoke part; replied with the full build, the tuning count (188 of 300) and that one full check and smoke on the final commit had not run.
+  - R26 reviewer: verdict fix, 2 errors, 5 should-fix, 7 minor, `docs/reviews/R26.md`; stopped once after 1h09 and resumed; first full check and smoke on 8d9e35b; the smoke `app` part failed on its first run (timeout) and passed alone.
+  - R26 fixer (9b03d30, 662971b): all 14 applied; stopped three times (40 min, 3h48, 3h46) and resumed; its first fixes broke Postmodern (4 fallbacks per format, caught by smoke e2) and changed Glitch pixels on 13 of 50 Postmodern and Vaporwave cases (caught by e3), both fixed; smoke `app` failed once with 4 FAIL lines on a Swiss check and passed alone.
+- Reviews: R26 fix; 2 / 5 / 7; 14 applied, 0 rejected (M3 in part: its premise was wrong); 0 rebuilds.
+- Scripts: check pass, 556 passed, 1 skipped (fixer, 662971b, 5661 s); smoke pass in parts (e1 to e5, export, fonts, bench, app), `app` flaky (failed first run in two of three agents' work, passed alone each time), WARN Grunge Brutalist 9:16 at 2.43 to 2.46 x R7, the online font check skipped; sheet ran (exit 0). The main chat did not re-run any of the three on 662971b: it relied on the fixer's runs on the same clean tree and recorded that in the changelog.
+- Choices taken without asking: listed in the R26 changelog row (14 palettes, Plain off pure white and black, the wall keeps the normal margin with marks on, split in the line's ink, no split over a photo, re-recordings, README line 13 corrected, portfolio figures left for the bundle close).
+- Human input during the chat: the harness recorded "[Request interrupted by user]\nContinue from where you left off." several times while agents ran (the count and times were not kept); no other message from Pedro.
+- Stopped: out of room after row R26.
+- Commits: 4fed51e..662971b on main, then the close commit.
+- Usage: not visible to the main chat; the agents' own figures were reported as: builder 527,595 tokens, 33 tool uses, 8,719 s; reviewer 281,396 tokens, 56 tool uses, 10,791 s; fixer 268,310 tokens, 16 tool uses, 5,198 s (the harness's notification figures, since the last resume).
+- Carried out of this chat: Retouch (from R26), R20 (from R26); Retouch (from R8) item 3 updated.
+
 ### 30 Nov to 3 Dec 2026 · Bundle 9 · chat 1 (Sonnet 5.5, thin main chat; started Mon 30 Nov 18:40 Lisbon by the message clock, last push 3 Dec)
 - Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nRepo allowed". No `Notes:` line.
 - Main chat model: Sonnet 5.5. It read `CLAUDE.md`, `docs/RUN.md` and `docs/BACKLOG.md`, no spec and no source files. Its context was compacted once (during R25); the entries for the R24 and R25 builders' and reviewers' own duration and token figures were not carried across and are "not visible" here; the CHANGELOG rows hold their commits.
