@@ -22,7 +22,7 @@ const brutal = (i: number, f: Spec['format'] = '3:4') => { const s = defaultSpec
 const planOf = (s: Spec, sc: Scene) => brutalLayout.plan(partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), Number(sc.layout.slice(1))))!;
 /** A title line's ink length along its run, in the page's frame. */
 /** With a hollow line's stroke, which reaches half its width past the glyphs at each end (R26). */
-const inkLen = (t: TextItem) => { const r = t.runs[0], mt = stubMeasure(r.s, t.font, t.size), lw = t.hollow && t.stroke ? t.stroke.width / Math.min(r.sx ?? 1, r.sy ?? 1) : 0; return (mt.left + mt.right + lw) * (r.sx ?? 1); };
+const inkLen = (t: TextItem) => { const r = t.runs[0], mt = stubMeasure(r.s, t.font, t.size), lw = t.hollow && t.stroke ? t.stroke.width / Math.min(r.sx ?? 1, r.sy ?? 1) : 0; return (mt.left + mt.right + 2 * lw) * (r.sx ?? 1); };  // an outside stroke (review R26 S1) reaches its width each side
 
 describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
   const N = 600;

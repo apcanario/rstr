@@ -165,22 +165,38 @@ with served() as url, browser() as b:
             if fmt == '9:16' and any(k in r['sides'] for k in ('top', 'bottom')):
                 fail(f'cropped brutal 9:16: cropped at the top or bottom {r["sides"]}')
         # R26 (spec 8.3): an outlined line reaches 3:1 as drawn, read on pixels: every pixel its stroke covers against the
-        # same pixel painted without it; the 10th percentile of every line at 3:1 or more
-        no = nl = 0
+        # same pixel painted without it; the 10th percentile of every line at 3:1 or more, and (review R26 S4) no more
+        # than LOW_SHARE of a line's covered pixels under 3:1. Review R26 E2: an outlined line or repeat paints nothing
+        # more than SPILL_TOL px outside its box. With a photo too, one in four designs per format (review R26 S4).
+        LOW_SHARE = 0.01
+        no = nl = npx = nlow = nspill = nphoto = 0
         worst = 99
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
         for fmt in FORMATS:
             for i in range(max(8, N // 10)):
-                spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 2600 + i * 7919, colour: 2610 + i * 104729, graphic: 2620 + i, type: 2630 + i * 31}; x.params = {"type.fill": "outline"}; x.pick.layout = ["wall", "repeat", "cells", null][i % 4]; return x; }', [fmt, i])
+                photo = i % 4 == 3
+                spec = pg.evaluate('([f, i, ph]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 2600 + i * 7919, colour: 2610 + i * 104729, graphic: 2620 + i, type: 2630 + i * 31}; x.params = {"type.fill": "outline"}; x.pick.layout = ["wall", "repeat", "cells", null][i % 4]; if (ph) x.photo = {id: "test-portrait", treatment: null, place: null}; return x; }', [fmt, i, photo])
                 r = pg.evaluate('(s) => window.__rstr.outline(s)', spec)
+                nspill += r['spill']
+                for p in r['parts']:
+                    if p['spill']:
+                        fail(f'outline brutal {fmt}: {p["part"]} paints {p["spill"]} px more than 1.5 px outside its box', spec)
                 if not r['items']:
                     continue
                 no += 1
                 nl += r['items']
+                npx += r['px']
+                nlow += r['low']
+                nphoto += 1 if photo else 0
                 worst = min(worst, r['worst'])
                 for p in r['parts']:
                     if p['p10'] < 3:
                         fail(f'outline brutal {fmt}: {p["part"]} reads {p["p10"]:.2f}:1 at its 10th percentile on pixels, under 3:1', spec)
-        print(f'outlined lines on pixels: {nl} lines in {no} designs, lowest 10th percentile {worst:.2f}:1 ({time.time() - t2:.0f} s with the cropped run)')
+                    if p['px'] and p['low'] / p['px'] > LOW_SHARE:
+                        fail(f'outline brutal {fmt}: {p["part"]} has {p["low"]} of {p["px"]} covered pixels under 3:1, over {100 * LOW_SHARE:.0f}%', spec)
+        print(f'outlined lines on pixels: {nl} lines in {no} designs ({nphoto} with a photo), lowest 10th percentile {worst:.2f}:1, {nlow} of {npx} covered pixels under 3:1, {nspill} px outside a box ({time.time() - t2:.0f} s with the cropped run)')
+        if nphoto < 4:
+            fail(f'outline brutal: only {nphoto} designs with a photo drew an outlined line')
         if no < 8:
             fail(f'outline brutal: only {no} designs drew an outlined line')
         # 9.2 with every graphic parameter at both ends of its range (row R13), every text variant, no fallback; and

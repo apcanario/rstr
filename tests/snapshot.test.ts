@@ -9,6 +9,10 @@
  * construction and its hairlines start at them, M2).
  * Brutalist hash 1f2af508 to 51986cc3 for R26 (on purpose: eleven layouts rolled where eight were, 24 graphics, 14
  * palettes, the line fills from the type stream); Swiss, Postmodern and Vaporwave held.
+ * Brutalist hash 51986cc3 to 9bf54414 for the R26 review fixes (on purpose: an outlined line's stroke lies outside its
+ * contours, so its glyphs are set smaller inside the same box, S1; outlined repeats are spaced for it; a repeat with a
+ * split fill keeps its repeats in its item's box, E1; a one-line title is outlined and a repeat with an outline fill
+ * outlines its repeats, S2); Swiss, Postmodern and Vaporwave held.
  */
 import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
@@ -19,7 +23,7 @@ import type { StyleId } from '../src/engine/spec';
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
   swiss: '48d623c3',
   pomo: '1a873d7d',
-  brutal: '51986cc3',
+  brutal: '9bf54414',
   vapor: 'cabbe2a2',
 };
 

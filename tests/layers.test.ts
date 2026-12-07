@@ -46,7 +46,10 @@ import { FORMAT_LIST } from '../src/engine/formats';
  * added to their marks; all 504 Postmodern, Brutalist and Vaporwave entries draw the same Scene as before. R26 (6 Dec
  * 2026) widens Brutalist's Heavy (eleven layouts rolled where eight were, 24 graphics, 14 palettes, the line fills): 0 of
  * the 168 Brutalist entries still draw the same Scene (every one changed frame), so all 168 were recorded again, `"R26"`
- * added to their marks; all 504 Swiss, Postmodern and Vaporwave entries draw the same Scene as before.
+ * added to their marks; all 504 Swiss, Postmodern and Vaporwave entries draw the same Scene as before. The R26 review
+ * fixes (7 Dec 2026: an outlined line's stroke outside its contours and its glyphs set smaller in the same box, S1; a
+ * one-line title outlined by an outline fill, S2; a split line's repeats in its item's box, E1) change 32 of the 168
+ * Brutalist entries (no frame changed), recorded again with `"R26 review"` added to their marks; all 504 others hold.
  */
 const FIX: { spec: Record<string, unknown>; fp: string; frame: string }[] = JSON.parse(readFileSync(new URL('./fixtures/v1-kept.json', import.meta.url), 'utf8'));
 const strip = (k: string, v: unknown) => (k === 'lid' || k === 'flagged' || k === 'mixed' || k === 'boxed' ? undefined : v);

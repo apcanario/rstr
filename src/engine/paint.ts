@@ -53,7 +53,6 @@ export function paintText(ctx: Ctx, it: TextItem, spread = 0) {
 function paintText1(ctx: Ctx, it: TextItem, spread: number) {
   ctx.save();
   place(ctx, it.xf);
-  if (it.clip) { ctx.beginPath(); ctx.rect(it.clip.x, it.clip.y, it.clip.w, it.clip.h); ctx.clip(); }
   ctx.font = fontCss(it.font, it.size);
   (ctx as any).letterSpacing = it.tracking + 'px';
   ctx.textBaseline = 'alphabetic';
@@ -61,33 +60,37 @@ function paintText1(ctx: Ctx, it: TextItem, spread: number) {
   for (const r of it.runs) {
     if (!r.s) continue;
     const sx = r.sx ?? 1, sy = r.sy ?? 1;
+    if (it.echoes?.length) {
+      // the echoes first, under the run. A split line's cut (Brutalist) clips the run only, never its repeats, which lie
+      // down the page past the cut (review R26 E1); any other clip (Postmodern's cut by the page's side) clips them too
+      ctx.save();
+      if (it.clip && it.lineFill !== 'split') { ctx.beginPath(); ctx.rect(it.clip.x, it.clip.y, it.clip.w, it.clip.h); ctx.clip(); }
+      ctx.translate(r.x, r.y);
+      ctx.scale(sx, sy);
+      for (const e of it.echoes) {
+        if (e.outline) {
+          // an outlined echo (Brutalist's repeats, R26): an outside stroke, not filled
+          outsideStroke(ctx, r.s, e.dx / sx, e.dy / sy, e.outline / Math.min(sx, sy), style(ctx, e.paint, it.size));
+          continue;
+        }
+        if (e.halo && it.stroke) {
+          ctx.lineWidth = (2 * it.stroke.width) / Math.min(sx, sy);
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = style(ctx, e.halo, it.size);
+          ctx.strokeText(r.s, e.dx / sx, e.dy / sy);
+        }
+        ctx.fillStyle = style(ctx, e.paint, it.size);
+        ctx.fillText(r.s, e.dx / sx, e.dy / sy);
+      }
+      ctx.restore();
+    }
     ctx.save();
+    if (it.clip) { ctx.beginPath(); ctx.rect(it.clip.x, it.clip.y, it.clip.w, it.clip.h); ctx.clip(); }
     ctx.translate(r.x, r.y);
     ctx.scale(sx, sy);
-    for (const e of it.echoes ?? []) {
-      if (e.outline) {
-        // an outlined echo: stroked, centred on the contours, not filled (Brutalist's repeats, R26)
-        ctx.lineWidth = e.outline / Math.min(sx, sy);
-        ctx.lineJoin = 'miter';
-        ctx.strokeStyle = style(ctx, e.paint, it.size);
-        ctx.strokeText(r.s, e.dx / sx, e.dy / sy);
-        continue;
-      }
-      if (e.halo && it.stroke) {
-        ctx.lineWidth = (2 * it.stroke.width) / Math.min(sx, sy);
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = style(ctx, e.halo, it.size);
-        ctx.strokeText(r.s, e.dx / sx, e.dy / sy);
-      }
-      ctx.fillStyle = style(ctx, e.paint, it.size);
-      ctx.fillText(r.s, e.dx / sx, e.dy / sy);
-    }
     if (it.hollow && it.stroke) {
-      // a hollow line (Brutalist's outline fill, R26): the stroke alone, centred on the contours
-      ctx.lineWidth = it.stroke.width / Math.min(sx, sy);
-      ctx.lineJoin = 'miter';
-      ctx.strokeStyle = style(ctx, it.stroke.paint, it.size);
-      ctx.strokeText(r.s, 0, 0);
+      // a hollow line (Brutalist's outline fill, R26): the stroke alone, outside the contours (review R26 S1)
+      outsideStroke(ctx, r.s, 0, 0, it.stroke.width / Math.min(sx, sy), style(ctx, it.stroke.paint, it.size));
       ctx.restore();
       continue;
     }
@@ -116,6 +119,63 @@ function paintText1(ctx: Ctx, it: TextItem, spread: number) {
   ctx.restore();
 }
 
+/**
+ * The join of an outlined line's stroke (review R26 E2): mitred, as Brutalist has no rounded corner, but a mitre longer
+ * than this many half widths is bevelled, so a sharp vertex draws no spike past the stroke's width. A right angle
+ * (ratio 1.414) stays sharp.
+ */
+export const OUTLINE_MITER = 1.42;
+const outlineLayers = new Map<string, Ctx>();
+function outlineLayer(ctx: Ctx): Ctx | null {
+  const c = ctx.canvas as { width?: number; height?: number } | undefined;
+  if (!c?.width || !c.height) return null;
+  const k = `${c.width}x${c.height}`;
+  let L = outlineLayers.get(k);
+  if (!L) {
+    try { L = surfaceLike(ctx, false); } catch { return null; }
+    if (outlineLayers.size >= 3) outlineLayers.clear();
+    outlineLayers.set(k, L);
+  }
+  return L;
+}
+/**
+ * An outside stroke (review R26 S1): `lw` wide (local units), all of it outside the glyphs' contours, so a face built
+ * from overlapping contours draws no line inside its letters. Drawn on a layer as a stroke twice as wide with the
+ * glyphs cut out, then laid on ctx (its clip, alpha and blend apply). ctx's transform, font and spacing are used.
+ * With no layer to draw on, the stroke is centred on the contours.
+ */
+function outsideStroke(ctx: Ctx, s: string, x: number, y: number, lw: number, paint: string | CanvasGradient) {
+  const L = outlineLayer(ctx);
+  const setUp = (c: Ctx, w: number) => {
+    c.lineWidth = w;
+    c.lineJoin = 'miter';
+    c.miterLimit = OUTLINE_MITER;
+    c.strokeStyle = paint;
+  };
+  if (!L) { ctx.save(); setUp(ctx, lw); ctx.strokeText(s, x, y); ctx.restore(); return; }
+  L.save();
+  L.setTransform(1, 0, 0, 1, 0, 0);
+  L.globalCompositeOperation = 'source-over';
+  L.globalAlpha = 1;
+  L.clearRect(0, 0, L.canvas.width, L.canvas.height);
+  const m = ctx.getTransform();
+  L.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+  L.font = ctx.font;
+  (L as any).letterSpacing = (ctx as any).letterSpacing;
+  L.textBaseline = ctx.textBaseline;
+  L.textAlign = ctx.textAlign;
+  setUp(L, 2 * lw);
+  L.strokeText(s, x, y);
+  L.globalCompositeOperation = 'destination-out';
+  L.fillStyle = MASK;   // any opaque colour: destination-out keeps only the stroke outside the glyphs
+  L.fillText(s, x, y);
+  L.restore();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(L.canvas as CanvasImageSource, 0, 0);
+  ctx.restore();
+}
+
 /** A text item's glyphs (and echoes) in the mask colour, grown by pad px all round: what a knock-out or a finish's ring reads. */
 export function knockText(ctx: Ctx, it: TextItem, pad: number) {
   banded(ctx, (c) => knockText1(c, it, pad), textSpan(it, pad));
@@ -125,23 +185,31 @@ function knockText1(ctx: Ctx, it: TextItem, pad: number) {
   place(ctx, it.xf);
   // a split line's part (Brutalist, R26) keeps to its own side of the cut: past it lies the other part's ink, not what
   // is behind the text (the finish guard read it as background and put the whole title back)
-  if (it.lineFill === 'split' && it.clip) { ctx.beginPath(); ctx.rect(it.clip.x - 2 * pad, it.clip.y, it.clip.w + 4 * pad, it.clip.h); ctx.clip(); }
   ctx.font = fontCss(it.font, it.size);
   (ctx as any).letterSpacing = it.tracking + 'px';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = MASK;
   ctx.strokeStyle = MASK;
   ctx.lineJoin = 'round';
-  const offs = [{ dx: 0, dy: 0 }, ...(it.echoes ?? [])];
+  const split = it.lineFill === 'split' && it.clip;
   for (const r of it.runs) {
     if (!r.s) continue;
     const sx = r.sx ?? 1, sy = r.sy ?? 1;
-    ctx.save();
-    ctx.translate(r.x, r.y);
-    ctx.scale(sx, sy);
-    ctx.lineWidth = (2 * pad + 2 * (it.stroke?.width ?? 0)) / Math.min(sx, sy);
-    for (const o of offs) { ctx.fillText(r.s, o.dx / sx, o.dy / sy); ctx.strokeText(r.s, o.dx / sx, o.dy / sy); }
-    ctx.restore();
+    // the echoes are not cut by a split's clip (review R26 E1): only the run is
+    for (const [offs, cut] of [[it.echoes ?? [], false], [[{ dx: 0, dy: 0, outline: undefined as number | undefined }], !!split]] as const) {
+      if (!offs.length) continue;
+      ctx.save();
+      if (cut && it.clip) { ctx.beginPath(); ctx.rect(it.clip.x - 2 * pad, it.clip.y, it.clip.w + 4 * pad, it.clip.h); ctx.clip(); }
+      ctx.translate(r.x, r.y);
+      ctx.scale(sx, sy);
+      for (const o of offs) {
+        // an outlined echo reaches its whole stroke past the glyphs (an outside stroke)
+        ctx.lineWidth = (2 * pad + 2 * ((o.outline ?? 0) || (it.stroke?.width ?? 0))) / Math.min(sx, sy);
+        ctx.fillText(r.s, o.dx / sx, o.dy / sy);
+        ctx.strokeText(r.s, o.dx / sx, o.dy / sy);
+      }
+      ctx.restore();
+    }
   }
   (ctx as any).letterSpacing = '0px';
   ctx.restore();

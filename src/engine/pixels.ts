@@ -577,20 +577,43 @@ export async function exportBench(spec: Spec, use: Use, size: Size, bleed: boole
  * Brutalist's outlined lines read on pixels (spec 8.3, R26): the design is painted, and painted again without its hollow
  * lines; every pixel the stroke covers fully (its mask painted alone) is read against the same pixel without it, so
  * the ratio is the stroke's colour as drawn against what is drawn under it. `low`: covered pixels under 3:1, per item;
- * `worst`: the item whose 10th percentile is lowest.
+ * `worst`: the item whose 10th percentile is lowest. `spill` (review R26 E2): pixels an outlined item (a hollow line, or
+ * a line with outlined repeats) paints, alone, more than SPILL_TOL px outside its quad, the box rules 2 and 3 read.
  */
-export function outlineProof(spec: Spec, use: Use = {}): { items: number; px: number; low: number; worst: number; parts: { part: string; px: number; p10: number }[] } {
+export const SPILL_TOL = 1.5;
+export function outlineProof(spec: Spec, use: Use = {}): { items: number; px: number; low: number; worst: number; spill: number; parts: { part: string; px: number; low: number; p10: number; spill: number }[] } {
   const [W, H] = FORMATS[spec.format];
   const sc = sceneOf(spec, browserMeasure(), use);
   const hollow = sc.items.map((it, i) => (it.kind === 'text' && it.hollow ? i : -1)).filter((i) => i >= 0);
-  const out = { items: hollow.length, px: 0, low: 0, worst: Infinity, parts: [] as { part: string; px: number; p10: number }[] };
-  if (!hollow.length) return out;
+  const outlined = sc.items.map((it, i) => (it.kind === 'text' && (it.hollow || it.echoes?.some((e) => e.outline)) ? i : -1)).filter((i) => i >= 0);
+  const out = { items: hollow.length, px: 0, low: 0, worst: Infinity, spill: 0, parts: [] as { part: string; px: number; low: number; p10: number; spill: number }[] };
+  if (!outlined.length) return out;
   const a = canvas(W, H), b = canvas(W, H), mask = canvas(W, H);
+  const spillOf = (t: TextItem): number => {
+    mask.clearRect(0, 0, W, H);
+    paintText(mask, { ...t, fill: MASK, stroke: t.stroke && { ...t.stroke, paint: MASK }, echoes: t.echoes?.map((e) => ({ ...e, paint: MASK, halo: e.halo && MASK })) });
+    const M = mask.getImageData(0, 0, W, H).data;
+    let n = 0;
+    for (let p = 0, k = 0; p < M.length; p += 4, k++) {
+      if (!M[p + 3]) continue;
+      const x = (k % W) + 0.5, y = Math.floor(k / W) + 0.5;
+      if (!contains(t.quad, [[x, y], [x, y], [x, y], [x, y]], SPILL_TOL)) n++;
+    }
+    return n;
+  };
+  for (const i of outlined) {
+    if (hollow.includes(i)) continue;
+    const t = sc.items[i] as TextItem, n = spillOf(t);
+    out.spill += n;
+    out.parts.push({ part: t.slot + '.' + t.part + ' (repeats)', px: 0, low: 0, p10: 99, spill: n });
+  }
+  if (!hollow.length) return out;
   paint(a, sc);
   paint(b, { ...sc, items: sc.items.filter((_, i) => !hollow.includes(i)) });
   const A = a.getImageData(0, 0, W, H).data, B = b.getImageData(0, 0, W, H).data;
   for (const i of hollow) {
     const t = sc.items[i] as TextItem;
+    const spill = spillOf(t);
     mask.clearRect(0, 0, W, H);
     paintText(mask, { ...t, fill: MASK, stroke: t.stroke && { ...t.stroke, paint: MASK }, echoes: undefined });
     const M = mask.getImageData(0, 0, W, H).data, rs: number[] = [];
@@ -599,11 +622,12 @@ export function outlineProof(spec: Spec, use: Use = {}): { items: number; px: nu
       rs.push(contrast(toHex([A[p], A[p + 1], A[p + 2]]), toHex([B[p], B[p + 1], B[p + 2]])));
     }
     rs.sort((x, y) => x - y);
-    const p10 = rs.length ? rs[Math.floor(rs.length * 0.1)] : 0;
+    const p10 = rs.length ? rs[Math.floor(rs.length * 0.1)] : 0, low = rs.filter((r) => r < 3 - 1e-6).length;
     out.px += rs.length;
-    out.low += rs.filter((r) => r < 3 - 1e-6).length;
+    out.low += low;
+    out.spill += spill;
     out.worst = Math.min(out.worst, p10);
-    out.parts.push({ part: t.slot + '.' + t.part, px: rs.length, p10 });
+    out.parts.push({ part: t.slot + '.' + t.part, px: rs.length, low, p10, spill });
   }
   return out;
 }

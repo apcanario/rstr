@@ -48,6 +48,17 @@ export function lineFillOf(spec: Pick<Spec, 'seeds' | 'params'>): { fill: LineFi
 }
 
 /**
+ * The line fill a Scene draws (spec 8.3, 10.3; review R26 S2): outline where a title line or a repeat is outlined,
+ * split where a split line's two parts differ in colour, else solid.
+ */
+export function drawnFill(scene: { items: Item[] }): LineFill {
+  const t = scene.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
+  if (t.some((i) => i.hollow || i.echoes?.some((e) => e.outline))) return 'outline';
+  if (t.some((i) => i.lineFill === 'split' && t.some((j) => j.part === i.part + 's' && j.fill !== i.fill))) return 'split';
+  return 'solid';
+}
+
+/**
  * The `repeat` layout's block (spec 8.3): the title's lines and r repeats of its first line, stretched together to fill
  * the height A; as many repeats as fill it near no stretch, at least one. The first break that holds them at full width
  * within the stretch range; null where none does (the title is then set alone).
@@ -97,8 +108,10 @@ export const brutalType: TypePart = {
   soloFree: ['title'],
   id: 'brutal', min: MIN,
   // spec 10.3 Type: the line fill (Brutalist Heavy, R26), where a title is drawn; it shows the fill the design draws
-  controls: ({ spec, scene }) => (scene.items.some((i) => i.kind === 'text' && i.slot === 'title')
-    ? [withDrawn(paramChoice('type.fill', 'Fill', LINE_FILLS, (v) => ({ solid: 'Solid', outline: 'Outline', split: 'Split' })[String(v)] ?? String(v)), lineFillOf(spec).fill)]
+  // the fill shown as drawn is the one the Scene draws (review R26 S2): a split whose parts are alike, or an outline
+  // fill that outlined nothing, is drawn solid
+  controls: ({ scene }) => (scene.items.some((i) => i.kind === 'text' && i.slot === 'title')
+    ? [withDrawn(paramChoice('type.fill', 'Fill', LINE_FILLS, (v) => ({ solid: 'Solid', outline: 'Outline', split: 'Split' })[String(v)] ?? String(v)), drawnFill(scene))]
     : []),
   set(c, plan) {
     const { W, H, spec, m, P, T } = c, tx = c.tx, force = c.fallback, B = plan.boxes;
@@ -201,6 +214,9 @@ export const brutalType: TypePart = {
       // split fill takes solid repeats; the accent repeats are in ink where the accent does not read on the ground
       const accentShows = contrast(P.accent, P.ground) >= 1.5;
       if (repeat && fill === 'split' && rep !== 'accent') rep = 'accent';
+      // an outline fill always outlines something (review R26 S2): in `repeat` the first line carries the repeats, so
+      // they are drawn alternately outlined where they would all be solid
+      if (repeat && fill === 'outline' && rep === 'accent') rep = 'alternate';
       // the parts of the title: one, or two where the layout splits it (the first half of the lines on top)
       const n1 = B.title2 ? Math.ceil(all.length / 2) : all.length;
       const parts: { box: Rect; lines: string[]; side: 'top' | 'bottom' }[] = [{ box: B.title, lines: all.slice(0, n1), side: B.title2 ? 'bottom' : plan.titleSide }];
@@ -217,12 +233,12 @@ export const brutalType: TypePart = {
         const side = crop && (crop.side === 'left' || crop.side === 'right'), end = crop && !side;
         const lenF = side ? len / (1 - crop!.s) : len, AF = end ? A / (1 - crop!.s) : A;
         let f: Fit = (repeat && repeatFit(m, breaks, fam, A, len, gap)) || brutalFit(m, breaks, fam, AF, lenF, gap);
-        // an outlined last repeat reaches half its stroke past its glyphs: the repeats leave it that room at the foot
-        // and half its stroke into the gap above it: outlined repeats are spaced by the gap and the stroke
+        // an outlined repeat reaches its whole stroke past its glyphs (an outside stroke, review R26 S1): the repeats
+        // leave the last one that room at the foot, and are spaced by the gap and a stroke each side
         if (repeat && f.reps && rep !== 'accent') {
           for (let i = 0; i < 2 && f.reps; i++) {
             const h0 = f.ls[0].h * f.ky, over = Math.max(2, LF.frac * h0) * Math.max(1, f.ky) + 2;
-            f = repeatFit(m, [f.lines], fam, A - over / 2, len, gap, gap + over) ?? f;
+            f = repeatFit(m, [f.lines], fam, A - over, len, gap, gap + 2 * over) ?? f;
           }
         }
         // a candidate keeps every line at full width; only the fallback narrows them, and shortens the longest
@@ -288,14 +304,16 @@ export const brutalType: TypePart = {
             const w = Math.max(2, LF.frac * h);
             return outline ? { dx: 0, dy: yk, paint: ink, outline: w } : { dx: 0, dy: yk, paint: rep === 'accent' && accentShows ? P.accent : ink };
           }) : undefined;
-          const outline = fill === 'outline' && idx % 2 === LF.start && !(reps && li === 0);
+          // alternate lines from the first or the second; a one-line title is outlined (review R26 S2)
+          const outline = fill === 'outline' && (idx % 2 === LF.start || count === 1) && !(reps && li === 0);
           const sx = o.s, sy = o.s * f.ky;
           if (outline) {
-            // stroked, not filled, the stroke 0.04 to 0.08 of the line's height, inside the line's own box
-            const wv = Math.max(2, LF.frac * h), lw = wv / Math.min(sx, sy), ex = (lw * sx) / 2, ey = (lw * sy) / 2;
+            // stroked, not filled, the stroke 0.04 to 0.08 of the line's height, outside the contours (review R26 S1)
+            // and inside the line's own box: the glyphs are narrowed and shortened by the stroke each side
+            const wv = Math.max(2, LF.frac * h), lw = wv / Math.min(sx, sy), ex = lw * sx, ey = lw * sy;
             const mt = m(o.l, fam, 200), inkW = (mt.left + mt.right) * sx;
             const kx = Math.max(0.5, (inkW - 2 * ex) / inkW), kv = Math.max(0.5, (h - 2 * ey) / h);
-            const sx2 = sx * kx, sy2 = sy * kv, w2 = Math.min((2 * ex * Math.min(sx2, sy2)) / sx2, (2 * ey * Math.min(sx2, sy2)) / sy2);
+            const sx2 = sx * kx, sy2 = sy * kv, w2 = Math.min((ex * Math.min(sx2, sy2)) / sx2, (ey * Math.min(sx2, sy2)) / sy2);
             texts.push(mkText(m, {
               slot: 'title', part: 'line' + idx, font: fam, size: 200, xf, hollow: true, lineFill: 'outline',
               runs: [{ s: o.l, x: lx + ex + o.left * sx2, y: ty + ey + o.asc * sy2, sx: sx2, sy: sy2 }],

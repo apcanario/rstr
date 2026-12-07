@@ -443,9 +443,10 @@ export function runBrutalWidth(m: Measure, o: Opts = {}, resolve?: Resolve, read
     if (words > 1) { r.multi++; if (ts.length === words) r.oneWord++; }
     const box = plan.boxes.title!, want = plan.titleUp ? box.h : box.w;
     for (const t of ts) {
-      // a hollow line's stroke reaches half its width past the glyphs at each side (spec 8.3 outline, R26)
+      // a hollow line's stroke reaches its whole width past the glyphs at each side (spec 8.3 outline, R26: an outside
+      // stroke since review R26 S1)
       const run = t.runs[0], mt = read(run.s, t.font, t.size), lw = t.hollow && t.stroke ? t.stroke.width / Math.min(run.sx ?? 1, run.sy ?? 1) : 0;
-      const got = (mt.left + mt.right) * (run.sx ?? 1) + lw * (run.sx ?? 1);
+      const got = (mt.left + mt.right) * (run.sx ?? 1) + 2 * lw * (run.sx ?? 1);
       r.lines++;
       if (Math.abs(got - want) / want >= 0.01 && r.off.length < 50) r.off.push({ spec, line: run.s, got, want });
     }

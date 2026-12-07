@@ -18,8 +18,8 @@ import { mkGraphic } from '../src/engine/items';
 import { choosePairing, choosePalette, partCtx, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { BRUTAL_GRAPHICS } from '../src/engine/parts/graphics/brutal';
-import { BRUTAL_ADVANCED, BRUTAL_LAYOUTS, brutalLayout } from '../src/engine/parts/layout/brutal';
-import { lineFillOf } from '../src/engine/parts/type/brutal';
+import { BRUTAL_ADVANCED, BRUTAL_LAYOUTS, brutalLayout, cropOf } from '../src/engine/parts/layout/brutal';
+import { drawnFill, lineFillOf } from '../src/engine/parts/type/brutal';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { runCropped, runIndependence, runInvariants, runVariety, shuffleSeeds, specs } from '../src/engine/proof';
 import { rng, skip } from '../src/engine/rng';
@@ -27,6 +27,8 @@ import type { GraphicItem, Item, Scene, TextItem } from '../src/engine/scene';
 import { defaultSpec, type Spec } from '../src/engine/spec';
 import { STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from '../src/engine/formats';
 import { Raster } from './raster';
+import { inQuad, Rec, stubOffscreen, type TextCall } from './recorder';
+import { paintText } from '../src/engine/paint';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -155,6 +157,40 @@ describe('R26: the cropped title (spec 8.3, waiver of rule 1)', () => {
     // rule 1 still holds for every other item
     expect(check(move(-60, 0, (t) => t.slot === 'caption')).some((f) => f.rule === 1 && f.part.startsWith('caption'))).toBe(true);
   });
+  test('cropOf replays the layout stream\'s sixth and seventh draws, which the plan draws for the crop and for nothing else (review R26 M3)', () => {
+    let n = 0;
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      const s = brutal(i, FORMAT_LIST[i % 4]); if (i % 2) s.pick.layout = 'cropped';
+      const sc = solve(s, stubMeasure).scene, k = sc.layout === 'fallback' ? -1 : Number(sc.layout.slice(1));
+      if (k !== 0) continue;
+      // count the plan's draws from the layout stream (c.rf, and one per c.cand); turn the sixth and seventh
+      const ctx = (turn: boolean) => {
+        const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), 0), rf = c.rf, cand = c.cand.bind(c), at: number[] = [];
+        let d = 0;
+        c.rf = () => { const v = rf(); d++; if (d === 6 || d === 7) { at.push(d); return turn ? (v + 0.5) % 1 : v; } return v; };
+        c.cand = ((list: readonly unknown[], safe?: unknown) => { d++; return cand(list as never, safe as never); }) as typeof c.cand;
+        return { c, at };
+      };
+      const a = ctx(false), b = ctx(true), pa = brutalLayout.plan(a.c)!, pb = brutalLayout.plan(b.c)!;
+      // the sixth and seventh draws are plain draws (c.rf), as cropOf reads them
+      expect(a.at, JSON.stringify(s.seeds)).toEqual([6, 7]);
+      if (sc.frame === 'cropped') {
+        n++;
+        const c = cropOf(s);
+        expect(pa.crop, JSON.stringify(s.seeds)).toEqual({ side: c.side, s: c.s });
+        // and cropOf reads those two draws: the stream's sixth picks the side, its seventh the amount
+        const r = rng(s.seeds.layout); for (let j = 0; j < 5; j++) r();
+        const uc = r(), uk = r();
+        let side = (['left', 'right', 'left', 'right', 'top', 'bottom'] as const)[Math.floor(uc * 6)] as string;
+        if (s.format === '9:16' && (side === 'top' || side === 'bottom')) side = side === 'top' ? 'left' : 'right';
+        expect([c.side, c.by], JSON.stringify(s.seeds)).toEqual([side, 0.5 + 0.5 * uk]);
+        seen.add(c.side);
+      } else expect(JSON.stringify(pb), `${JSON.stringify(s.seeds)}: the crop's draws move a plan that is not cropped`).toBe(JSON.stringify(pa));
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(seen.size).toBe(4);
+  });
 });
 
 describe('R26: wall, repeat, cells (spec 8.3)', () => {
@@ -249,7 +285,8 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
     expect(advancedOf(s, solve(s, stubMeasure).scene).tabs.type.some((c) => c.id === 'type.fill')).toBe(true);
   });
   test('an outlined line: stroked alone, the stroke 0.04 to 0.08 of its height, its ink at 3:1 or more against what is behind it', () => {
-    let lines = 0;
+    let lines = 0, lo = 1, hi = 0;
+    const SHARE_TOL = 0.1;
     for (let i = 0; i < 200; i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': 'outline' };
       const sc = solve(s, stubMeasure).scene;
@@ -257,15 +294,47 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
         if (t.kind !== 'text' || !t.hollow) return;
         lines++;
         const r = t.runs[0], h = (stubMeasure(r.s, t.font, t.size).ascent + stubMeasure(r.s, t.font, t.size).descent) * (r.sy ?? 1);
-        // the line's own box (ink plus stroke) is the box a solid line would take: the share is of that
-        const lw = t.stroke!.width / Math.min(r.sx ?? 1, r.sy ?? 1), H = h + lw * (r.sy ?? 1);
-        expect(t.stroke!.width / H).toBeGreaterThanOrEqual(0.02);
-        expect(t.stroke!.width / H).toBeLessThanOrEqual(0.08 + 1e-6);
+        // the line's height before the stroke (review R26 S3): its glyphs and the outside stroke above and below them,
+        // the box a solid line would take, estimated from the run (the line's own height is not on the item). The share
+        // of the stroke's thinner width is 0.04 to 0.08 of it, within SHARE_TOL (10%) each way: the stroke is narrowed
+        // with the glyphs where the line is scaled unevenly, and the estimate runs a little under the line's height
+        const lw = t.stroke!.width / Math.min(r.sx ?? 1, r.sy ?? 1), H = h + 2 * lw * (r.sy ?? 1), share = t.stroke!.width / H;
+        lo = Math.min(lo, share); hi = Math.max(hi, share);
+        expect(share, `${JSON.stringify(s.seeds)} ${t.part}`).toBeGreaterThanOrEqual(0.04 * (1 - SHARE_TOL));
+        expect(share, `${JSON.stringify(s.seeds)} ${t.part}`).toBeLessThanOrEqual(0.08 * (1 + SHARE_TOL));
         expect(t.lineFill).toBe('outline');
         for (const b of behind(sc, k)) expect(contrast((t.stroke!.paint as string), b), `${JSON.stringify(s.seeds)} ${t.part}`).toBeGreaterThanOrEqual(3);
       });
     }
+    console.log(`outlined lines: ${lines}, stroke share ${lo.toFixed(4)} to ${hi.toFixed(4)} of the line's height`);
     expect(lines).toBeGreaterThan(150);
+  });
+  test('an outline fill outlines something on every design with a title, and the Fill control shows the fill the Scene draws (review R26 S2)', () => {
+    let n = 0, one = 0, alike = 0;
+    for (let i = 0; i < 240; i++) {
+      for (const fill of ['outline', 'split'] as const) {
+        const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': fill }; if (i % 3 === 0) s.pick.layout = 'repeat';
+        s.text[0].v = i % 4 === 1 ? 'SIGNAL' : s.text[0].v;
+        const sc = solve(s, stubMeasure).scene, title = texts(sc).filter((t) => t.slot === 'title');
+        if (!title.length) continue;
+        const drawn = advancedOf(s, sc).tabs.type.find((c) => c.id === 'type.fill') as { drawn?: unknown } | undefined;
+        expect(drawn, JSON.stringify(s.seeds)).toBeDefined();
+        if (fill === 'outline') {
+          n++;
+          if (new Set(title.map((t) => t.part.replace(/s$/, ''))).size === 1) one++;
+          expect(title.some((t) => t.hollow || t.echoes?.some((e) => e.outline)), `${JSON.stringify(s.seeds)} ${s.format} ${sc.frame}`).toBe(true);
+          expect(drawnFill(sc)).toBe('outline');
+        } else {
+          const pairs = title.filter((t) => t.lineFill === 'split' && !/s$/.test(t.part));
+          const differ = pairs.some((a) => title.some((b) => b.part === a.part + 's' && b.fill !== a.fill));
+          if (!differ) alike++;
+          expect(drawnFill(sc), JSON.stringify(s.seeds)).toBe(differ ? 'split' : 'solid');
+        }
+        expect(drawn!.drawn, JSON.stringify(s.seeds)).toBe(drawnFill(sc));
+      }
+    }
+    console.log(`outline fill: ${n} titled designs, ${one} with one line; split drawn alike in ${alike}`);
+    expect(one).toBeGreaterThan(10);
   });
   test('a split line\'s two parts are in register: the same run, face and size, their clips meeting at one height; two colours', () => {
     let pairs = 0, two = 0;
@@ -301,6 +370,77 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
       const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': fill }; s.pick.layout = layout;
       expect(kinds(solve(s, stubMeasure).scene).size, `${fill} ${layout} ${i}`).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('review R26 E1, E2: repeats under a split fill, outlined lines inside their boxes', () => {
+  /** The local ink box of an echo of run r, as paint draws it (an outlined echo reaches its whole stroke past the glyphs). */
+  const echoInk = (t: TextItem, e: NonNullable<TextItem['echoes']>[number]): Rect => {
+    const r = t.runs[0], mt = stubMeasure(r.s, t.font, t.size), sx = r.sx ?? 1, sy = r.sy ?? 1, lw = e.outline ? e.outline / Math.min(sx, sy) : 0;
+    return { x: r.x - mt.left * sx + e.dx - lw * sx, y: r.y - mt.ascent * sy + e.dy - lw * sy, w: (mt.left + mt.right) * sx + 2 * lw * sx, h: (mt.ascent + mt.descent) * sy + 2 * lw * sy };
+  };
+  test('repeat with a split fill: every repeat lies inside its item\'s box and is drawn outside the split\'s clip', () => {
+    let n = 0, reps = 0;
+    for (let i = 0; i < 160; i++) {
+      const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': 'split' }; s.pick.layout = 'repeat';
+      const sc = solve(s, stubMeasure).scene;
+      const t = texts(sc).find((x) => x.slot === 'title' && x.echoes?.length && x.lineFill === 'split');
+      if (!t) continue;
+      n++;
+      expect(t.clip, JSON.stringify(s.seeds)).toBeDefined();
+      // the box rules 2 and 3 read holds every repeat
+      for (const e of t.echoes!) for (const p of xfQuad(t.xf, rectQuad(echoInk(t, e)))) expect(inQuad(p as [number, number], t.quad as [number, number][], 0.5), `${JSON.stringify(s.seeds)} ${s.format}: a repeat outside the item's box`).toBe(true);
+      // paint draws each repeat where no clip cuts it: the middle of its ink is inside every clip in force
+      const rec = new Rec(sc.w, sc.h);
+      paintText(rec as unknown as CanvasRenderingContext2D, t);
+      const r = t.runs[0], sx = r.sx ?? 1, sy = r.sy ?? 1, mt = stubMeasure(r.s, t.font, t.size);
+      for (const e of t.echoes!) {
+        const calls = rec.calls.filter((c) => c.op === 'fillText' && Math.abs(c.x - e.dx / sx) < 1e-6 && Math.abs(c.y - e.dy / sy) < 1e-6);
+        expect(calls.length, `${JSON.stringify(s.seeds)}: repeat at ${e.dy} not drawn`).toBeGreaterThan(0);
+        for (const c of calls) {
+          reps++;
+          const mid = Rec.at(c, c.x + (mt.right - mt.left) / 2, c.y - mt.ascent / 2);
+          for (const q of c.clips) expect(inQuad(mid, q), `${JSON.stringify(s.seeds)} ${s.format}: the repeat at ${e.dy} is cut away by the split's clip`).toBe(true);
+        }
+      }
+      // the run itself is still cut at the split
+      const own = rec.calls.filter((c) => c.op === 'fillText' && c.x === 0 && c.y === 0);
+      expect(own.length).toBeGreaterThan(0);
+      for (const c of own) expect(c.clips.length).toBe(1);
+    }
+    console.log(`repeat + split: ${n} designs, ${reps} repeats drawn`);
+    expect(n).toBeGreaterThan(40);
+  });
+  test('an outlined line or repeat: an outside stroke, its joins mitred only up to a right angle (no spike past the box)', () => {
+    const log: TextCall[] = [];
+    const undo = stubOffscreen(log);
+    let strokes = 0, lines = 0;
+    try {
+      for (let i = 0; i < 120; i++) {
+        const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': 'outline' }; if (i % 2) s.pick.layout = 'repeat';
+        const sc = solve(s, stubMeasure).scene;
+        for (const t of texts(sc)) {
+          if (!t.hollow && !t.echoes?.some((e) => e.outline)) continue;
+          lines++;
+          const rec = new Rec(sc.w, sc.h, log), from = log.length;
+          paintText(rec as unknown as CanvasRenderingContext2D, t);
+          const mine = log.slice(from);
+          for (const [k, c] of mine.entries()) {
+            if (c.op !== 'strokeText') continue;
+            strokes++;
+            const why = `${JSON.stringify(s.seeds)} ${t.part}: join ${c.lineJoin}, mitre limit ${c.miterLimit}`;
+            expect(c.lineJoin === 'bevel' || (c.lineJoin === 'miter' && c.miterLimit <= 1.5), why).toBe(true);
+            // on a layer, the glyphs then cut out of the stroke: only its outside shows
+            expect(c.ctx, why).not.toBe(rec);
+            const cut = mine.slice(k + 1).find((d) => d.op === 'fillText' && d.ctx === c.ctx && d.s === c.s && d.x === c.x && d.y === c.y);
+            expect(cut?.gco, why).toBe('destination-out');
+          }
+          expect(rec.images.length, `${t.part}: the layer laid on`).toBeGreaterThan(0);
+        }
+      }
+    } finally { undo(); }
+    console.log(`outlined: ${lines} items, ${strokes} strokes`);
+    expect(lines).toBeGreaterThan(80);
   });
 });
 

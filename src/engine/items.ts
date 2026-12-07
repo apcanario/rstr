@@ -18,34 +18,39 @@ export function runInk(m: Measure, font: FontRef, size: number, tracking: number
 
 export function mkText(m: Measure, o: TextIn): TextItem {
   const tracking = o.tracking ?? 0;
-  const rects: Rect[] = [];
+  const rects: Rect[] = [], echoRects: Rect[] = [];
   for (const r of o.runs) {
     if (!r.s) continue;
     let ink = runInk(m, o.font, o.size, tracking, r);
     const ink0 = ink;
     if (o.hollow && o.stroke) {
-      // a hollow line's stroke is centred on the contours, its local width the world width over the thinner scale
-      const sx = r.sx ?? 1, sy = r.sy ?? 1, lw = o.stroke.width / Math.min(sx, sy), ex = (lw * sx) / 2, ey = (lw * sy) / 2;
+      // a hollow line's stroke lies outside the contours (review R26 S1), its local width the world width over the
+      // thinner scale: the whole of it reaches past the glyphs
+      const sx = r.sx ?? 1, sy = r.sy ?? 1, lw = o.stroke.width / Math.min(sx, sy), ex = lw * sx, ey = lw * sy;
       ink = { x: ink.x - ex, y: ink.y - ey, w: ink.w + 2 * ex, h: ink.h + 2 * ey };
     } else {
       const sw = o.stroke ? o.stroke.width : 0;   // paint shows the outer half of a stroke twice this wide
       if (sw) ink = { x: ink.x - sw, y: ink.y - sw, w: ink.w + 2 * sw, h: ink.h + 2 * sw };
     }
-    // an outlined echo (Brutalist's repeats, R26) reaches past the glyphs by half its stroke
+    // an outlined echo (Brutalist's repeats, R26) reaches past the glyphs by its whole stroke (an outside stroke)
     const echoBox = (e: { dx: number; dy: number; outline?: number }) => {
       if (!e.outline) return { ...ink, x: ink.x + e.dx, y: ink.y + e.dy };
-      const sx = r.sx ?? 1, sy = r.sy ?? 1, lw = e.outline / Math.min(sx, sy), ex = (lw * sx) / 2, ey = (lw * sy) / 2;
+      const sx = r.sx ?? 1, sy = r.sy ?? 1, lw = e.outline / Math.min(sx, sy), ex = lw * sx, ey = lw * sy;
       return { x: ink0.x + e.dx - ex, y: ink0.y + e.dy - ey, w: ink0.w + 2 * ex, h: ink0.h + 2 * ey };
     };
-    const all = [ink, ...(o.echoes ?? []).map(echoBox)];
-    rects.push(union(all));
+    rects.push(ink);
+    echoRects.push(...(o.echoes ?? []).map(echoBox));
   }
-  let local = rects.length ? union(rects) : { x: 0, y: 0, w: 0, h: 0 };
+  // a split line's cut (Brutalist) clips the run only, never its echoes (paint draws them outside it: review R26 E1);
+  // any other clip cuts the echoes too
+  const split = o.lineFill === 'split';
+  let local = rects.length ? union(split ? rects : [...rects, ...echoRects]) : { x: 0, y: 0, w: 0, h: 0 };
   if (o.clip) {
     const c = o.clip;
     const x = Math.max(local.x, c.x), y = Math.max(local.y, c.y);
     local = { x, y, w: Math.max(0, Math.min(local.x + local.w, c.x + c.w) - x), h: Math.max(0, Math.min(local.y + local.h, c.y + c.h) - y) };
   }
+  if (split && echoRects.length) local = union([local, ...echoRects]);
   const scale = Math.min(...o.runs.map((r) => Math.min(r.sx ?? 1, r.sy ?? 1)), 1e9);
   return {
     kind: 'text', slot: o.slot, part: o.part, font: o.font, size: o.size, tracking, runs: o.runs, xf: o.xf, clip: o.clip,
