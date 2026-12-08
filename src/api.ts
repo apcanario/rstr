@@ -9,9 +9,9 @@ import { atEveryWeight, available, bundledFaces, coreFailures, ensure, isKeyLoad
 import type { Drawn } from './app/App';
 import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
-import { solve, unloadedFaces } from './engine/layout';
+import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
+import { clumsyOf, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
 import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
@@ -64,6 +64,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     migrate: (raw: unknown) => migrate(raw),
     scene: (raw: unknown) => { const s = migrate(raw); return scene(s, browserMeasure(), useOf(s)); },
     solve: (raw: unknown) => { const s = migrate(raw); const r = solve(s, browserMeasure(), useOf(s)); return { layout: r.scene.layout, pairing: r.scene.pairing, tried: r.tried, failures: r.failures }; },
+    /** One candidate of solve alone (review R27 S6): the frame it built and the failures that stopped it. */
+    candidate: (raw: unknown, k: number) => { const s = migrate(raw); return candidate(s, browserMeasure(), useOf(s), k); },
     check: (raw: unknown) => { const s = migrate(raw); return check(scene(s, browserMeasure(), useOf(s))); },
     render: (canvas: HTMLCanvasElement, raw: unknown) => { const s = migrate(raw); return render(canvas, s, null, useOf(s)); },
     /** Full-size export as a data URL. */
@@ -231,6 +233,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       brutalWidth: (o: Opts) => runBrutalWidth(browserMeasure(), o, resolve),
       /** R26: the cropped title through its waiver of rule 1 and the 60% glyph rule, real fonts (spec 8.3). */
       cropped: (o: Opts) => runCropped(browserMeasure(), o, resolve),
+      /** Neo's titles on four lines with the real fonts (review R27 S2). */
+      neoLines: (o: Opts) => runNeoLines(browserMeasure(), o, resolve),
       /** R21 (spec 10.3 `type.weight`): 9.2 at every title weight offered, real fonts. */
       weights: (o: Parameters<typeof runWeights>[1]) => runWeights(browserMeasure(), o, resolve),
       /** The title weights any display family of the style offers (one weights call per weight, so a run reports as it goes). */

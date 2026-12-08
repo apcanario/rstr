@@ -53,7 +53,7 @@ describe('the shared graphics library (spec 8.0)', () => {
 describe('Advanced offers only the shade renders a style draws (review R22 S2)', () => {
   for (const style of ['swiss', 'brutal'] as const) test(style, () => {
     let seen = 0;
-    for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: 12, variants: 'cycle', pick: { motif: 'shade' } })) {
+    for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: 12, variants: 'cycle', pick: pickForGraphic(style, 'shade') })) {
       const sc = solve(s, stubMeasure).scene, c = allControls(advancedOf(s, sc)).find((x) => x.id === paramKey('shade', 'render'));
       if (!c || c.kind !== 'range') continue;
       seen++;

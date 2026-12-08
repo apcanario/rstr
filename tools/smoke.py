@@ -44,6 +44,8 @@ R19_MIN = {'grain': 9, 'grain_each': 7, 'grunge': 14, 'grunge_mid': 0.06, 'vhs':
 # 286, and the ceilings are those figures (review bundle 7 S3).
 GUARD_CEILING = {('vapor', 'grain'): 16, ('vapor', 'grunge'): 20}
 # Review bundle 6 M3: the most of a style's layers the layer run may flag with real fonts, per format (spec 8.6).
+# review R27 S6: the most any one layout of Raw or Neo may take of that dialect's 300 shuffles (each draws one in three)
+DIALECT_LAYOUT_BAR = 0.45
 FLAG_CEILING = {'swiss': 0.09, 'pomo': 0.09, 'brutal': 0.12, 'vapor': 0.11}
 
 
@@ -128,6 +130,10 @@ with served() as url, browser() as b:
                     fail(f'9.2 layers swiss {d} {fmt}: a fallback the layers caused: {x}')
                 if r['layers'] and r['flagged'] / r['layers'] > FLAG_CEILING['swiss']:
                     fail(f'9.2 layers swiss {d} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over Swiss\'s real-font ceiling of {100 * FLAG_CEILING["swiss"]:.0f}%')
+        # review R27 S2: Neo titles on four lines with the real fonts (spec 8.3: four only in the widest faces), counted
+        for fmt in FORMATS:
+            r = pg.evaluate('(o) => window.__rstr.proof.neoLines(o)', {'formats': [fmt], 'n': max(8, N // 25), 'variants': 'cycle', 'pairings': True})
+            print(f'neo title lines {fmt:4}: {r["count"]} designs, {r["titled"]} titled, {r["four"]} on four lines ({100 * r["four"] / max(1, r["titled"]):.1f}%) {r["pairings"]}')
         # R27: the layer lists in each Brutalist dialect alone, the flagged share under Brutalist's ceiling (spec 8.3, 8.6)
         for d in ['heavy', 'raw', 'neo']:
             for fmt in FORMATS:
@@ -643,9 +649,12 @@ with served() as url, browser() as b:
                 for fmt in FORMATS:
                     v = pg.evaluate('([s, f, d]) => window.__rstr.proof.variety(s, f, 300, { dialect: d })', [style, fmt, d])
                     miss = {k: x for k, x in v['missing'].items() if x}
-                    print(f'variety {style:6} {fmt:4}  {d}: 60 shuffles: {v["repeats60"]} repeats; 300: missing {miss or "nothing"}; top layout {v["top"]["layout"]} {v["top"]["share"] * 100:.0f}%')
+                    print(f'variety {style:6} {fmt:4}  {d}: 60 shuffles: {v["repeats60"]} repeats; 300: missing {miss or "nothing"}; top layout {v["top"]["layout"]} {v["top"]["share"] * 100:.0f}%; layouts ' + ', '.join(f'{l} {x * 100:.0f}%' for l, x in v['shares'].items()))
                     if style in ENFORCED and not v['pass']['sixty']:
                         fail(f'variety {style} {fmt} {d}: {v["repeats60"]} repeats in 60')
+                    # review R27 S6: no layout of a Brutalist dialect above 45% of its shuffles (each is drawn one in three)
+                    if style == 'brutal' and d in ('raw', 'neo') and v['top']['share'] > DIALECT_LAYOUT_BAR:
+                        fail(f'variety brutal {fmt} {d}: {v["top"]["layout"]} takes {v["top"]["share"] * 100:.0f}% of 300 shuffles, over {DIALECT_LAYOUT_BAR * 100:.0f}%')
         print(f'variety: enforced for {", ".join(ENFORCED)}')
         # row R10 (review R10 S3): every Advanced value of every non-library control, and every colour edit (each design
         # colour set to each other and to grey), through 9.2 with the real fonts, per style x format x mode, seed sets 0

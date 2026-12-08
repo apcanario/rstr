@@ -8,6 +8,10 @@ import type { Dialect } from '../../spec';
 export const RAW_LAYOUTS = ['document', 'frames', 'clash'];
 /** Neo's three layouts (spec 8.3). */
 export const NEO_LAYOUTS = ['cards', 'window', 'billboard'];
+/** Raw's graphics (spec 8.3): gradgrid in squares and crosses only, shade in dither only. */
+export const RAW_GRAPHICS = ['cells', 'placeholder', 'rules', 'lines', 'barcode', 'bars', 'blocks', 'arrow', 'asterisks', 'numeral', 'hazard', 'gradgrid', 'shade'];
+/** Neo's graphics (spec 8.3): shade in steps or halftone only. */
+export const NEO_GRAPHICS = ['burst', 'cells', 'placeholder', 'arrow', 'asterisks', 'disc', 'blocks', 'quarter', 'tri', 'squares', 'steps', 'gradgrid', 'shade', 'hazard', 'barcode'];
 /** Brutalist's three dialects (spec 8.3), in the order of the Dialect control. */
 export const BRUTAL_DIALECTS: Dialect[] = ['heavy', 'raw', 'neo'];
 /** How the layout stream picks a dialect where none is set (spec 8.3: Heavy 50, Raw 25, Neo 25 in 100). */

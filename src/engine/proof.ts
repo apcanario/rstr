@@ -194,6 +194,8 @@ export interface Variety {
   repeats60: number;
   /** What never appeared in the shuffles (spec: every layout, graphic, palette and pairing in 300). */
   missing: VarietyLists;
+  /** Each layout's share of the shuffles (review R27 S6: a dialect's layouts are printed, no one above 45%). */
+  shares: Record<string, number>;
   /** The most frequent layout and its share (spec: at most 25%). */
   top: { layout: string; share: number };
   pass: { sixty: boolean; coverage: boolean; share: boolean };
@@ -240,7 +242,8 @@ export function varietyOf(rows: VarietyRow[], lists: VarietyLists): Variety {
   const [layout, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
   const share = rows.length ? n / rows.length : 0;
   const coverage = Object.values(missing).every((l) => l.length === 0);
-  return { count: rows.length, repeats60, missing, top: { layout, share }, pass: { sixty: repeats60 === 0, coverage, share: share <= 0.25 } };
+  const shares = Object.fromEntries([...counts.entries()].sort((a, b) => b[1] - a[1]).map(([l, k]) => [l, rows.length ? k / rows.length : 0]));
+  return { count: rows.length, repeats60, missing, shares, top: { layout, share }, pass: { sixty: repeats60 === 0, coverage, share: share <= 0.25 } };
 }
 
 /** Seeds of the i-th draw of a variety run from a base: every facet new, as Shuffle with nothing locked. */
@@ -605,6 +608,24 @@ export function runCropped(m: Measure, o: Opts = {}, resolve?: Resolve): CropRep
       }
     }
     if (off) { r.cropped++; r.sides[off] = (r.sides[off] ?? 0) + 1; }
+  }
+  return r;
+}
+
+/**
+ * Neo's title lines (spec 8.3, review R27 S2): over the specs of `o` with the dialect set to Neo, how many titles were
+ * set, how many on four lines (the widest faces, where three cannot hold the title), and with which pairings.
+ */
+export interface NeoLinesReport { count: number; titled: number; four: number; pairings: Record<string, number>; }
+export function runNeoLines(m: Measure, o: Opts = {}, resolve?: Resolve): NeoLinesReport {
+  const r: NeoLinesReport = { count: 0, titled: 0, four: 0, pairings: {} };
+  for (const spec of specs({ ...o, styles: ['brutal'], pick: { ...o.pick, dialect: 'neo' } })) {
+    r.count++;
+    const sc = solve(spec, m, resolve?.(spec)).scene;
+    const lines = new Set(sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !i.extra).map((i) => i.part));
+    if (!lines.size) continue;
+    r.titled++;
+    if (lines.size >= 4) { r.four++; r.pairings[sc.pairing] = (r.pairings[sc.pairing] ?? 0) + 1; }
   }
   return r;
 }

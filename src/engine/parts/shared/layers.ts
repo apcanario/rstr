@@ -368,7 +368,8 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
       const out = soloSet(p.slot, L, p.room) ?? [];
       read(p, out);
       for (const it of out) {
-        if (it.kind === 'text') { it.lid = p.id; it.extra = true; it.part = p.id + '.' + it.part; }
+        // a group (lines that may touch) is the layer's own: never shared with the lead's or another layer's (review R27 S1)
+        if (it.kind === 'text') { it.lid = p.id; it.extra = true; it.part = p.id + '.' + it.part; if (it.group) it.group = it.group + ':' + p.id; }
         items.push(it);
       }
       continue;

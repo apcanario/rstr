@@ -16,25 +16,31 @@
  * Brutalist hash 9bf54414 to 9d205f5b for R27 (on purpose: the layout seed draws Raw and Neo beside Heavy for a design with
  * no dialect set); the same 240 Scenes with the dialect pinned to Heavy still hash to 9bf54414 (a Heavy design reads its
  * layout stream as before R27); Swiss, Postmodern and Vaporwave held.
+ * Brutalist hash 9d205f5b to 9b2fef92 for the R27 review fixes (on purpose: in Raw `clash` the caption sits under a rule
+ * and the huge word is a group apart from the rest of the title, M1 and S1; Neo's window takes its corner where the
+ * corner card would be too small to draw, S3; a billboard whose foot row holds no graphic card gets one, S6); the
+ * Heavy-pinned hash, 9bf54414, is now a test of its own (S4); Swiss, Postmodern and Vaporwave held.
  */
 import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { specs } from '../src/engine/proof';
-import type { StyleId } from '../src/engine/spec';
+import type { Spec, StyleId } from '../src/engine/spec';
 
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
   swiss: '48d623c3',
   pomo: '1a873d7d',
-  brutal: '9d205f5b',
+  brutal: '9b2fef92',
   vapor: 'cabbe2a2',
 };
+/** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
+const SNAPSHOT_HEAVY = '9bf54414';
 
 // `lid` (the layer an item draws, R17) is new data on the same items: a v1 design must draw as it did (spec 8.6)
 const round = (k: string, v: unknown) => (k === 'lid' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
-export function sceneHash(style: StyleId): string {
+export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}): string {
   let h = 2166136261;
-  for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16'], n: 40, variants: 'cycle' })) {
+  for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16'], n: 40, variants: 'cycle', pick })) {
     const sc = solve(s, stubMeasure).scene;
     const str = JSON.stringify([sc.layout, sc.frame, sc.transform, sc.palette, sc.pairing, sc.items], round);
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -48,6 +54,11 @@ describe('unchanged styles (snapshot on the stub measure)', () => {
       expect(sceneHash(style), `${style} Scenes changed: if on purpose, update the hash and say so in the changelog`).toBe(SNAPSHOT[style]);
     }, 240000);
   }
+  // review R27 S4: the same 240 Brutalist Scenes with the dialect pinned to Heavy hash as Brutalist did before R27 (a
+  // Heavy design reads its layout stream as it did), so no later row moves Heavy quietly
+  test('brutal pinned to Heavy', () => {
+    expect(sceneHash('brutal', { dialect: 'heavy' }), 'Heavy-pinned Brutalist Scenes changed: if on purpose, update the hash and say so in the changelog').toBe(SNAPSHOT_HEAVY);
+  }, 240000);
   test.skipIf(!process.env.RSTR_SNAPSHOT_ALL)('print every style\'s hash', () => {
     for (const s of ['swiss', 'pomo', 'brutal', 'vapor'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
   }, 120000);

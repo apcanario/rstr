@@ -71,7 +71,7 @@ const inkOn = (P: PartCtx['P'], bg: string, px: number) => firstInk([P.ink, P.gr
 export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
   const { W, m, P, T, spec } = c, force = c.fallback, B = plan.boxes, w = wantsOf(c.tx);
   if (!force && (['caption', 'info', 'subtitle', 'title'] as const).some((s) => w[s] && !B[s])) return null;
-  const bw = plan.border ?? 3, { ts, pad, capH } = rawMetrics(W, bw);
+  const bw = plan.border ?? 3, { ts, pad, rw, capH } = rawMetrics(W, bw);
   const titleF = T.plainBold ?? T.plain ?? T.text, plainF = T.plain ?? T.text, mono = T.mono;
   const LF = rawTypeOf(spec);
   const rects: Item[] = [], texts: TextItem[] = [];
@@ -84,8 +84,10 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
   let tpx = 0, tsz = ts;
   const at = (s: string, f: TextItem['font'], px: number, x: number, base: number, slot: TextItem['slot'], part: string, bg: string, min: number) => {
     const mt = m(s, f, px), ink = inkOn(P, bg, px);
-    // the title's lines are set solid (spec 8.3): they may touch, as one group
-    texts.push(mkText(m, { slot, part, font: f, size: px, runs: [{ s, x: x + mt.left, y: base }], fill: ink, ink: [ink], min, ...(slot === 'title' ? { group: 'raw-title' } : {}) }));
+    // the title's lines are set solid (spec 8.3): they may touch, as one group; in `clash` the huge word is a group of
+    // its own, so the rest of the title, butted under it, is held to rule 2 against it (review R27 S1). A layer beyond
+    // the slots takes its own group (shared/layers.ts), so a second headline is held to rule 2 against the lead
+    texts.push(mkText(m, { slot, part, font: f, size: px, runs: [{ s, x: x + mt.left, y: base }], fill: ink, ink: [ink], min, ...(slot === 'title' ? { group: clash && part === 'line0' ? 'raw-word' : 'raw-title' } : {}) }));
     return mt;
   };
   /** The table: every cell bordered, tight; the label in the mono, the value in the plain face; the accent on one cell at most. */
@@ -145,9 +147,13 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
     }
     if (w.info) { const h = table({ x: R.x, y, w: Math.min(R.w, Math.round(R.w * 0.8)), h: 0 }, y); if (h === null) return null; y += h + bw / 2 + butt; }
     if (w.caption) {
+      // the caption a line of mono under a full-width rule (spec 8.3; review R27 M1)
       const f = fitLine(m, c.tx.caption.v.trim(), mono, tsz, MIN.caption, R.w, 0, force);
       if (!f) { if (!force) return null; }
-      else { at(f.lines[0], mono, f.size, R.x, y + f.asc, 'caption', 'line0', P.ground, MIN.caption); y += f.height; }
+      else {
+        rects.push(mkRect({ x: R.x, y, w: R.w, h: rw }, P.ink, { part: 'rule' })); y += rw + butt;
+        at(f.lines[0], mono, f.size, R.x, y + f.asc, 'caption', 'line0', P.ground, MIN.caption); y += f.height;
+      }
     }
     if (y - R.y > R.h + 0.5 && !force) return null;
     // at the foot of the page, the block sits on the region's bottom

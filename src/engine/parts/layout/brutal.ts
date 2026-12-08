@@ -22,7 +22,9 @@ import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, ty
 import { choice, human, layoutPicker, paramChoice, sizeControl, transformControl, withDrawn, type Control, type Ranged } from '../../controls';
 import { mix } from '../../rng';
 import type { Dialect, Spec } from '../../spec';
-import { BRUTAL_DIALECTS, BRUTAL_DIALECT_ODDS, BRUTAL_DIALECT_SALT, NEO_LAYOUTS, NEO_OUTLINE, NEO_SHADOW, RAW_COLS, RAW_LAYOUTS } from '../shared/brutal-lists';
+import { BRUTAL_DIALECTS, BRUTAL_DIALECT_ODDS, BRUTAL_DIALECT_SALT, NEO_GRAPHICS, NEO_LAYOUTS, NEO_OUTLINE, NEO_SHADOW, RAW_COLS, RAW_GRAPHICS, RAW_LAYOUTS } from '../shared/brutal-lists';
+/** The graphics Raw and Neo list (spec 8.3); Heavy lists every one. */
+const BRUTAL_GRAPHICS_OF: Partial<Record<Dialect, string[]>> = { raw: RAW_GRAPHICS, neo: NEO_GRAPHICS };
 import { brutalDialectPlan } from './brutal-dialects';
 export { BRUTAL_DIALECTS, NEO_LAYOUTS, RAW_LAYOUTS };
 
@@ -34,19 +36,20 @@ export const BRUTAL_LAYOUTS_OF: Partial<Record<Dialect, string[]>> = { heavy: BR
 export const BRUTAL_ALL_LAYOUTS = [...BRUTAL_LAYOUTS, ...RAW_LAYOUTS, ...NEO_LAYOUTS];
 /**
  * The dialect a Brutalist spec draws in (spec 3, 8.3): a picked layout names its dialect and wins; then `pick.dialect`;
- * a first graphic picked by hand with no dialect set draws in Heavy, the dialect that lists every graphic; else the
- * layout seed by BRUTAL_DIALECT_ODDS, from a salted stream. Never the colour or type seed (9.3).
+ * else the layout seed by BRUTAL_DIALECT_ODDS, from a salted stream, and where a first graphic picked by hand is not in
+ * the drawn dialect's list, Heavy, the dialect that lists every graphic (review R27 E1: a graphic picked on a Raw or Neo
+ * design keeps its dialect). Never the colour or type seed (9.3).
  */
 export function brutalDialectOf(spec: Pick<Spec, 'pick' | 'seeds'> & { style?: Spec['style'] }): Dialect {
   if (spec.style && spec.style !== 'brutal') return 'heavy';
   const l = spec.pick.layout;
   if (l) for (const d of BRUTAL_DIALECTS) if (BRUTAL_LAYOUTS_OF[d]!.includes(l)) return d;
   if (spec.pick.dialect && BRUTAL_DIALECTS.includes(spec.pick.dialect)) return spec.pick.dialect;
-  if (spec.pick.motif) return 'heavy';
   const u = rng(mix(spec.seeds.layout, BRUTAL_DIALECT_SALT))() * 100;
-  let acc = 0;
-  for (const [d, w] of BRUTAL_DIALECT_ODDS) { acc += w; if (u < acc) return d; }
-  return 'heavy';
+  let acc = 0, d: Dialect = 'heavy';
+  for (const [x, w] of BRUTAL_DIALECT_ODDS) { acc += w; if (u < acc) { d = x; break; } }
+  const m = spec.pick.motif;
+  return m && !(BRUTAL_GRAPHICS_OF[d] ?? []).includes(m) ? 'heavy' : d;
 }
 /** The Dialect control (spec 8.3, 10.2): Any lets the layout stream pick; a picked layout of another dialect goes. */
 export function brutalDialectControl() {

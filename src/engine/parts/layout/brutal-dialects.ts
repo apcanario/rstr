@@ -199,7 +199,8 @@ function raw(c: PartCtx): Plan {
   if (h.title && rest) stack += Math.min(4, estLines(rest, ts, iw)) * ts * 1.25;
   if (h.sub) stack += subLines(iw) * ts * 1.3;
   if (h.pairs) stack += h.pairs * rh;
-  if (h.cap) stack += capH;
+  // the caption under its rule (spec 8.3)
+  if (h.cap) stack += capH + rawMetrics(W, border).rw + 2;
   stack = Math.ceil(stack + ts);
   const bh = Math.min(area, Hb + stack);
   const region = { x: x0, y: atTop ? top : bot - bh, w: iw, h: bh };
@@ -293,9 +294,11 @@ function neo(c: PartCtx): Plan {
     const sH = h.sub ? subH(sw) : 0, iH = h.pairs ? infoH : 0, small = Math.max(sH, iH);
     // the graphic card behind a top corner of the big window
     const gs = Math.round(Math.min(iw * 0.3, (bot - y) * 0.22) * (0.8 + 0.2 * k[8])), left = k[9] < 0.5;
-    // where the corner card would leave the title less than three lines at its least size, the window takes the corner
+    // where the corner card would leave the title less than three lines at its least size, the window takes the corner;
+    // it takes it too where the card is under the least a graphic card may be (gcard), so the window never moves aside
+    // for a card that is not drawn (review R27 S3)
     const roomAt = (e0: number) => bot - y - e0 - small - bar - o - 2 * pad;
-    const corner = roomAt(Math.round(gs / 2)) >= W * 0.15;
+    const corner = gs >= W * 0.12 + extra && roomAt(Math.round(gs / 2)) >= W * 0.15;
     const e = corner ? Math.round(gs / 2) : 0;
     const bigF = { x: left ? x0 + e : x0, y: y + e, w: iw - e, h: Math.round(bot - y - e - small * (2 / 3)) };
     if (corner) gcard({ x: left ? x0 : x0 + iw - gs, y, w: gs, h: gs }, roleAt(2));
@@ -326,8 +329,23 @@ function neo(c: PartCtx): Plan {
       yb -= g2;
     }
     if (h.cap) { yb -= capH; textCard('caption', { x: k[6] < 0.5 ? x0 : x0 + iw - capW, y: yb, w: capW, h: capH }); yb -= g2; }
+    // where the foot row holds no graphic card (the subtitle and the info both on, or neither), a square graphic card on
+    // the side the caption leaves free, its foot under the row's cards by up to a third of its height, the title ending
+    // above it (review R27 S6: with no graphic, billboards differed only in palette and transform, and Shuffle's repeat
+    // guard redrew them into cards about half the time)
+    let tb = yb;
+    if (h.title && !cards.length && !c.keep) {
+      const gs = Math.round(Math.min(iw * 0.36, (yb - y) * 0.3) * (0.8 + 0.2 * k[8]));
+      const free = h.cap ? iw - capW - g2 : iw;
+      if (gs >= W * 0.12 + extra && free >= gs) {
+        const gx = h.cap ? (k[6] < 0.5 ? x0 + iw - gs : x0) : (k[9] < 0.5 ? x0 : x0 + iw - gs);
+        const rowTop = bot - rowH, gBot = rowH ? rowTop + Math.round(Math.min(gs / 3, rowH / 2)) : bot, gTop = gBot - gs;
+        gcard({ x: gx, y: gTop, w: gs, h: gs }, 'ground');
+        if (cards.length) tb = Math.min(yb, gTop - g2);
+      }
+    }
     // with layers beyond the slots (spec 8.6) the title leaves a band under it free for them
-    if (h.title) B.title = { x: x0, y, w: iw, h: Math.round((yb - y) * (c.keep ? 0.66 : 1)) };
+    if (h.title) B.title = { x: x0, y, w: iw, h: Math.round((tb - y) * (c.keep ? 0.66 : 1)) };
     else gcard({ x: x0, y, w: iw, h: yb - y }, 'ground');
   }
   plan.cards = cards;

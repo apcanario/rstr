@@ -15,10 +15,8 @@ import { allowedOf } from '../../elements';
 import { contrast } from '../../colour';
 import { heavyParams, numeralFits } from './brutal';
 
-/** Raw's graphics (spec 8.3): gradgrid in squares and crosses only, shade in dither only. */
-export const RAW_GRAPHICS = ['cells', 'placeholder', 'rules', 'lines', 'barcode', 'bars', 'blocks', 'arrow', 'asterisks', 'numeral', 'hazard', 'gradgrid', 'shade'];
-/** Neo's graphics (spec 8.3): shade in steps or halftone only. */
-export const NEO_GRAPHICS = ['burst', 'cells', 'placeholder', 'arrow', 'asterisks', 'disc', 'blocks', 'quarter', 'tri', 'squares', 'steps', 'gradgrid', 'shade', 'hazard', 'barcode'];
+import { NEO_GRAPHICS, RAW_GRAPHICS } from '../shared/brutal-lists';
+export { NEO_GRAPHICS, RAW_GRAPHICS };
 /**
  * The library ranges each dialect draws (review R22 S2 kind): Raw's gradgrid between square (2) and cross (4) in size or
  * weight (no tint: two colours and one accent), a triangle drawn as a cross; shade dither (3). Neo's shade steps or halftone.

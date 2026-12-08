@@ -185,6 +185,10 @@ export const brutalGraphics: GraphicsPart = {
   id: 'brutal', uses: BRUTAL_GRAPHICS, vocab: BRUTAL_GRAPHICS, motifs: BRUTAL_GRAPHICS,
   // what each dialect lists (spec 8.3): Heavy every graphic, Raw thirteen, Neo fifteen
   vocabOf: { heavy: BRUTAL_GRAPHICS, raw: RAW_GRAPHICS, neo: NEO_GRAPHICS },
+  // a graphic drawn by pick (the proof's runs over every graphic and its ranges) draws in Heavy, the dialect that lists
+  // every graphic over its whole range: unpinned, a picked graphic Raw or Neo lists may now draw in that dialect, with
+  // its narrower ranges (review R27 E1)
+  pickFor: () => ({ dialect: 'heavy' }),
   // spec 8.9 (R15): two colours and one accent (8.3): hard two-tone pictures, threshold first. A taste call for
   // Pedro to veto (review R15 M5): no full colour, and mono's greys are allowed though they are not palette colours
   treatments: { allow: ['mono', 'threshold', 'halftone', 'dither', 'duotone'], favourite: 'threshold' },

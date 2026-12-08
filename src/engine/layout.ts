@@ -289,6 +289,20 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
   return { scene: done(sceneOf(spec, r?.items ?? [], P, T, 'fallback', measured, r?.frame ?? '', r?.transform ?? 'none', r?.inert)), tried: CANDIDATES + 1, failures: last };
 }
 
+/**
+ * One candidate of `solve` alone (k from 0), for the proof: the failures that stopped it (rule 0: the text did not fit),
+ * or none where it passed, and the layout it drew where it built (review R27 S6: which candidate fails, on which rule).
+ */
+export function candidate(spec: Spec, m0: Measure, use: Use, k: number): { frame: string | null; failures: Failure[] } {
+  const P = choosePalette(spec), want = choosePairing(spec), T0 = drawnWith(spec, want, use);
+  const own = PAIRINGS[spec.style].find((p) => p.id === want.id);
+  const keep = T0 === want && own && own.display.weight !== want.display.weight ? ['display'] : [];
+  const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b), keep);
+  const b = build(spec, m0, P, T, k);
+  const r = passesAll(spec, m0, P, T, k, 'c' + k, new Map());
+  return { frame: b?.frame ?? null, failures: r.first ? [] : r.failures };
+}
+
 export function layout(spec: Spec, m: Measure, use: Use = {}): Scene {
   return solve(spec, m, use).scene;
 }

@@ -22,6 +22,7 @@ import { FORMAT_LIST } from '../src/engine/formats';
 import { contains, overlaps } from '../src/engine/geom';
 import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } from '../src/data/pairings';
 import type { Item, RectItem, Scene, TextItem } from '../src/engine/scene';
+import { mixOf, type Mix } from '../src/engine/colour';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -48,7 +49,8 @@ describe('the two dialects\' layouts through 9.2 (spec 8.3, 9.2)', () => {
         const r = runInvariants(stubMeasure, { styles: ['brutal'], n: 200, variants: 'cycle', pick: { layout, dialect: d }, ...(photo ? { photo } : {}) });
         expect(r.count).toBe(200 * 4 * 2);
         expect(r.failures.slice(0, 2), `${layout} ${photo ? 'with' : 'without'} a photo`).toEqual([]);
-        expect(r.fallbacks / r.count, `${layout} fallbacks`).toBeLessThan(0.1);
+        // review R27 M2: none (the stub gives 0; smoke demands 0 unpinned with the real fonts)
+        expect(r.fallbacks, `${layout} fallbacks`).toBe(0);
       }
     }, 900000);
   }
@@ -61,6 +63,8 @@ describe('variety (spec 8.0, 8.3)', () => {
       console.log(`variety brutal ${d} ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty, `${d} ${f}`).toBe(true);
       expect(v.missing, `${d} ${f}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
+      // review R27 S6: each of a dialect's layouts is drawn one in three; through Shuffle's repeat guard none takes over 45%
+      if (d !== 'heavy') expect(v.top.share, `${d} ${f}: ${JSON.stringify(v.shares)}`).toBeLessThanOrEqual(0.45);
       for (let w = 0; w < 10; w++) expect(runVariety(stubMeasure, 'brutal', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 41) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
     }
   }, 1800000);
@@ -144,6 +148,21 @@ describe('Raw (spec 8.3)', () => {
       for (const t of texts(sc)) if (t.slot !== 'title') expect(t.px, `${t.slot}.${t.part} ${sc.frame} ${JSON.stringify(s.seeds)}`).toBeLessThanOrEqual(big / 4 + 1e-6);
     }
     expect(n).toBeGreaterThan(200);
+  }, 300000);
+  test('with a photo, the accent is on two items at most; the plates under text over the photo do not count (spec 8.3, 8.9; review R27 M3)', () => {
+    let some = 0, plated = 0;
+    for (let i = 0; i < N; i++) {
+      const s = brutal(i, 'raw', 0x7a43);
+      s.marks = 'off'; s.photo = { id: 'test-portrait', treatment: null, place: null };
+      const sc = solve(s, stubMeasure).scene, P = choosePalette(s);
+      if (P.accent === P.ink || P.accent === P.ground) continue;
+      const hit = sc.items.filter((it) => !(it.kind === 'graphic' && it.name === 'photo') && !(it.kind === 'rect' && it.plate) && colours(it).includes(P.accent));
+      expect(hit.length, `${sc.frame} ${JSON.stringify(s.seeds)}`).toBeLessThanOrEqual(2);
+      if (hit.length) some++;
+      if (sc.items.some((it) => it.kind === 'rect' && it.plate)) plated++;
+    }
+    console.log(`raw with a photo: ${some} designs with the accent, ${plated} with plates`);
+    expect(some).toBeGreaterThan(30);
   }, 300000);
   test('every table cell has its border in the Scene (2 to 6 px); the accent is on two items at most', () => {
     let tables = 0, some = 0;
@@ -231,7 +250,7 @@ describe('Neo (spec 8.3)', () => {
     expect(offsets.size).toBeGreaterThan(10);
   }, 300000);
   test('cards: three to six cards, the title\'s the largest; the billboard\'s title outlined with an echo in ink', () => {
-    let cardsN = 0, bills = 0;
+    let cardsN = 0, bills = 0, echoed = 0;
     for (const { s, sc } of designs('neo', 0x7e02)) {
       const cs = rects(sc).filter((r) => r.part === 'card' || r.part === 'pill');
       if (sc.frame === 'cards' && sc.layout !== 'fallback') {
@@ -249,10 +268,14 @@ describe('Neo (spec 8.3)', () => {
         if (!ts.length) continue;
         bills++;
         for (const t of ts) { expect(t.stroke).toBeDefined(); expect(t.echoes?.[0]?.paint).toBe(choosePalette(s).ink); }
+        // review R27 M3: the echo is offset as the cards' shadows are (one offset per design)
+        for (const t of ts) for (const r of cs) expect({ dx: t.echoes![0].dx, dy: t.echoes![0].dy }, JSON.stringify(s.seeds)).toEqual({ dx: r.shadow!.dx, dy: r.shadow!.dy });
+        if (cs.length) echoed++;
       }
     }
     expect(cardsN).toBeGreaterThan(50);
     expect(bills).toBeGreaterThan(50);
+    expect(echoed).toBeGreaterThan(30);
   }, 300000);
   test('no quarter turn; a tilt of the whole about one roll in six', () => {
     let t = 0;
@@ -261,13 +284,30 @@ describe('Neo (spec 8.3)', () => {
   }, 300000);
 });
 
+/** The colours an item mixes from `own` by its recorded recipes (`mixed`), recomputed; a recipe may name a colour mixed by another. */
+function mixedFrom(it: Item, own: Set<string>): Set<string> {
+  const ok = new Set(own), lc = (x: string) => x.toLowerCase();
+  const recipes: [string, Mix][] = it.kind === 'graphic' ? Object.entries(it.mixed ?? {}).map(([k, m]) => [it.colours[k] ?? '', m]) : it.mixed ? [[typeof it.fill === 'string' ? it.fill : '', it.mixed.fill]] : [];
+  for (let more = true; more;) {
+    more = false;
+    for (const [c, m] of recipes) {
+      if (!c || ok.has(lc(c)) || ![m.a, m.b, ...(m.c ? [m.c] : [])].every((x) => ok.has(lc(x)))) continue;
+      if (lc(mixOf(m)) === lc(c)) { ok.add(lc(c)); more = true; }
+    }
+  }
+  for (const x of own) ok.delete(x);
+  return ok;
+}
+
 describe('colour (spec 8.3: two colours and one accent bind Heavy and Raw)', () => {
   test('Heavy and Raw designs paint with the ground, the ink and the accent only (steps mixed from them are recorded as mixed)', () => {
     for (const d of ['heavy', 'raw'] as Dialect[]) for (const { s, sc } of designs(d, 0xc010)) {
       const P = choosePalette(s), own = new Set([P.ground, P.ink, P.accent].map((x) => x.toLowerCase()));
       for (const it of sc.items) {
         if (it.kind === 'graphic' && (it.name === 'photo' || it.layer === 'mark')) continue;
-        const mixed = new Set(it.kind === 'graphic' ? Object.keys(it.mixed ?? {}).map((k) => it.colours[k]?.toLowerCase()) : []);
+        // review R27 M3: a mixed colour passes only where it is mixed from the ground, the ink and the accent (or from a
+        // colour mixed from them), recomputed from its recipe
+        const mixed = mixedFrom(it, own);
         for (const c of colours(it)) if (!own.has(c.toLowerCase()) && !mixed.has(c.toLowerCase())) throw new Error(`${d} ${sc.frame} ${it.kind} ${it.kind === 'graphic' ? it.name : ''} paints ${c} (${JSON.stringify(s.seeds)})`);
       }
     }
@@ -316,4 +356,122 @@ describe('fonts (spec 6)', () => {
       expect(sc.faces.filter((k) => !fetched.has(k) && !CORE_FONTS.some((c) => faceKey(c) === k)), `${d} ${sc.frame}`).toEqual([]);
     }
   });
+});
+
+describe('review R27 fixes', () => {
+  test('E1: a graphic picked on an unpinned Raw or Neo design keeps the dialect; one only Heavy lists draws Heavy', () => {
+    const lists: Record<string, string[]> = { raw: RAW_GRAPHICS, neo: NEO_GRAPHICS };
+    const seen: Record<string, number> = { raw: 0, neo: 0 };
+    for (let i = 0; i < 120; i++) {
+      const s = brutal(i, null, 0x5150), d = brutalDialectOf(s);
+      if (d === 'heavy') continue;
+      const sc = solve(s, stubMeasure).scene, g = sc.graphics[0];
+      expect(BRUTAL_LAYOUTS_OF[d], `${d} drew ${sc.frame}`).toContain(sc.frame);
+      if (g && lists[d].includes(g)) {
+        const t = structuredClone(s);
+        t.pick.motif = g;
+        expect(brutalDialectOf(t), `${d} with ${g} picked`).toBe(d);
+        expect(BRUTAL_LAYOUTS_OF[d], `${d} with ${g} picked drew ${solve(t, stubMeasure).scene.frame}`).toContain(solve(t, stubMeasure).scene.frame);
+        seen[d]++;
+      }
+      // slab is Heavy's alone: picked, the design draws in Heavy
+      const h = structuredClone(s);
+      h.pick.motif = 'slab';
+      expect(brutalDialectOf(h)).toBe('heavy');
+      expect(BRUTAL_LAYOUTS_OF.heavy).toContain(solve(h, stubMeasure).scene.frame);
+    }
+    expect(seen.raw).toBeGreaterThan(10);
+    expect(seen.neo).toBeGreaterThan(10);
+  }, 300000);
+
+  // a Raw or Neo design with a second headline layer (spec 8.6) set by the same setter as the lead
+  const twoHeads = (i: number, d: Dialect): Spec => {
+    const s = brutal(i, d, 0x5151);
+    s.text = [
+      { id: 't1', level: 'headline', v: 'Signal and noise', on: true, pos: null },
+      { id: 't2', level: 'headline', v: 'Second headline', on: true, pos: null },
+      { id: 't3', level: 'subhead', v: 'A modular identity system', on: true, pos: null },
+    ];
+    return s;
+  };
+  test('S1: a second headline\'s title lines are a group apart from the lead\'s, so rule 2 holds between them', () => {
+    let n = 0;
+    for (const d of NEW) for (let i = 0; i < 40; i++) {
+      const sc = solve(twoHeads(i, d), stubMeasure).scene;
+      const lead = texts(sc).filter((t) => t.slot === 'title' && !t.extra), extra = texts(sc).filter((t) => t.slot === 'title' && t.extra && t.group);
+      if (!lead.length || !extra.length) continue;
+      n++;
+      for (const e of extra) for (const l of lead) expect(e.group, `${d} ${sc.frame}`).not.toBe(l.group);
+      // the same item moved over the lead's first line: rule 2 must see it
+      const moved = { ...extra[0], quad: lead[0].quad };
+      const hand: Scene = { ...sc, items: [...sc.items, moved] };
+      expect(check(hand, [2]).some((f) => f.rule === 2), `${d} ${sc.frame}`).toBe(true);
+    }
+    expect(n).toBeGreaterThan(20);
+  }, 300000);
+  test('S1: in clash the rest of the title is held to rule 2 against the huge word', () => {
+    let n = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = brutal(i, 'raw', 0x5152);
+      s.pick.layout = 'clash';
+      const sc = solve(s, stubMeasure).scene, ts = texts(sc).filter((t) => t.slot === 'title' && !t.extra);
+      const word = ts.find((t) => t.part === 'line0'), rest = ts.filter((t) => t.part !== 'line0');
+      if (!word || !rest.length) continue;
+      n++;
+      for (const r of rest) expect(r.group).not.toBe(word.group);
+    }
+    expect(n).toBeGreaterThan(20);
+  }, 300000);
+  test('M1: in clash the caption is a line of mono under a full-width rule', () => {
+    let n = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = brutal(i, 'raw', 0x5154);
+      s.pick.layout = 'clash'; s.marks = 'off';
+      const sc = solve(s, stubMeasure).scene, cap = texts(sc).find((t) => t.slot === 'caption' && !t.extra);
+      if (!cap || sc.layout === 'fallback' || sc.transform !== 'none') continue;
+      n++;
+      const top = Math.min(...cap.quad.map((p) => p[1])), x0 = Math.min(...cap.quad.map((p) => p[0]));
+      const rule = rects(sc).find((r) => r.part === 'rule' && r.r.y + r.r.h <= top + 0.5 && top - (r.r.y + r.r.h) < sc.w * 0.03 && r.r.x <= x0 + 0.5);
+      expect(rule, JSON.stringify(s.seeds)).toBeDefined();
+      expect(rule!.r.w).toBeGreaterThan(sc.w * 0.8);
+    }
+    expect(n).toBeGreaterThan(30);
+  }, 300000);
+  test('S6: a billboard with the subtitle and the info both on draws a graphic card', () => {
+    let n = 0, drawn = 0;
+    for (let i = 0; i < 200; i++) {
+      const s = brutal(i, 'neo', 0x5155);
+      s.pick.layout = 'billboard';
+      const sc = solve(s, stubMeasure).scene;
+      if (sc.layout === 'fallback') continue;
+      n++;
+      if (sc.graphics.length) drawn++;
+    }
+    console.log(`billboard with the default text: ${drawn} of ${n} draw a graphic`);
+    expect(drawn / n).toBeGreaterThan(0.6);
+  }, 300000);
+  test('S3: Neo window: where the big window stands aside from a corner, a graphic card sits in that corner', () => {
+    let offset = 0, square = 0;
+    for (let i = 0; i < 400; i++) {
+      const s = brutal(i, 'neo', 0x5153);
+      s.marks = 'off'; s.pick.layout = 'window';
+      const sc = solve(s, stubMeasure).scene;
+      if (sc.layout === 'fallback' || sc.transform !== 'none') continue;
+      const title = texts(sc).find((t) => t.slot === 'title' && !t.extra);
+      if (!title) continue;
+      const cs = rects(sc).filter((r) => r.part === 'card');
+      const big = cs.find((r) => contains(r.quad, title.quad))!;
+      // the frame the window was cut from (layout/brutal-dialects.ts cardIn, inverted): its width against the text column's
+      const o = big.stroke!.width, dx = big.shadow!.dx, Fx = big.r.x - o / 2 - Math.max(0, -dx), Fy = big.r.y - o / 2, Fw = big.r.w + o + Math.abs(dx);
+      const M = Math.round(sc.w * 0.045), iw = sc.w - 2 * M;
+      if (Fw >= iw - 0.5) { square++; continue; }
+      offset++;
+      // a card that holds no text, starting above the window, on the side it stands aside from
+      const left = Fx > M + 0.5;
+      const corner = cs.filter((r) => r !== big && !texts(sc).some((t) => contains(r.quad, t.quad)) && r.r.y < Fy && (left ? r.r.x < Fx : r.r.x + r.r.w > Fx + Fw));
+      expect(corner.length, `window offset with no corner card ${JSON.stringify(s.seeds)} ${s.format}`).toBeGreaterThan(0);
+    }
+    console.log(`neo window: ${offset} offset, ${square} square`);
+    expect(offset).toBeGreaterThan(50);
+  }, 300000);
 });
