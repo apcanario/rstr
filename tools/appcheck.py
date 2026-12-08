@@ -737,40 +737,45 @@ def run(b, url, fail):
             if find_on_look('button[data-dialect]'):
                 fail(f'{at}: a Dialect control shows for {st}')
             goto(pg, 0)
+        # review bundle 10 M1: a line in the log when the block passes
+        ns = [0]
+        def sfail(msg):
+            ns[0] += 1
+            fail(msg)
         pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "swiss", pick: { ...x.pick, dialect: null, layout: null, motif: null } })', s0)
         idle(pg)
         if not find_on_look('button[data-dialect="programme"]'):
-            fail(f'{at}: no Dialect control for Swiss')
+            sfail(f'{at}: no Dialect control for Swiss')
         else:
-            n += check_layout(pg, f'{at} swiss Dialect row', fail)
+            n += check_layout(pg, f'{at} swiss Dialect row', sfail)
             find_on_look('button[data-dialect="programme"]')
             got_opts = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].map((b) => b.dataset.dialect)')
             if got_opts != ['either', 'zurich', 'basel', 'programme', 'now']:
-                fail(f'{at}: the Swiss Dialect control offers {got_opts}')
+                sfail(f'{at}: the Swiss Dialect control offers {got_opts}')
             # every option's name drawn whole, neither shortened nor overflowing, under a Dialect caption (review R25 S11)
             cut = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect] [data-fit]")].filter((l) => l.textContent !== l.dataset.fit || l.scrollWidth > l.clientWidth + 0.5 || l.closest("button").scrollWidth > l.closest("button").clientWidth + 0.5).map((l) => l.dataset.fit + " as " + l.textContent)')
             if cut:
-                fail(f'{at}: Swiss Dialect labels not drawn whole: {cut}')
+                sfail(f'{at}: Swiss Dialect labels not drawn whole: {cut}')
             if not pg.evaluate('() => [...document.querySelectorAll("[data-row=dialect] [data-fit]")].some((l) => l.dataset.fit === "Dialect")'):
-                fail(f'{at}: the Swiss Dialect rows have no caption')
+                sfail(f'{at}: the Swiss Dialect rows have no caption')
             frames = {'basel': ['letter', 'contrast', 'counter'], 'programme': ['matrix', 'strip', 'modules'], 'now': ['edge', 'orbit', 'ticket']}
             for d in ['basel', 'programme', 'now', 'zurich', 'either']:
                 find_on_look(f'button[data-dialect="{d}"]')
                 tap(pg, f'button[data-dialect="{d}"]')
                 got = spec(pg)['pick'].get('dialect')
                 if got != (None if d == 'either' else d):
-                    fail(f'{at}: Swiss Dialect {d} set pick.dialect {got}')
+                    sfail(f'{at}: Swiss Dialect {d} set pick.dialect {got}')
                 frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
                 if d in frames and frame not in frames[d] or d == 'zurich' and any(frame in v for v in frames.values()):
-                    fail(f'{at}: Swiss Dialect {d} drew {frame}')
+                    sfail(f'{at}: Swiss Dialect {d} drew {frame}')
                 if d in ('programme', 'now'):
                     for _ in range(3):
                         tap(pg, '[data-testid="shuffle"]')
                         if spec(pg)['pick'].get('dialect') != d:
-                            fail(f'{at}: Shuffle dropped the Swiss dialect {d}')
+                            sfail(f'{at}: Shuffle dropped the Swiss dialect {d}')
                         frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
                         if frame not in frames[d]:
-                            fail(f'{at}: after Shuffle, Swiss Dialect {d} drew {frame}')
+                            sfail(f'{at}: after Shuffle, Swiss Dialect {d} drew {frame}')
             # a style change clears it: set Basel, tap the Brutalist tile on the Style tab, then back to Swiss
             find_on_look('button[data-dialect="basel"]')
             tap(pg, 'button[data-dialect="basel"]')
@@ -778,57 +783,66 @@ def run(b, url, fail):
             goto(pg, 0)
             tap(pg, 'button[data-style="brutal"]')
             if spec(pg)['pick'].get('dialect') is not None:
-                fail(f'{at}: a style change kept the dialect {spec(pg)["pick"].get("dialect")}')
+                sfail(f'{at}: a style change kept the dialect {spec(pg)["pick"].get("dialect")}')
             tap(pg, 'button[data-style="swiss"]')
             if spec(pg)['pick'].get('dialect') is not None:
-                fail(f'{at}: coming back to Swiss brought the dialect back')
+                sfail(f'{at}: coming back to Swiss brought the dialect back')
+        if not ns[0]:
+            print(f'{at}: Swiss Dialect row: 5 options (Any, Zurich, Basel, Programme, Now), labels whole, captioned; each draws its own layouts; Shuffle keeps it; a style change clears it')
         goto(pg, 0)
         # Brutalist's Dialect control (spec 8.3, 10.2; R27): Any, Heavy, Raw, Neo on one row; each draws its own layouts;
         # Shuffle keeps it; a style change clears it
+        # review bundle 10 M1: a line in the log when the block passes
+        nb = [0]
+        def bfail(msg):
+            nb[0] += 1
+            fail(msg)
         pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "brutal", pick: { ...x.pick, dialect: null, layout: null, motif: null } })', s0)
         idle(pg)
         if not find_on_look('button[data-dialect="neo"]'):
-            fail(f'{at}: no Dialect control for Brutalist')
+            bfail(f'{at}: no Dialect control for Brutalist')
         else:
-            n += check_layout(pg, f'{at} brutal Dialect row', fail)
+            n += check_layout(pg, f'{at} brutal Dialect row', bfail)
             find_on_look('button[data-dialect="neo"]')
             got_opts = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].map((b) => b.dataset.dialect)')
             if got_opts != ['either', 'heavy', 'raw', 'neo']:
-                fail(f'{at}: the Brutalist Dialect control offers {got_opts}')
+                bfail(f'{at}: the Brutalist Dialect control offers {got_opts}')
             cut = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect] [data-fit]")].filter((l) => l.textContent !== l.dataset.fit || l.scrollWidth > l.clientWidth + 0.5 || l.closest("button").scrollWidth > l.closest("button").clientWidth + 0.5).map((l) => l.dataset.fit + " as " + l.textContent)')
             if cut:
-                fail(f'{at}: Brutalist Dialect labels not drawn whole: {cut}')
+                bfail(f'{at}: Brutalist Dialect labels not drawn whole: {cut}')
             small = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].filter((b) => b.getBoundingClientRect().height < 47.5 || b.getBoundingClientRect().width < 47.5).length')
             if small:
-                fail(f'{at}: {small} Brutalist Dialect buttons under 48 px')
+                bfail(f'{at}: {small} Brutalist Dialect buttons under 48 px')
             bframes = {'raw': ['document', 'frames', 'clash'], 'neo': ['cards', 'window', 'billboard']}
             for d in ['raw', 'neo', 'heavy', 'either']:
                 find_on_look(f'button[data-dialect="{d}"]')
                 tap(pg, f'button[data-dialect="{d}"]')
                 got = spec(pg)['pick'].get('dialect')
                 if got != (None if d == 'either' else d):
-                    fail(f'{at}: Brutalist Dialect {d} set pick.dialect {got}')
+                    bfail(f'{at}: Brutalist Dialect {d} set pick.dialect {got}')
                 frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
                 if d in bframes and frame not in bframes[d] or d == 'heavy' and any(frame in v for v in bframes.values()):
-                    fail(f'{at}: Brutalist Dialect {d} drew {frame}')
+                    bfail(f'{at}: Brutalist Dialect {d} drew {frame}')
                 if d in bframes:
                     for _ in range(3):
                         tap(pg, '[data-testid="shuffle"]')
                         if spec(pg)['pick'].get('dialect') != d:
-                            fail(f'{at}: Shuffle dropped the Brutalist dialect {d}')
+                            bfail(f'{at}: Shuffle dropped the Brutalist dialect {d}')
                         frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
                         if frame not in bframes[d]:
-                            fail(f'{at}: after Shuffle, Brutalist Dialect {d} drew {frame}')
+                            bfail(f'{at}: after Shuffle, Brutalist Dialect {d} drew {frame}')
             find_on_look('button[data-dialect="raw"]')
             tap(pg, 'button[data-dialect="raw"]')
             pg.click('[data-tab="style"]')
             goto(pg, 0)
             tap(pg, 'button[data-style="swiss"]')
             if spec(pg)['pick'].get('dialect') is not None:
-                fail(f'{at}: a style change kept the Brutalist dialect {spec(pg)["pick"].get("dialect")}')
+                bfail(f'{at}: a style change kept the Brutalist dialect {spec(pg)["pick"].get("dialect")}')
             tap(pg, 'button[data-style="brutal"]')
             if spec(pg)['pick'].get('dialect') is not None:
-                fail(f'{at}: coming back to Brutalist brought the dialect back')
+                bfail(f'{at}: coming back to Brutalist brought the dialect back')
+        if not nb[0]:
+            print(f'{at}: Brutalist Dialect row: 4 options (Any, Heavy, Raw, Neo) at 48 px, labels whole; each draws its own layouts; Shuffle keeps Raw and Neo (3 x 2); a style change clears it')
         goto(pg, 0)
         pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "pomo" })', s0)
         idle(pg)

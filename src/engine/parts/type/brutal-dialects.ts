@@ -23,7 +23,7 @@ import type { Spec } from '../../spec';
 import type { LevelSets, PartCtx, Plan } from '../types';
 import { lv } from '../shared/layers';
 import { upper } from '../shared/text';
-import { cardIn, neoMetrics, rawMetrics } from '../shared/brutal-dialects';
+import { cardIn, neoLines, neoMetrics, rawMetrics } from '../shared/brutal-dialects';
 
 const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
 /** Raw's least title size at width W (spec 8.3: sizes clash; every other text at most a quarter of it, so at least 4 x 26 px). */
@@ -220,19 +220,24 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
   const fillOf = (slot: 'title' | 'subtitle' | 'info' | 'caption') => { const r = plan.roles?.[slot] ?? (slot === 'title' ? 'accent' : 'ground'); return r === 'ground' ? P.ground : P[r] ?? P.accent; };
   // a solo layer (spec 8.6) is given a room: its card is set inside it, outline and shadow included
   const cardOf = (slot: 'title' | 'subtitle' | 'info' | 'caption'): Rect => (plan.solo ? cardIn(B[slot]!, n.o, n.dx, n.dy) : B[slot]!);
-  const card = (r: Rect, fill: string, o = n.o, part: 'card' | 'pill' = 'card') =>
-    rects.push(mkRect(r, fill, { stroke: { colour: P.ink, width: o }, shadow: { dx: n.dx, dy: n.dy, fill: P.ink }, plate: true, part, ...(part === 'pill' ? { round: r.h / 2 } : {}) }));
+  // what the cards stand on: the billboard's accent field, else the page's ground; the outline and the shadow keep 3:1 on
+  // the fill and on that field (review bundle 10 S2: an ink close to the accent lost both)
+  const field = plan.bill ? P.accent : P.ground;
+  const card = (r: Rect, fill: string, o = n.o, part: 'card' | 'pill' = 'card') => {
+    const L = neoLines(P, fill, field);
+    rects.push(mkRect(r, fill, { stroke: { colour: L.line, width: o }, shadow: { dx: n.dx, dy: n.dy, fill: L.shadow }, plate: true, part, ...(part === 'pill' ? { round: r.h / 2 } : {}) }));
+  };
   const inset = (r: Rect, d: number): Rect => ({ x: r.x + d, y: r.y + d, w: r.w - 2 * d, h: r.h - 2 * d });
   const put = (s: string, f: TextItem['font'], px: number, x: number, base: number, slot: TextItem['slot'], part: string, bg: string, min: number, extra: Partial<Parameters<typeof mkText>[1]> = {}) => {
     const mt = m(s, f, px), ink = (extra.fill as string | undefined) ?? inkOn(P, bg, px);
     texts.push(mkText(m, { slot, part, font: f, size: px, runs: [{ s, x: x + mt.left, y: base }], fill: ink, ink: [ink], min, ...(slot === 'title' ? { group: 'neo-title' } : {}), ...extra }));
   };
-  const winBar = (r: Rect) => {
-    // a title bar with three squares (spec 8.3), in the thinner weight
-    const b = { x: r.x, y: r.y, w: r.w, h: bar };
-    rects.push(mkRect(b, P.ink, { stroke: { colour: P.ink, width: n.thin }, part: 'winbar' }));
+  const winBar = (r: Rect, fill: string) => {
+    // a title bar with three squares (spec 8.3), in the thinner weight, in the card's outline colour
+    const b = { x: r.x, y: r.y, w: r.w, h: bar }, line = neoLines(P, fill, field).line, box = line === P.ink ? P.ground : P.ink;
+    rects.push(mkRect(b, line, { stroke: { colour: line, width: n.thin }, part: 'winbar' }));
     const q = Math.round(bar * 0.42);
-    for (let i = 0; i < 3; i++) rects.push(mkRect({ x: r.x + r.w - n.o / 2 - (i + 1) * q * 1.6, y: r.y + (bar - q) / 2, w: q, h: q }, P.ground, { stroke: { colour: P.ink, width: Math.max(2, Math.round(n.thin / 2)) }, part: 'winbox' }));
+    for (let i = 0; i < 3; i++) rects.push(mkRect({ x: r.x + r.w - n.o / 2 - (i + 1) * q * 1.6, y: r.y + (bar - q) / 2, w: q, h: q }, box, { stroke: { colour: line, width: Math.max(2, Math.round(n.thin / 2)) }, part: 'winbox' }));
   };
   if (w.title && B.title) {
     const t = upper(c.tx.title.v.trim());
@@ -240,21 +245,29 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
       // huge on the accent field, outlined, its shadow an echo of itself in ink at the design's offset (spec 8.3)
       // inside the box by the outline weight, which the title's own outline never passes
       const box = { x: B.title.x + n.o, y: B.title.y + n.o, w: B.title.w - 2 * n.o, h: B.title.h - 2 * n.o }, ax = Math.abs(n.dx);
-      const f = fit(m, { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, lh: 0.92, maxLines: 3, force });
+      // the lines open by the echo's drop, so a line's echo never lies under the next line's letters (review bundle 10 S1):
+      // the leading is 0.92 of the size plus the offset, the size fitted with it
+      const lhAt = (px: number) => 0.92 + n.dy / px;
+      const o = { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, maxLines: 3 };
+      let f: ReturnType<typeof fit> = null;
+      for (let px = Math.round(Math.min(box.h, W * 0.5) * c.cap); px >= MIN.title && !f; px -= 2) f = fit(m, { ...o, start: px, min: px, lh: lhAt(px), force: false });
+      if (!f && force) f = fit(m, { ...o, start: MIN.title, min: MIN.title, lh: lhAt(MIN.title), force });
       if (!f) { if (!force) return null; }
       else {
         const need = needRatio(f.size), fill = contrast(P.ground, P.accent) >= need ? P.ground : P.ink;
-        const sw = Math.max(1, Math.min(n.o, 0.035 * f.size));
+        const sw = Math.max(1, Math.min(n.o, 0.035 * f.size)), lead = 0.92 * f.size + n.dy;
+        // the echo in the ink, or in the ground where the ink is within 3:1 of the accent (review bundle 10 S2)
+        const echo = neoLines(P, P.accent, P.accent).shadow;
         const y0 = box.y + Math.max(0, (box.h - n.dy - f.height) / 2) + f.asc, x = box.x + (n.dx < 0 ? ax : 0);
-        f.lines.forEach((l, i) => put(l, T.display, f.size, x, y0 + i * 0.92 * f.size, 'title', 'line' + i, P.accent, MIN.title,
-          // an ink title on its ink echo is outlined in the ground, so the letters stand off their shadow
-          { fill, ink: [fill], stroke: { paint: fill === P.ink ? P.ground : P.ink, width: sw }, echoes: [{ dx: n.dx, dy: n.dy, paint: P.ink }] }));
+        f.lines.forEach((l, i) => put(l, T.display, f.size, x, y0 + i * lead, 'title', 'line' + i, P.accent, MIN.title,
+          // a title on an echo of its own colour is outlined in the other, so the letters stand off their shadow
+          { fill, ink: [fill], stroke: { paint: fill === P.ink ? P.ground : P.ink, width: sw }, echoes: [{ dx: n.dx, dy: n.dy, paint: echo }] }));
       }
     } else {
       const r = cardOf('title'), fill = fillOf('title');
       card(r, fill);
       const win = plan.frame === 'window' && !plan.solo;
-      if (win) winBar(r);
+      if (win) winBar(r, fill);
       const inner = win && plan.titleRoom ? plan.titleRoom : { x: r.x + n.o / 2, y: r.y + n.o / 2, w: r.w - n.o, h: r.h - n.o };
       // one to three lines inside the card's pad; where the widest faces (Climate Crisis, Rubik Mono) cannot hold a long
       // title so at the least size, a tighter pad, then a fourth line, before the design gives up
@@ -291,7 +304,7 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
   if (w.info && B.info) {
     const r = cardOf('info'), fill = fillOf('info'), win = plan.infoAs === 'window';
     card(r, fill);
-    if (win) winBar(r);
+    if (win) winBar(r, fill);
     const room = inset({ x: r.x, y: r.y + (win ? bar : 0), w: r.w, h: r.h - (win ? bar : 0) }, n.o / 2 + pad);
     const k = w.pairs.length, rowH = Math.min(rh, room.h / k);
     if (rowH < 24 && !force) return null;

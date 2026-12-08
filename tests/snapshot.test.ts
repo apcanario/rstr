@@ -20,6 +20,9 @@
  * and the huge word is a group apart from the rest of the title, M1 and S1; Neo's window takes its corner where the
  * corner card would be too small to draw, S3; a billboard whose foot row holds no graphic card gets one, S6); the
  * Heavy-pinned hash, 9bf54414, is now a test of its own (S4); Swiss, Postmodern and Vaporwave held.
+ * Brutalist hash 9b2fef92 to 58715355 for the bundle 10 viewer check fixes (on purpose: Neo's outlines, window bars, shadows
+ * and the billboard's echo take the ground where the ink is within 3:1 of what they are drawn on, S2; a billboard title's
+ * lines open by the shadow's drop, S1); the Heavy-pinned hash 9bf54414 held, as did Swiss, Postmodern and Vaporwave.
  */
 import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
@@ -30,7 +33,7 @@ import type { Spec, StyleId } from '../src/engine/spec';
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
   swiss: '48d623c3',
   pomo: '1a873d7d',
-  brutal: '9b2fef92',
+  brutal: '58715355',
   vapor: 'cabbe2a2',
 };
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */

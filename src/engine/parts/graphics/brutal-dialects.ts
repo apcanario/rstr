@@ -16,6 +16,7 @@ import { contrast } from '../../colour';
 import { heavyParams, numeralFits } from './brutal';
 
 import { NEO_GRAPHICS, RAW_GRAPHICS } from '../shared/brutal-lists';
+import { neoLines } from '../shared/brutal-dialects';
 export { NEO_GRAPHICS, RAW_GRAPHICS };
 /**
  * The library ranges each dialect draws (review R22 S2 kind): Raw's gradgrid between square (2) and cross (4) in size or
@@ -91,7 +92,9 @@ export function neoPlace(c: PartCtx, plan: Plan): Item[] {
   const mod = (plan.page.w - 2 * plan.margin) / 6;
   (plan.cards ?? []).forEach((card, k) => {
     const under = fillOf(P, card.role);
-    out.push(mkRect(card.r, under, { stroke: { colour: P.ink, width: n.o }, shadow: { dx: n.dx, dy: n.dy, fill: P.ink }, part: 'card' }));
+    // outline and shadow keep 3:1 on the fill and on the field the card stands on (review bundle 10 S2)
+    const L = neoLines(P, under, plan.bill ? P.accent : P.ground);
+    out.push(mkRect(card.r, under, { stroke: { colour: L.line, width: n.o }, shadow: { dx: n.dx, dy: n.dy, fill: L.shadow }, part: 'card' }));
     const inner = { x: card.r.x + n.o / 2, y: card.r.y + n.o / 2, w: card.r.w - n.o, h: card.r.h - n.o };
     const fits = allowed.filter((x) => x !== 'numeral' || numeralFits(inner, W));
     // the window's corner card holds the burst (spec 8.3) where the filter allows it

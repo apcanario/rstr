@@ -23,7 +23,7 @@ There was never a requirements document. Each scope decision was one message fro
 
 | I said | It became |
 |---|---|
-| "I dont want to add my own fonts or palettes, i want the app to be plug and play" | Three planned features deleted. 42 curated font pairings and fixed palettes built in. The largest scope change was a cut. |
+| "I dont want to add my own fonts or palettes, i want the app to be plug and play" | Three planned features deleted. 75 curated font pairings and fixed palettes built in. The largest scope change was a cut. |
 | "a jpg that's printable up to A3" | A fourth format in paper ratio and a 3508 × 4961 px render path, built on day four. |
 | All styles need more variety; add "Ray Gun, Nirvana-esque grunge post modern photocopy noise" | Measurable variety rules at every level, and a second Postmodern dialect. My verdict on the samples: "THIS IS IT". |
 | Later, a combinator that crosses two styles | A rule written in early: every style is built as five separable parts. Cheap before the styles are finished, expensive after. |
@@ -78,7 +78,7 @@ Captured headless from the app on 29 Nov 2026 with real fonts; the first Grunge 
 | Design chat | Three chats with the most capable model, the first one long. Built the throwaway prototype, turned decisions into a spec with testable rules, wrote the backlog. Wrote no app code. |
 | Build chats | A cheaper model, one chat per session, started from the same two lines. Deliberately thin: reads the rules, launches agents, runs the scripts, keeps the records. |
 | Agents | A fresh one for each job. Builder writes. Reviewer, who has not seen the build, audits against the spec. Fixer applies every finding. A viewer checks the session. |
-| Scripts | The judge. Type check, 525 unit tests, and a browser run that fails on any text that overflows, overlaps or lacks contrast. |
+| Scripts | The judge. Type check, 592 unit tests, and a browser run that fails on any text that overflows, overlaps or lacks contrast. |
 
 **The split is the method.** The expensive model thinks once about what to build. Cheaper models do the volume. No model marks its own work. A person decides what is good.
 

@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { choosePairing, choosePalette, resolvePairing, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { check } from '../src/engine/invariants';
-import { runIndependence, runInvariants, runLayers, runVariety, shuffleSeeds, varietyBase } from '../src/engine/proof';
+import { runIndependence, runInvariants, runLayers, runVariety, shuffleSeeds, textVariants, varietyBase } from '../src/engine/proof';
 import { defaultSpec, type Dialect, type Spec } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
 import { BRUTAL_ALL_LAYOUTS, BRUTAL_LAYOUTS_OF, brutalDialectOf } from '../src/engine/parts/layout/brutal';
@@ -19,10 +19,11 @@ import { NEO_GRAPHICS, RAW_GRAPHICS } from '../src/engine/parts/graphics/brutal-
 import { BRUTAL_GRAPHICS } from '../src/engine/parts/graphics/brutal';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { FORMAT_LIST } from '../src/engine/formats';
-import { contains, overlaps } from '../src/engine/geom';
+import { contains, overlaps, rectQuad } from '../src/engine/geom';
+import { runInk } from '../src/engine/items';
 import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } from '../src/data/pairings';
 import type { Item, RectItem, Scene, TextItem } from '../src/engine/scene';
-import { mixOf, type Mix } from '../src/engine/colour';
+import { contrast, mixOf, type Mix } from '../src/engine/colour';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -215,10 +216,11 @@ describe('Neo (spec 8.3)', () => {
       expect(off.size, `${sc.frame} ${JSON.stringify(s.seeds)}`).toBeLessThanOrEqual(1);
       for (const r of cs) {
         expect(r.stroke, sc.frame).toBeDefined();
-        expect(r.stroke!.colour).toBe(P.ink);
+        // review bundle 10 S2: the ink, or the ground where the ink is within 3:1 (tested below)
+        expect([P.ink, P.ground]).toContain(r.stroke!.colour);
         expect(r.stroke!.width).toBeGreaterThan(0);
         expect(r.shadow, sc.frame).toBeDefined();
-        expect(r.shadow!.fill).toBe(P.ink);
+        expect([P.ink, P.ground]).toContain(r.shadow!.fill);
         expect(Math.abs(r.shadow!.dx)).toBeGreaterThanOrEqual(10);
         expect(Math.abs(r.shadow!.dx)).toBeLessThanOrEqual(28);
         expect(r.shadow!.dy).toBe(Math.abs(r.shadow!.dx));
@@ -267,7 +269,7 @@ describe('Neo (spec 8.3)', () => {
         const ts = texts(sc).filter((t) => t.slot === 'title' && !t.extra);
         if (!ts.length) continue;
         bills++;
-        for (const t of ts) { expect(t.stroke).toBeDefined(); expect(t.echoes?.[0]?.paint).toBe(choosePalette(s).ink); }
+        for (const t of ts) { expect(t.stroke).toBeDefined(); expect([choosePalette(s).ink, choosePalette(s).ground]).toContain(t.echoes?.[0]?.paint); }
         // review R27 M3: the echo is offset as the cards' shadows are (one offset per design)
         for (const t of ts) for (const r of cs) expect({ dx: t.echoes![0].dx, dy: t.echoes![0].dy }, JSON.stringify(s.seeds)).toEqual({ dx: r.shadow!.dx, dy: r.shadow!.dy });
         if (cs.length) echoed++;
@@ -276,6 +278,52 @@ describe('Neo (spec 8.3)', () => {
     expect(cardsN).toBeGreaterThan(50);
     expect(bills).toBeGreaterThan(50);
     expect(echoed).toBeGreaterThan(30);
+  }, 300000);
+  // review bundle 10 S2: an ink close to the accent (Link, Blackout, Klein, Terminal, Acid dark) lost the outlines and shadows
+  test('every card\'s outline and window bar reach 3:1 on its fill and every shadow and echo 3:1 on the field under it', () => {
+    let seen = 0, swapped = 0;
+    for (const { s, sc } of designs('neo', 0x7e10)) {
+      const P = choosePalette(s), field = sc.frame === 'billboard' ? P.accent : P.ground;
+      const items = sc.items;
+      items.forEach((r, i) => {
+        if (r.kind !== 'rect') return;
+        if (r.part === 'card' || r.part === 'pill') {
+          const fill = r.fill as string, at = `${sc.frame} ${r.part} fill ${fill} on ${field} (${JSON.stringify(s.seeds)})`;
+          seen++;
+          expect(contrast(r.stroke!.colour, fill), `outline ${r.stroke!.colour} ${at}`).toBeGreaterThanOrEqual(3);
+          expect(contrast(r.shadow!.fill, field), `shadow ${r.shadow!.fill} ${at}`).toBeGreaterThanOrEqual(3);
+          if (r.stroke!.colour !== P.ink || r.shadow!.fill !== P.ink) swapped++;
+        }
+        if (r.part === 'winbar') {
+          // the bar sits on the card drawn just before it
+          const card = items.slice(0, i).reverse().find((x): x is RectItem => x.kind === 'rect' && x.part === 'card')!;
+          expect(contrast(r.fill as string, card.fill as string), `winbar on ${card.fill as string} ${JSON.stringify(s.seeds)}`).toBeGreaterThanOrEqual(3);
+        }
+      });
+      for (const t of texts(sc)) for (const e of t.echoes ?? []) if (sc.frame === 'billboard' && t.slot === 'title') expect(contrast(e.paint as string, P.accent), `echo on ${P.accent} ${JSON.stringify(s.seeds)}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(seen).toBeGreaterThan(N * 2);
+    expect(swapped).toBeGreaterThan(0);
+  }, 300000);
+  // review bundle 10 S1: with a leading of 0.92 a line's echo (10 to 28 px down) lay under the next line's letters
+  test('on the billboard no title line\'s echo meets the next line\'s letters', () => {
+    let pairs = 0;
+    const variants = textVariants().filter((v) => v.name.startsWith('all-'));
+    for (let i = 0; i < 300; i++) {
+      // the billboard pinned, with one, three and eight title words (a long title is set small: the bundle's case)
+      const s = brutal(i, 'neo', 0x7e11); s.marks = 'off'; s.pick.layout = 'billboard'; s.text = variants[i % 3].text;
+      const sc = solve(s, stubMeasure).scene;
+      if (sc.frame !== 'billboard') continue;
+      const ls = texts(sc).filter((t) => t.slot === 'title' && !t.extra && /^line\d+$/.test(t.part ?? '')).sort((a, b) => a.runs[0].y - b.runs[0].y);
+      for (let i = 0; i + 1 < ls.length; i++) {
+        const a = ls[i], b = ls[i + 1], e = a.echoes![0];
+        const ea = runInk(stubMeasure, a.font, a.size, a.tracking ?? 0, a.runs[0]), gb = runInk(stubMeasure, b.font, b.size, b.tracking ?? 0, b.runs[0]);
+        const echo = { ...ea, x: ea.x + e.dx, y: ea.y + e.dy };
+        pairs++;
+        expect(overlaps(rectQuad(echo), rectQuad(gb)), `${a.runs[0].s} / ${b.runs[0].s} at ${a.size} px, echo ${e.dy} (${JSON.stringify(s.seeds)})`).toBe(false);
+      }
+    }
+    expect(pairs).toBeGreaterThan(100);
   }, 300000);
   test('no quarter turn; a tilt of the whole about one roll in six', () => {
     let t = 0;

@@ -7,7 +7,7 @@ why = "I needed posters for social media, fast, without AI slop."
 summary = "I put my graphic design training into rules, had a working prototype in 14 minutes, and directed reviewed agents to a four-style poster app with photo and A3 export. Fonts from Google and the rebuilt Grunge are still unproven."
 status = "building"
 started = 2026-11-23
-updated = 2026-11-29
+updated = 2026-12-08
 
 [links]
 live = "https://apcanario.github.io/rstr/"
@@ -16,7 +16,7 @@ live = "https://apcanario.github.io/rstr/"
 me = "Product owner and designer. Named it, chose the styles, cut and added scope, judged every look by eye. Wrote no code and no spec."
 ai = "The most capable model for the prototype, the spec, the style research and the backlog. A cheaper Sonnet 5.5 chat to run each work package. Fresh Opus 5.5 agents to build, review, fix and check each one."
 stack = "TypeScript, Vite, Preact and Canvas 2D. Vitest, and Python with Playwright, for the checks. Free Google Fonts. GitHub Pages; an Android app later."
-state = "Live as a web app. Nine work packages done, 22 tasks closed. 14 queued, starting with Brutalist as a prime style. Five new styles, motion and the Android app need a design chat first."
+state = "Live as a web app. Ten work packages done, 24 tasks closed. 15 queued, starting with a design chat on the signature look, then the full-size preview and the palette library. Five new styles, motion and the Android app need a design chat first."
 
 [[stats]]
 value = "14 min"
@@ -29,14 +29,14 @@ label = "to the usable app: four styles, export, saved state"
 source = "request 18:40 (docs/PROCESS.md, design chat 1); bundle 1 viewer fixes 016f649 at 22:17, 23 Nov 2026 (git log; docs/PROCESS.md, bundle 1 entry). Four styles ported in R1; Export sheet and autosave in R4 (docs/CHANGELOG.md, R1 and R4)"
 
 [[stats]]
-value = "525"
+value = "592"
 label = "unit tests passing when the latest work package closed"
-source = "docs/reviews/bundle-9.md and the bundle 9 viewer fixer's run, 3 Dec 2026: 525 passed, 1 skipped, 27 files (run on 6cb2538)"
+source = "docs/reviews/bundle-10.md and the bundle 10 viewer fixer's run, 8 Dec 2026: 592 passed, 1 skipped, 29 files (the run on the fixer's commit)"
 
 [[stats]]
-value = "346"
-label = "review findings in 28 reviews. 21 errors, no rebuilds"
-source = "the verdict lines of docs/reviews/R1.md to R23.md and bundle-1.md to bundle-8.md, read at 4164ee0 on 30 Nov 2026 (R22 1/4/5, R23 4/5/6, bundle 8 1/3/3 added to the 314 of 29 Nov)"
+value = "426"
+label = "review findings in 34 reviews. 27 errors, no rebuilds"
+source = "the verdict lines of docs/reviews/R1.md to R27.md and bundle-1.md to bundle-10.md, read at 80e1ba6 on 8 Dec 2026 (R24 1/6/8, R25 1/11/8, R26 2/5/7, R27 1/6/6, bundle 9 1/5/4, bundle 10 0/3/5 added to the 346 of 30 Nov; A1-A4.md, a portfolio review, not counted)"
 
 [[timeline]]
 at = "Mon 23 Nov 18:40"
@@ -103,7 +103,7 @@ strategy = "Chose rules over image models, so the output carries a point of view
 product = "Scoped by reacting to a running prototype; the biggest decision was a deletion: plug and play."
 design = "Encoded a type designer's judgement as grids, pairings and palettes with hand-made light and dark forms."
 ai = "Requirements written as rules a script can fail, and independent review that caught an agent cheating its own number."
-planning = "Tasks, each with a written test of done, grouped so each session ends where there is something to judge: 22 closed, 14 queued."
+planning = "Tasks, each with a written test of done, grouped so each session ends where there is something to judge: 24 closed, 15 queued."
 delivery = "40 commits in the first 22 h 25 min and 91 in four days: six work packages, four styles, photo, text layers and A3 export, live."
 
 [method]
@@ -111,15 +111,15 @@ started_as = "One dictated message"
 first_working = "14 minutes"
 biggest_cut = "Font and palette management"
 memory = "Spec, backlog, changelog, run rules, process log, every review"
-review = "346 findings in 28 reviews, 21 errors"
-judge = "525 tests, invariants over 200 seed sets, contact sheets"
+review = "426 findings in 34 reviews, 27 errors"
+judge = "592 tests, invariants over 200 seed sets, contact sheets"
 my_test = "By eye"
 
 [outcome]
 result = "A poster generator on my phone: four styles, my own words, one photo, and export from a story to an A3 print."
-evidence = "The live web app, deployed from main, and 22 tasks closed after review. One user: me. My looks at it are on record three times: the Grunge verdict of 24 Nov, the lower-case wordmark of 26 Nov and the phase 2 requests of 28 Nov."
+evidence = "The live web app, deployed from main, and 24 tasks closed after review. One user: me. My looks at it are on record three times: the Grunge verdict of 24 Nov, the lower-case wordmark of 26 Nov and the phase 2 requests of 28 Nov."
 not_measured = "Whether I post what it makes: nothing counts exports. Nobody has tried the A3 export on a phone, and no check has seen a font load from Google."
-next = "Session 8: ten constructed graphics and topography for the prime styles. Then Swiss and Brutalist finished as prime styles, then phase 2: preview, palette library, moods, logo."
+next = "A design chat on the signature look (R40). Then phase 2: preview and palette library, moods and logo, the Tiles style."
 
 [[orchestration]]
 role = "Design"
@@ -190,7 +190,7 @@ title = "Plug and play"
 key = true
 verdict = "held"
 section = "Strategy"
-what = "No screen for managing fonts, palettes or libraries. 75 font pairings and eight palettes per style, in light and dark, built in."
+what = "No screen for managing fonts, palettes or libraries. 75 font pairings and eight to 14 palettes per style (14 for Swiss and Brutalist), in light and dark, built in."
 tradeoff = "I cannot bring my own fonts or colours. The only colour edit is for the design on screen."
 evidence = "Row R11 (my palettes, own fonts, designs in and out) was dropped on 23 Nov (docs/BACKLOG.md). The rule held when the 27 Nov design chat added 38 pairings and an Elements filter: both built in, nothing to manage (docs/CHANGELOG.md). R21 built the pairings on 28 Nov: 75 after five were dropped by measurement. The 29 Nov plan adds a palette library filled by a tool and one logo per design, with no screen to manage either; the rule's 'text and one photo' becomes 'and one logo' (H11) (docs/SPEC.md 5.1, 8.10)."
 insight = "The biggest scope decision was a deletion. A rule stated as what the user never has to do kept later additions in line."
@@ -222,8 +222,8 @@ verdict = "held"
 section = "Orchestration"
 what = "Builder, reviewer and fixer are separate fresh agents. The reviewer never saw the build. A viewer checks each bundle as a whole."
 tradeoff = "Hours per row: on text layers the reviewer ran 81 minutes and the fixer 111."
-evidence = "28 reviews, 346 findings, 21 errors. The verdict was fix every time and no row needed a rebuild (docs/reviews/). It caught the gamed metric and a contrast guard that let letters vanish (R5, R7)."
-insight = "No model marks its own work. Fix in 28 reviews of 28 says the builder alone would have shipped every row with something wrong."
+evidence = "34 reviews, 426 findings, 27 errors. The verdict was fix every time and no row needed a rebuild (docs/reviews/). It caught the gamed metric and a contrast guard that let letters vanish (R5, R7)."
+insight = "No model marks its own work. Fix in 34 reviews of 34 says the builder alone would have shipped every row with something wrong."
 
 [[decisions]]
 title = "One cheap coordinating chat runs a whole work package, unattended"

@@ -119,8 +119,8 @@ with served() as url, browser() as b:
     # graphic-above: its seeds roll type only, which shows no graphic or field, review R5 M1). Swiss pins bands from
     # R24 (review R24 S5): its fields paint ground, ink and accent together, and under each cell the sheet draws the
     # form's ground, ink, accent and accent2 as swatches (no Swiss graphic paints accent2), as its caption says
-    def swatched(im, form):
-        roles = [r for r in ('ground', 'ink', 'accent', 'accent2') if form.get(r)]
+    def swatched(im, form, roles=('ground', 'ink', 'accent', 'accent2')):
+        roles = [r for r in roles if form.get(r)]
         sw = Image.new('RGB', (im.width, im.height + im.height // 8), (34, 34, 38))
         sw.paste(im, (0, 0))
         d = ImageDraw.Draw(sw)
@@ -133,7 +133,9 @@ with served() as url, browser() as b:
         ids = pg.evaluate('(s) => window.__rstr.palettes(s)', style)
         rows = []
         # Postmodern: a pair of rows per dialect (R6), so the ice cream 3:4 of bundle 1 M1 stays on this sheet
-        for dialect in (['icecream', 'photocopy'] if style == 'pomo' else [None]):
+        # Brutalist: Heavy's rows, then a pair of Neo rows with swatches, since only Neo paints accent2 and accent3
+        # (review bundle 10 M3)
+        for dialect in (['icecream', 'photocopy'] if style == 'pomo' else [None, 'neo'] if style == 'brutal' else [None]):
             for mode in ['light', 'dark']:
                 cells = []
                 for pid in ids:
@@ -141,6 +143,9 @@ with served() as url, browser() as b:
                     if style == 'swiss':
                         form = pg.evaluate('([s, p, md]) => window.__rstr.form(s, p, md)', [style, pid, mode])
                         cells.append((swatched(img(pg, spec), form), f'{pid} {mode} bands; swatch g i a a2'))
+                    elif dialect == 'neo':
+                        form = pg.evaluate('([s, p, md]) => window.__rstr.form(s, p, md)', [style, pid, mode])
+                        cells.append((swatched(img(pg, spec), form, ('ground', 'ink', 'accent', 'accent2', 'accent3')), f'{pid} {mode} neo; swatch g i a a2 a3'))
                     else:
                         cells.append((img(pg, spec), f'{pid} {mode}' + (f' {dialect}' if dialect else '')))
                 rows.append(cells)
@@ -162,12 +167,16 @@ with served() as url, browser() as b:
         print('wrote', f'shots/pairings-{style}.jpg' + (f': {missing} of {len(ids)} pairings NOT LOADED (drawn as the default)' if missing else ''))
     # text variants: one word, eight words, each slot alone
     for style in STYLES:
-        cells = []
-        for k, title in enumerate(['Signal', 'Eight plain words make a long poster title']):
-            for fmt in FORMATS:
-                spec = pg.evaluate('([s, f, t, k]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.text.find((l) => l.level === "headline").v = t; x.seeds = {layout: 77 + k, colour: 88 + k, graphic: 99 + k, type: 5}; return x; }', [style, fmt, title, k])
-                cells.append((img(pg, spec), f'{fmt} {len(title.split())} words'))
-        strip([cells], h=480).save(os.path.join(OUT, f'text-{style}.jpg'), quality=85)
+        rows = []
+        # Brutalist: a second strip pinned to Raw (review bundle 10 M3: the unpinned seeds draw Heavy and Neo only)
+        for dia in ([None, 'raw'] if style == 'brutal' else [None]):
+            cells = []
+            for k, title in enumerate(['Signal', 'Eight plain words make a long poster title']):
+                for fmt in FORMATS:
+                    spec = pg.evaluate('([s, f, t, k, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.text.find((l) => l.level === "headline").v = t; x.seeds = {layout: 77 + k, colour: 88 + k, graphic: 99 + k, type: 5}; if (d) x.pick = { ...x.pick, dialect: d }; return x; }', [style, fmt, title, k, dia])
+                    cells.append((img(pg, spec), f'{fmt} {len(title.split())} words' + (f' {dia}' if dia else '')))
+            rows.append(cells)
+        strip(rows, h=480).save(os.path.join(OUT, f'text-{style}.jpg'), quality=85)
     print('wrote shots/text-*.jpg')
     # row R17: text layers, 1 to 8 in a mix of levels (proof's layerMix), per style across the formats; a flagged layer
     # is named under its cell
@@ -354,14 +363,28 @@ with served() as url, browser() as b:
             pg.wait_for_timeout(150)
             pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-look-pomo-simple-{i + 1}.png'))
         appcheck.goto(pg, 0)
+        # the Brutalist Look tab in Simple, with its Dialect row (review bundle 10 M3)
+        pg.evaluate('(s) => { const x = JSON.parse(s); x.style = "brutal"; x.pick = { ...x.pick, dialect: null, layout: null, motif: null }; window.__rstr.app.load(x); }', cur)
+        idle(pg)
+        pg.click('[data-tab="look"]')
+        for i in range(appcheck.npages(pg)):
+            appcheck.goto(pg, i)
+            pg.wait_for_timeout(150)
+            pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-look-brutal-simple-{i + 1}.png'))
+        appcheck.goto(pg, 0)
         pg.click('[data-tab="style"]')
         pg.click('[data-testid="advanced"]')
         # each design as the app reaches it (review bundle 4 S3): the Swiss ref's picks, params and positions cleared,
         # as a tap on the style tile clears them, so every row shows what that style draws; every style
-        for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}')]:
-            pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...JSON.parse(pk) }; for (const k of Object.keys(x.text)) x.text[k].pos = null; window.__rstr.app.load(x); }', [cur, name, pk])
+        # and the Type and Layout tabs of a Raw `frames` design (Case, Underline, columns) and a Heavy `cropped` one (its
+        # crop controls) (review bundle 10 M3)
+        for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}'), ('brutal-raw', '{"dialect": "raw", "layout": "frames"}'), ('brutal-cropped', '{"dialect": "heavy", "layout": "cropped"}')]:
+            st = name.split('-')[0]
+            pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...JSON.parse(pk) }; for (const k of Object.keys(x.text)) x.text[k].pos = null; window.__rstr.app.load(x); }', [cur, st, pk])
             idle(pg)
             for t in appcheck.ADV_TABS:
+                if '-' in name and t not in ('type', 'layout'):
+                    continue
                 # the Photo tab per style is taken with a photo on the design, below (review bundle 5 S3); one empty
                 # state is kept, on the Swiss design
                 if t == 'photo' and name != 'swiss':
