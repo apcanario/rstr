@@ -14,13 +14,12 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 8 | R22, R23 | R22 and R23 closed 30 Nov 2026. The graphics library grows for the prime styles: ten constructed graphics (graded grids, shaped gradients, arcs, rays, quarter tiles and more) on named progressions; topography in seven renders and seven landforms, with ridges, flow, relief and sections |
 | 9 | R24, R25 | Swiss as a prime style: grids of 4 to 12 columns, four constructive layouts, the Elements filter, 14 palettes; then three new dialects: Basel, Programme, Now. Pedro looks at Swiss before bundle 10. R24 closed 1 Dec 2026, R25 closed 2 Dec 2026 |
 | 10 | R26, R27 | Brutalist as a prime style: the cropped title, three more Heavy layouts, line fills, four graphics, 14 palettes; then two new dialects: Raw, Neo. R26 closed 7 Dec 2026, R27 closed 8 Dec 2026, bundle 10 viewer check closed 8 Dec 2026. Pedro looks at Raw and Neo (H7) before bundle 11 |
-| before 11 | R40 | The signature look, designed: a Fable chat, docs only. The look Pedro chose for all his apps (`docs/design/SIGNATURE-UI.md`, dark for rstr) written into spec 10, every screen decided, a reference set drawn, and the build rows written and placed. Added 7 Dec 2026 |
 | 11 | R28, R29 | Phase 2 starts. A full-size preview with zoom; the palette library: Wada, riso and chromotome palettes imported by a tool, tagged pastel to fluoro. Pedro strikes palettes out before bundle 12 |
 | 12 | R30, R31 | Simple rebuilt: six moods and three energies in place of styles, five proposed palettes with New palettes, icons on every tab and option; a logo in Advanced (transparent PNG or SVG, recoloured) |
 | 13 | R38, R39 | Tiles, a fifth style: the page cut into flat-colour tiles, one thing in each (title, text, list, figure, graphic, photo, colour); you set how many of each, Shuffle changes their order, size and colour; photos drawn black and white into their tile's colour, then up to four photos, one per module. Added 7 Dec 2026 |
-| 14 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11, then 13 |
-| 15 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks bar defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12, then 14 |
-| 16 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist |
+| 14 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist. Was bundle 16 |
+| 15 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11, then 13, then 14 |
+| 16 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12, then 14, then 15 |
 | 17 | R33, R34 | Bauhaus / New Typography, De Stijl. Needs a Fable design chat first (spec 11, H12) |
 | 18 | R35, R36 | Constructivist, Art Deco. Needs a Fable design chat first |
 | 19 | R37 | Punk / Zine. Needs a Fable design chat first |
@@ -35,7 +34,9 @@ Bundle numbers changed a third time on 29 Nov 2026 (design chat, Fable 5.2; phas
 
 Bundle numbers changed a fourth time on 7 Dec 2026 (design chat, Fable 5.2; the Tiles style, from Pedro's request of 6 and 7 Dec 2026: "Let's push this to the rstr backlog! Check it, adapt and push"). Bundles 10 to 12 are untouched. New bundle 13 holds R38 and R39. It sits after bundle 12 because Tiles uses what bundles 11 and 12 build (the palette library's Any style switch, the moods' recipes, the logo) and before Mix because it needs nothing from Mix; put last it would wait behind bundles that cannot start until H12 is done. Old bundles 13 to 18 are now 14 to 19; none of their rows changed. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
 
-Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026; R28 to R37 on 29 Nov 2026; R38 and R39 on 7 Dec 2026; R40 on 7 Dec 2026.
+Bundle numbers changed a fifth time on 10 Dec 2026 (a claude.ai chat, Opus 5.5; Pedro: "let's delete the app redesign from the backlog. It doesn't look good, let's focus on the features"). R40, the signature-look design chat that sat before bundle 11, was dropped with H14; no build row had been written from it. Bundles 11 to 13 are untouched. Japanese text (R32) moves from 16 to 14: it is a feature, stands alone and needs no design chat. Mix (R18) moves from 14 to 15 and the carried engineering (R20) from 15 to 16, behind the features; R20's items are engineering with no Pedro gate and wait no harm. Bundles 17 to 19 are untouched. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
+
+Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026; R28 to R37 on 29 Nov 2026; R38 and R39 on 7 Dec 2026; R40 on 7 Dec 2026, dropped on 10 Dec 2026 before it ran (the signature look; Pedro: "It doesn't look good").
 
 ## Carried
 
@@ -86,35 +87,12 @@ Items named **Retouch** were targeted at R12, closed 27 Nov 2026 (review bundle 
 - **H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 19, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 11).
 - **H12. Start the design chat for the phase 2 styles** before bundle 17: a Fable chat (RUN 6) that researches the five movements, writes `docs/design/<style>.md` for each with sources, writes their sections of spec 8 and rewrites R33 to R37 with scope and Done-when lines. Until it has run, bundles 17 to 19 cannot start.
 - **H13. Tiles.** (1) Before bundle 13, change one rule in `CLAUDE.md` (agents may not edit it): after H11 it reads "text, one photo and one logo"; add "in Tiles, up to four photos" (spec 8.12). (2) After R38: `shots/sheet-tiles-light.jpg`, `-dark`, `modules-tiles.jpg`, and on the phone in Advanced: set the Modules steppers, type into the layers, add a photo, shuffle. Say whether it is what the sketch promised, which tilings, palettes and pairings to drop, and whether photos read well in their tile's colour. (3) After R39, with your own photos, four in one design. (4) Rule on what the design chat left open (`docs/design/tiles.md` 6): locks per module; whether the title may leave the top; a second manner with gutters and a margin; the name "Tiles"; Tiles in the Geometric and Quirky moods at 20 each. Open until Pedro says done.
-- **H14. Start the signature-look design chat (R40)** once bundle 10 has closed and before bundle 11 starts: a Fable chat (RUN 6) with the R40 prompt below. Builds nothing. Then look at its reference set in `docs/design/refs/` and veto any of its choices. Also, in the source's home (apcanario/groovebox, `docs/design/SIGNATURE-UI.md`), the three edits grv's V4 asked for (grv backlog H10) affect rstr too, since rstr is dark: Newsreader 500 for every size under 14 px in dark mode; a choice inside a thing that owns a hue takes the hue. Copy the source here again after any edit. Open until Pedro says done.
 - **H8. Add the font-bundle step to `CLAUDE.md`.** (R21; agents may not edit `CLAUDE.md`.) Under Stack and Commands: the tools need `pip install fonttools brotli`, and `python3 tools/fetch_fonts.py --from npm` must have run once (it fills `public/fonts/gf/`; `check` fails and `smoke` and `sheet` stop with a banner without it). README "How it is built" and RUN.md section 1 already say it. Open until done.
 - **H3. Run the online type checks.** (Once R21 has landed, only the two Google-only checks of Carried R3 are left for this.) Where Google Fonts is reachable (your computer): `npm ci`, `npm run smoke`, `python3 tools/fetch_fonts.py --check`, `npm run sheet`; report the output or send it as `Notes:`. Detail in Carried R3. Open until done.
 - **H4. Try the A3 export on the phone** once bundle 5 lands: export a design with a photo and Grunge at Print size, and say whether it saves and how long it takes; also say whether the Export sheet lags the first time it opens, and time a Print PNG (A3 with bleed, written in strips).
 - **H5. Shuffle with Grunge on the phone.** Turn Grunge on, tap Shuffle a dozen times, and say whether the stage lags (review R7 M6: under a 4x CPU throttle in headless Chrome one 3:4 Grunge render took 1.24 s and a Clean one 0.17 s in the R7 fix smoke).
 - **H6. Try the photo treatments on the phone.** Pick a photo, leave Treatment on Auto and shuffle a dozen times, then step through all seven by hand (Simple and Advanced): say which look wrong, whether Swiss duotone reads as mono (review R15 M1), whether halftone lags, and whether the Brutalist list (mono, no colour) is right. Open until Pedro says done.
 - **H2. Look and use.** After each bundle, shuffle each style on the phone for a few minutes and send what is off in the next starter's `Notes:` line. Brutalist: turning Marks on keeps a strip at the canvas edges free for them, so the title shrinks and moves when Marks flips; say whether that bothers you (review R8 M2). Open until Pedro says done.
-
-## Design chat: the signature look (R40)
-
-Added 7 Dec 2026 from Pedro's request in a claude.ai chat that day ("Push the ui spec update to rstr backlog, review and commit to main"), after the signature UI spec was written on 6 Dec 2026 for ram, grv and rstr. Runs before bundle 11 (H14); it is not a numbered bundle because it builds nothing, like the Tiles design chat.
-
-### R40. The signature look, designed (Fable chat)
-
-Fable, alone, docs only (RUN 6): no agents, no file under `src/` changed. Pedro, 6 Dec 2026: the look built for ram becomes his signature UI across his apps, rstr in dark mode, "a one-to-one conversion of what they have"; the rstr style tiles are "not colored. Black", the selected one takes the paper fill like the selected 3:4 format, with no tick box.
-
-**Reads:** `docs/design/SIGNATURE-UI.md` (the single source for every app; never edited in this repo), `docs/design/signature/` (two phone mockups: Simple Style and Advanced Colour, with their source and README), spec 10 in full and every section that cites it, R28, R30, R31, R38 and R39 below (their screens are not built yet), `docs/design/refs/ui-*.jpg`, the interface stylesheet and components under `src/` (tokens, fonts, icon set), grv's `docs/reviews/V4.md` in apcanario/groovebox (the same conversion for grv, read for its findings on small Newsreader and selection inside a hue; grv's choices do not bind rstr).
-
-**Does:**
-(a) Replaces spec 10.1's "Look of the app" with the signature look in dark mode: the two neutrals and seven hues as the only interface colours, radius 0, no gradient, shadow, tint or grey, tiles edge to edge on 2px rules, Anton and Newsreader bundled for the interface and DM Sans dropped from it, Material Symbols Sharp, one selection rule (the opposite neutral's fill). Hue ownership as the source's section 7 says for rstr: red for Shuffle only, everything else neutral; palette swatches and thumbnails are content and keep their own colours. Every sentence of the spec the look overrides is found and rewritten in the same commit, each with its flat replacement.
-(b) The poster is untouched: the engine, the styles and their fonts are content, not interface (source section 4). Nothing in `src/engine/` changes, and no Scene or proof test moves.
-(c) Decides every screen and state the two mockups do not show, one line each: Text, Look and Photo in Simple; every Advanced tab; the header (seed chip, Kept); the Kept sheet; the Export sheet; the full-size preview (R28); the moods, energies and palette offers (R30); the logo (R31); the Tiles module steppers and per-module photos (R38, R39); page chips; toasts; disabled and unavailable.
-(d) One to one: the same controls, positions, sizes and behaviour. rstr's 48 px floor stays (the source says 44). Nothing scrolls. No text wraps or overflows a tile at 360 x 640; the font shrinks to fit (the style mockup's Type lock overflows today).
-(e) Before committing to Newsreader for small labels on the dark ground, renders the densest Advanced screen with it at 12 to 13 px and looks; grv's V4 found it reads at weight 500 under 14 px. If it does not read, picks the nearest reading the source allows, says so under Choices, and writes the change wanted in `SIGNATURE-UI.md` as a request to Pedro; it does not edit the source.
-(f) Draws a reference set in `docs/design/refs/` (`ui-sig-*.jpg`: Simple Style, Simple Text, Advanced Colour, Export, the preview; phone, 360 x 800), sources committed; the old `ui-*.jpg` kept. Archives the replaced spec text.
-(g) Writes the build rows (R41 on) and places them. Recommended place, to veto: straight after this chat, before bundle 11, because R28 to R31 and R38 to R39 add interface (the preview, icons on every tab, Simple's moods, the logo, the module editor) that would otherwise be built in the old look and redone. Renumbers the bundles as the 27 Nov, 29 Nov and 7 Dec design chats did, with the same note above.
-(h) Keeps `npm run check` green; records everything in `docs/CHANGELOG.md`, `docs/PROCESS.md` and a review file `docs/reviews/R40.md` (the places the spec departs from the source or the mockups, choices for veto, requests for the source); updates `docs/plan.html` (RUN: a design chat that changes the plan rebuilds the page).
-
-**Done when:** spec 10 describes every screen in the signature look; the reference set exists; the build rows are in the queue in their place; `npm run check` passes; nothing under `src/` changed.
 
 ## Bundle 3: Postmodern, finishes, marks
 
@@ -274,29 +252,7 @@ Read spec 2, 3, 5, 6, 8.0, 8.6, 8.7, 8.9, 8.12, 9 and 10.3, and `docs/design/til
 - With a mood of Geometric or Quirky, Tiles is drawn within 6 points of 20 in 100 over 600 shuffles, and no style name is in Simple's DOM (tested), where R30 has landed.
 - `shots/photos-tiles.jpg` exists. Pedro tries it on the phone with his own photos (H13).
 
-## Bundle 14: mix
-
-Read spec 8.7 and 8.8.
-
-### R18. Mix (experimental)
-
-- Crosses of two styles by part, in Advanced only, labelled Experimental; the per-part parent switches; the fallback to parent A's part; the pair table.
-- A parent with dialects gives its parts in one dialect: `pick.dialect` for parent A, `mix.dialect` for parent B (spec 8.8, added 27 Nov 2026).
-- A tuning pass per pair (six pairs), with sheets, each parent's dialect left to the layout stream; pairs, or one dialect inside a pair, that only make mud are switched off, each with a reason in the changelog.
-
-**Done when:** every allowed pair passes 9.2 over 200 seeds in every format (tested); a failed part falls back and the design still draws (tested); Mix is unreachable in Simple (tested); a sheet per pair exists. Which crosses are worth keeping is Pedro's call.
-
-## Bundle 15: carried engineering
-
-### R20. Carried engineering
-
-- Tracking (`type.track`) for Brutalist (the Heavy dialect), Postmodern and Vaporwave: the type part reads a tracking, the range found by its 9.2 test with every pairing's real fonts (in the workspace since R21, Carried R3).
-- Brutalist marks: the one design in 600 (3:4 boxed, quarter turn, stub measure) and 2 of 800 in format A that still get two marks, not three, because the full-bleed accent bar blocks the edge strip (Carried R20 (from R8)).
-- Vaporwave's chrome title under a finish: keep about 3.3:1 per cell of the chrome title whenever a finish is on, so Grain and Grunge stop taking its cells under the 3:1 guard (Carried R20 (from R19); added by review bundle 7 S2).
-
-**Done when:** a tracking control for each of the three styles passes 9.2 over 200 seeds in every format with the real fonts of every pairing (tested); every Brutalist design gets three marks or the test names why not (tested); Vaporwave under Grain and under Grunge has the guard put back under 5% of text items over the R19 seeds (tested), `GUARD_CEILING` is removed from `tools/smoke.py` and the Vaporwave exception from spec 9.4.
-
-## Bundle 16: Japanese text
+## Bundle 14: Japanese text
 
 Read spec 6, 8.11 and 9.4.
 
@@ -314,6 +270,28 @@ Read spec 6, 8.11 and 9.4.
 - A vertical title passes 9.2 in Swiss and in Brutalist over 200 seeds (tested).
 - The size on disk of each of the four families is in the changelog, for the APK chat.
 - `shots/japanese.jpg` exists. Whether the faces are right is Pedro's call.
+
+## Bundle 15: mix
+
+Read spec 8.7 and 8.8.
+
+### R18. Mix (experimental)
+
+- Crosses of two styles by part, in Advanced only, labelled Experimental; the per-part parent switches; the fallback to parent A's part; the pair table.
+- A parent with dialects gives its parts in one dialect: `pick.dialect` for parent A, `mix.dialect` for parent B (spec 8.8, added 27 Nov 2026).
+- A tuning pass per pair (six pairs), with sheets, each parent's dialect left to the layout stream; pairs, or one dialect inside a pair, that only make mud are switched off, each with a reason in the changelog.
+
+**Done when:** every allowed pair passes 9.2 over 200 seeds in every format (tested); a failed part falls back and the design still draws (tested); Mix is unreachable in Simple (tested); a sheet per pair exists. Which crosses are worth keeping is Pedro's call.
+
+## Bundle 16: carried engineering
+
+### R20. Carried engineering
+
+- Tracking (`type.track`) for Brutalist (the Heavy dialect), Postmodern and Vaporwave: the type part reads a tracking, the range found by its 9.2 test with every pairing's real fonts (in the workspace since R21, Carried R3).
+- Brutalist marks: the one design in 600 (3:4 boxed, quarter turn, stub measure) and 2 of 800 in format A that still get two marks, not three, because the full-bleed accent bar blocks the edge strip (Carried R20 (from R8)).
+- Vaporwave's chrome title under a finish: keep about 3.3:1 per cell of the chrome title whenever a finish is on, so Grain and Grunge stop taking its cells under the 3:1 guard (Carried R20 (from R19); added by review bundle 7 S2).
+
+**Done when:** a tracking control for each of the three styles passes 9.2 over 200 seeds in every format with the real fonts of every pairing (tested); every Brutalist design gets three marks or the test names why not (tested); Vaporwave under Grain and under Grunge has the guard put back under 5% of text items over the R19 seeds (tested), `GUARD_CEILING` is removed from `tools/smoke.py` and the Vaporwave exception from spec 9.4.
 
 ## Bundle 17: Bauhaus / New Typography, De Stijl
 
@@ -351,6 +329,7 @@ Read spec 6, 8.11 and 9.4.
 
 One line per closed row: id, title, date closed, chats it took, review file.
 
+- **R40. The signature look, designed.** Dropped 10 Dec 2026 before it ran, with H14 (Pedro: "let's delete the app redesign from the backlog. It doesn't look good, let's focus on the features"). 0 chats, no review. `docs/design/SIGNATURE-UI.md` and `docs/design/signature/` stay as the record of what was proposed; nothing reads them.
 - **Bundle 10 viewer check.** 8 Dec 2026. Fix: 0 errors, 3 should-fix, 5 minor; all 8 applied by the fixer (an Opus 5.5 agent), 0 rejected (M2 recorded, not changed: its cause is the repeat guard, see Carried Retouch (from bundle 10)). `docs/reviews/bundle-10.md`.
 - **R27. Brutalist: Raw and Neo.** 8 Dec 2026, 1 chat (bundle 10, chat 2; the builder, reviewer and fixer ran as separate Opus 5.5 agents; the server restarted three times while the builder ran, once the reviewer and twice the fixer, and each stopped agent was resumed). Review R27 applied (fix: 1 error, 6 should-fix, 6 minor; 10 applied, M4 and M6 recorded in the changelog, M5 left to Pedro (Carried), 0 rejected, 0 rebuilds); `docs/reviews/R27.md`. Two dialects as five parts each (Raw: `document`, `frames`, `clash`; Neo: `cards`, `window`, `billboard`), the Dialect row now Any, Heavy, Raw, Neo at 50, 25 and 25, `type.case` in Raw, spec 8.3 and 10.3 notes; see `docs/CHANGELOG.md`.
 - **R26. Brutalist: Heavy widened.** 7 Dec 2026, 1 chat (bundle 10; the builder, reviewer and fixer ran as separate Opus 5.5 agents; the server restarted seven times in all, three while the builder ran, one the reviewer and three the fixer, and each stopped agent was resumed). Review R26 applied (fix: 2 errors, 5 should-fix, 7 minor; all 14 applied, 0 rejected, M3 in part (its premise was wrong, the guarding test was added), M1 and M2 left to Pedro, 0 rebuilds); `docs/reviews/R26.md`. Four graphics (`hazard`, `cells`, `placeholder`, `burst`; 24 in all), 14 palettes, `layout.margin`, the cropped title (`layout.crop`, `layout.cropBy`, Advanced only), three layouts (`wall`, `repeat`, `cells`), line fills (solid, outline, split); see `docs/CHANGELOG.md`.

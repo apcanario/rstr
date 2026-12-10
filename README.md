@@ -40,12 +40,12 @@ A phone app in Simple and Advanced modes: pick a style (Swiss, Brutalist, Postmo
 | 11 | Phase 2: full-size preview; the palette library (Wada, riso, chromotome, tagged pastel to fluoro) | Queued (R28, R29) |
 | 12 | Simple on six moods and three energies, proposed palettes, icons throughout; a logo in Advanced | Queued (R30, R31) |
 | 13 | Tiles, a fifth style: flat-colour tiles with one thing in each, module counts you set, Shuffle changing order, size and colour; photos drawn into their tile's colour, up to four | Queued (R38, R39; added 7 Dec 2026) |
-| 14 | Mix | Queued (R18; was bundle 7 until 27 Nov 2026, 11 until 29 Nov 2026, 13 until 7 Dec 2026) |
-| 15 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge | Queued (R20; was bundle 9, then 12, then 14) |
-| 16 | Japanese text | Queued (R32) |
+| 14 | Japanese text | Queued (R32; was bundle 16 until 10 Dec 2026) |
+| 15 | Mix | Queued (R18; was bundle 7 until 27 Nov 2026, 11 until 29 Nov 2026, 13 until 7 Dec 2026, 14 until 10 Dec 2026) |
+| 16 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge | Queued (R20; was bundle 9, then 12, then 14, then 15) |
 | 17 to 19 | Five more styles: Bauhaus / New Typography, De Stijl, Constructivist, Art Deco, Punk / Zine | Outlines only (R33 to R37); a design chat comes first |
 
-Bundles 7 to 12 were re-planned by a design chat on 27 Nov 2026 (`docs/CHANGELOG.md`); nothing in "What it does today" changed. Phase 2 (bundles 11, 12 and 15 to 18) was planned by a design chat on 29 Nov 2026; Mix and the carried engineering moved to 13 and 14; nothing in "What it does today" changed then either. Tiles (bundle 13, R38 and R39) was added by a design chat on 7 Dec 2026 and the bundles after it moved down one (the numbers in the sentence before are those of 29 Nov); nothing in "What it does today" changed.
+Bundles 7 to 12 were re-planned by a design chat on 27 Nov 2026 (`docs/CHANGELOG.md`); nothing in "What it does today" changed. Phase 2 (bundles 11, 12 and 15 to 18) was planned by a design chat on 29 Nov 2026; Mix and the carried engineering moved to 13 and 14; nothing in "What it does today" changed then either. Tiles (bundle 13, R38 and R39) was added by a design chat on 7 Dec 2026 and the bundles after it moved down one (the numbers in the sentence before are those of 29 Nov); nothing in "What it does today" changed. On 10 Dec 2026 Pedro dropped the signature-look redesign (R40) to focus on features; Japanese text moved up to 14, Mix and the carried engineering down to 15 and 16; nothing in "What it does today" changed.
 
 ## How it is built
 
