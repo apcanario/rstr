@@ -1,6 +1,6 @@
 /** Row R28 (spec 10.1): the full-size preview's gestures, zoom sizes and rows, and its swipes as Shuffle and Back. */
 import { describe, expect, test } from 'vitest';
-import { clamp, fitIn, home, pan, pinch, swipeOf, visibleRows, zoomAbout, zoomLabel, SWIPE_MIN } from '../src/app/gesture';
+import { clamp, fitIn, gesture, home, isTap, NO_GESTURE, pan, pinch, settleStep, swipeOf, visibleRows, zoomAbout, zoomLabel, SWIPE_MIN, type Gesture, type PanZoom, type PointerIn } from '../src/app/gesture';
 import { NO_LOCKS, pushBack, shuffle, stepBack, type Locks } from '../src/app/state';
 import { BAND } from '../src/engine/export';
 import { FORMATS } from '../src/engine/formats';
@@ -116,5 +116,114 @@ describe('not zoomed: swipe left is Shuffle, swipe right is Back, locks as set (
       // with no steps, Back changes nothing
       expect(stepBack(back)).toBe(back);
     }
+  });
+});
+
+describe('the controls sit on bands of black at 1x (review R28 S2)', () => {
+  // 360 x 640 with Close (56 px at 10 px) above and the hint below, as the preview measures them
+  const tight = { w: 360, h: 640, top: 74, bottom: 62 };
+  test('a 9:16 design at 360 x 640 fits between the bands, centred between them', () => {
+    const f = fitIn(tight, ...FORMATS['9:16']);
+    expect(f.h).toBeCloseTo(640 - 74 - 62);
+    expect(f.w).toBeCloseTo(((640 - 74 - 62) * 1080) / 1920);
+    const h = home(tight, f);
+    near(h.ty, 74);
+    near(h.tx, (360 - f.w) / 2);
+  });
+  test('zoomed, the design moves smoothly to the box\'s edges and pans over the bands', () => {
+    const f = fitIn(tight, ...FORMATS['9:16']);
+    let last = home(tight, f).ty;
+    for (let z = 1.01; z <= 1.3; z += 0.01) {
+      const ty = clamp({ z, tx: 0, ty: 0 }, tight, f).ty;
+      // no jump: it moves by no more than the design grows (0.01 of its height per step)
+      expect(Math.abs(ty - last)).toBeLessThanOrEqual(f.h * 0.01 + 1e-6);
+      expect(ty).toBeGreaterThanOrEqual(0);
+      if (f.h * z <= 640) expect(ty + f.h * z).toBeLessThanOrEqual(640 + 1e-6);
+      else expect(ty).toBe(0);
+      last = ty;
+    }
+    const z4 = zoomAbout(home(tight, f), 4, 180, 320, tight, f);
+    expect(pan(z4, 0, 9999, tight, f).ty).toBe(0);
+    near(pan(z4, 0, -9999, tight, f).ty, 640 - f.h * 4);
+  });
+  test('without bands, as before', () => {
+    expect(fitIn(box, ...FORMATS['3:4'])).toEqual(fit);
+  });
+});
+
+describe('the stroke reducer (review R28 S1, E1)', () => {
+  const f = fitIn(box, ...FORMATS['3:4']);
+  type Ev = [PointerIn['type'], number, number, number];
+  /** Run events from a view; the last output, and every settle and action asked for. */
+  function run(pz: PanZoom, evs: Ev[], g: Gesture = NO_GESTURE) {
+    let o = { g, pz, settle: false, action: null as 'shuffle' | 'back' | null };
+    const settles: number[] = [], actions: string[] = [];
+    evs.forEach(([type, id, x, y], k) => {
+      o = gesture(o.g, o.pz, { type, id, p: [x, y] }, box, f);
+      if (o.settle) settles.push(k);
+      if (o.action) actions.push(o.action);
+    });
+    return { ...o, settles, actions };
+  }
+  const z4 = zoomAbout(home(box, f), 4, 206, 457, box, f);
+  test('a pan that rests before the finger lifts asks for a settle when it lifts (E1)', () => {
+    const r = run(z4, [['down', 1, 200, 600], ['move', 1, 200, 500], ['move', 1, 200, 350], ['up', 1, 200, 350]]);
+    near(r.pz.ty, z4.ty - 250);
+    expect(r.settles).toEqual([3]);
+    expect(r.actions).toEqual([]);
+    expect(r.g.stroke.mode).toBe('none');
+  });
+  test('a pinch whose last finger rests before lifting asks for a settle when it lifts (E1)', () => {
+    const r = run(home(box, f), [['down', 1, 150, 450], ['down', 2, 250, 450], ['move', 1, 100, 450], ['move', 2, 300, 450], ['up', 2, 300, 450], ['up', 1, 100, 450]]);
+    expect(r.pz.z).toBeCloseTo(2);
+    // the pinch's own end is not at rest (a finger is still down); the last lift is
+    expect(r.settles).toEqual([5]);
+  });
+  test('a pinch that ends close to 1x goes home, and asks for a settle when its last finger lifts', () => {
+    const r = run(home(box, f), [['down', 1, 150, 450], ['down', 2, 250, 450], ['move', 2, 252, 450], ['up', 1, 150, 450], ['up', 2, 252, 450]]);
+    expect(r.pz).toEqual(home(box, f));
+    expect(r.settles).toEqual([4]);
+  });
+  test('a cancelled stroke and a tap ask for a settle; a swipe does not, it asks for its action', () => {
+    expect(run(z4, [['down', 1, 200, 600], ['move', 1, 150, 600], ['cancel', 1, 150, 600]]).settles).toEqual([2]);
+    expect(run(home(box, f), [['down', 1, 200, 600], ['up', 1, 202, 601]]).settles).toEqual([1]);
+    const l = run(home(box, f), [['down', 1, 300, 600], ['move', 1, 200, 605], ['up', 1, 120, 606]]);
+    expect(l.actions).toEqual(['shuffle']);
+    expect(l.settles).toEqual([]);
+    expect(run(home(box, f), [['down', 1, 100, 600], ['up', 1, 280, 590]]).actions).toEqual(['back']);
+    // zoomed, the same stroke pans and is no swipe
+    expect(run(z4, [['down', 1, 300, 600], ['up', 1, 120, 606]]).actions).toEqual([]);
+  });
+  test('a finger left after a pinch pans and is never a swipe', () => {
+    const r = run(home(box, f), [['down', 1, 150, 450], ['down', 2, 250, 450], ['move', 2, 350, 450], ['up', 2, 350, 450], ['move', 1, 0, 460], ['up', 1, 0, 460]]);
+    expect(r.actions).toEqual([]);
+    expect(r.pz.z).toBeGreaterThan(1.05);
+  });
+  test('events of a pointer that is not down change nothing', () => {
+    const r = gesture(NO_GESTURE, z4, { type: 'up', id: 9, p: [0, 0] }, box, f);
+    expect(r).toEqual({ g: NO_GESTURE, pz: z4, settle: false, action: null });
+  });
+});
+
+describe('the snap to a tenth is made about the fingers (review R28 M3)', () => {
+  test('after an off-centre pinch the point under the fingers stays put', () => {
+    const f = fitIn(box, ...FORMATS['3:4']);
+    const m: [number, number] = [60, 200];
+    const p = pinch(home(box, f), 100, m, 246, m, box, f);
+    expect(zoomStep(p.z)).not.toBe(p.z);
+    const s = settleStep(p, m, box, f)!;
+    expect(s.z).toBe(zoomStep(p.z));
+    near((m[0] - p.tx) / p.z, (m[0] - s.tx) / s.z);
+    near((m[1] - p.ty) / p.z, (m[1] - s.ty) / s.z);
+    expect(settleStep(s, m, box, f)).toBe(null);
+  });
+});
+
+describe('a tap opens the preview, a drag does not (review R28 M4)', () => {
+  test('under 10 px is a tap', () => {
+    expect(isTap(3, 4)).toBe(true);
+    expect(isTap(9, 0)).toBe(true);
+    expect(isTap(8, 8)).toBe(false);
+    expect(isTap(120, 80)).toBe(false);
   });
 });

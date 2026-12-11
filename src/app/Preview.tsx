@@ -11,7 +11,7 @@ import { mirror, renderZoom, zoomDims, zoomStep, type Zoomed } from '../engine/p
 import type { Use } from '../engine/layout';
 import type { Scene } from '../engine/scene';
 import type { Spec } from '../engine/spec';
-import { clamp, fitIn, home, pan, pinch, swipeOf, visibleRows, zoomAbout, zoomLabel, type Box, type PanZoom } from './gesture';
+import { clamp, fitIn, gesture, home, NO_GESTURE, settleStep, visibleRows, zoomLabel, type Box, type Gesture, type PanZoom, type PointerIn } from './gesture';
 import { Icon } from './icons';
 
 /** A gesture rests this long (ms) before the zoomed rows are drawn. */
@@ -36,10 +36,10 @@ interface Props {
   hooks: { current: PreviewHooks | null };
 }
 
-type Stroke = { mode: 'none' } | { mode: 'one'; id: number; x0: number; y0: number; start: PanZoom; z0: number } | { mode: 'pinch'; d0: number; m0: [number, number]; start: PanZoom };
-
 export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onClose, hooks }: Props) {
   const boxEl = useRef<HTMLDivElement>(null);
+  const closeEl = useRef<HTMLButtonElement>(null);
+  const hintEl = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
   const sharp = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState<Box>({ w: 0, h: 0 });
@@ -50,41 +50,51 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
   const [drawn, setDrawn] = useState<(Zoomed & { key: string }) | null>(null);
   const pzRef = useRef(pz), boxRef = useRef(box), fitRef = useRef(fit), drawnRef = useRef(drawn), keyRef = useRef(key);
   pzRef.current = pz; boxRef.current = box; fitRef.current = fit; drawnRef.current = drawn; keyRef.current = key;
-  const pts = useRef(new Map<number, [number, number]>());
-  const stroke = useRef<Stroke>({ mode: 'none' });
-  const waiters = useRef<(() => void)[]>([]);
+  const g = useRef<Gesture>(NO_GESTURE);
+  const waiters = useRef<((drawn: boolean) => void)[]>([]);
 
-  // the box's size, now and on resize
+  // the box's size, now and on resize, and the bands its controls take (review R28 S2): Close and the zoom level above,
+  // the hint below, each with 8 px of black between it and the design
   useLayoutEffect(() => {
-    const m = () => { const r = boxEl.current?.getBoundingClientRect(); if (r) setBox({ w: r.width, h: r.height }); };
+    const m = () => {
+      const r = boxEl.current?.getBoundingClientRect(), c = closeEl.current?.getBoundingClientRect(), h = hintEl.current?.getBoundingClientRect();
+      if (!r) return;
+      setBox((o) => ({ w: r.width, h: r.height, top: c ? Math.max(0, c.bottom - r.top + 8) : (o.top ?? 0), bottom: h ? Math.max(0, r.bottom - h.top + 8) : (o.bottom ?? 0) }));
+    };
     m();
     addEventListener('resize', m);
     return () => removeEventListener('resize', m);
   }, []);
   // a new design (a swipe, or the box's size): back to 1x, centred
-  useLayoutEffect(() => { setPz(home(box, fit)); setDrawn(null); }, [key, box.w, box.h]);
+  useLayoutEffect(() => { setPz(home(box, fit)); setDrawn(null); }, [key, box.w, box.h, box.top, box.bottom]);
   // the stage's pixels each time the stage has drawn
   useLayoutEffect(() => { if (base.current && stage.current) mirror(base.current, stage.current); }, [scene, key]);
 
   // once a zoom rests: its step (a tenth), then the rows on screen drawn at that size
   useEffect(() => {
-    if (pz.z <= 1 || !box.w) { waiters.current.splice(0).forEach((f) => f()); return; }
+    if (pz.z <= 1 || !box.w) { waiters.current.splice(0).forEach((f) => f(true)); return; }
     let stop = false;
+    // the job is dropped when the view or the design changes, or a finger goes down (review R28 S3)
+    const alive = () => !stop && g.current.stroke.mode === 'none' && keyRef.current === key;
     const t = setTimeout(async () => {
-      if (stop || stroke.current.mode !== 'none') return;
-      const zq = zoomStep(pz.z);
-      if (zq !== pz.z) { setPz(zoomAbout(pz, zq, box.w / 2, box.h / 2, box, fit)); return; }
-      const Hz = zoomDims(W, H, zq).trimH, [from, to] = visibleRows(pz, box, fit, Hz), d = drawnRef.current;
-      if (d && d.key === key && d.z === zq && d.y0 <= from && d.y1 >= Math.min(to, d.H)) { waiters.current.splice(0).forEach((f) => f()); return; }
+      if (!alive()) return;
+      const snap = settleStep(pz, g.current.mid, box, fit);
+      if (snap) { setPz(snap); return; }
+      const zq = pz.z, Hz = zoomDims(W, H, zq).trimH, [from, to] = visibleRows(pz, box, fit, Hz), d = drawnRef.current;
+      if (d && d.key === key && d.z === zq && d.y0 <= from && d.y1 >= Math.min(to, d.H)) { waiters.current.splice(0).forEach((f) => f(true)); return; }
       await idle();
-      if (stop || !sharp.current || keyRef.current !== key) return;
-      const r = renderZoom(sharp.current, spec, use(), zq, from, to);
-      if (stop) return;
+      if (!alive() || !sharp.current) return;
+      // a band at a time, the main thread free for a frame between bands
+      const step = () => new Promise<boolean>((ok) => requestAnimationFrame(() => setTimeout(() => ok(alive()), 0)));
+      const r = await renderZoom(sharp.current, spec, use(), zq, from, to, step);
+      if (!r || !alive()) return;
       setDrawn({ ...r, key });
-      waiters.current.splice(0).forEach((f) => f());
+      waiters.current.splice(0).forEach((f) => f(true));
     }, SETTLE);
     return () => { stop = true; clearTimeout(t); };
-  }, [pz, key, box.w, box.h]);
+  }, [pz, key, box.w, box.h, box.top, box.bottom]);
+  // once closed, the tools' hooks go with it (review R28 M2)
+  useEffect(() => () => { hooks.current = null; waiters.current.splice(0).forEach((f) => f(false)); }, []);
 
   hooks.current = {
     state: () => {
@@ -93,72 +103,35 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
     },
     zoomTo: (z, fx, fy) => new Promise<boolean>((ok) => {
       const b = boxRef.current, f = fitRef.current, zq = zoomStep(z);
-      waiters.current.push(() => ok(true));
+      waiters.current.push(ok);
       setPz(clamp({ z: zq, tx: b.w / 2 - fx * f.w * zq, ty: b.h / 2 - fy * f.h * zq }, b, f));
     }),
   };
 
   const at = (e: PointerEvent): [number, number] => { const r = boxEl.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const startPinch = () => {
-    const [a, b] = [...pts.current.values()];
-    stroke.current = { mode: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], start: pzRef.current };
-  };
-  const startOne = (id: number, p: [number, number]) => { stroke.current = { mode: 'one', id, x0: p[0], y0: p[1], start: pzRef.current, z0: pzRef.current.z }; };
-  const down = (e: PointerEvent) => {
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    pts.current.set(e.pointerId, at(e));
-    if (pts.current.size === 2) startPinch();
-    else if (pts.current.size === 1) startOne(e.pointerId, at(e));
-  };
-  const move = (e: PointerEvent) => {
-    if (!pts.current.has(e.pointerId)) return;
-    pts.current.set(e.pointerId, at(e));
-    const s = stroke.current;
-    if (s.mode === 'pinch' && pts.current.size >= 2) {
-      const [a, b] = [...pts.current.values()];
-      setPz(pinch(s.start, s.d0, s.m0, Math.hypot(a[0] - b[0], a[1] - b[1]), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], boxRef.current, fitRef.current));
-    } else if (s.mode === 'one' && s.id === e.pointerId && s.z0 > 1) {
-      const p = at(e);
-      setPz(pan(s.start, p[0] - s.x0, p[1] - s.y0, boxRef.current, fitRef.current));
-    }
-  };
-  const up = (e: PointerEvent) => {
-    if (!pts.current.has(e.pointerId)) return;
-    const p = at(e), s = stroke.current;
-    pts.current.delete(e.pointerId);
-    if (s.mode === 'one' && s.id === e.pointerId && !pts.current.size) {
-      stroke.current = { mode: 'none' };
-      const what = e.type === 'pointercancel' ? null : swipeOf(p[0] - s.x0, p[1] - s.y0, s.z0, boxRef.current.w);
-      if (what === 'shuffle') onShuffle();
-      else if (what === 'back') onBack();
-      return;
-    }
-    if (s.mode === 'pinch') {
-      // the pinch ends: a zoom close to 1 goes home; a finger still down pans from here (never a swipe)
-      const cur = pzRef.current;
-      if (cur.z < 1.05) setPz(home(boxRef.current, fitRef.current));
-      const left = [...pts.current.entries()][0];
-      if (left) stroke.current = { mode: 'one', id: left[0], x0: left[1][0], y0: left[1][1], start: cur.z < 1.05 ? home(boxRef.current, fitRef.current) : cur, z0: 2 };
-      else stroke.current = { mode: 'none' };
-      // a pinch that ended at rest re-runs the settle step
-      if (!left) setPz((x) => ({ ...x }));
-      return;
-    }
-    if (!pts.current.size) { stroke.current = { mode: 'none' }; setPz((x) => ({ ...x })); }
+  // every pointer event goes through the pure gesture reducer (./gesture, unit-tested)
+  const on = (type: PointerIn['type']) => (e: PointerEvent) => {
+    if (type === 'down') (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    const o = gesture(g.current, pzRef.current, { type, id: e.pointerId, p: at(e) }, boxRef.current, fitRef.current);
+    g.current = o.g;
+    // a stroke that ends at rest re-runs the settle step, even where the view did not move (review R28 E1)
+    if (o.pz !== pzRef.current || o.settle) { pzRef.current = o.pz; setPz(o.settle ? { ...o.pz } : o.pz); }
+    if (o.action === 'shuffle') onShuffle();
+    else if (o.action === 'back') onBack();
   };
 
   const k = fit.h * pz.z;
   const showSharp = !!drawn && drawn.key === key && drawn.z === pz.z && pz.z > 1;
   return (
     <div class="preview" data-testid="preview" role="dialog" aria-label="Full-size preview">
-      <div class="pvbox" ref={boxEl} data-testid="preview-box" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div class="pvbox" ref={boxEl} data-testid="preview-box" onPointerDown={on('down')} onPointerMove={on('move')} onPointerUp={on('up')} onPointerCancel={on('cancel')}>
         <canvas ref={base} data-testid="preview-base" style={{ left: `${pz.tx}px`, top: `${pz.ty}px`, width: `${fit.w * pz.z}px`, height: `${fit.h * pz.z}px` }} />
         <canvas ref={sharp} data-testid="preview-sharp" data-shown={showSharp ? '' : undefined}
           style={showSharp && drawn ? { left: `${pz.tx}px`, top: `${pz.ty + (drawn.y0 * k) / drawn.H}px`, width: `${fit.w * pz.z}px`, height: `${((drawn.y1 - drawn.y0) * k) / drawn.H}px` } : { display: 'none' }} />
       </div>
       <div class="pvzoom" data-testid="preview-zoom" aria-live="polite">{zoomLabel(pz.z)}</div>
-      <button class="pvclose" data-testid="preview-close" aria-label="Close preview" onClick={onClose}><Icon n="close" /></button>
-      {pz.z <= 1 && <div class="pvhint" data-testid="preview-hint">Swipe to shuffle · pinch to zoom</div>}
+      <button ref={closeEl} class="pvclose" data-testid="preview-close" aria-label="Close preview" onClick={onClose}><Icon n="close" /></button>
+      {pz.z <= 1 && <div ref={hintEl} class="pvhint" data-testid="preview-hint">Swipe to shuffle · pinch to zoom</div>}
     </div>
   );
 }

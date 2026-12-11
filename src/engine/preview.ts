@@ -8,7 +8,7 @@
  */
 import type { ExportDims } from './formats';
 import type { Ctx } from './graphics/types';
-import { BAND, renderRows } from './export';
+import { BAND, renderRowsStepped } from './export';
 import { browserMeasure, scene as sceneOf } from './index';
 import type { Use } from './layout';
 import type { Spec } from './spec';
@@ -34,12 +34,14 @@ export interface Zoomed { z: number; W: number; H: number; y0: number; y1: numbe
 
 /**
  * Draw rows [from, to) (widened to band lines) of the design at z times its size onto `canvas`, which is resized to
- * the export's width and those rows. Drawn on an offscreen canvas and its bytes copied, as the stage is (./index).
+ * the export's width and those rows. Drawn a band at a time with `step` awaited between bands, so a pinch or a pan is
+ * answered while it draws (review R28 S3); `step` resolving false drops the job and leaves `canvas` as it was (null).
  */
-export function renderZoom(canvas: HTMLCanvasElement | OffscreenCanvas, spec: Spec, use: Use, z: number, from: number, to: number): Zoomed {
+export async function renderZoom(canvas: HTMLCanvasElement | OffscreenCanvas, spec: Spec, use: Use, z: number, from: number, to: number, step: () => Promise<boolean>): Promise<Zoomed | null> {
   const sc = sceneOf(spec, browserMeasure(), use), D = zoomDims(sc.w, sc.h, z);
   const [y0, y1] = zoomRows(D.trimH, from, to);
-  const d = renderRows(spec, sc, D, y0, y1);
+  const d = await renderRowsStepped(spec, sc, D, y0, y1, step);
+  if (!d) return null;
   if (canvas.width !== D.trimW) canvas.width = D.trimW;
   if (canvas.height !== y1 - y0) canvas.height = y1 - y0;
   const x = canvas.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings) as Ctx;

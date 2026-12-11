@@ -20,6 +20,7 @@ import { defaultSpec, FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER,
 import { fitAll } from './fit';
 import { Icon } from './icons';
 import { Preview, type PreviewHooks } from './Preview';
+import { isTap } from './gesture';
 import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { photoOf, releasePhotos } from '../engine/photo';
@@ -189,6 +190,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const previewRef = useRef(false);
   previewRef.current = preview;
   const previewHooks = useRef<PreviewHooks | null>(null);
+  /** Where a pointer went down on the stage: a click opens the preview only if it hardly moved since. */
+  const stageDown = useRef<[number, number] | null>(null);
   const [sizes, setSizes] = useState<Format[]>([init.current.spec.format]);
   const [kind, setKind] = useState<Kind>('jpeg');
   const [size, setSize] = useState<Size>('1x');
@@ -813,7 +816,9 @@ export function App({ ready }: { ready: Promise<void> }) {
       <input ref={fileIn} type="file" accept="image/*" hidden data-testid="photo-input" onChange={onFile} />
       <div class={note || saveNote ? 'stage noted' : 'stage'}>
         {/* a tap on the design opens the full-size preview, as the expand button does (spec 10.1, R28) */}
-        <canvas ref={cv} data-testid="stage" onClick={openPreview} />
+        {/* only a tap: a pointer that moved less than 10 px between down and up (review R28 M4) */}
+        <canvas ref={cv} data-testid="stage" onPointerDown={(e) => { stageDown.current = [e.clientX, e.clientY]; }}
+          onClick={(e) => { const d = stageDown.current; stageDown.current = null; if (d && isTap(e.clientX - d[0], e.clientY - d[1])) openPreview(); }} />
         <button class="expand" data-testid="expand" aria-label="Full-size preview" disabled={!loaded} onClick={openPreview}><Icon n="expand" /></button>
         {(note || saveNote) && (
           <div class="note" role="status">

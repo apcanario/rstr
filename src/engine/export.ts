@@ -251,15 +251,39 @@ export async function renderStrips(spec: Spec, sc: Scene, D: ExportDims, rows: n
 }
 
 /**
- * Rows [y0, y1) of an export, drawn as one strip (row R28, the zoomed preview): the pixels of the same rows of
- * renderSingle at D. y0 and y1 sit on band lines (y1 may be the trim's last row). The finish guard reads only the
- * text items whose rows meet the strip, grown until no more meet it: an item put back stamps only its own rows, so
- * items that never meet those rows cannot change them, and the guard's rounds over the rest give what they give
- * over the whole (the same rounds renderStrips runs, read on one taller strip, which draws the same rows).
+ * The text items the finish guard must read for rows [y0, y1) of an export, and the rows [a, b) they are read in:
+ * the items whose rows meet the strip, grown until no more meet it. An item put back stamps only its own rows, so items
+ * that never meet those rows cannot change them, and the guard's rounds over the rest give what they give over the
+ * whole. `span`: an item's rows, export px.
  */
-export function renderRows(spec: Spec, sc: Scene, D: ExportDims, y0: number, y1: number, M = BAND): Uint8ClampedArray {
+function guardRows(sc: Scene, D: ExportDims, y0: number, y1: number): { mine: TextItem[]; a: number; b: number; span: (it: TextItem) => [number, number] } {
+  const H = D.trimH, v: View = exportView(sc.w, sc.h, D.trimW, H);
+  const span = (it: TextItem): [number, number] => { const B = bounds(it.quad), rd = Math.ceil(RING * v.sx) + 2; return [Math.floor(B.y * v.sy) - rd, Math.ceil((B.y + B.h) * v.sy) + rd]; };
+  const texts = sc.items.filter((i): i is TextItem => i.kind === 'text'), mine: TextItem[] = [];
+  let a = y0, b = y1;
+  for (;;) {
+    const more = texts.filter((it) => !mine.includes(it) && span(it)[0] < b && span(it)[1] > a);
+    if (!more.length) break;
+    mine.push(...more);
+    for (const it of more) {
+      const [s0, s1] = span(it);
+      a = Math.min(a, Math.max(0, Math.floor(s0 / BAND) * BAND));
+      b = Math.max(b, Math.min(H, Math.ceil(s1 / BAND) * BAND));
+    }
+  }
+  return { mine, a, b, span };
+}
+
+/**
+ * Rows [y0, y1) of an export (row R28, the zoomed preview): the pixels of the same rows of renderSingle at D. y0 and y1
+ * sit on band lines (y1 may be the trim's last row). Drawn in strips of `rows` rows with `step` awaited between
+ * strips, so the main thread is free between them (review R28 S3); `step` resolving false drops the job (null). The
+ * guard's rounds read the items of guardRows strip by strip, their readings summed (as renderStrips does over the
+ * whole export, which is pixel for pixel renderSingle), then the rows are drawn once more with what it put back.
+ */
+export async function renderRowsStepped(spec: Spec, sc: Scene, D: ExportDims, y0: number, y1: number, step: () => Promise<boolean>, rows = BAND, M = BAND): Promise<Uint8ClampedArray | null> {
   const W = D.trimW, H = D.trimH;
-  if (y0 % BAND || (y1 % BAND && y1 !== H) || M % BAND || y0 < 0 || y1 > H || y1 <= y0) throw new Error('rows sit on band lines');
+  if (y0 % BAND || (y1 % BAND && y1 !== H) || rows % BAND || !rows || M % BAND || y0 < 0 || y1 > H || y1 <= y0) throw new Error('rows sit on band lines');
   const rep: FinishReport = { paint: 0, effect: 0, text: 0, guard: 0, restored: 0 };
   const draw = (a: number, b: number, restores: TextItem[]) => {
     const top = Math.max(0, a - M), bot = Math.min(H, b + M), c = newCanvas(W, bot - top);
@@ -270,46 +294,57 @@ export function renderRows(spec: Spec, sc: Scene, D: ExportDims, y0: number, y1:
     if (restores.length) { clean ??= cleanOf(x, sc, null); restoreItems(x, clean, restores); }
     return { x, c, clean, top };
   };
-  const restores: TextItem[] = [];
-  let kept: ReturnType<typeof draw> | null = null;
+  const restores: TextItem[] = [], out = new Uint8ClampedArray(W * (y1 - y0) * 4);
+  // rows of [y0, y1) a strip has drawn with the restores as they now stand: a guard round that puts nothing back
+  // leaves its strips' rows final, so they are not drawn again (as renderRows keeps its last strip)
+  let have = new Set<number>();
+  const keep = (x: Ctx, top: number, s0: number, s1: number, into: Set<number>) => {
+    const p = Math.max(s0, y0), q = Math.min(s1, y1);
+    if (q <= p) return;
+    out.set(x.getImageData(0, p - top, W, q - p).data, (p - y0) * W * 4);
+    for (let y = p; y < q; y += BAND) into.add(y);
+  };
   if (spec.finish !== 'clean') {
-    const v: View = exportView(sc.w, sc.h, W, H);
-    const span = (it: TextItem): [number, number] => { const B = bounds(it.quad), rd = Math.ceil(RING * v.sx) + 2; return [Math.floor(B.y * v.sy) - rd, Math.ceil((B.y + B.h) * v.sy) + rd]; };
-    const texts = sc.items.filter((i): i is TextItem => i.kind === 'text'), mine: TextItem[] = [];
-    let a = y0, b = y1;
-    for (;;) {
-      const more = texts.filter((it) => !mine.includes(it) && span(it)[0] < b && span(it)[1] > a);
-      if (!more.length) break;
-      mine.push(...more);
-      for (const it of more) {
-        const [s0, s1] = span(it);
-        a = Math.min(a, Math.max(0, Math.floor(s0 / BAND) * BAND));
-        b = Math.max(b, Math.min(H, Math.ceil(s1 / BAND) * BAND));
-      }
-    }
-    const done = new Set<TextItem>();
+    const { mine, a, b, span } = guardRows(sc, D, y0, y1), done = new Set<TextItem>();
+    // strips on the band lines of [y0, y1), so a strip's rows there are whole bands of it
+    const first = y0 - Math.ceil((y0 - a) / rows) * rows;
     for (let round = 0; round < GUARD_ROUNDS; round++) {
       const need = mine.filter((it) => !done.has(it));
       if (!need.length) break;
-      const s = draw(a, b, restores), clean = s.clean ?? cleanOf(s.x, sc, null), mask = surfaceLike(s.x);
+      const fin = new Map<TextItem, Sums | null>(), cl = new Map<TextItem, Sums | null>(), got = new Set<number>();
+      for (let s0 = Math.max(0, first); s0 < b; s0 += rows) {
+        const s1 = Math.min(b, H, s0 + rows), here = need.filter((it) => { const [p, q] = span(it); return p < s1 && q > s0; });
+        if (!here.length) continue;
+        const s = draw(s0, s1, restores), clean = s.clean ?? cleanOf(s.x, sc, null), mask = surfaceLike(s.x);
+        keep(s.x, s.top, s0, s1, got);
+        for (const it of here) {
+          fin.set(it, cellSums(s.x, mask, it, RING, fin.get(it) ?? null, s0 - s.top, s1 - s.top));
+          cl.set(it, cellSums(clean, mask, it, RING, cl.get(it) ?? null, s0 - s.top, s1 - s.top));
+        }
+        free(s.c); free(clean.canvas as AnyCanvas); free(mask.canvas as AnyCanvas);
+        if (!(await step())) return null;
+      }
       const bad = need.filter((it) => {
-        const m = readingOf(cellSums(s.x, mask, it, RING, null, a - s.top, b - s.top));
+        const m = readingOf(fin.get(it) ?? null);
         if (!readsLow(m)) return false;
-        return !!tooLow(readingOf(cellSums(clean, mask, it, RING, null, a - s.top, b - s.top)), m);
+        return !!tooLow(readingOf(cl.get(it) ?? null), m);
       });
-      free(mask.canvas as AnyCanvas);
-      if (!s.clean) free(clean.canvas as AnyCanvas);
-      if (!bad.length) { kept = s; break; }
-      free(s.c); if (s.clean) free(s.clean.canvas as AnyCanvas);
+      if (!bad.length) { have = got; break; }
       restores.push(...bad);
       for (const it of bad) done.add(it);
     }
   }
-  // the guard's last strip holds the rows when nothing was put back after it
-  const s = kept ?? draw(y0, y1, restores);
-  const d = s.x.getImageData(0, y0 - s.top, W, y1 - y0).data;
-  free(s.c); if (s.clean) free(s.clean.canvas as AnyCanvas);
-  return d;
+  for (let s0 = y0; s0 < y1; s0 += rows) {
+    const s1 = Math.min(y1, s0 + rows);
+    let all = true;
+    for (let y = s0; y < s1; y += BAND) if (!have.has(y)) all = false;
+    if (all) continue;
+    const s = draw(s0, s1, restores);
+    keep(s.x, s.top, s0, s1, have);
+    free(s.c); if (s.clean) free(s.clean.canvas as AnyCanvas);
+    if (s1 < y1 && !(await step())) return null;
+  }
+  return out;
 }
 
 async function blobOf(c: AnyCanvas, k: FileKind, dpi: number | null, lim: Limits = {}): Promise<Blob> {

@@ -1596,14 +1596,48 @@ def _swipe(pg, dx, dy=0):
     pg.mouse.up()
 
 
-def _pinch(pg, cdp, d0, d1, steps=8):
-    """Two fingers about the preview's centre, from d0 to d1 px apart (touch events through the DevTools protocol)."""
+def _pinch(pg, cdp, d0, d1, steps=8, hold=0):
+    """Two fingers about the preview's centre, from d0 to d1 px apart (touch events through the DevTools protocol).
+    `hold`: ms the second finger stays down, at rest, after the first lifts (review R28 E1)."""
     cx, cy = pg.evaluate('() => { const b = document.querySelector("[data-testid=preview-box]").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }')
     pts = lambda d: [{'x': cx - d / 2, 'y': cy, 'id': 1}, {'x': cx + d / 2, 'y': cy, 'id': 2}]
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pts(d0)})
     for k in range(1, steps + 1):
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pts(d0 + (d1 - d0) * k / steps)})
+    if hold:
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': pts(d1)[1:]})
+        pg.wait_for_timeout(hold)
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+
+
+def _drag_rest(pg, dx, dy, rest):
+    """One finger (the mouse) drags from the preview's centre, rests `rest` ms, then lifts (review R28 E1)."""
+    r = pg.evaluate('() => { const b = document.querySelector("[data-testid=preview-box]").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }')
+    pg.mouse.move(r[0], r[1])
+    pg.mouse.down()
+    pg.mouse.move(r[0] + dx, r[1] + dy, steps=8)
+    pg.wait_for_timeout(rest)
+    pg.mouse.up()
+
+
+# the zoomed draw covers the rows on screen (as gesture.visibleRows computes them), at the zoom shown
+COVERED_JS = r'''() => {
+  const s = window.__rstr.app.preview.state();
+  if (!s || s.zoom <= 1 || !s.sharp || !s.sharp.shown) return false;
+  const H = s.sharp.H, k = H / (s.fit.h * s.zoom);
+  const from = Math.max(0, Math.floor(-s.ty * k)), to = Math.min(H, Math.ceil((s.box.h - s.ty) * k));
+  return s.sharp.y0 <= from && s.sharp.y1 >= to;
+}'''
+
+
+def _covered(pg, fail, what, timeout=30000):
+    """Wait for the zoomed rows to be drawn over what is on screen; fail with the state if they never are."""
+    try:
+        pg.wait_for_function(COVERED_JS, timeout=timeout)
+        return True
+    except Exception:
+        fail(f'{what}: the rows on screen were not drawn at the zoomed size within {timeout // 1000} s; state {pg.evaluate("() => window.__rstr.app.preview.state()")}')
+        return False
 
 
 PREVIEW_JS = r'''() => {
@@ -1623,6 +1657,12 @@ PREVIEW_JS = r'''() => {
   if (!(c.left > innerWidth / 2 && c.top < 120)) out.push('Close is not top right');
   if (!(z.right < innerWidth / 2 && z.top < 120)) out.push('the zoom level is not top left');
   for (const el of pv.querySelectorAll('.pvzoom, .pvhint')) if (el.scrollWidth > el.clientWidth + 0.5) out.push('text cut: ' + el.textContent);
+  // at 1x the controls sit on black, clear of the design (review R28 S2; refs/ui-p2-3-preview.jpg)
+  const d = pv.querySelector('[data-testid=preview-base]').getBoundingClientRect();
+  for (const el of pv.querySelectorAll('.pvzoom, .pvclose, .pvhint')) {
+    const q = el.getBoundingClientRect();
+    if (q.left < d.right && q.right > d.left && q.top < d.bottom && q.bottom > d.top) out.push('at 1x a control lies on the design: ' + (el.dataset.testid || el.className));
+  }
   return out;
 }'''
 
@@ -1641,7 +1681,10 @@ def run_preview(b, url, fail, shots=None):
         home_url = pg.url
         # a Swiss 3:4 design with a title, then one with Grain (the finish's pixel pass on the zoomed rows)
         base = spec(pg)
-        looks = [('clean', {'style': 'swiss', 'format': '3:4', 'finish': 'clean'}), ('grain', {'style': 'brutal', 'format': '9:16', 'finish': 'grain', 'marks': 'light'})]
+        # review R28 M1: Vaporwave under Grunge (its chrome title is the one the guard puts back, spec 9.4) and VHS at
+        # a zoom that is not a whole number
+        looks = [('clean', {'style': 'swiss', 'format': '3:4', 'finish': 'clean'}, 4), ('grain', {'style': 'brutal', 'format': '9:16', 'finish': 'grain', 'marks': 'light'}, 4),
+                 ('grunge', {'style': 'vapor', 'format': '9:16', 'finish': 'grunge'}, 4), ('vhs', {'style': 'pomo', 'format': '3:4', 'finish': 'vhs'}, 2.3)]
         if pg.query_selector('[data-testid=expand]') is None:
             fail(f'{at}: no expand button on the stage')
             pg.close()
@@ -1655,7 +1698,7 @@ def run_preview(b, url, fail, shots=None):
             if pg.query_selector('[data-testid=expand]') is None:
                 fail(f'{at}: no expand button in {"Advanced" if advanced else "Simple"}')
         pg.click('[data-testid="advanced"]')
-        for k, (name, d) in enumerate(looks):
+        for k, (name, d, zz) in enumerate(looks):
             pg.evaluate('(s) => window.__rstr.app.load(s)', {**base, **d, 'pick': {**base['pick'], 'palette': None, 'pairing': None, 'motif': None, 'layout': None, 'dialect': None}})
             idle(pg)
             # the expand button opens it the first time, a tap on the design the second
@@ -1678,12 +1721,21 @@ def run_preview(b, url, fail, shots=None):
                 fail(f'{at} {name}: the preview at 1x hashes {got}, the 1x PNG {one}', s)
             if shots and k == 0:
                 pg.screenshot(path=f'{shots}/screen-{w}x{h}-preview-1x.png')
-            # a real pinch (two touch points) zooms
-            _pinch(pg, cdp, 80, 240)
+            # a real pinch (two touch points) zooms; its second finger rests 400 ms before it lifts, and once the
+            # gesture rests the rows on screen are drawn at the zoomed size (review R28 E1, S1)
+            _pinch(pg, cdp, 80, 240, hold=400)
             pg.wait_for_timeout(400)
             st = pg.evaluate('() => window.__rstr.app.preview.state()')
             if not st or st['zoom'] < 2.5:
                 fail(f'{at} {name}: a pinch from 80 to 240 px apart left the zoom at {st and st["zoom"]}')
+            elif _covered(pg, fail, f'{at} {name}, after a real pinch that rested'):
+                # a pan that rests 400 ms before the finger lifts: the newly shown rows are drawn too
+                st = pg.evaluate('() => window.__rstr.app.preview.state()')
+                _drag_rest(pg, 0, -200 if st['ty'] > st['box']['h'] - st['fit']['h'] * st['zoom'] + 200 else 200, 400)
+                st2 = pg.evaluate('() => window.__rstr.app.preview.state()')
+                if st2['ty'] == st['ty']:
+                    fail(f'{at} {name}: a drag at {st["zoom"]}x did not pan')
+                _covered(pg, fail, f'{at} {name}, after a pan that rested before the finger lifted')
             # 4x on the title: the zoomed rows against the whole 4x export, and the title's edges
             sc = pg.evaluate('(s) => window.__rstr.scene(s)', s)
             t = next((i for i in sc['items'] if i['kind'] == 'text' and i['slot'] == 'title'), None)
@@ -1692,18 +1744,19 @@ def run_preview(b, url, fail, shots=None):
                 continue
             xs, ys = [q[0] for q in t['quad']], [q[1] for q in t['quad']]
             fx, fy = (min(xs) + max(xs)) / 2 / sc['w'], (min(ys) + max(ys)) / 2 / sc['h']
-            pg.evaluate('([fx, fy]) => window.__rstr.app.preview.zoomTo(4, fx, fy)', [fx, fy])
+            pg.evaluate('([z, fx, fy]) => window.__rstr.app.preview.zoomTo(z, fx, fy)', [zz, fx, fy])
             st = pg.evaluate('() => window.__rstr.app.preview.state()')
             lab = pg.inner_text('[data-testid=preview-zoom]').strip()
-            if st['zoom'] != 4 or lab != '4x' or not st['sharp'] or not st['sharp']['shown'] or st['sharp']['z'] != 4:
-                fail(f'{at} {name}: at 4x the preview reads {lab!r} and its zoomed draw is {st["sharp"]}')
+            zl = f'{zz:g}x'
+            if st['zoom'] != zz or lab != zl or not st['sharp'] or not st['sharp']['shown'] or st['sharp']['z'] != zz:
+                fail(f'{at} {name}: at {zl} the preview reads {lab!r} and its zoomed draw is {st["sharp"]}')
                 continue
-            r = pg.evaluate('([s, y0]) => window.__rstr.export.zoom(s, 4, y0)', [s, st['sharp']['y0']])
+            r = pg.evaluate('([s, z, y0]) => window.__rstr.export.zoom(s, z, y0)', [s, zz, st['sharp']['y0']])
             if r['diff'] != 0:
-                fail(f'{at} {name}: the 4x preview rows differ from the whole 4x export in {r["diff"]} channel values (max {r["max"]})', s)
-            if not r['edges'] or r['edgeGot'] > r['edgeRef'] + 0.25 or r['edgeScaled'] < r['edgeGot'] + 1:
-                fail(f'{at} {name}: title edges {r["edgeGot"]:.2f} px wide in the preview, {r["edgeRef"]:.2f} in the 4x render, {r["edgeScaled"]:.2f} in the 1x scaled up ({r["edges"]} edges)', s)
-            print(f'{at} {name}: 4x rows {st["sharp"]["y0"]}-{st["sharp"]["y1"]} of {st["sharp"]["H"]} = the whole 4x export ({r["diff"]} differ); title edges {r["edgeGot"]:.2f} px (4x render {r["edgeRef"]:.2f}, 1x scaled up {r["edgeScaled"]:.2f}, {r["edges"]} edges)')
+                fail(f'{at} {name}: the {zl} preview rows differ from the whole {zl} export in {r["diff"]} channel values (max {r["max"]})', s)
+            if not r['edges'] or r['edgeGot'] > r['edgeRef'] + 0.25 or r['edgeScaled'] < r['edgeGot'] + (zz - 1) / 3:
+                fail(f'{at} {name}: title edges {r["edgeGot"]:.2f} px wide in the preview, {r["edgeRef"]:.2f} in the {zl} render, {r["edgeScaled"]:.2f} in the 1x scaled up ({r["edges"]} edges)', s)
+            print(f'{at} {name}: {zl} rows {st["sharp"]["y0"]}-{st["sharp"]["y1"]} of {st["sharp"]["H"]} = the whole {zl} export ({r["diff"]} differ); title edges {r["edgeGot"]:.2f} px ({zl} render {r["edgeRef"]:.2f}, 1x scaled up {r["edgeScaled"]:.2f}, {r["edges"]} edges)')
             if shots and k == 0:
                 pg.screenshot(path=f'{shots}/screen-{w}x{h}-preview-4x.png')
             # zoomed, a stroke pans: the design does not change
@@ -1778,7 +1831,8 @@ def run_preview(b, url, fail, shots=None):
         if any(sc):
             fail(f'{at}: a drag on the stage scrolled something: {sc}')
         if pg.evaluate('() => window.__rstr.app.preview.open()'):
-            # a drag that ends on the canvas is a click: it opens the preview, as a tap does; close it again
+            # only a tap opens it (review R28 M4)
+            fail(f'{at}: a drag on the stage opened the preview')
             pg.go_back()
             pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=3000)
         if errors:
