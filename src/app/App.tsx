@@ -10,7 +10,7 @@ import { varietyKey } from '../engine/proof';
 import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
 import { defaultPairing } from '../data/pairings';
-import { PALETTES } from '../data/palettes';
+import { paletteName, pickerList, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
 import { available, coreFailures, ensure, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
 import { exportName, ExportError, KIND_LABEL, makeExport, photoNeed, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
@@ -180,6 +180,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [pages, setPages] = useState<Record<Tab, number>>({ style: 0, text: 0, look: 0, layout: 0, graphic: 0, type: 0, colour: 0, photo: 0 });
   /** Graphic tab: whose parameters are shown, of the graphics the design draws. */
   const [tune, setTune] = useState(0);
+  // Colour tab (spec 10.3, R29): the Any style switch and the shelf filter of the palette picker; app state, not the spec
+  const [anyStyle, setAnyStyle] = useState(false);
+  const [shelf, setShelf] = useState<Shelf | null>(null);
   /** Text tab: the layer whose row shows its edit controls (Move up and down, Remove), or none. */
   const [editing, setEditing] = useState<string | null>(null);
   /** Text tab: the level the Add button adds. */
@@ -480,7 +483,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     if (!scene) return '';
     // the layout the Scene drew, as the Graphic lock names its motif
     if (f === 'layout') return human(scene.frame) || 'Fallback';
-    if (f === 'colour') return PALETTES[spec.style].find((p) => p.id === scene.palette)?.name ?? '';
+    if (f === 'colour') return paletteName(spec.style, scene.palette) ?? '';
     // the display family only; the full pairing name belongs to the Type tab (R10)
     if (f === 'type') return choosePairing(spec).name.split(' / ')[0];
     const g = scene.items.filter((i) => i.kind === 'graphic').map((i) => (i as { name: string }).name);
@@ -593,7 +596,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   // Advanced (spec 10.3): the controls the parts list for the design on screen, drawn by kind
   // a control whose effect hangs on how the text fits is tried with the fonts in use (review R10 S1): a few solves, so
   // only when the design or the stage changes
-  const adv: Advanced | null = useMemo(() => (advanced && scene ? advancedOf(spec, scene, (s) => sceneOf(s, undefined, { pairing: scene.pairing })) : null), [advanced, spec, scene]);
+  // the shelf filter holds only shelves the list has (with Any style off, House alone); a shelf the list lacks reads as all
+  const palList = pickerList(spec.style, anyStyle), shelves = shelvesIn(palList), shelfOn = shelf && shelves.includes(shelf) ? shelf : null;
+  const adv: Advanced | null = useMemo(() => (advanced && scene ? advancedOf(spec, scene, (s) => sceneOf(s, undefined, { pairing: scene.pairing }), { any: anyStyle, shelf: shelfOn }) : null), [advanced, spec, scene, anyStyle, shelfOn]);
   const setCtl = (c: Control, v: Value, merge = false) => commit((s) => apply(s, c, v), merge ? 'ctl:' + c.id : null);
   const ctlRow = (c: Control): ComponentChildren => {
     const cur = read(spec, c.where);
@@ -610,12 +615,14 @@ export function App({ ready }: { ready: Promise<void> }) {
       // a stepper through Auto and every option: one thumb, nothing to scroll; unset, it shows what the design draws
       // (muted) and steps from there (review R10 M6)
       const at = cur === null && c.drawn !== undefined ? c.drawn : cur;
-      const i = Math.max(0, c.options.findIndex((o) => o.v === at)), n = c.options.length;
+      const found = c.options.findIndex((o) => o.v === at), i = Math.max(0, found), n = c.options.length;
+      // a value set that the options do not hold (a palette on another shelf, R29) is named; the steps start the list
+      const off = found < 0 && cur !== null && c.outside !== undefined;
       return (
         <div class="captioned stepper" data-row={c.id}><L t={c.label} c="cap" />
-          <button class="step" aria-label={`${c.label}: previous`} data-ctl-prev={c.id} onClick={() => setCtl(c, c.options[(i + n - 1) % n].v)}><Icon n="prev" /></button>
-          <L t={c.options[i].label} c={cur === null ? 'value unset' : 'value'} />
-          <button class="step" aria-label={`${c.label}: next`} data-ctl-next={c.id} onClick={() => setCtl(c, c.options[(i + 1) % n].v)}><Icon n="next" /></button>
+          <button class="step" aria-label={`${c.label}: previous`} data-ctl-prev={c.id} onClick={() => setCtl(c, c.options[off ? n - 1 : (i + n - 1) % n].v)}><Icon n="prev" /></button>
+          <L t={off ? c.outside! : c.options[i].label} c={cur === null ? 'value unset' : 'value'} />
+          <button class="step" aria-label={`${c.label}: next`} data-ctl-next={c.id} onClick={() => setCtl(c, c.options[off ? Math.min(1, n - 1) : (i + 1) % n].v)}><Icon n="next" /></button>
         </div>
       );
     }
@@ -679,6 +686,21 @@ export function App({ ready }: { ready: Promise<void> }) {
     </label>
   );
   const edited = !!spec.pick.colours?.[spec.mode];
+  // the palette picker's switch and filter (spec 10.3, R29): Any style off lists the style's own palettes, on the whole
+  // library; the shelf steps through All and each shelf the list holds
+  const anyRow = (
+    <div class="slot edge" data-row="any-style"><L t="Any style" c="cap" /><L t={anyStyle ? 'Whole library' : 'This style only'} c="hint" />
+      <button class={anyStyle ? 'switch on' : 'switch'} role="switch" aria-checked={anyStyle} aria-label="Any style" data-testid="any-style" onClick={() => setAnyStyle((x) => !x)}><i /></button>
+    </div>
+  );
+  const shelfOpts: (Shelf | null)[] = [null, ...shelves], si = Math.max(0, shelfOpts.indexOf(shelfOn)), sn = shelfOpts.length;
+  const shelfRow = (
+    <div class="captioned stepper" data-row="shelf"><L t="Shelf" c="cap" />
+      <button class="step" aria-label="Shelf: previous" data-shelf-prev onClick={() => setShelf(shelfOpts[(si + sn - 1) % sn])}><Icon n="prev" /></button>
+      <L t={shelfOn ? SHELF_LABEL[shelfOn] : 'All'} c={shelfOn ? 'value' : 'value unset'} />
+      <button class="step" aria-label="Shelf: next" data-shelf-next onClick={() => setShelf(shelfOpts[(si + 1) % sn])}><Icon n="next" /></button>
+    </div>
+  );
   /** Reset: this mode's colours back to the palette's; the other form's edits stay. */
   const resetColours = (s: Spec): Spec => {
     const all = { ...(s.pick.colours ?? {}) };
@@ -743,6 +765,8 @@ export function App({ ready }: { ready: Promise<void> }) {
       ...switchRows(gAll.filter((c) => c.where.at === 'element'), 'Elements')]),
     type: paged([...tabRows('type').map(ctlRow), newRow('type')]),
     colour: paged([
+      anyRow,
+      shelfRow,
       ...(adv?.tabs.colour ?? []).map(ctlRow),
       ...chunk(colours, SWATCH_ROW).map((part, k) => <div class="swatches" data-row={'colours-' + k}>{part.map((d, j) => swatch(d, k * SWATCH_ROW + j))}</div>),
       <div class="captioned" data-row="colour-reset">

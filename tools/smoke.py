@@ -4,7 +4,7 @@ import base64, io, json, os, sys, time
 from PIL import Image
 from common import ROOT, browser, idle, open_app, served
 from finishcases import FINISHES, r7_cases, r19_specs
-import appcheck, exportcheck, fontcheck
+import appcheck, exportcheck, fontcheck, keptpixels
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 200
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -16,7 +16,8 @@ fails = []
 # R25: the run in parts, for a machine that cannot hold one 90-minute run. RSTR_SMOKE_PARTS names the parts to run,
 # comma-separated: e1 (9.2 unpinned, picked, palettes, text layers, transforms), e2 (graphic ends, knock-outs, ghost,
 # copier, fallback, 9.3, marks), e3 (finishes and Glitch against R7), e4 (export times, 9.2.6, variety, full width,
-# weights, Advanced), e5 (photo), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# weights, Advanced), e5 (photo), library (R29: the Kept fixture's pixels, 9.2 with library palettes, the Colour tab's
+# switch and filter), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -827,6 +828,17 @@ with served() as url, browser() as b:
                     if r['scene'] >= 0.35 and r['share'] < 0.35:
                         fail(f'photo shows layers {style} {fmt} {r["role"]}: {r["share"]:.2f} of its box on pixels, the Scene said {r["scene"]:.2f}', spec)
         print(f'photo shows (pixels), text layers: {nsh} designs, {low} under 35% of the box (where no placement reaches it, spec 8.9)')
+    # row R29 (spec 5.1, 10.3): every Kept fixture draws the pixels it drew before the row; with the Any style switch
+    # every library palette can be picked for every style, 9.2 over 100 seeds per shelf and style with the real fonts
+    if part_on('library'):
+        keptpixels.compare(pg, fail)
+        for style in STYLES:
+            for shelf in pg.evaluate('() => window.__rstr.library.shelves()'):
+                n = max(N // 2, len(pg.evaluate('([s, sh]) => window.__rstr.library.picker(s, true, sh)', [style, shelf])))
+                r = pg.evaluate('(o) => window.__rstr.proof.library(o)', {'style': style, 'shelf': shelf, 'n': n})
+                for f in r['failures'][:5]:
+                    fail(f'library {style} {shelf}: ' + '; '.join(f"{x['rule']} {x['part']} {x['msg']}" for x in f['failures'][:3]), f['spec'])
+                print(f'library {style} {shelf}: {r["count"]} designs, {r["palettes"]} palettes, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
     print(f'engine checks took {time.time() - t0:.0f} s')
     # row R16 (spec 10.1, 9.4): export sizes, files, strips, the bleed, the honest failure, the export size of marks,
     # finishes and photo
@@ -852,6 +864,8 @@ with served() as url, browser() as b:
         appcheck.run_fullest(b, url, fail)
         # row R28: the full-size preview
         appcheck.run_preview(b, url, fail)
+    if part_on('library'):
+        appcheck.run_library(b, url, fail)
 
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)
 if fails:

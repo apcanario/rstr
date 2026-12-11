@@ -104,6 +104,22 @@ export function applyColourEdits(sc0: Scene, P: Form, s: Spec): Scene {
   // the design's own colours as edited, its ink and ground first: the only colours a repair may use
   const E = editedForm(P, s), order = (g: string[]) => (g.includes('ink') || g.includes('toner') ? 0 : g.includes('ground') || g.includes('paper') ? 1 : 2);
   const cands = [...new Set([...roles].sort((a, b) => order(a) - order(b)).map((g) => E[g[0]]).filter((c): c is string => !!c).map((c) => c.toLowerCase()))];
+  const warn = repair(out, items, cands);
+  out.items = items;
+  // what is still under contrast after the repair (an item moved by a plate counts once)
+  const low = items.map((t, i) => (t.kind === 'text' && !t.waive?.includes(4) && lowContrast(out, i) ? `${t.slot}.${t.part}` : null)).filter((x): x is string => !!x);
+  const all = [...new Set([...warn.filter((w) => low.includes(w)), ...low])];
+  if (all.length) out.colourWarn = all;
+  return out;
+}
+
+
+/**
+ * The contrast repair (spec 5): each text item under contrast takes another of `cands` as its ink, else a plate of one
+ * of them under it with the ink that reads best on it (one plate at most). Changes `items` in place (and `out.items`);
+ * returns the items that kept a plate and still fail.
+ */
+function repair(out: Scene, items: Item[], cands: string[]): string[] {
   const warn: string[] = [];
   // a text item gets one plate at most: one that still fails keeps it and is warned of
   const plated = new Set<Item>();
@@ -139,12 +155,21 @@ export function applyColourEdits(sc0: Scene, P: Form, s: Spec): Scene {
     }
     if (!changed) break;
   }
+  return warn;
+}
+
+/**
+ * A Scene drawn with a palette picked from the library for a style that does not list it (spec 5.1, 10.3 Any style):
+ * the style's parts set text where its own palettes read, so a text item under the contrast of spec 5 is repaired as
+ * an edited colour is, from the palette's own colours, ink and ground first. Returns the Scene and what still fails.
+ */
+export function repairForm(sc: Scene, P: Form): { scene: Scene; low: string[] } {
+  const items = [...sc.items], out: Scene = { ...sc, items };
+  const cands = [...new Set([P.ink, P.ground, P.accent, P.accent2, P.accent3, P.toner, P.paper, P.windowInk, P.window].filter((c): c is string => !!c).map((c) => c.toLowerCase()))];
+  repair(out, items, cands);
   out.items = items;
-  // what is still under contrast after the repair (an item moved by a plate counts once)
   const low = items.map((t, i) => (t.kind === 'text' && !t.waive?.includes(4) && lowContrast(out, i) ? `${t.slot}.${t.part}` : null)).filter((x): x is string => !!x);
-  const all = [...new Set([...warn.filter((w) => low.includes(w)), ...low])];
-  if (all.length) out.colourWarn = all;
-  return out;
+  return { scene: out, low };
 }
 
 function overlapsQuad(t: TextItem, q: Quad): boolean {

@@ -6,7 +6,7 @@ palette, pairing and style names), a locked facet survives 50 shuffles, Back res
 exactly, export gives files of the right pixels for all three sizes, reload brings back the design, Back
 steps and Kept.
 """
-import json, time, urllib.parse
+import json, os, time, urllib.parse
 from PIL import Image
 from common import idle, open_app
 
@@ -1838,4 +1838,106 @@ def run_preview(b, url, fail, shots=None):
         if errors:
             fail(f'{at}: page errors ' + '; '.join(errors[:3]))
         print(f'{at}: opened by the expand button and by a tap, 1x = the 1x PNG, pinch zooms, swipes are Shuffle (locks kept) and Back, back and Close leave it in the app')
+        pg.close()
+
+
+def run_library(b, url, fail, shots=None):
+    """Row R29 (spec 10.3 Colour, 5.1): the Any style switch and the shelf filter of the palette picker, at both phone
+    sizes. Off, the picker steps through the style's own palettes; on, a shelf can be chosen and its palettes picked
+    and drawn; a pick on another shelf is named on the picker; Shuffle draws from the style's own list again; nothing
+    on the Colour tab is cut, under 48 px or off its page (LAYOUT_JS)."""
+    for w, h in [(360, 640), (412, 915)]:
+        at = f'app {w}x{h} palette library'
+        pg, errors = open_app(b, url, w, h)
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "brutal", mode: "light", pick: { ...x.pick, palette: null, colours: null, layout: null, motif: null, dialect: null, elements: null } }); }')
+        idle(pg)
+        if pg.get_attribute('[data-testid="advanced"]', 'aria-pressed') != 'true':
+            pg.click('[data-tab="style"]')
+            pg.click('[data-testid="advanced"]')
+            idle(pg)
+        own = pg.evaluate('() => window.__rstr.palettes("brutal")')
+        if not find(pg, 'colour', '[data-testid="any-style"]'):
+            fail(f'{at}: no Any style switch on the Colour tab')
+            pg.close()
+            continue
+        if pg.get_attribute('[data-testid="any-style"]', 'aria-checked') != 'false':
+            fail(f'{at}: Any style is on before it is tapped')
+        # off: the shelf filter holds All and House only, and the picker steps through the style's own palettes
+        shelves = []
+        for _ in range(4):
+            find(pg, 'colour', '[data-shelf-next]')
+            shelves.append(pg.inner_text('[data-row="shelf"] .value'))
+            pg.click('[data-shelf-next]')
+        if sorted(set(shelves)) != ['All', 'House']:
+            fail(f'{at}: with Any style off the shelf filter shows {shelves}')
+        find(pg, 'colour', '[data-ctl-next="pick.palette"]')
+        tap(pg, '[data-ctl-next="pick.palette"]')
+        # from the last palette drawn, next is Auto: one more step picks the first
+        if spec(pg)['pick']['palette'] is None:
+            tap(pg, '[data-ctl-next="pick.palette"]')
+        if spec(pg)['pick']['palette'] not in own:
+            fail(f'{at}: with Any style off the picker set {spec(pg)["pick"]["palette"]}, not one of Brutalist\'s')
+        # on: step the shelf to Wada and pick its first palette
+        find(pg, 'colour', '[data-testid="any-style"]')
+        pg.click('[data-testid="any-style"]')
+        pg.wait_for_timeout(100)
+        if pg.get_attribute('[data-testid="any-style"]', 'aria-checked') != 'true':
+            fail(f'{at}: the Any style switch did not turn on')
+        seen = []
+        for _ in range(8):
+            find(pg, 'colour', '[data-shelf-next]')
+            t = pg.inner_text('[data-row="shelf"] .value')
+            seen.append(t)
+            if t == 'Wada':
+                break
+            pg.click('[data-shelf-next]')
+        if seen[-1] != 'Wada':
+            fail(f'{at}: with Any style on the shelf filter never showed Wada: {seen}')
+        px = pg.evaluate('() => window.__rstr.app.stage()')
+        find(pg, 'colour', '[data-ctl-next="pick.palette"]')
+        tap(pg, '[data-ctl-next="pick.palette"]')
+        pid = spec(pg)['pick']['palette']
+        if not (pid or '').startswith('wada-'):
+            fail(f'{at}: on the Wada shelf the picker set {pid}')
+        else:
+            drawn = pg.evaluate('(s) => window.__rstr.scene(s).palette', spec(pg))
+            if drawn != pid:
+                fail(f'{at}: picked {pid}, the design drew {drawn}')
+            if pg.evaluate('() => window.__rstr.app.stage()') == px:
+                fail(f'{at}: the Wada palette drew the same stage')
+            fails = pg.evaluate('(s) => window.__rstr.check(s)', spec(pg))
+            if fails:
+                fail(f'{at}: {pid} on Brutalist fails 9.2: {fails[:2]}', spec(pg))
+        pg.click('[data-tab="colour"]')
+        for j in range(npages(pg)):
+            goto(pg, j)
+            pg.evaluate(FRAME_JS)
+            for p in pg.evaluate(LAYOUT_JS)[:6]:
+                fail(f'{at}, Colour tab page {j + 1} with Any style on: {p}')
+        if shots:
+            goto(pg, 0)
+            pg.screenshot(path=os.path.join(shots, f'screen-{w}x{h}-colour-library.png'))
+        # off again: the pick stays and the picker names it
+        find(pg, 'colour', '[data-testid="any-style"]')
+        pg.click('[data-testid="any-style"]')
+        pg.wait_for_timeout(100)
+        find(pg, 'colour', '[data-row="pick.palette"]')
+        name = pg.inner_text('[data-row="pick.palette"] .value')
+        want = next((p['name'] for p in pg.evaluate('() => window.__rstr.library.shelf("wada")') if p['id'] == pid), None)
+        if pid and name != want:
+            fail(f'{at}: with Any style off again the picker shows {name!r} for the pick {pid} ({want!r})')
+        pg.click('[data-tab="colour"]')
+        for j in range(npages(pg)):
+            goto(pg, j)
+            pg.evaluate(FRAME_JS)
+            for p in pg.evaluate(LAYOUT_JS)[:6]:
+                fail(f'{at}, Colour tab page {j + 1} with Any style off: {p}')
+        # Shuffle clears the pick (Colour unlocked) and the colour seed draws from Brutalist's own list
+        tap(pg, '[data-testid="shuffle"]')
+        s = spec(pg)
+        if s['pick']['palette'] is not None or pg.evaluate('(s) => window.__rstr.scene(s).palette', s) not in own:
+            fail(f'{at}: after Shuffle the pick is {s["pick"]["palette"]} and the design draws a palette outside Brutalist\'s list')
+        if errors:
+            fail(f'{at}: page errors ' + '; '.join(errors[:3]))
+        print(f'{at}: Any style switch, shelf filter (off: {sorted(set(shelves))}), a Wada palette picked and drawn ({pid}), named with the switch off, Shuffle back to the own list')
         pg.close()

@@ -1,6 +1,7 @@
 /** layout(spec, measure) -> Scene. A solver: candidates from the layout stream, the first that passes 9.2 wins. */
 import { defaultPairing, faceKey, facesOf, PAIRINGS, ROLES, weightsOffered, withWeight, type Pairing } from '../data/pairings';
 import { formOf, type Form, type Mode } from '../data/palettes';
+import { libraryPalette } from '../data/palettes/library';
 import { FORMATS } from './formats';
 import { check, type Failure } from './invariants';
 import type { Measure } from './measure';
@@ -13,7 +14,7 @@ import { textArea, type PartCtx } from './parts/types';
 import { compose5, composeBase, composeFinish, photoPick, type Base } from './styles/compose';
 import { photoOf } from './photo';
 import { addMarks } from './marks';
-import { applyColourEdits } from './recolour';
+import { applyColourEdits, repairForm } from './recolour';
 import { typeCap } from './controls';
 
 /** A style's palettes: its palette part's list. */
@@ -23,10 +24,14 @@ export const CANDIDATES = 20;
 /** Title cap per candidate: later candidates try a smaller title. */
 const capFor = (k: number) => (k <= 0 ? 1 : [1, 0.85, 0.72, 0.6][Math.floor(k / 2) % 4]);
 
-/** The palette (pick, else the colour seed) in the spec's mode. */
+/**
+ * The palette (pick, else the colour seed) in the spec's mode. A pick is looked up in the style's own list first, then
+ * in the library (spec 5.1, the Any style switch of 10.3), whose forms carry their roles completed; the colour seed
+ * draws from the style's own list only, as before R29.
+ */
 export function choosePalette(spec: Spec): Form {
-  const list = palettesOf(spec.style);
-  return formOf(list.find((p) => p.id === spec.pick.palette) ?? pick(rng(spec.seeds.colour), list), spec.mode);
+  const list = palettesOf(spec.style), id = spec.pick.palette;
+  return formOf(list.find((p) => p.id === id) ?? libraryPalette(id) ?? pick(rng(spec.seeds.colour), list), spec.mode);
 }
 /**
  * The pairing the spec asks for: pick.pairing, else the type seed over the style's allowed list; in a style whose
@@ -217,10 +222,13 @@ function passesOnce(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, name
     if (!pick) return { first: null, failures: [{ rule: 4, part: 'photo', msg: 'text over the photo fails in some form' }] };
     built = bases.map((b) => { const r = composeFinish(b, pick); return { items: r.items, frame: r.plan.frame, transform: r.plan.transform, inert: r.plan.inert }; });
   }
+  const foreign = !palettesOf(spec.style).some((p) => p.id === P.id);
   for (const [qi, Q] of forms.entries()) {
     const r = built ? built[qi] : build(spec, m, Q, T, k);
     if (!r) return unfit;
-    const sc = sceneOf(spec, r.items, Q, T, name, measured, r.frame, r.transform, r.inert);
+    let sc = sceneOf(spec, r.items, Q, T, name, measured, r.frame, r.transform, r.inert);
+    // a palette the style does not list (the library, spec 5.1): text under contrast is repaired from its own colours
+    if (Q === P && foreign) sc = repairForm(sc, P).scene;
     const f = check(sc, Q === P ? [1, 2, 3, 4, 5] : [4]);
     if (f.length) return { first: null, failures: f };
     if (!first) first = sc;

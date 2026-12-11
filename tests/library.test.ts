@@ -1,0 +1,192 @@
+/**
+ * The palette library (spec 5.1, row R29): every palette of every shelf in both forms with its roles completed, the
+ * tags, the completion rule that reads no style, the roles the import tool assigned, the picker's lists, and 9.2 with
+ * any library palette picked for any style (the Any style switch of 10.3), on the stub measure.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { contrast, luminance } from '../src/engine/colour';
+import { choosePalette } from '../src/engine/layout';
+import { stubMeasure } from '../src/engine/measure';
+import { runLibrary, seedSet } from '../src/engine/proof';
+import { defaultSpec, STYLE_IDS } from '../src/engine/spec';
+import { PALETTES } from '../src/data/palettes';
+import { chroma, complete, HOUSE_LISTS, LIBRARY, libraryPalette, pickerList, SHELVES, shelfOf, shelvesIn, TAGS, tagsOf } from '../src/data/palettes/library';
+import { RISO } from '../src/data/palettes/library/riso';
+import { FLAT } from '../src/data/palettes/library/movement';
+import { WADA } from '../src/data/palettes/library/wada';
+import { CHROMOTOME } from '../src/data/palettes/library/chromotome';
+
+const ROLES = ['ground', 'ink', 'accent', 'accent2', 'accent3', 'gradient'] as const;
+
+describe('the library (spec 5.1)', () => {
+  test('five shelves, every id unique, every palette citing its source', () => {
+    expect(SHELVES).toEqual(['house', 'movement', 'wada', 'riso', 'chromotome']);
+    expect(new Set(LIBRARY.map((p) => p.id)).size).toBe(LIBRARY.length);
+    for (const s of SHELVES) expect(shelfOf(s).length, s).toBeGreaterThan(0);
+    for (const p of LIBRARY) expect(p.source.length, p.id).toBeGreaterThan(8);
+    // House is every palette the styles list, each once
+    expect(shelfOf('house').length).toBe(STYLE_IDS.reduce((n, s) => n + PALETTES[s].length, 0));
+  });
+
+  test('every palette of every shelf passes the contrast rule of 5 in both forms, with its roles completed', () => {
+    const bad: string[] = [];
+    for (const p of LIBRARY) for (const mode of ['light', 'dark'] as const) {
+      const F = p[mode];
+      for (const r of ROLES) if (!F[r]) bad.push(`${p.id} ${mode}: no ${r}`);
+      if ((F.gradient?.length ?? 0) < 2) bad.push(`${p.id} ${mode}: gradient of ${F.gradient?.length}`);
+      const c = contrast(F.ink, F.ground);
+      if (!(c >= 4.5)) bad.push(`${p.id} ${mode}: ink on ground ${c.toFixed(2)}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('the dark form is the darker: its ground darker than the light form\'s', () => {
+    for (const p of LIBRARY) expect(luminance(p.dark.ground), p.id).toBeLessThan(luminance(p.light.ground));
+  });
+
+  test('roles by tool: each imported form is the rule of 5.1 applied to its colours', () => {
+    // every colour tried as ground; ink the highest contrast against it; accent the most chromatic left (the ink where
+    // the palette has two colours); light the lightest passing ground, dark the darkest
+    const assign = (cs: string[]) => {
+      const pass = cs.flatMap((g) => {
+        const rest = cs.filter((c) => c !== g);
+        let ink = rest[0];
+        for (const c of rest) if (Math.round(contrast(c, g) * 1e6) > Math.round(contrast(ink, g) * 1e6)) ink = c;
+        if (contrast(ink, g) < 4.5) return [];
+        const left = rest.filter((c) => c !== ink);
+        let accent = left[0] ?? ink;
+        for (const c of left) if (chroma(c) > chroma(accent)) accent = c;
+        return [{ ground: g, ink, accent }];
+      });
+      const by = [...pass].sort((a, b) => luminance(a.ground) - luminance(b.ground) || cs.indexOf(b.ground) - cs.indexOf(a.ground));
+      return { light: by[by.length - 1], dark: by[0] };
+    };
+    for (const p of [...WADA, ...RISO, ...CHROMOTOME]) {
+      const a = assign(p.colours);
+      expect({ light: p.light, dark: p.dark }, p.id).toEqual(a);
+    }
+  });
+
+  test('a palette\'s colours are the same under every style: the completion rule reads no style', () => {
+    expect(complete.length).toBe(2);
+    for (const p of LIBRARY.filter((_, i) => i % 3 === 0)) for (const mode of ['light', 'dark'] as const) {
+      const forms = STYLE_IDS.map((style) => {
+        const s = defaultSpec(); s.style = style; s.mode = mode; s.pick = { ...s.pick, palette: p.style === style ? p.ownId! : p.id };
+        const F = choosePalette(s);
+        return Object.fromEntries(ROLES.map((r) => [r, F[r]]));
+      });
+      // a House palette under its own style is its own list's form, which may lack a role the completion adds: every
+      // role it has is the library's
+      for (const [i, f] of forms.entries()) for (const r of ROLES) if (f[r] !== undefined) expect(f[r], `${p.id} ${STYLE_IDS[i]} ${mode} ${r}`).toEqual(p[mode][r]);
+      const foreign = forms.filter((_, i) => p.style !== STYLE_IDS[i]);
+      for (const f of foreign) expect(f).toEqual(foreign[0]);
+    }
+  });
+
+  test('completion: accent2 the next most chromatic, accent3 the next, the gradient accent to accent2', () => {
+    const F = complete({ ground: '#FFFFFF', ink: '#000000', accent: '#FF0000' }, ['#FFFFFF', '#000000', '#FF0000', '#808080', '#0000FF', '#FFAA00']);
+    expect(F.accent2).toBe('#0000FF');
+    expect(F.accent3).toBe('#FFAA00');
+    expect(F.gradient).toEqual(['#FF0000', '#0000FF']);
+    // two colours: accent is the ink, accent2 and accent3 the accent, the gradient runs to the accent mixed with ground
+    const G = complete({ ground: '#FFFFFF', ink: '#000000', accent: '#000000' }, ['#FFFFFF', '#000000']);
+    expect([G.accent2, G.accent3]).toEqual(['#000000', '#000000']);
+    expect(G.gradient).toEqual(['#000000', '#808080']);
+    // a role a form has is kept
+    expect(complete({ ground: '#FFFFFF', ink: '#000000', accent: '#FF0000', accent2: '#00FF00' }, ['#0000FF']).accent2).toBe('#00FF00');
+  });
+});
+
+describe('tags (spec 5.1)', () => {
+  test('computed for every palette of every shelf, never written by hand', () => {
+    for (const p of LIBRARY) expect(p.tags, p.id).toEqual(tagsOf(p.colours, p.light, p.inks));
+    for (const src of ['wada', 'riso', 'chromotome', 'movement']) expect(readFileSync(new URL(`../src/data/palettes/library/${src}.ts`, import.meta.url), 'utf8')).not.toMatch(/\btags\s*:/);
+  });
+  test('every tag holds at least 12 palettes', () => {
+    const n = Object.fromEntries(TAGS.map((t) => [t, LIBRARY.filter((p) => p.tags.includes(t)).length]));
+    console.log('R29 tags:', JSON.stringify(n));
+    for (const t of TAGS) expect(n[t], t).toBeGreaterThanOrEqual(12);
+  });
+  test('the figures of 5.1 on cases made to sit each side of them', () => {
+    const lt = { ground: '#FFFFFF', ink: '#000000' };
+    expect(tagsOf(['#FFFFFF', '#000000', '#F4D9E0', '#D9EEF4'], lt)).toContain('pastel');
+    expect(tagsOf(['#FFFFFF', '#000000', '#F4D9E0', '#D9EEF4'], lt)).not.toContain('muted');
+    expect(tagsOf(['#FFFFFF', '#000000', '#8A8070'], lt)).toEqual(expect.arrayContaining(['muted', 'mono']));
+    expect(tagsOf(['#FFFFFF', '#000000', '#FF0000'], lt)).toContain('vibrant');
+    expect(tagsOf(['#FFFFFF', '#000000', '#FF00FF'], lt)).toContain('fluoro');
+    expect(tagsOf(['#FFFFFF', '#000000', '#2030A0'], lt)).not.toContain('fluoro');
+    expect(tagsOf(['#FFFFFF', '#000000', '#2030A0'], lt, ['Fluorescent Pink'])).toContain('fluoro');
+    expect(tagsOf(['#FFFFFF', '#000000', '#FF0000', '#0000FF'], lt)).not.toContain('mono');
+    expect(tagsOf(['#FFFFFF', '#000000', '#FF0000', '#0060FF'], lt)).toContain('clash');
+    expect(tagsOf(['#FFFFFF', '#000000', '#FF0000', '#FF8000'], lt)).not.toContain('clash');
+  });
+});
+
+describe('shelves (spec 5.1)', () => {
+  test('Riso: 24 sets written by hand on the Swiss House paper, at least 8 with a fluorescent ink', () => {
+    expect(RISO).toHaveLength(24);
+    expect(RISO.filter((p) => p.inks!.some((n) => n.startsWith('Fluorescent'))).length).toBeGreaterThanOrEqual(8);
+    const paper = PALETTES.swiss.find((p) => p.id === 'paper')!.light.ground;
+    for (const p of RISO) {
+      expect(p.colours[0], p.id).toBe(paper);
+      expect(p.inks!.length, p.id).toBeGreaterThanOrEqual(1);
+      expect(p.inks!.length, p.id).toBeLessThanOrEqual(3);
+    }
+  });
+  test('Movement starts with a Flat set of at least 6, its source named', () => {
+    expect(FLAT.length).toBeGreaterThanOrEqual(6);
+    for (const p of shelfOf('movement')) expect(p.source, p.id).toMatch(/Flat UI/);
+  });
+  test('Le Corbusier\'s Polychromie is not imported', () => {
+    for (const p of LIBRARY) expect(`${p.id} ${p.name} ${p.source}`, p.id).not.toMatch(/corbusier|polychrom/i);
+  });
+  test('the three licences are in public/LICENSES.txt', () => {
+    const t = readFileSync(new URL('../public/LICENSES.txt', import.meta.url), 'utf8');
+    for (const n of ['dictionary-of-colour-combinations 1.0.2', 'riso-colors 1.0.1', 'chromotome 1.21.4']) expect(t, n).toContain(n);
+    expect(t.match(/MIT License|The MIT License/g)!.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('the picker and the colour seed (spec 10.3, 5.1)', () => {
+  test('Any style off lists the style\'s own palettes; on, every palette of the library, its own under their own ids', () => {
+    for (const style of STYLE_IDS) {
+      expect(pickerList(style, false).map((e) => e.id)).toEqual(PALETTES[style].map((p) => p.id));
+      const all = pickerList(style, true);
+      expect(all).toHaveLength(LIBRARY.length);
+      expect(new Set(all.map((e) => e.id)).size).toBe(all.length);
+      for (const e of all) expect(choosePalette({ ...defaultSpec(), style, pick: { ...defaultSpec().pick, palette: e.id } }).id, `${style} ${e.id}`).toBe(e.id);
+      for (const shelf of SHELVES) expect(pickerList(style, true, shelf).every((e) => e.shelf === shelf)).toBe(true);
+      expect(shelvesIn(all)).toEqual([...SHELVES]);
+      expect(shelvesIn(pickerList(style, false))).toEqual(['house']);
+    }
+  });
+  test('the colour seed still draws from the style\'s own list', () => {
+    for (const style of STYLE_IDS) {
+      const own = new Set(HOUSE_LISTS[style].map((p) => p.id));
+      for (let i = 0; i < 200; i++) {
+        const s = defaultSpec(seedSet(i)); s.style = style;
+        expect(own.has(choosePalette(s).id), `${style} ${i}`).toBe(true);
+      }
+    }
+  });
+  test('a library id unknown to the library falls back to the colour seed', () => {
+    const s = defaultSpec(seedSet(3));
+    const a = choosePalette(s).id;
+    expect(choosePalette({ ...s, pick: { ...s.pick, palette: 'no-such-palette' } }).id).toBe(a);
+    expect(libraryPalette('no-such-palette')).toBeUndefined();
+  });
+});
+
+describe('9.2 with Any style on: every library palette on every style (stub measure)', () => {
+  for (const style of STYLE_IDS) for (const shelf of SHELVES) {
+    test(`${style}, ${shelf}`, () => {
+      const n = Math.max(100, pickerList(style, true, shelf).length);
+      const r = runLibrary(stubMeasure, { style, shelf, n });
+      expect(r.count).toBe(n);
+      // every palette of the shelf was drawn at least once
+      expect(r.palettes).toBe(pickerList(style, true, shelf).length);
+      expect(r.failures.map((f) => `${f.spec.pick.palette} ${f.spec.format} ${f.spec.mode}: ${f.failures.map((x) => `${x.rule} ${x.part} ${x.msg}`).join('; ')}`)).toEqual([]);
+    }, 600000);
+  }
+});

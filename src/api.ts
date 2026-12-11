@@ -1,5 +1,6 @@
 /** window.__rstr: the hook the tools use (spec 4). */
 import { PALETTES } from './data/palettes';
+import { libraryPalette, pickerList, shelfOf, SHELVES, type Shelf } from './data/palettes/library';
 import { filterable } from './engine/elements';
 import { GRAPHICS } from './engine/graphics';
 import { FORMATS } from './engine/formats';
@@ -11,7 +12,7 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
+import { clumsyOf, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
 import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
@@ -221,6 +222,13 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     palettes: (style: StyleId) => PALETTES[style].map((p) => p.id),
     /** A palette's form in a mode, role by role (the palettes sheet draws its swatches, review R24 S5). */
     form: (style: StyleId, id: string, mode: 'light' | 'dark') => { const p = PALETTES[style].find((x) => x.id === id); return p ? p[mode] : null; },
+    /** The palette library (spec 5.1, R29): its shelves, a shelf's palettes (id, name, tags), a palette's completed form, the picker's list. */
+    library: {
+      shelves: () => [...SHELVES],
+      shelf: (s: Shelf) => shelfOf(s).map((p) => ({ id: p.id, name: p.name, tags: p.tags, source: p.source })),
+      form: (id: string, mode: 'light' | 'dark') => libraryPalette(id)?.[mode] ?? null,
+      picker: (style: StyleId, any: boolean, shelf: Shelf | null = null) => pickerList(style, any, shelf),
+    },
     /** The graphics a style lists, what its Elements filter switches (spec 8.0, R24). */
     elements: (style: StyleId) => filterable(STYLES[style].parts.graphics),
     /** Ids and names of a style's palettes and pairings, for the longest-name checks on the controls. */
@@ -237,6 +245,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       brutalWidth: (o: Opts) => runBrutalWidth(browserMeasure(), o, resolve),
       /** R26: the cropped title through its waiver of rule 1 and the 60% glyph rule, real fonts (spec 8.3). */
       cropped: (o: Opts) => runCropped(browserMeasure(), o, resolve),
+      /** R29: 9.2 with library palettes picked under the Any style switch, real fonts (spec 5.1, 10.3). */
+      library: (o: Parameters<typeof runLibrary>[1]) => runLibrary(browserMeasure(), o, resolve),
       /** Neo's titles on four lines with the real fonts (review R27 S2). */
       neoLines: (o: Opts) => runNeoLines(browserMeasure(), o, resolve),
       /** R21 (spec 10.3 `type.weight`): 9.2 at every title weight offered, real fonts. */

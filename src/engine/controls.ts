@@ -59,7 +59,9 @@ interface Base {
   set?: (s: Spec, v: Value) => Spec;
 }
 /** One of a list; `null` among the options is Auto. `drawn`: the option the design draws while unset (review R10 M6). */
-export interface Choice extends Base { kind: 'choice'; options: { v: Value; label: string }[]; drawn?: Value; }
+export interface Choice extends Base { kind: 'choice'; options: { v: Value; label: string }[]; drawn?: Value;
+  /** The label of a value set that the options do not hold (a palette on another shelf than the filter's, R29). */
+  outside?: string; }
 /** A number between two ends; unset draws `shown` (what the design has now), if known. `log`: the slider runs in log space (scale-like parameters, review R10 M2). */
 export interface Ranged extends Base { kind: 'range'; min: number; max: number; step: number; shown?: number; log?: boolean;
   /** Integer steps that name a thing (a render, a landform): the name of each value from min (review R23 M1). */
@@ -406,10 +408,15 @@ export function setColour(s: Spec, roles: readonly ColourRole[], hex: string | n
   return { ...s, pick: { ...s.pick, colours: Object.keys(all).length ? all : null } };
 }
 
-/** The palette picker of the style's palette part (spec 10.3 Colour); a new palette drops this design's colour edits. */
-export function palettePicker(list: { id: string; name: string }[]): Choice {
+/**
+ * The palette picker (spec 10.3 Colour): the palettes `list` holds (from R29 the style's own, or the library with the
+ * Any style switch, narrowed by the shelf filter); a new palette drops this design's colour edits. `outside` names a
+ * palette set that the list does not hold.
+ */
+export function palettePicker(list: { id: string; name: string }[], outside?: string): Choice {
   const c = choice('pick.palette', 'Palette', { at: 'pick', key: 'palette' }, 'colour', list.map((p) => p.id), (v) => list.find((p) => p.id === v)?.name ?? String(v));
   c.set = (s, v) => ({ ...s, pick: { ...s.pick, palette: v === null ? null : String(v), colours: null } });
+  if (outside) c.outside = outside;
   return c;
 }
 

@@ -16,6 +16,7 @@ import type { FontRef, GraphicItem, Item, RectItem, Scene, TextItem } from './sc
 import { seedCode, type Spec, type StyleId } from './spec';
 import { STYLES } from './styles';
 import type { Form } from '../data/palettes/types';
+import { paletteName } from '../data/palettes/library';
 import type { Switch } from './controls';
 
 export type MarkKind = 'grid' | 'slashes' | 'brackets' | 'ruler' | 'crosshair' | 'barcode' | 'status' | 'label' | 'dots';
@@ -50,8 +51,8 @@ export const LABEL_SOURCES: LabelSrc[] = ['app', 'seed', 'format', 'style', 'pal
 /** A word naming a source may precede it; nothing else is written. */
 const KEY: Partial<Record<LabelSrc, string>> = { seed: 'SEED' };
 export function sourceValues(spec: Spec, paletteId: string): Record<LabelSrc, string> {
-  const pal = STYLES[spec.style].parts.palette.list.find((p) => p.id === paletteId);
-  return { app: 'RSTR', seed: seedCode(spec.seeds), format: spec.format, style: STYLES[spec.style].name.toUpperCase(), palette: (pal?.name ?? paletteId).toUpperCase(), counter: '01 / 01' };
+  const name = paletteName(spec.style, paletteId);
+  return { app: 'RSTR', seed: seedCode(spec.seeds), format: spec.format, style: STYLES[spec.style].name.toUpperCase(), palette: (name ?? paletteId).toUpperCase(), counter: '01 / 01' };
 }
 /** A label from its sources, joined by a middle dot. */
 export function labelOf(src: LabelSrc[], spec: Spec, paletteId: string): string {
@@ -218,7 +219,9 @@ const textW = (c: Ctx, s: string) => { const mt = c.m(s, MARK_FONT, LABEL_PX, LA
  */
 function labelW(c: Ctx, src: LabelSrc[]): number {
   if (!src.includes('palette')) return textW(c, labelOf(src, c.spec, c.sc.palette));
-  return Math.max(...STYLES[c.spec.style].parts.palette.list.map((p) => textW(c, labelOf(src, c.spec, p.id))));
+  // a palette picked from the library (R29) is no draw of the colour seed: its own name may widen the label
+  const ids = [...STYLES[c.spec.style].parts.palette.list.map((p) => p.id), c.sc.palette];
+  return Math.max(...ids.map((id) => textW(c, labelOf(src, c.spec, id))));
 }
 const between = (r: Rng, a: number, b: number) => a + r() * (b - a);
 const M = 40;

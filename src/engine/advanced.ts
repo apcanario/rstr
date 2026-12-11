@@ -11,6 +11,7 @@ import type { Scene } from './scene';
 import type { Slot, Spec } from './spec';
 import { STYLES } from './styles';
 import { filterable } from './elements';
+import { paletteName, pickerList, type Shelf } from '../data/palettes/library';
 
 export interface Advanced {
   /** The generated controls of each tab (the app adds the style tiles, Finish, Marks, Light/Dark, rerolls and text fields). */
@@ -49,7 +50,10 @@ export function changes(spec: Spec, mine: string, c: Control, trial: Trial): boo
   return valuesOf(c).some((v) => v !== cur && designSig(trial(apply(spec, c, v))) !== mine);
 }
 
-export function advancedOf(spec: Spec, scene: Scene, trial?: Trial): Advanced {
+/** The Colour tab's palette list (spec 10.3, R29): the Any style switch and the shelf filter, both app state. */
+export interface ColourView { any: boolean; shelf: Shelf | null; }
+
+export function advancedOf(spec: Spec, scene: Scene, trial?: Trial, view: ColourView = { any: false, shelf: null }): Advanced {
   const P = STYLES[spec.style].parts, q = { spec, scene };
   // a control the design ignores is not shown (review R10 S1): what the parts record on the Scene, the position of a
   // slot with nothing in it, and a tried control that no value moves
@@ -78,7 +82,7 @@ export function advancedOf(spec: Spec, scene: Scene, trial?: Trial): Advanced {
       layout: (P.layout.controls?.(q) ?? []).filter(live).map(mark),
       graphic: [...(P.graphics.controls?.(q) ?? []), ...(P.ground.controls?.(q) ?? [])].filter(live).map(mark).concat(elementControls(filterable(P.graphics))),
       type: [pairingPicker(spec), ...(P.type.controls?.(q) ?? [])].filter(live).map(mark),
-      colour: [palettePicker(P.palette.list)].map(mark),
+      colour: [colourPicker(spec, view)].map(mark),
       text: [...Object.values(positions), ...Object.values(layerPlaces)] as Control[],
       photo: photoControls(q, choosePalette(spec)),
     },
@@ -86,6 +90,12 @@ export function advancedOf(spec: Spec, scene: Scene, trial?: Trial): Advanced {
     layerPlaces,
     colours: designColours(choosePalette(spec), spec, scene),
   };
+}
+
+/** The palette picker for the Colour tab's switch and filter; a pick the list does not hold is named, not hidden. */
+export function colourPicker(spec: Spec, view: ColourView): Control {
+  const list = pickerList(spec.style, view.any, view.shelf), id = spec.pick.palette;
+  return palettePicker(list, id && !list.some((e) => e.id === id) ? paletteName(spec.style, id) : undefined);
 }
 
 /** A slot that is on and has something in it. */

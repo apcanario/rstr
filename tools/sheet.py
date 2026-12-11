@@ -3,7 +3,7 @@ import base64, io, os, sys
 from PIL import Image, ImageDraw
 from common import ROOT, browser, idle, open_app, served
 from refs import ref_specs
-from sheet_lib import img, strip
+from sheet_lib import blocks, img, strip
 import appcheck, fontcheck, graphicsheet
 
 OUT = os.path.join(ROOT, 'shots')
@@ -31,6 +31,36 @@ def brutal_dialect_sheets(pg, out=None):
             rows.append(cells)
         strip(rows).save(os.path.join(out or OUT, f'sheet-brutal-{d}.jpg'), quality=85)
         print('wrote', f'shots/sheet-brutal-{d}.jpg')
+
+
+def library_sheets(pg, out=None, only=None):
+    """`shots/palettes-<shelf>.jpg` for the Movement, Wada, Riso and Chromotome shelves (R29)."""
+    def swatched(im, form, roles=('ground', 'ink', 'accent', 'accent2', 'accent3')):
+        sw = Image.new('RGB', (im.width, im.height + im.height // 7), (34, 34, 38))
+        sw.paste(im, (0, 0))
+        d = ImageDraw.Draw(sw)
+        w = im.width / len(roles)
+        for i, r in enumerate(roles):
+            h = form[r].lstrip('#')
+            d.rectangle([int(i * w), im.height + 8, int((i + 1) * w) - 8, sw.height], fill=tuple(int(h[j:j + 2], 16) for j in (0, 2, 4)))
+        return sw
+    for shelf in only or ['movement', 'wada', 'riso', 'chromotome']:
+        items = []
+        for p in pg.evaluate('(s) => window.__rstr.library.shelf(s)', shelf):
+            ims = []
+            for style, mode in (('swiss', 'light'), ('swiss', 'dark'), ('brutal', 'light'), ('brutal', 'dark')):
+                spec = pg.evaluate('([s, p, md]) => { const x = window.__rstr.spec(); x.style = s; x.format = "3:4"; x.mode = md; x.finish = "clean"; x.marks = "off"; x.photo = null; x.seeds = {layout: 4242, colour: 1, graphic: 5151, type: 6}; x.pick = {palette: p, colours: null, pairing: null, motif: null, layout: s === "swiss" ? "bands" : null, dialect: s === "swiss" ? null : "neo", elements: null}; x.params = {}; return x; }', [style, p['id'], mode])
+                im = img(pg, spec)
+                if style == 'swiss':
+                    im = swatched(im, pg.evaluate('([p, md]) => window.__rstr.library.form(p, md)', [p['id'], mode]))
+                else:
+                    pad = Image.new('RGB', (im.width, im.height + im.height // 7), (34, 34, 38))
+                    pad.paste(im, (0, 0))
+                    im = pad
+                ims.append(im)
+            items.append((ims, f"{p['id']}  ({p['name']})\n{', '.join(p['tags']) or '(no tag)'}  | swiss L D, brutal neo L D"))
+        blocks(items).save(os.path.join(out or OUT, f'palettes-{shelf}.jpg'), quality=85)
+        print('wrote', f'shots/palettes-{shelf}.jpg', len(items), 'palettes')
 
 
 fontcheck.require_bundle('sheet')
@@ -151,6 +181,13 @@ with served() as url, browser() as b:
                 rows.append(cells)
         strip(rows, h=420).save(os.path.join(OUT, f'palettes-{style}.jpg'), quality=85)
         print('wrote', f'shots/palettes-{style}.jpg')
+    # row R29: the palette library, one sheet per imported or Movement shelf (House is the palettes-<style> sheets):
+    # every palette in its light and dark form on one Swiss design (bands, with the form's ground, ink, accent, accent2
+    # and accent3 as swatches under it) and one Brutalist design (Neo, which paints accent2 and accent3 on its cards),
+    # the same seeds for every palette; under each block its id, name and tags. Which are worth keeping is Pedro's call (H9).
+    library_sheets(pg)
+    # row R29: the Colour tab with Any style on and a Wada palette picked, at both phone sizes
+    appcheck.run_library(b, url, lambda m, spec=None: print('PROBLEM', m), shots=OUT)
     # per style: every pairing with the same other seeds (row R3). A pairing whose fonts could not be fetched
     # draws with the style's default, and its label says so.
     for style in STYLES:

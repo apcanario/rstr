@@ -1,0 +1,69 @@
+/**
+ * The palette library (spec 5.1): every palette the app holds, in shelves. House is what each style lists itself
+ * (5); Movement is written by hand (the Flat set from R29); Wada, Riso and Chromotome are written by
+ * tools/palettes.py. Each palette's forms carry their roles completed by the one rule of `complete`, and its tags.
+ */
+import { BRUTAL } from '../brutal';
+import { POMO } from '../pomo';
+import { SWISS } from '../swiss';
+import { VAPOR } from '../vapor';
+import type { Palette } from '../types';
+import { CHROMOTOME } from './chromotome';
+import { complete, roleColours, tagsOf } from './complete';
+import { FLAT, FLAT_SOURCE } from './movement';
+import { RISO } from './riso';
+import { SHELVES, type Imported, type LibraryPalette, type Shelf } from './types';
+import { WADA } from './wada';
+
+export { SHELVES, SHELF_LABEL, TAGS, type LibraryPalette, type Shelf, type Tag } from './types';
+export { complete, tagsOf, oklch, chroma, TAG_RULE } from './complete';
+
+/** The styles' own lists, by style id (as PALETTES; kept here so the library needs nothing from the engine). */
+export const HOUSE_LISTS: Record<string, Palette[]> = { swiss: SWISS, pomo: POMO, brutal: BRUTAL, vapor: VAPOR };
+const STYLE_NAME: Record<string, string> = { swiss: 'Swiss', pomo: 'Postmodern', brutal: 'Brutalist', vapor: 'Vaporwave' };
+
+/** A hand-written palette in the library: each form completed from its own role colours. */
+function handWritten(p: Palette, shelf: Shelf, source: string, extra: Partial<LibraryPalette> = {}): LibraryPalette {
+  const colours = roleColours(p.light);
+  return {
+    ...p, ...extra, shelf, source, colours,
+    light: complete(p.light, colours), dark: complete(p.dark, roleColours(p.dark)),
+    tags: tagsOf(colours, p.light),
+  };
+}
+
+function imported(p: Imported): LibraryPalette {
+  return {
+    id: p.id, name: p.name, shelf: p.shelf, source: p.source, colours: p.colours, ...(p.inks ? { inks: p.inks } : {}),
+    light: complete(p.light, p.colours), dark: complete(p.dark, p.colours),
+    tags: tagsOf(p.colours, p.light, p.inks),
+  };
+}
+
+const HOUSE: LibraryPalette[] = Object.entries(HOUSE_LISTS).flatMap(([style, list]) =>
+  list.map((p) => handWritten({ ...p, id: `${style}-${p.id}`, name: `${p.name} (${STYLE_NAME[style]})` }, 'house', `Own: src/data/palettes/${style}.ts`, { style, ownId: p.id })));
+const MOVEMENT: LibraryPalette[] = FLAT.map((p) => handWritten(p, 'movement', FLAT_SOURCE));
+
+/** Every palette of every shelf, shelf by shelf. */
+export const LIBRARY: LibraryPalette[] = [...HOUSE, ...MOVEMENT, ...[...WADA, ...RISO, ...CHROMOTOME].map(imported)];
+const BY_ID = new Map(LIBRARY.map((p) => [p.id, p]));
+export const libraryPalette = (id: string | null | undefined): LibraryPalette | undefined => (id ? BY_ID.get(id) : undefined);
+export const shelfOf = (shelf: Shelf) => LIBRARY.filter((p) => p.shelf === shelf);
+
+/** One entry of the palette picker: the id `pick.palette` takes, the name shown and its shelf. */
+export interface PickerEntry { id: string; name: string; shelf: Shelf; }
+/**
+ * What the Colour tab's palette picker lists (spec 10.3): Any style off, the style's own palettes (House and its
+ * Movement set; no style has a Movement set yet); on, the whole library, the style's own first under their own ids
+ * so a pick of one is the same pick as before. `shelf` narrows either list to one shelf (null: every shelf).
+ */
+export function pickerList(style: string, any: boolean, shelf: Shelf | null = null): PickerEntry[] {
+  const own: PickerEntry[] = (HOUSE_LISTS[style] ?? []).map((p) => ({ id: p.id, name: p.name, shelf: 'house' }));
+  const rest: PickerEntry[] = any ? LIBRARY.filter((p) => p.style !== style).map((p) => ({ id: p.id, name: p.name, shelf: p.shelf })) : [];
+  return [...own, ...rest].filter((e) => shelf === null || e.shelf === shelf);
+}
+/** The shelves a list holds, in shelf order. */
+export const shelvesIn = (list: PickerEntry[]): Shelf[] => SHELVES.filter((s) => list.some((e) => e.shelf === s));
+/** The name of a palette id for a style: its own list first, then the library. */
+export const paletteName = (style: string, id: string | null | undefined): string | undefined =>
+  (HOUSE_LISTS[style] ?? []).find((p) => p.id === id)?.name ?? libraryPalette(id)?.name;

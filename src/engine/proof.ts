@@ -14,6 +14,7 @@ import { advancedOf, allControls, valuesOf } from './advanced';
 import { apply, designColours, setColour } from './controls';
 import { choosePalette } from './layout';
 import { EDIT_GREY } from '../data/palettes/system';
+import { pickerList, type Shelf } from '../data/palettes/library';
 
 export { coverOf };
 
@@ -133,6 +134,36 @@ export function runInvariants(m: Measure, o: Opts = {}, resolve?: Resolve): Repo
   r.pairings = [...pairings].sort();
   r.fonts = [...fonts].sort();
   r.faces = [...faces].sort();
+  return r;
+}
+
+/**
+ * R29 (spec 5.1, 10.3 Any style): n designs of a style, each with a palette of one shelf picked as the Any style switch
+ * picks it (the shelf's palettes spread evenly over the n), formats, modes and text variants in turn, marks on every
+ * third (a micro label may name the palette); 9.2 rules 1 to 5 and the marks' rules on each.
+ */
+export function runLibrary(m: Measure, o: { style: StyleId; shelf: Shelf; n?: number; start?: number }, resolve?: Resolve): Report & { palettes: number } {
+  const list = pickerList(o.style, true, o.shelf), n = o.n ?? 100, start = o.start ?? 0, variants = textVariants(), used = new Set<string>();
+  const r: Report & { palettes: number } = { count: 0, fallbacks: 0, fallbackSpecs: [], failures: [], pairings: [], fonts: [], faces: [], palettes: 0 };
+  for (let i = start; i < start + n && list.length; i++) {
+    const s = defaultSpec(seedSet(i));
+    s.style = o.style; s.format = FORMAT_LIST[i % 4]; s.mode = Math.floor(i / 4) % 2 ? 'dark' : 'light';
+    s.text = structuredClone(variants[i % variants.length].text);
+    s.marks = i % 3 === 0 ? 'full' : 'off';
+    s.pick = { ...s.pick, palette: list[Math.floor(((i - start) * list.length) / n) % list.length].id };
+    used.add(s.pick.palette!);
+    const { scene } = solve(s, m, resolve?.(s));
+    r.count++;
+    if (scene.layout === 'fallback' && r.fallbacks++ < 20) r.fallbackSpecs.push(s);
+    const f = check(scene);
+    if (s.marks !== 'off') {
+      for (const x of markOverlaps(scene)) f.push({ rule: 3, part: 'mark', msg: x });
+      for (const l of labelsOf(scene, s)) if (!l.ok) f.push({ rule: 0, part: 'mark', msg: `label "${l.label}" from ${l.src}` });
+    }
+    if (scene.palette !== s.pick.palette) f.push({ rule: 0, part: 'palette', msg: `drew ${scene.palette}, picked ${s.pick.palette}` });
+    if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
+  }
+  r.palettes = used.size;
   return r;
 }
 
