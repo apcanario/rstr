@@ -14,7 +14,7 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 8 | R22, R23 | R22 and R23 closed 30 Nov 2026. The graphics library grows for the prime styles: ten constructed graphics (graded grids, shaped gradients, arcs, rays, quarter tiles and more) on named progressions; topography in seven renders and seven landforms, with ridges, flow, relief and sections |
 | 9 | R24, R25 | Swiss as a prime style: grids of 4 to 12 columns, four constructive layouts, the Elements filter, 14 palettes; then three new dialects: Basel, Programme, Now. Pedro looks at Swiss before bundle 10. R24 closed 1 Dec 2026, R25 closed 2 Dec 2026 |
 | 10 | R26, R27 | Brutalist as a prime style: the cropped title, three more Heavy layouts, line fills, four graphics, 14 palettes; then two new dialects: Raw, Neo. R26 closed 7 Dec 2026, R27 closed 8 Dec 2026, bundle 10 viewer check closed 8 Dec 2026. Pedro looks at Raw and Neo (H7) before bundle 11 |
-| 11 | R28, R29 | Phase 2 starts. A full-size preview with zoom; the palette library: Wada, riso and chromotome palettes imported by a tool, tagged pastel to fluoro. Pedro strikes palettes out before bundle 12. R28 closed 11 Dec 2026 |
+| 11 | R28, R29 | Phase 2 starts. A full-size preview with zoom; the palette library: Wada, riso and chromotome palettes imported by a tool, tagged pastel to fluoro. Pedro strikes palettes out before bundle 12. R28 and R29 closed 11 Dec 2026 |
 | 12 | R30, R31 | Simple rebuilt: six moods and three energies in place of styles, five proposed palettes with New palettes, icons on every tab and option; a logo in Advanced (transparent PNG or SVG, recoloured) |
 | 13 | R38, R39 | Tiles, a fifth style: the page cut into flat-colour tiles, one thing in each (title, text, list, figure, graphic, photo, colour); you set how many of each, Shuffle changes their order, size and colour; photos drawn black and white into their tile's colour, then up to four photos, one per module. Added 7 Dec 2026 |
 | 14 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist. Was bundle 16 |
@@ -79,6 +79,8 @@ Items named **Retouch** were targeted at R12, closed 27 Nov 2026 (review bundle 
 - **Retouch (from R27).** 8 Dec 2026, found by the R27 reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Review R27 M5, clumsy but legal: `sheet-brutal-raw.jpg` cell 6 (`clash`, none, shade, pop, 1:1) a small dither disc alone in an empty lower half; `sheet-brutal-neo.jpg` cell 7 (`cards`, tilt, burst and tri, newsprint) and `variety-brutal.jpg` row 3 col 3 (`window`, tilt, burst), a tilted Neo composition shrunk into the middle of a dark page with wide dead margins; the Neo title spans about 70% of its card in the height-limited case (spec 8.3 says its card's width; the stub median is 0.91). Pedro to say from the sheets and the phone whether they matter; fix with his Notes. (2) Spec 8.3 now lets a Neo title in the widest faces take a fourth line after a tighter inset (builder choice 1, kept by the reviewer; was 'one to three lines'); smoke counts them (0 of 270 per format with real fonts at the final build). Pedro to veto or keep. (3) Raw `frames` is the top Raw layout at 36 to 40% and Neo `cards` the top Neo layout at 40 to 41% with real fonts after the fixes (46 to 53% before; review S6); smoke fails above 45%. Whether that mix is right is for H7. (4) Kept v3 Brutalist designs with the dialect at Any redraw as Raw or Neo about half the time (review M4; recorded in the R27 changelog row, as R21 recorded its Kept redraw).
 - **Retouch (from bundle 10).** 8 Dec 2026, found by the bundle 10 viewer and its fixer (Pedro's calls; legal, the look was not changed). (1) Review bundle 10 M2: Neo `window` comes up 20 to 29% against `cards` 39 to 41% and `billboard` 29 to 41%: the window's corner always holds the burst and the layout has no second graphic, so Shuffle's repeat guard redraws most windows; the stub shows the same drop unguarded (32 to 38%), no layout is over 45%. Pedro to say whether the mix matters, or whether the window takes a second graphic. (2) Look, from the viewer's sheets: Heavy cell 6 (`title-top`, burst and disc, pop) a small outlined burst and a thin bar in a band that looks unfinished; Heavy's new wall, outline repeat and split manners have no ref; Raw `clash` at 1:1 sets the rest of the title, subtitle, table and caption small under the huge word, hard to read, lower half empty or one graphic; Raw `frames` with hazard and gradgrid is the busiest Raw design; Neo billboards in 9:16 (title not huge, empty middle above the foot cards); Neo `cards` with arrow cut-in (`cards none arrow+arrow clash`) shows only the arrow's shaft as stripes; Neo `window` with a long title leaves the lower half of the window empty (`text-brutal.jpg` 3:4, 9:16, A); the style tiles on Advanced's Style tab cut their descriptions (older than this bundle). (3) After the fixes Neo's outlines, window bars, shadows and billboard echo take the ground colour where the ink is under 3:1 against the card (spec 8.3, a choice of the fixer, for Pedro to veto); the Link billboard now has visible dark shadows. Pedro to say from `sheet-brutal-neo.jpg` and the phone whether it looks right.
 - **R28 (S3).** 11 Dec 2026, found by R28 review S3, left in part by the R28 fixer. The zoomed redraw is on the main thread. The fixer built the review's fallback: rows draw 512 at a time and a touch cancels the draw. Measured in headless Chrome: the main thread blocks 0.9 to 1.3 s at a time (was 2.1 to 3.7 s; two runs still blocked 3.6 and 4.4 s) but the sharp rows take 6.4 to 10.3 s to appear (was 2.2 to 3.8 s). A Worker draw (fonts and photo loaded inside it, and proof that its pixels match the main-thread draw) needs a row of its own. Neither figure has been measured on the phone: Pedro to say from the phone whether the zoom lags or the sharpening is too slow.
+- **R30 (from R29 S1).** 11 Dec 2026, review R29 S1. The `pastel` tag (5.1 rule: every colour but ink has L 0.80 or more and C 0.10 or less) marks 15 of its 18 palettes as two-colour dark-on-light (14 Wada and `riso-black`), and every one of the 18 has an ink of L 0.00 to 0.49 (`wada-52`, `wada-16`, `wada-60`, `riso-black`). The code follows the spec's rule. Decide at R30 before the colour seed draws pastel by mood: keep the rule, or tighten it (spec 5.1) with a changelog line.
+- **R30 (from R29 S2).** 11 Dec 2026, review R29 S2. 43 palettes carry no tag (Wada 24, Chromotome 19): their most chromatic colour is between C 0.101 and 0.149 and they have two or more colours above 0.04. R30's colour seed draws by the energy's tags, so a mood can never draw these 43. Decide at R30: leave them out of the mood draw, or widen a tag.
 
 ## By hand (Pedro)
 
@@ -118,27 +120,6 @@ Read spec 5, 8.0, 8.3, 8.6, 9 and 10.3, and `docs/design/swiss-brutalist.md` sec
 ## Bundle 11: preview and the palette library
 
 Read spec 5, 5.1, 9.4 and 10.1 (the frame and the full-size preview). Look at `docs/design/refs/ui-p2-3-preview.jpg`.
-
-### R29. The palette library
-
-- `tools/palettes.py`: takes `dictionary-of-colour-combinations`, `riso-colors` and `chromotome` from npm, writes `src/data/palettes/library/wada.ts`, `riso.ts`, `chromotome.ts` (committed), adds the three licences to `public/LICENSES.txt`. No runtime dependency is added.
-- Roles by tool, the light and dark forms as two role assignments, the completion rule for `accent2`, `accent3` and `gradient`, all as spec 5.1. A palette with no passing assignment is dropped; the tool prints kept and dropped per shelf.
-- 24 riso sets written by hand, at least 8 with a fluorescent ink.
-- Tags computed for every palette of every shelf, House included, by the figures of 5.1; the tool prints the count per tag.
-- The Movement shelf starts: a Flat set of at least 6 palettes, its values read from a source the changelog names.
-- Advanced, Colour tab: a shelf filter and the Any style switch.
-- The colour seed's draw in Advanced does not change: the style's own list. Nothing in this row changes a design already Kept.
-- A contact sheet per shelf: every palette as its light and dark form on one Swiss and one Brutalist design, with its id and tags.
-- Le Corbusier's Polychromie is not imported (5.1).
-
-**Done when:**
-- Every palette of every shelf passes the contrast rule of 5 in both forms with its roles completed (tested).
-- Every tag holds at least 12 palettes, or a threshold was moved with a changelog line saying from what to what (tested).
-- A palette's colours are the same under Swiss, Brutalist, Postmodern and Vaporwave (tested: the completion rule reads no style).
-- With Any style on, every library palette can be picked for every style and the design passes 9.2 over 100 seeds per shelf and style (tested).
-- The 9.3 tests pass unchanged and every Kept fixture draws the same pixels as before the row (tested).
-- The changelog gives the counts the tool printed: imported, kept and dropped per shelf, and palettes per tag.
-- `shots/palettes-<shelf>.jpg` exists for the four shelves. Which palettes are worth keeping is Pedro's call (H9).
 
 ## Bundle 12: Simple on moods; the logo
 
@@ -315,6 +296,7 @@ Read spec 8.7 and 8.8.
 
 One line per closed row: id, title, date closed, chats it took, review file.
 
+- **R29. The palette library.** 11 Dec 2026, 1 chat (bundle 11; builder and reviewer ran as separate Opus 5.5 agents; the server stopped each of them once and each was resumed from its transcript). Review R29: pass (0 errors, 2 should-fix, 8 minor); no fixer ran, the 2 should-fix go to Carried for R30; `docs/reviews/R29.md`.
 - **R28. Full-size preview.** 11 Dec 2026, 1 chat (bundle 11; the builder, reviewer and fixer ran as separate Opus 5.5 agents; the server restarted twice, once while the reviewer and once while the fixer ran, and each stopped agent was resumed from its transcript). Review R28 applied (fix: 1 error, 3 should-fix, 4 minor; all 8 applied by the fixer, 0 rejected, S3 only in part: see Carried R28 (S3)); `docs/reviews/R28.md`.
 - **R40. The signature look, designed.** Dropped 10 Dec 2026 before it ran, with H14 (Pedro: "let's delete the app redesign from the backlog. It doesn't look good, let's focus on the features"). 0 chats, no review. `docs/design/SIGNATURE-UI.md` and `docs/design/signature/` stay as the record of what was proposed; nothing reads them.
 - **Bundle 10 viewer check.** 8 Dec 2026. Fix: 0 errors, 3 should-fix, 5 minor; all 8 applied by the fixer (an Opus 5.5 agent), 0 rejected (M2 recorded, not changed: its cause is the repeat guard, see Carried Retouch (from bundle 10)). `docs/reviews/bundle-10.md`.
