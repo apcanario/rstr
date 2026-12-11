@@ -1,7 +1,7 @@
 {
   "kind": "loop",
   "caption": "How one build chat runs. The same two-line starter begins and resumes it; my only input is an optional one-line note, and my vetoes afterwards.",
-  "source": "docs/RUN.md §1 to §6 and CLAUDE.md, read at f75e9b0 on 29 Nov 2026",
+  "source": "docs/RUN.md §1 to §6 and CLAUDE.md, read at 2389349 on 11 Dec 2026",
   "roles": [
     {
       "who": "Me",
