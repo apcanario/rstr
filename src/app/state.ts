@@ -119,6 +119,11 @@ export function pushBack(back: Spec[], prev: Spec): Spec[] {
   return out.length > BACK_STEPS ? out.slice(out.length - BACK_STEPS) : out;
 }
 
+/** Back (spec 10.1): the design before the last change, and one step fewer; with no steps, nothing changes. */
+export function stepBack<D extends { spec: Spec; back: Spec[] }>(d: D): D {
+  return d.back.length ? { ...d, spec: d.back[d.back.length - 1], back: d.back.slice(0, -1) } : d;
+}
+
 /** Info as one field: "Where: Lisboa · When: 23 Nov 2026". A part without a colon has an empty label. */
 export function infoText(v: InfoPair[]): string {
   return v.map((p) => (p.k ? `${p.k}: ${p.v}` : p.v)).join(' · ');

@@ -1584,3 +1584,204 @@ def run_fullest(b, url, fail, shots=None):
         fail(f'{at}: page errors ' + '; '.join(errors[:3]))
     print(f'{at}: stage = 1x PNG for {len(looks)} looks; a failed 3x JPEG counted its strips ({counted[-1] if counted else "none"}) and said {first.splitlines()}; the fullest sheet: {lines}')
     pg.close()
+
+
+def _swipe(pg, dx, dy=0):
+    """One finger (the mouse) across the preview from its centre."""
+    r = pg.evaluate('() => { const b = document.querySelector("[data-testid=preview-box]").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }')
+    pg.mouse.move(r[0], r[1])
+    pg.mouse.down()
+    pg.mouse.move(r[0] + dx / 2, r[1] + dy / 2, steps=4)
+    pg.mouse.move(r[0] + dx, r[1] + dy, steps=4)
+    pg.mouse.up()
+
+
+def _pinch(pg, cdp, d0, d1, steps=8):
+    """Two fingers about the preview's centre, from d0 to d1 px apart (touch events through the DevTools protocol)."""
+    cx, cy = pg.evaluate('() => { const b = document.querySelector("[data-testid=preview-box]").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }')
+    pts = lambda d: [{'x': cx - d / 2, 'y': cy, 'id': 1}, {'x': cx + d / 2, 'y': cy, 'id': 2}]
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pts(d0)})
+    for k in range(1, steps + 1):
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pts(d0 + (d1 - d0) * k / steps)})
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+
+
+PREVIEW_JS = r'''() => {
+  const out = [], de = document.documentElement, pv = document.querySelector('[data-testid=preview]');
+  if (!pv) return ['no preview'];
+  if (de.scrollHeight > de.clientHeight || de.scrollWidth > de.clientWidth) out.push('page scrolls');
+  const r = pv.getBoundingClientRect();
+  if (Math.abs(r.left) > 0.5 || Math.abs(r.top) > 0.5 || Math.abs(r.right - innerWidth) > 0.5 || Math.abs(r.bottom - innerHeight) > 0.5) out.push(`preview does not cover the screen: ${r.left},${r.top},${r.right},${r.bottom}`);
+  if (getComputedStyle(pv).backgroundColor !== 'rgb(0, 0, 0)') out.push('preview ground is not black: ' + getComputedStyle(pv).backgroundColor);
+  for (const el of pv.querySelectorAll('button')) {
+    const b = el.getBoundingClientRect();
+    if (b.width < 47.5 || b.height < 47.5) out.push(`control under 48 px: ${el.dataset.testid} ${b.width}x${b.height}`);
+    const hit = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+    if (!hit || !(hit === el || el.contains(hit))) out.push('control covered: ' + el.dataset.testid);
+  }
+  const c = pv.querySelector('[data-testid=preview-close]').getBoundingClientRect(), z = pv.querySelector('[data-testid=preview-zoom]').getBoundingClientRect();
+  if (!(c.left > innerWidth / 2 && c.top < 120)) out.push('Close is not top right');
+  if (!(z.right < innerWidth / 2 && z.top < 120)) out.push('the zoom level is not top left');
+  for (const el of pv.querySelectorAll('.pvzoom, .pvhint')) if (el.scrollWidth > el.clientWidth + 0.5) out.push('text cut: ' + el.textContent);
+  return out;
+}'''
+
+
+def run_preview(b, url, fail, shots=None):
+    """Row R28 (spec 10.1): the full-size preview at 360 x 640 and 412 x 915. Opened by the expand button and by a
+    tap on the design; at 1x its pixels are the 1x export's; a pinch zooms, and at 4x the title's rows are the same
+    rows of the design exported whole at 4x, its edges as sharp, not the 1x scaled up; not zoomed a swipe left is
+    Shuffle (unlocked facets only) and right is Back; Android's back (history back) closes it and stays in the app;
+    after it the frame still does not scroll. `shots`: write the preview's screens there."""
+    for (w, h) in [(360, 640), (412, 915)]:
+        at = f'preview {w}x{h}'
+        pg, errors = open_app(b, url, w, h)
+        cdp = pg.context.new_cdp_session(pg)
+        pg.evaluate('() => { window.__stay = 1; }')
+        home_url = pg.url
+        # a Swiss 3:4 design with a title, then one with Grain (the finish's pixel pass on the zoomed rows)
+        base = spec(pg)
+        looks = [('clean', {'style': 'swiss', 'format': '3:4', 'finish': 'clean'}), ('grain', {'style': 'brutal', 'format': '9:16', 'finish': 'grain', 'marks': 'light'})]
+        if pg.query_selector('[data-testid=expand]') is None:
+            fail(f'{at}: no expand button on the stage')
+            pg.close()
+            continue
+        eb = pg.evaluate('() => { const e = document.querySelector("[data-testid=expand]").getBoundingClientRect(), s = document.querySelector(".app > .stage").getBoundingClientRect(); return [e.width, e.height, s.right - e.right, s.bottom - e.bottom]; }')
+        if eb[0] < 47.5 or eb[1] < 47.5 or eb[2] > 16 or eb[3] > 16:
+            fail(f'{at}: the expand button is {eb[0]}x{eb[1]}, {eb[2]} px from the stage\'s right and {eb[3]} from its bottom')
+        for advanced in [False, True]:
+            if advanced:
+                pg.click('[data-testid="advanced"]')
+            if pg.query_selector('[data-testid=expand]') is None:
+                fail(f'{at}: no expand button in {"Advanced" if advanced else "Simple"}')
+        pg.click('[data-testid="advanced"]')
+        for k, (name, d) in enumerate(looks):
+            pg.evaluate('(s) => window.__rstr.app.load(s)', {**base, **d, 'pick': {**base['pick'], 'palette': None, 'pairing': None, 'motif': None, 'layout': None, 'dialect': None}})
+            idle(pg)
+            # the expand button opens it the first time, a tap on the design the second
+            pg.click('[data-testid=expand]' if k == 0 else '[data-testid=stage]')
+            try:
+                pg.wait_for_selector('[data-testid=preview]', timeout=3000)
+            except Exception:
+                fail(f'{at} {name}: the {"expand button" if k == 0 else "tap on the design"} did not open the preview')
+                continue
+            pg.wait_for_timeout(100)
+            for p in pg.evaluate(PREVIEW_JS):
+                fail(f'{at} {name}: {p}')
+            lab = pg.inner_text('[data-testid=preview-zoom]').strip()
+            if lab != '1x':
+                fail(f'{at} {name}: the zoom level reads {lab!r}, not 1x')
+            s = spec(pg)
+            one = pg.evaluate('(s) => window.__rstr.export.hash(s, "1x", "png")', s)
+            got = pg.evaluate('() => window.__rstr.app.preview.base()')
+            if got != one:
+                fail(f'{at} {name}: the preview at 1x hashes {got}, the 1x PNG {one}', s)
+            if shots and k == 0:
+                pg.screenshot(path=f'{shots}/screen-{w}x{h}-preview-1x.png')
+            # a real pinch (two touch points) zooms
+            _pinch(pg, cdp, 80, 240)
+            pg.wait_for_timeout(400)
+            st = pg.evaluate('() => window.__rstr.app.preview.state()')
+            if not st or st['zoom'] < 2.5:
+                fail(f'{at} {name}: a pinch from 80 to 240 px apart left the zoom at {st and st["zoom"]}')
+            # 4x on the title: the zoomed rows against the whole 4x export, and the title's edges
+            sc = pg.evaluate('(s) => window.__rstr.scene(s)', s)
+            t = next((i for i in sc['items'] if i['kind'] == 'text' and i['slot'] == 'title'), None)
+            if not t:
+                fail(f'{at} {name}: the design has no title', s)
+                continue
+            xs, ys = [q[0] for q in t['quad']], [q[1] for q in t['quad']]
+            fx, fy = (min(xs) + max(xs)) / 2 / sc['w'], (min(ys) + max(ys)) / 2 / sc['h']
+            pg.evaluate('([fx, fy]) => window.__rstr.app.preview.zoomTo(4, fx, fy)', [fx, fy])
+            st = pg.evaluate('() => window.__rstr.app.preview.state()')
+            lab = pg.inner_text('[data-testid=preview-zoom]').strip()
+            if st['zoom'] != 4 or lab != '4x' or not st['sharp'] or not st['sharp']['shown'] or st['sharp']['z'] != 4:
+                fail(f'{at} {name}: at 4x the preview reads {lab!r} and its zoomed draw is {st["sharp"]}')
+                continue
+            r = pg.evaluate('([s, y0]) => window.__rstr.export.zoom(s, 4, y0)', [s, st['sharp']['y0']])
+            if r['diff'] != 0:
+                fail(f'{at} {name}: the 4x preview rows differ from the whole 4x export in {r["diff"]} channel values (max {r["max"]})', s)
+            if not r['edges'] or r['edgeGot'] > r['edgeRef'] + 0.25 or r['edgeScaled'] < r['edgeGot'] + 1:
+                fail(f'{at} {name}: title edges {r["edgeGot"]:.2f} px wide in the preview, {r["edgeRef"]:.2f} in the 4x render, {r["edgeScaled"]:.2f} in the 1x scaled up ({r["edges"]} edges)', s)
+            print(f'{at} {name}: 4x rows {st["sharp"]["y0"]}-{st["sharp"]["y1"]} of {st["sharp"]["H"]} = the whole 4x export ({r["diff"]} differ); title edges {r["edgeGot"]:.2f} px (4x render {r["edgeRef"]:.2f}, 1x scaled up {r["edgeScaled"]:.2f}, {r["edges"]} edges)')
+            if shots and k == 0:
+                pg.screenshot(path=f'{shots}/screen-{w}x{h}-preview-4x.png')
+            # zoomed, a stroke pans: the design does not change
+            before = spec(pg)
+            ty0 = st['ty']
+            _swipe(pg, -150, -120)
+            pg.wait_for_timeout(250)
+            st2 = pg.evaluate('() => window.__rstr.app.preview.state()')
+            if spec(pg) != before or (st2['tx'], st2['ty']) == (st['tx'], ty0):
+                fail(f'{at} {name}: a drag at 4x changed the design or did not pan')
+            # Android's back gesture: the preview closes and the app stays (no reload, same page)
+            pg.go_back()
+            try:
+                pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=3000)
+            except Exception:
+                fail(f'{at} {name}: back did not close the preview')
+            stay = pg.evaluate('() => window.__stay === 1 && !!window.__rstr')
+            if not stay or pg.url != home_url or spec(pg) != before:
+                fail(f'{at} {name}: back left the app or changed the design ({pg.url})')
+        # swipes, not zoomed: left is Shuffle with the locks as set, right is Back
+        for f in ['colour', 'type']:
+            if pg.get_attribute(f'[data-lock="{f}"]', 'aria-pressed') != 'true':
+                pg.click(f'[data-lock="{f}"]')
+        pg.click('[data-testid=expand]')
+        pg.wait_for_selector('[data-testid=preview]')
+        for n in range(3):
+            before = spec(pg)
+            _swipe(pg, -160, 8)
+            try:
+                pg.wait_for_function('(p) => JSON.stringify(window.__rstr.spec()) !== p', arg=json.dumps(before, separators=(',', ':')), timeout=3000)
+            except Exception:
+                pass
+            idle(pg)
+            after = spec(pg)
+            moved = [f for f in FACETS if after['seeds'][f] != before['seeds'][f]]
+            if moved != ['layout', 'graphic']:
+                fail(f'{at}: swipe left {n + 1} moved the seeds of {moved}; with Colour and Type locked it should move layout and graphic only')
+            st = pg.evaluate('() => window.__rstr.app.state()')
+            one = pg.evaluate('(s) => window.__rstr.export.hash(s, "1x", "png")', after)
+            pg.wait_for_timeout(50)
+            if pg.evaluate('() => window.__rstr.app.preview.base()') != one:
+                fail(f'{at}: after swipe left {n + 1} the preview does not show the new design\'s 1x pixels', after)
+            _swipe(pg, 160, -8)
+            try:
+                pg.wait_for_function('(p) => JSON.stringify(window.__rstr.spec()) !== p', arg=json.dumps(after, separators=(',', ':')), timeout=3000)
+            except Exception:
+                pass
+            idle(pg)
+            if spec(pg) != before:
+                fail(f'{at}: swipe right {n + 1} did not return the design before the swipe left')
+            if not pg.evaluate('() => window.__rstr.app.preview.open()'):
+                fail(f'{at}: a swipe closed the preview')
+        if shots:
+            pg.screenshot(path=f'{shots}/screen-{w}x{h}-preview-swiped.png')
+        # Close leaves it; the frame then holds as before: nothing scrolls or pans
+        pg.click('[data-testid=preview-close]')
+        try:
+            pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=3000)
+        except Exception:
+            fail(f'{at}: Close did not close the preview')
+        if pg.url != home_url or not pg.evaluate('() => window.__stay === 1'):
+            fail(f'{at}: Close left the page ({pg.url})')
+        pg.evaluate('() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')
+        for p in pg.evaluate(LAYOUT_JS)[:6]:
+            fail(f'{at}, after the preview: {p}')
+        # a drag on the stage outside the preview moves nothing: no scroll, no pan
+        before = spec(pg)
+        r = pg.evaluate('() => { const b = document.querySelector(".app > .stage").getBoundingClientRect(); return [b.left + 20, b.top + 20]; }')
+        pg.mouse.move(r[0], r[1]); pg.mouse.down(); pg.mouse.move(r[0] + 120, r[1] + 80, steps=6); pg.mouse.up()
+        pg.wait_for_timeout(100)
+        sc = pg.evaluate('() => [scrollX, scrollY, document.querySelector(".app").scrollTop, document.querySelector(".app > .stage").scrollLeft]')
+        if any(sc):
+            fail(f'{at}: a drag on the stage scrolled something: {sc}')
+        if pg.evaluate('() => window.__rstr.app.preview.open()'):
+            # a drag that ends on the canvas is a click: it opens the preview, as a tap does; close it again
+            pg.go_back()
+            pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=3000)
+        if errors:
+            fail(f'{at}: page errors ' + '; '.join(errors[:3]))
+        print(f'{at}: opened by the expand button and by a tap, 1x = the 1x PNG, pinch zooms, swipes are Shuffle (locks kept) and Back, back and Close leave it in the app')
+        pg.close()

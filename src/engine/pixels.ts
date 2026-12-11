@@ -631,3 +631,63 @@ export function outlineProof(spec: Spec, use: Use = {}): { items: number; px: nu
   }
   return out;
 }
+
+/**
+ * Mean width in px of the strong edges along some rows of RGBA pixels w wide, between x0 and x1: a run of steps of
+ * one sign, each over 4 levels of luminance, whose sum is at least half the row's range there. A drawn edge is 1 to
+ * 2 px wide; the same edge scaled up z times is about z px wide (R28).
+ */
+export function edgeWidth(d: Uint8ClampedArray, w: number, rows: number[], x0: number, x1: number): { width: number; edges: number } {
+  let sum = 0, n = 0;
+  const L = (x: number, y: number) => { const i = (y * w + x) * 4; return (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000; };
+  for (const y of rows) {
+    let lo = 255, hi = 0;
+    for (let x = x0; x < x1; x++) { const v = L(x, y); if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (hi - lo < 60) continue;
+    for (let x = x0; x < x1 - 1;) {
+      const s = L(x + 1, y) - L(x, y);
+      if (Math.abs(s) <= 4) { x++; continue; }
+      let len = 0, tot = 0;
+      while (x < x1 - 1) {
+        const t = L(x + 1, y) - L(x, y);
+        if (Math.abs(t) <= 4 || Math.sign(t) !== Math.sign(s)) break;
+        tot += t; len++; x++;
+      }
+      if (Math.abs(tot) >= 0.5 * (hi - lo)) { sum += len; n++; }
+    }
+  }
+  return { width: n ? sum / n : 0, edges: n };
+}
+
+/**
+ * Row R28 (spec 9.4): the preview's zoomed pixels against the same rows of the design exported whole at that zoom
+ * (renderSingle), and the title's edges in each, and in the 1x render scaled up to the zoom (what a scaled preview
+ * would show). `got`: the preview's zoomed canvas, rows y0 on of the zoomed export.
+ */
+export function zoomProof(spec: Spec, use: Use, got: HTMLCanvasElement | OffscreenCanvas, z: number, y0: number): { w: number; h: number; diff: number; max: number; rows: number; edgeGot: number; edgeRef: number; edgeScaled: number; edges: number } {
+  const sc = sceneOf(spec, browserMeasure(), use), W = Math.round(sc.w * z), H = Math.round(sc.h * z), n = got.height;
+  const D = { trimW: W, trimH: H, w: W, h: H, bleed: [0, 0, 0, 0] as [number, number, number, number] };
+  const ref = new OffscreenCanvas(W, H);
+  renderSingle(ref, spec, sc, D);
+  const R = (ref.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings) as Ctx).getImageData(0, y0, W, n).data;
+  ref.width = 0;
+  const G = pixelsOf(got);
+  // the 1x render scaled up to the zoom, the same rows
+  const one = new OffscreenCanvas(sc.w, sc.h);
+  renderSingle(one, spec, sc, { trimW: sc.w, trimH: sc.h, w: sc.w, h: sc.h, bleed: [0, 0, 0, 0] });
+  const up = canvas(W, n);
+  up.imageSmoothingEnabled = true;
+  up.imageSmoothingQuality = 'high';
+  up.drawImage(one as unknown as CanvasImageSource, 0, y0 / z, sc.w, n / z, 0, 0, W, n);
+  const S = up.getImageData(0, 0, W, n).data;
+  one.width = 0;
+  // rows through the title, inside the zoomed rows
+  const title = sc.items.find((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
+  const B = title ? bounds(title.quad) : { x: 0, y: y0 / z, w: sc.w, h: n / z };
+  const a = Math.max(0, Math.ceil(B.y * z) - y0), b = Math.min(n, Math.floor((B.y + B.h) * z) - y0);
+  const rows: number[] = [];
+  for (let k = 0; k < 24 && b > a; k++) rows.push(a + Math.floor(((k + 0.5) * (b - a)) / 24));
+  const x0 = Math.max(0, Math.floor(B.x * z)), x1 = Math.min(W, Math.ceil((B.x + B.w) * z));
+  const g = edgeWidth(G, W, rows, x0, x1), r = edgeWidth(R, W, rows, x0, x1), s = edgeWidth(S, W, rows, x0, x1);
+  return { w: W, h: n, ...rgbDiff(G, R), rows: rows.length, edgeGot: g.width, edgeRef: r.width, edgeScaled: s.width, edges: g.edges };
+}

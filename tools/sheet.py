@@ -463,6 +463,13 @@ with served() as url, browser() as b:
     # review R16 S4: the export sheet just after a failure, and at its fullest (Print, bleed, a photo, a failed size), at 360 x 640
     probs = []
     appcheck.run_fullest(b, url, lambda m, *a: probs.append(m), shots=OUT)
+    # row R28: the full-size preview at 1x, at 4x on the title, after swipes; then shots/ui-preview.jpg
+    appcheck.run_preview(b, url, lambda m, *a: probs.append(m), shots=OUT)
+    cells = [(Image.open(os.path.join(OUT, f'screen-{w}x{h}-preview-{v}.png')).convert('RGB'), f'{w}x{h} {lab}')
+             for (w, h) in [(412, 915), (360, 640)] for v, lab in [('1x', 'preview 1x'), ('4x', '4x on the title'), ('swiped', 'after swipes')]
+             if os.path.exists(os.path.join(OUT, f'screen-{w}x{h}-preview-{v}.png'))]
+    strip([cells[:3], cells[3:]] if len(cells) > 3 else [cells], h=900).save(os.path.join(OUT, 'ui-preview.jpg'), quality=88)
+    print('wrote shots/ui-preview.jpg')
     for m in probs:
         print('PROBLEM:', m)
     print('wrote shots/screen-*.png')

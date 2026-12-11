@@ -250,6 +250,68 @@ export async function renderStrips(spec: Spec, sc: Scene, D: ExportDims, rows: n
   return { strips: bands.length, drawn, restored: restores.length };
 }
 
+/**
+ * Rows [y0, y1) of an export, drawn as one strip (row R28, the zoomed preview): the pixels of the same rows of
+ * renderSingle at D. y0 and y1 sit on band lines (y1 may be the trim's last row). The finish guard reads only the
+ * text items whose rows meet the strip, grown until no more meet it: an item put back stamps only its own rows, so
+ * items that never meet those rows cannot change them, and the guard's rounds over the rest give what they give
+ * over the whole (the same rounds renderStrips runs, read on one taller strip, which draws the same rows).
+ */
+export function renderRows(spec: Spec, sc: Scene, D: ExportDims, y0: number, y1: number, M = BAND): Uint8ClampedArray {
+  const W = D.trimW, H = D.trimH;
+  if (y0 % BAND || (y1 % BAND && y1 !== H) || M % BAND || y0 < 0 || y1 > H || y1 <= y0) throw new Error('rows sit on band lines');
+  const rep: FinishReport = { paint: 0, effect: 0, text: 0, guard: 0, restored: 0 };
+  const draw = (a: number, b: number, restores: TextItem[]) => {
+    const top = Math.max(0, a - M), bot = Math.min(H, b + M), c = newCanvas(W, bot - top);
+    setView(c, exportView(sc.w, sc.h, W, H, top, BAND));
+    const x = ctxOf(c);
+    if (!x) throw new Error('no strip canvas');
+    let clean = finishBody(x, sc, spec, null, rep);
+    if (restores.length) { clean ??= cleanOf(x, sc, null); restoreItems(x, clean, restores); }
+    return { x, c, clean, top };
+  };
+  const restores: TextItem[] = [];
+  let kept: ReturnType<typeof draw> | null = null;
+  if (spec.finish !== 'clean') {
+    const v: View = exportView(sc.w, sc.h, W, H);
+    const span = (it: TextItem): [number, number] => { const B = bounds(it.quad), rd = Math.ceil(RING * v.sx) + 2; return [Math.floor(B.y * v.sy) - rd, Math.ceil((B.y + B.h) * v.sy) + rd]; };
+    const texts = sc.items.filter((i): i is TextItem => i.kind === 'text'), mine: TextItem[] = [];
+    let a = y0, b = y1;
+    for (;;) {
+      const more = texts.filter((it) => !mine.includes(it) && span(it)[0] < b && span(it)[1] > a);
+      if (!more.length) break;
+      mine.push(...more);
+      for (const it of more) {
+        const [s0, s1] = span(it);
+        a = Math.min(a, Math.max(0, Math.floor(s0 / BAND) * BAND));
+        b = Math.max(b, Math.min(H, Math.ceil(s1 / BAND) * BAND));
+      }
+    }
+    const done = new Set<TextItem>();
+    for (let round = 0; round < GUARD_ROUNDS; round++) {
+      const need = mine.filter((it) => !done.has(it));
+      if (!need.length) break;
+      const s = draw(a, b, restores), clean = s.clean ?? cleanOf(s.x, sc, null), mask = surfaceLike(s.x);
+      const bad = need.filter((it) => {
+        const m = readingOf(cellSums(s.x, mask, it, RING, null, a - s.top, b - s.top));
+        if (!readsLow(m)) return false;
+        return !!tooLow(readingOf(cellSums(clean, mask, it, RING, null, a - s.top, b - s.top)), m);
+      });
+      free(mask.canvas as AnyCanvas);
+      if (!s.clean) free(clean.canvas as AnyCanvas);
+      if (!bad.length) { kept = s; break; }
+      free(s.c); if (s.clean) free(s.clean.canvas as AnyCanvas);
+      restores.push(...bad);
+      for (const it of bad) done.add(it);
+    }
+  }
+  // the guard's last strip holds the rows when nothing was put back after it
+  const s = kept ?? draw(y0, y1, restores);
+  const d = s.x.getImageData(0, y0 - s.top, W, y1 - y0).data;
+  free(s.c); if (s.clean) free(s.clean.canvas as AnyCanvas);
+  return d;
+}
+
 async function blobOf(c: AnyCanvas, k: FileKind, dpi: number | null, lim: Limits = {}): Promise<Blob> {
   const type = MIME[k];
   if (lim.failEncodeAbove != null && c.width * c.height > lim.failEncodeAbove) throw new Error('encode failed');

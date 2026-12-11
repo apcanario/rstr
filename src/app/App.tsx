@@ -19,7 +19,8 @@ import type { Scene } from '../engine/scene';
 import { defaultSpec, FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Facet, type Finish, type Level, type Marks, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
 import { fitAll } from './fit';
 import { Icon } from './icons';
-import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, STORE_KEY, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { Preview, type PreviewHooks } from './Preview';
+import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { photoOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
@@ -183,6 +184,11 @@ export function App({ ready }: { ready: Promise<void> }) {
   /** Text tab: the level the Add button adds. */
   const [addLevel, setAddLevel] = useState<Level>('body');
   const [sheet, setSheet] = useState<Sheet>(null);
+  /** The full-size preview (spec 10.1, R28): open over the frame, with a history entry of its own for Android's back. */
+  const [preview, setPreview] = useState(false);
+  const previewRef = useRef(false);
+  previewRef.current = preview;
+  const previewHooks = useRef<PreviewHooks | null>(null);
   const [sizes, setSizes] = useState<Format[]>([init.current.spec.format]);
   const [kind, setKind] = useState<Kind>('jpeg');
   const [size, setSize] = useState<Size>('1x');
@@ -259,8 +265,21 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
   const goBack = () => {
     lastKey.current = null;
-    setDoc((d) => (d.back.length ? { spec: d.back[d.back.length - 1], back: d.back.slice(0, -1) } : d));
+    setDoc(stepBack);
   };
+  // the preview takes a history entry, so Android's back gesture (popstate) closes it and does not leave the app;
+  // Close goes back through the same entry
+  const openPreview = () => {
+    if (previewRef.current || !loaded) return;
+    history.pushState({ rstrPreview: true }, '');
+    setPreview(true);
+  };
+  const closePreview = () => { if (previewRef.current) history.back(); };
+  useEffect(() => {
+    const f = () => { if (previewRef.current) setPreview(false); };
+    addEventListener('popstate', f);
+    return () => removeEventListener('popstate', f);
+  }, []);
   // the session's recent shuffles (spec 8.0: no repeat of layout, transform, graphics and palette in 60; review R9 S1)
   const recentShuffles = useRef<string[]>([]);
   const shuffleKey = (s: Spec) => `${s.style}|${s.format}|${varietyKey(sceneOf(s))}`;
@@ -356,6 +375,12 @@ export function App({ ready }: { ready: Promise<void> }) {
         state: () => structuredClone({ spec: docRef.current.spec, back: docRef.current.back, kept: keptRef.current, locks: locksRef.current }),
         stage: () => (cv.current && cv.current.width > 1 ? pixelHash(cv.current) : ''),
         fileName: (raw: unknown, f: Format, z: Size, b: boolean, k: Kind) => fileName(migrate(raw), f, z, b, k),
+        preview: {
+          open: () => previewRef.current,
+          state: () => previewHooks.current?.state() ?? null,
+          zoomTo: (z: number, fx: number, fy: number) => previewHooks.current?.zoomTo(z, fx, fy) ?? Promise.resolve(false),
+          base: () => { const c = document.querySelector('[data-testid="preview-base"]') as HTMLCanvasElement | null; return c && c.width > 1 ? pixelHash(c) : ''; },
+        },
       },
     });
     ready.then(() => setLoaded(true));
@@ -787,7 +812,9 @@ export function App({ ready }: { ready: Promise<void> }) {
       </header>
       <input ref={fileIn} type="file" accept="image/*" hidden data-testid="photo-input" onChange={onFile} />
       <div class={note || saveNote ? 'stage noted' : 'stage'}>
-        <canvas ref={cv} data-testid="stage" />
+        {/* a tap on the design opens the full-size preview, as the expand button does (spec 10.1, R28) */}
+        <canvas ref={cv} data-testid="stage" onClick={openPreview} />
+        <button class="expand" data-testid="expand" aria-label="Full-size preview" disabled={!loaded} onClick={openPreview}><Icon n="expand" /></button>
         {(note || saveNote) && (
           <div class="note" role="status">
             {saveNote && <span data-testid="save-note">{saveNote}</span>}
@@ -817,6 +844,8 @@ export function App({ ready }: { ready: Promise<void> }) {
           <button role="tab" aria-selected={tab === t} class={tab === t ? 'on' : ''} data-tab={t} onClick={() => setTab(t)}><Icon n={t} /><L t={human(t)} /></button>
         ))}
       </nav>
+      {preview && <Preview spec={spec} scene={scene} stage={cv} use={() => ({ pairing: drawn.current?.pairing })} idle={() => pending.current}
+        onShuffle={doShuffle} onBack={goBack} onClose={closePreview} hooks={previewHooks} />}
       {sheet && <div class="scrim" data-testid="scrim" onClick={() => setSheet(null)} />}
       {sheet === 'export' && (
         <div class="sheet" data-testid="export-sheet" role="dialog" aria-label="Export">

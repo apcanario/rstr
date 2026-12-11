@@ -27,7 +27,7 @@ import { decodePhoto, testBlob } from './engine/photoload';
 import { storedIds } from './photos';
 import { exportDims, type Size } from './engine/formats';
 import { exportName, forgetFailures, makeExport, photoNeed, workingSizes, type FileKind, type Limits } from './engine/export';
-import { exportBench, exportPaths, scaleProof, stripsSame } from './engine/pixels';
+import { exportBench, exportPaths, scaleProof, stripsSame, zoomProof } from './engine/pixels';
 import { seedCode } from './engine/spec';
 import { finishStats } from './engine/finishstats';
 import { swissBefore22 } from './engine/parts/graphics/swiss';
@@ -44,6 +44,8 @@ export interface AppHooks {
   state: () => { spec: Spec; back: Spec[]; kept: Spec[]; locks: Record<string, boolean> };
   stage: () => string;
   fileName: (raw: unknown, f: Format, size: Size, bleed: boolean, k: FileKind) => string;
+  /** The full-size preview (R28): whether it is open, its state, a zoom set as a pinch would, the hash of its 1x pixels. */
+  preview: { open: () => boolean; state: () => unknown; zoomTo: (z: number, fx: number, fy: number) => Promise<boolean>; base: () => string };
 }
 
 export function installApi(ready: Promise<void>, current: () => Spec, view: { idle: () => Promise<void>; drawn: () => Drawn | null; current: () => boolean; app: AppHooks }) {
@@ -210,6 +212,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
         im.close();
         return pixelHash(c);
       },
+      /** R28: the preview's zoomed canvas against the same rows exported whole at that zoom, and the title's edges. */
+      zoom: (raw: unknown, z: number, y0: number) => { const s = migrate(raw), c = document.querySelector('[data-testid="preview-sharp"]') as HTMLCanvasElement; return zoomProof(s, { pairing: (view.drawn()?.pairing) ?? useOf(s).pairing }, c, z, y0); },
       /** Forget the sizes that failed this session (review R16 S2). */
       forget: () => forgetFailures(),
     },
