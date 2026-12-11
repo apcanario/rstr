@@ -41,6 +41,10 @@ describe('the library (spec 5.1)', () => {
     expect(bad).toEqual([]);
   });
 
+  test('every colour is written #RRGGBB (the tool writes chromotome\'s #fff out in six)', () => {
+    for (const p of LIBRARY) for (const c of [...p.colours, ...ROLES.flatMap((r) => [p.light[r], p.dark[r]].flat())]) expect(c, p.id).toMatch(/^#[0-9A-Fa-f]{6}$/);
+  });
+
   test('the dark form is the darker: its ground darker than the light form\'s', () => {
     for (const p of LIBRARY) expect(luminance(p.dark.ground), p.id).toBeLessThan(luminance(p.light.ground));
   });

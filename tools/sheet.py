@@ -57,7 +57,8 @@ def library_sheets(pg, out=None, only=None):
                     pad = Image.new('RGB', (im.width, im.height + im.height // 7), (34, 34, 38))
                     pad.paste(im, (0, 0))
                     im = pad
-                ims.append(im)
+                # kept small at once: a shelf of 158 palettes is 632 full-size images (the kernel stopped the run for memory)
+                ims.append(im.resize((int(im.width * 300 / im.height), 300)))
             items.append((ims, f"{p['id']}  ({p['name']})\n{', '.join(p['tags']) or '(no tag)'}  | swiss L D, brutal neo L D"))
         blocks(items).save(os.path.join(out or OUT, f'palettes-{shelf}.jpg'), quality=85)
         print('wrote', f'shots/palettes-{shelf}.jpg', len(items), 'palettes')
@@ -186,8 +187,6 @@ with served() as url, browser() as b:
     # and accent3 as swatches under it) and one Brutalist design (Neo, which paints accent2 and accent3 on its cards),
     # the same seeds for every palette; under each block its id, name and tags. Which are worth keeping is Pedro's call (H9).
     library_sheets(pg)
-    # row R29: the Colour tab with Any style on and a Wada palette picked, at both phone sizes
-    appcheck.run_library(b, url, lambda m, spec=None: print('PROBLEM', m), shots=OUT)
     # per style: every pairing with the same other seeds (row R3). A pairing whose fonts could not be fetched
     # draws with the style's default, and its label says so.
     for style in STYLES:
@@ -500,6 +499,9 @@ with served() as url, browser() as b:
     # review R16 S4: the export sheet just after a failure, and at its fullest (Print, bleed, a photo, a failed size), at 360 x 640
     probs = []
     appcheck.run_fullest(b, url, lambda m, *a: probs.append(m), shots=OUT)
+    # row R29: the Colour tab with Any style on and a Wada palette picked, at both phone sizes (after the screens are
+    # cleared above, so the shots stay)
+    appcheck.run_library(b, url, lambda m, *a: probs.append(m), shots=OUT)
     # row R28: the full-size preview at 1x, at 4x on the title, after swipes; then shots/ui-preview.jpg
     appcheck.run_preview(b, url, lambda m, *a: probs.append(m), shots=OUT)
     cells = [(Image.open(os.path.join(OUT, f'screen-{w}x{h}-preview-{v}.png')).convert('RGB'), f'{w}x{h} {lab}')

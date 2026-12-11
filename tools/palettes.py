@@ -123,7 +123,9 @@ def roles(colours):
 
 
 def norm(h):
-    return '#' + h.strip().lstrip('#').upper()
+    """#RRGGBB in upper case; a three-digit colour (chromotome writes #fff, #000, #111) written out in six."""
+    h = h.strip().lstrip('#').upper()
+    return '#' + (''.join(c + c for c in h) if len(h) == 3 else h)
 
 
 def uniq(xs):
