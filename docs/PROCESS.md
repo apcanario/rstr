@@ -32,6 +32,27 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 11 to 12 Dec 2026 · Bundle 11 (phase 2: full-size preview, palette library) · chat 1 of 1
+- Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty). The chat before it, in the same session, had read the backlog and produced this starter at Pedro's question "What's the next row in rstr backlog?".
+- Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
+- Rows: 2 attempted / 2 closed (R28, R29); bundle viewer and fixer also run.
+- Agents, in order, all Opus 5.5:
+  - R28 builder: built the preview in 263f971; check 601 passed; reported no item left out.
+  - R28 reviewer: verdict fix, 1 error, 3 should-fix, 4 minor (3c62c5d). Stopped once by a server restart, resumed from its transcript.
+  - R28 fixer: applied 8 of 8, S3 in part (24bd4de). Stopped once by a server restart, resumed from its transcript.
+  - R29 builder: built the library (f754b32, d4253fa). Stopped once by a server restart, resumed by message.
+  - R29 reviewer: verdict pass, 0 errors, 2 should-fix, 8 minor (b8953d7). Stopped once by a server restart, resumed by message. No R29 fixer ran; the 2 should-fix went to Carried for R30.
+  - Bundle 11 viewer: verdict fix, 1 error, 3 should-fix, 3 minor (97439ee). Stopped three times by server restarts, resumed each time; the last resume told it to run no new full check or smoke.
+  - Bundle 11 fixer: applied 0175320 and 0d1c0ce; 0 rejected, 5 carried. Stopped once by a server restart, resumed by message.
+- Reviews: R28 fix (1/3/4; 8 applied, 0 rejected); R29 pass (0/2/8; the 2 should-fix carried, the 8 minor handled by the bundle fixer); bundle viewer fix (1/3/3; applied except the carried ones).
+- Scripts: check passed on every tree it ran on (601, 612, 649, 652 tests passed, 1 skipped); the whole `npm run smoke` never passed as one run (2 h background limit; the app part's t5 click timeout and 'eight long headlines' failed on base too; R28 line 4 back-gesture failed once); parts passed separately; sheet passed every time. One check run failed once when it ran beside smoke (graphics.test pomo, 248.8 s against 240 s) and passed alone. Google Fonts blocked by the network: 1 online check skipped.
+- Choices taken without asking: none beyond the changelog's choice lines.
+- Human input during the chat: the push to `main` was denied once by the auto-mode check on the first attempt (R28); Pedro's message then: "Push it". Status questions, verbatim: "Status", "Status", "More work stopped?", "Are you running?", "Stopped again?".
+- Stopped: finished the bundle.
+- Commits: 263f971 .. 0d1c0ce on main, with the close-out commits 3c41712 (R28), 11866d4 (R29) and the bundle close.
+- Usage: not visible (agent token counts and run times are in the harness, not copied here).
+- Carried out of this chat: R28 (S3), R30 (from R29 S1), R30 (from R29 S2), R30 (from bundle 11 M2), R29 (from review R29 M3), R29 (from review R29 M6) spec line, Retouch (from bundle 11).
+
 ### 11 Dec 2026 · Portfolio · chat 2 (Fable 5.2; a claude.ai chat in Pedro's Learning Project, on his phone; message sent Fri 11 Dec 00:49 Lisbon by the message clock)
 - Started from: Pedro's request verbatim: "Clone apcanario/rstr (shallow, push access).\nRULE: Record everything: every session and every change to this repo gets a docs/CHANGELOG.md entry (what was done, decided, rejected and why, models that ran), and every artifact a chat produces (spec pages, mockups, plans, reviews, prompts) is saved dated under docs/archive/. Nothing lives only in a chat.\nPortfolio Bundle 16, row T3b: rewrite rstr's portfolio/ folder. Fable design chat, no agents. Read docs/CASE-PROMPT.md, docs/TONE.md and docs/NARRATIVE.md from apcanario/portfolio (shallow clone it read-only for them). Follow CASE-PROMPT.md's steps and TONE.md's length table: four calls at most, two or three changes of course, result, learned, six shots at most. Set `why` from NARRATIVE.md byte for byte (this also closes N3a); cut `summary` to the result. Set `[outcome].use` byte for byte to: "Rstr is a great visual jamming tool. Sometimes i take a photo and start messing around with it. Like i will take a picture of my cat and start formatting it as if it were a poster of her self promoting herself. Other times I'm just vibing with colors and text. Mostly it's just a way to create things fast, to get into a headspace of creativity." Every fact from the repo's record; no invented number or quote. Run tools/check.py from the portfolio repo on the folder: 0 errors, no length or tone warning. Push, then report every word removed, anything the record contradicts, and which habits in portfolio's site.toml quote rstr fields that no longer exist.\nNotes:" (the Notes line was empty).
 - Main chat model: Fable 5.2 (claude-fable-5-2). No agents.
