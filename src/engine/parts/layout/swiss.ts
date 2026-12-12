@@ -21,6 +21,7 @@ import type { Dialect, Spec } from '../../spec';
 import { dialectPlan } from './swiss-dialects';
 import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
 import { choice } from '../../controls';
+import { turnPick } from '../../energy';
 
 /** Zurich as R5 built it: eight layouts. */
 export const SWISS_LAYOUTS_R5 = ['graphic-above', 'graphic-below', 'full-bleed', 'column', 'type-only', 'vertical', 'centred-low', 'split'];
@@ -240,7 +241,7 @@ export const swissLayout: LayoutPart = {
     if (typeof prm['layout.flag'] === 'number') flag = prm['layout.flag'] >= 0.5;
     const axSet = typeof prm['layout.axis'] === 'number' ? Math.max(0, Math.min(2, Math.round(prm['layout.axis']))) : ax6;
     // the transform shapes every graphic box, so it is the same for every candidate: the type seed never moves a graphic (9.3)
-    let transform: Transform = (['none', 'none', 'none', 'none', 'tilt', 'quarter'] as Transform[])[Math.floor(c.rf() * 6)];
+    let transform: Transform = turnPick(['none', 'none', 'none', 'none', 'tilt', 'quarter'], c.rf(), spec);
     const u = c.rf();
     let size: SizeClass = c.cand(['small', 'normal', 'normal', 'oversize'] as SizeClass[], 'normal');
     const band = c.rf();

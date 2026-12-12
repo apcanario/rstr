@@ -384,6 +384,9 @@ def offline_preference(b, url, fail):
     hits = []
     network_off(ctx, hits)
     pg, errors = open_app(b, url, ctx=ctx)
+    # the style tiles are on Advanced's Style tab since R30 (spec 10.2)
+    pg.click('[data-testid="advanced"]')
+    pg.click('[data-tab="style"]')
     ctx.set_offline(True)
     bad, taps = [], 0
     for rnd in range(3):

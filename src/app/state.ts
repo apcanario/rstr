@@ -6,7 +6,10 @@ import { freshDraw, pushRecent } from '../engine/proof';
 import { facetOfParam } from '../engine/controls';
 import { PHOTO_ROLES, type PhotoRole } from '../engine/photo';
 import type { Scene } from '../engine/scene';
-import { FACETS, MAX_LAYERS, migrate, newLayerId, newSeed, type Facet, type InfoPair, type Level, type Spec, type TextLayer } from '../engine/spec';
+import { defaultSpec, FACETS, MAX_LAYERS, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
+import { moodLayout } from '../engine/mood';
+export { moodLayout };
+import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
 
 /** Back keeps this many steps (spec 10.1). */
 export const BACK_STEPS = 30;
@@ -43,7 +46,11 @@ function dropFacet(s: Spec, f: Facet): Spec {
   return out;
 }
 
-/** Spec 10.1: new seeds for every unlocked facet, that facet's pick and its hand-set values cleared. A locked facet keeps all. */
+/**
+ * Spec 10.1: new seeds for every unlocked facet, that facet's pick and its hand-set values cleared. A locked facet keeps all.
+ * With a mood set (spec 3 v4, 10.4) the new layout seed also draws style, dialect and Elements from the mood's recipe and
+ * writes them into the spec (`moodLayout`); Layout locked holds all three.
+ */
 export function shuffle(s: Spec, locks: Locks, seed: () => number = newSeed): Spec {
   const seeds = { ...s.seeds }, pick = { ...s.pick };
   let out: Spec = s;
@@ -53,8 +60,30 @@ export function shuffle(s: Spec, locks: Locks, seed: () => number = newSeed): Sp
     pick[PICK_OF[f]] = null;
     out = dropFacet(out, f);
   }
-  return { ...out, seeds, pick: { ...pick, colours: out.pick.colours } };
+  const next = { ...out, seeds, pick: { ...pick, colours: out.pick.colours } };
+  return locks.layout ? next : moodLayout(next);
 }
+
+/**
+ * A mood tile tapped (spec 10.2, 10.4): the mood set, its draw written in from the design's own layout seed, so the
+ * design is the one its tile showed; the energy stays (Bold where none was set). Finish, marks, format, mode and the
+ * photo stay. The same mood tapped again changes nothing.
+ */
+export function withMood(s: Spec, mood: Mood): Spec {
+  return moodLayout({ ...s, pick: { ...s.pick, mood, energy: s.pick.energy ?? FIRST_ENERGY } });
+}
+
+/**
+ * An energy tapped (spec 10.4): the energy set; the palette the colour seed draws from the new tags replaces a
+ * proposed palette that was picked, and this design's colour edits go with it. Nothing else moves.
+ */
+export function withEnergy(s: Spec, energy: Energy): Spec {
+  if (s.pick.energy === energy) return s;
+  return { ...s, pick: { ...s.pick, energy, palette: null, colours: null } };
+}
+
+/** A new design in Simple (spec 10.4): new seeds, mood Clean, energy Bold. */
+export const newDesign = (seeds: Spec['seeds'] = newSeeds()): Spec => withMood({ ...defaultSpec(seeds), pick: { ...defaultSpec(seeds).pick, energy: FIRST_ENERGY } }, FIRST_MOOD);
 
 /**
  * Locking Layout holds the photo's role and crop (spec 8.9). The role is not the layout seed's alone: the search of the
@@ -83,10 +112,14 @@ export function shuffleFresh(s: Spec, locks: Locks, recent: readonly string[], k
   return { spec: value, recent: pushRecent(recent, key) };
 }
 
-/** Look tab: New layout, New colours, New graphic, New type. One facet only, whatever the locks. */
+/**
+ * Look tab: New layout, New graphic, New type; New colours (Advanced) and New palettes (Simple's Colour tab). One facet
+ * only, whatever the locks. New layout under a mood draws the recipe again with its new seed (spec 3 v4).
+ */
 export function reroll(s: Spec, f: Facet, seed: () => number = newSeed): Spec {
   const d = dropFacet(s, f);
-  return { ...d, seeds: { ...s.seeds, [f]: seed() }, pick: { ...d.pick, [PICK_OF[f]]: null } };
+  const out = { ...d, seeds: { ...s.seeds, [f]: seed() }, pick: { ...d.pick, [PICK_OF[f]]: null } };
+  return f === 'layout' ? moodLayout(out) : out;
 }
 
 /**
@@ -97,7 +130,8 @@ export function reroll(s: Spec, f: Facet, seed: () => number = newSeed): Spec {
 export function withStyle(s: Spec, style: Spec['style']): Spec {
   const params = Object.fromEntries(Object.entries(s.params).filter(([k]) => facetOfParam(k) === null));
   // a treatment picked by hand is the Graphic facet's, like the rest (R15)
-  return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null } };
+  // choosing a style clears the mood (spec 10.2); the energy stays, read only with a mood
+  return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: s.pick.energy } };
 }
 
 /** A photo chosen from the phone (spec 8.9): its id in, its treatment and anything pinned about where it sat gone. */

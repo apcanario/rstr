@@ -18,6 +18,7 @@ import { DIALECTS, SLOTS, type Dialect, type Slot } from '../../spec';
 import { bleed, frameFor } from '../frame';
 import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, type Transform } from '../types';
 import { choice, layoutPicker, sizeControl, transformControl } from '../../controls';
+import { turnPick } from '../../energy';
 
 export const ICE_LAYOUTS = ['title-top', 'title-bottom', 'title-middle', 'stairs', 'title-side', 'big-shape'];
 export const COPY_LAYOUTS = ['copy-stack', 'copy-low', 'copy-centre', 'copy-column', 'copy-cover'];
@@ -71,7 +72,7 @@ export const pomoLayout: LayoutPart = {
     const list = OF[dialect] ?? ICE_LAYOUTS;
     const name = list.includes(spec.pick.layout ?? '') ? spec.pick.layout! : list[Math.floor(ul * list.length)];
     const odds: Transform[] = dialect === 'icecream' ? ['none', 'none', 'none', 'none', 'none', 'tilt'] : ['none', 'none', 'none', 'none', 'none', 'none', 'tilt', 'quarter'];
-    let transform = odds[Math.floor(ut * odds.length)];
+    let transform = turnPick(odds, ut, spec);
     if (TRANSFORMS.includes(prm['layout.transform'] as Transform)) transform = prm['layout.transform'] as Transform;
     // a title already set up the edge is not turned again, nor is a staircase that needs the page's height; these
     // style rules win over an Advanced value (review R10 S2)

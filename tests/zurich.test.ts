@@ -34,7 +34,7 @@ const unpinned = (i: number, style: StyleId = 'swiss'): Spec => { const s = defa
 describe('spec v3 (spec 3)', () => {
   test('a v2 Swiss or Brutalist design loads as v3 in its first dialect; a dialect of another style reads as null', () => {
     const v2 = (style: string, dialect: string | null) => migrate({ v: 2, style, seeds: { layout: 1, colour: 2, graphic: 3, type: 4 }, pick: { dialect }, text: [] });
-    expect(v2('swiss', null).v).toBe(3);
+    expect(v2('swiss', null).v).toBe(4);
     expect(v2('swiss', null).pick.dialect).toBe('zurich');
     expect(v2('brutal', null).pick.dialect).toBe('heavy');
     expect(v2('swiss', 'photocopy').pick.dialect).toBe('zurich');

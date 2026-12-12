@@ -93,6 +93,8 @@ function lib(c: PartCtx, plan: Plan, name: string, box: Rect, k: number, C: Reco
 /** The layout's hairlines as one item (Programme's visible grid lies on the ground; Now's turn with the page). */
 function rulingsItem(c: PartCtx, plan: Plan, ground: boolean): GraphicItem | null {
   if (!plan.rulings?.length) return null;
+  // an empty Elements list draws no graphic, a layout's own hairlines included (spec 3 v4: the Text only mood, R30)
+  if (c.spec.pick.elements && !c.spec.pick.elements.length) return null;
   const C = { ink: c.P.ink, bg: c.P.ground };
   const g = mkGraphic('rulings', ground ? { x: 0, y: 0, w: c.W, h: c.H } : { ...plan.page, x: plan.page.x - 2, y: plan.page.y - 2, w: plan.page.w + 4, h: plan.page.h + 4 }, seedOf(c, 30), 0, C, [c.P.ink],
     { W: c.W, segs: segsStr(plan.rulings), ...chooseParams(GRAPHICS.rulings, c.spec.params, c.rg) });

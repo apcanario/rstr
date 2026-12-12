@@ -12,7 +12,9 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts } from './engine/proof';
+import { clumsyOf, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
+import { moodLayout, offersFor } from './engine/mood';
+import { HIDDEN_NAMES, RECIPES } from './data/moods';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
 import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
@@ -229,6 +231,14 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       form: (id: string, mode: 'light' | 'dark') => libraryPalette(id)?.[mode] ?? null,
       picker: (style: StyleId, any: boolean, shelf: Shelf | null = null) => pickerList(style, any, shelf),
     },
+    /** Moods (spec 10.4, R30): the recipes, a design with a mood's draw written in, the proposed palettes, the names Simple never shows. */
+    moods: {
+      recipes: () => structuredClone(RECIPES),
+      layout: (raw: unknown) => moodLayout(migrate(raw)),
+      offers: (raw: unknown) => offersFor(migrate(raw)),
+      hidden: () => [...HIDDEN_NAMES],
+      specs: (o: MoodOpts) => [...moodSpecs(o)],
+    },
     /** The graphics a style lists, what its Elements filter switches (spec 8.0, R24). */
     elements: (style: StyleId) => filterable(STYLES[style].parts.graphics),
     /** Ids and names of a style's palettes and pairings, for the longest-name checks on the controls. */
@@ -247,6 +257,9 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       cropped: (o: Opts) => runCropped(browserMeasure(), o, resolve),
       /** R29: 9.2 with library palettes picked under the Any style switch, real fonts (spec 5.1, 10.3). */
       library: (o: Parameters<typeof runLibrary>[1]) => runLibrary(browserMeasure(), o, resolve),
+      /** R30 (spec 9.4): 9.2 for mood designs, and 9.3 with a mood set, real fonts. */
+      moods: (o: MoodOpts) => runMoods(browserMeasure(), o, resolve),
+      moodIndependence: (o: MoodOpts) => runMoodIndependence(browserMeasure(), o, resolve),
       /** Neo's titles on four lines with the real fonts (review R27 S2). */
       neoLines: (o: Opts) => runNeoLines(browserMeasure(), o, resolve),
       /** R21 (spec 10.3 `type.weight`): 9.2 at every title weight offered, real fonts. */

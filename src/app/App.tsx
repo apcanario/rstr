@@ -10,45 +10,59 @@ import { varietyKey } from '../engine/proof';
 import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
 import { defaultPairing } from '../data/pairings';
-import { paletteName, pickerList, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
+import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
+import { ENERGY_LIST, RECIPES } from '../data/moods';
+import { offersFor } from '../engine/mood';
 import { available, coreFailures, ensure, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
 import { exportName, ExportError, KIND_LABEL, makeExport, photoNeed, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
 import { STYLES } from '../engine/styles';
 import type { Scene } from '../engine/scene';
-import { defaultSpec, FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Facet, type Finish, type Level, type Marks, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
+import { FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Energy, type Facet, type Finish, type Level, type Marks, type Mood, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
 import { fitAll } from './fit';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { Preview, type PreviewHooks } from './Preview';
 import { isTap } from './gesture';
-import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { photoOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
 import { apply, human, read, setColour, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
-import { familiesOf, familyOn, filterable, toggleFamily } from '../engine/elements';
+import { FAMILIES } from '../engine/elements';
 import { TREATMENT_LABEL, TREATMENTS, treatOffered, type Treatment } from '../engine/treat';
 
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
 export interface Drawn { wanted: string; pairing: string; note: string; }
 
-type Tab = 'style' | 'text' | 'look' | 'layout' | 'graphic' | 'type' | 'colour' | 'photo';
-/** Simple's four tabs and Advanced's seven (spec 10.2, 10.3). */
-const SIMPLE_TABS: Tab[] = ['style', 'text', 'look', 'photo'];
+type Tab = 'mood' | 'style' | 'text' | 'look' | 'layout' | 'graphic' | 'type' | 'colour' | 'photo';
+/** Simple's five tabs (spec 10.2, R30) and Advanced's seven (10.3). */
+const SIMPLE_TABS: Tab[] = ['mood', 'text', 'photo', 'colour', 'look'];
 const ADV_TABS: Tab[] = ['style', 'layout', 'graphic', 'type', 'colour', 'text', 'photo'];
 type Sheet = null | 'kept' | 'export';
 type Kind = FileKind;
 
 const FACET_LABEL: Record<Facet, string> = { layout: 'Layout', colour: 'Colour', graphic: 'Graphic', type: 'Type' };
 const REROLL_LABEL: Record<Facet, string> = { layout: 'New layout', colour: 'New colours', graphic: 'New graphic', type: 'New type' };
-const FINISHES: [Finish, string][] = [['clean', 'Clean'], ['grain', 'Grain'], ['grunge', 'Grunge'], ['vhs', 'VHS'], ['glitch', 'Glitch']];
-const MARKS: [Marks, string][] = [['off', 'Off'], ['light', 'Light'], ['full', 'Full']];
-/** The Dialect control (spec 8.1, 8.2, 10.2) of each style that has one: Either or Any lets the layout stream pick. */
-const DIALECT: Partial<Record<Spec['style'], [string, string][]>> = {
-  pomo: [['either', 'Either'], ['icecream', 'Ice cream'], ['photocopy', 'Photocopy']],
-  swiss: [['either', 'Any'], ['zurich', 'Zurich'], ['basel', 'Basel'], ['programme', 'Programme'], ['now', 'Now']],
-  brutal: [['either', 'Any'], ['heavy', 'Heavy'], ['raw', 'Raw'], ['neo', 'Neo']],
-};
+/** A segmented option: its value, its label and its icon (spec 10.1, R30: every option of a segmented row carries one). */
+type Opt<T extends string> = [T, string, IconName];
+const FINISHES: Opt<Finish>[] = [['clean', 'Clean', 'clean'], ['grain', 'Grain', 'grain'], ['grunge', 'Grunge', 'grunge'], ['vhs', 'VHS', 'vhs'], ['glitch', 'Glitch', 'glitch']];
+const MARKS: Opt<Marks>[] = [['off', 'Off', 'off'], ['light', 'Light', 'marksLight'], ['full', 'Full', 'marksFull']];
+const MODES: Opt<'light' | 'dark'>[] = [['light', 'Light', 'light'], ['dark', 'Dark', 'dark']];
+const FORMAT_ICON: Record<Format, IconName> = { '1:1': 'f11', '3:4': 'f34', '9:16': 'f916', A: 'fA' };
+const SIZE_ICON: Record<Size, IconName> = { '1x': 'x1', '2x': 'x2', '3x': 'x3', print: 'print' };
+const KIND_ICON: Record<Kind, IconName> = { jpeg: 'jpeg', png: 'png', webp: 'webp' };
+const ENERGY_ICON: Record<Energy, IconName> = { soft: 'soft', bold: 'bold', wild: 'wild' };
+const TREAT_ICON: Record<string, IconName> = { auto: 'auto', colour: 'colour', mono: 'mono', duotone: 'duotone', halftone: 'halftone', threshold: 'threshold', posterise: 'posterise', dither: 'dither', tile: 'tune' };
+const FAMILY_ICON: Record<string, IconName> = { lines: 'famLines', dots: 'famDots', topo: 'famTopo', circles: 'famCircles', shapes: 'famShapes', signs: 'famSigns', more: 'famMore' };
+/** The icon of an option of a generated Advanced choice (spec 10.1, R30): by its value where it names a kind, else by its control. */
+const VALUE_ICON: Record<string, IconName> = { none: 'off', off: 'off', tilt: 'tilt', quarter: 'quarter', small: 'small', normal: 'normal', oversize: 'oversize', typed: 'typed', upper: 'upper', lower: 'lower', on: 'underline' };
+function optionIcon(id: string, v: unknown): IconName {
+  if (v === null) return 'auto';
+  if (id === 'photo.treatment' && typeof v === 'string') return TREAT_ICON[v] ?? 'tune';
+  if (typeof v === 'string' && VALUE_ICON[v]) return VALUE_ICON[v];
+  if (id === 'layout.cols') return 'cols';
+  return 'tune';
+}
 /** The six levels of spec 8.6: the row's level button (short) and the field's name. */
 const LEVEL_SHORT: Record<Level, string> = { headline: 'Head', subhead: 'Sub', body: 'Body', label: 'Label', caption: 'Cap', data: 'Data' };
 const LEVEL_NAME: Record<Level, string> = { headline: 'Headline', subhead: 'Subhead', body: 'Body', label: 'Label', caption: 'Caption', data: 'Data (Label: value · …)' };
@@ -70,7 +84,7 @@ const LOG_STEPS = 1000;
 const same = (a: Spec, b: Spec) => JSON.stringify(a) === JSON.stringify(b);
 /** Names of spec 10.1: rstr-<seed>-<format>-<width>.<ext>, the width the file's own (bleed included). */
 export const fileName = (s: Spec, f: Format, size: Size, bleed: boolean, k: Kind) => exportName(seedCode(s.seeds), f, exportDims(f, size, bleed && size === 'print').w, k);
-const KINDS: [Kind, string][] = (['jpeg', 'png', 'webp'] as Kind[]).map((k) => [k, KIND_LABEL[k]]);
+const KINDS: Opt<Kind>[] = (['jpeg', 'png', 'webp'] as Kind[]).map((k) => [k, KIND_LABEL[k], KIND_ICON[k]]);
 /**
  * The tools act as a phone with a canvas limit (spec 10.1, the honest failure): ?maxpx=<pixels>; or one whose
  * encoder fails over a size it can draw (review R16 S2): ?failenc=<pixels>.
@@ -121,7 +135,8 @@ function load(): Saved {
   const q = new URLSearchParams(location.search).get('s');
   // the design now lives in the saved state; a reload must not reopen the link's design over it
   if (q !== null) history.replaceState(null, '', location.pathname + location.hash);
-  return openLink(restore(raw, () => defaultSpec(newSeeds())), q);
+  // a new design in Simple starts with mood Clean, energy Bold (spec 10.4)
+  return openLink(restore(raw, () => newDesign(newSeeds())), q);
 }
 
 /** Text on the field while it is typed; follows the spec when the spec changes from elsewhere (Back, Kept). */
@@ -175,9 +190,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [kept, setKept] = useState<Spec[]>(init.current.kept);
   const [locks, setLocks] = useState<Locks>(init.current.locks);
   const [advanced, setAdvanced] = useState(init.current.advanced);
-  const [tab, setTab] = useState<Tab>('style');
-  // a tab the mode does not have (Look in Advanced, Layout in Simple) shows the Style tab
-  const [pages, setPages] = useState<Record<Tab, number>>({ style: 0, text: 0, look: 0, layout: 0, graphic: 0, type: 0, colour: 0, photo: 0 });
+  // Simple opens on Mood, Advanced on Style (spec 10.2, 10.3)
+  const [tab, setTab] = useState<Tab>(init.current.advanced ? 'style' : 'mood');
+  const [pages, setPages] = useState<Record<Tab, number>>({ mood: 0, style: 0, text: 0, look: 0, layout: 0, graphic: 0, type: 0, colour: 0, photo: 0 });
   /** Graphic tab: whose parameters are shown, of the graphics the design draws. */
   const [tune, setTune] = useState(0);
   // Colour tab (spec 10.3, R29): the Any style switch and the shelf filter of the palette picker; app state, not the spec
@@ -221,6 +236,8 @@ export function App({ ready }: { ready: Promise<void> }) {
 
   const cv = useRef<HTMLCanvasElement>(null);
   const tiles = useRef<Partial<Record<StyleId, HTMLCanvasElement | null>>>({});
+  /** The Mood tab's six live tiles (spec 10.2, R30). */
+  const moodTiles = useRef<Partial<Record<Mood, HTMLCanvasElement | null>>>({});
   const keptCv = useRef<(HTMLCanvasElement | null)[]>([]);
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -458,6 +475,28 @@ export function App({ ready }: { ready: Promise<void> }) {
     return () => { stop = true; clearTimeout(t); };
   }, [spec, loaded, tab, sheet]);
 
+  // mood tiles (spec 10.2, R30): each a small live render of the design in hand with that mood's draw written in, as a
+  // tap would make it; drawn Clean, one per frame after the stage, as the style tiles are
+  useEffect(() => {
+    if (!loaded || advanced || tab !== 'mood' || sheet) return;
+    let stop = false;
+    const ids = RECIPES.map((r) => r.id);
+    const next = () => {
+      const id = ids.shift();
+      if (stop || !id) return;
+      const c = moodTiles.current[id];
+      if (c?.parentElement) {
+        const s = { ...(spec.pick.mood === id ? spec : withMood(spec, id)), finish: 'clean' as const };
+        const box = c.parentElement.getBoundingClientRect(), [W, H] = FORMATS[s.format];
+        const w = Math.min(box.width, (box.height * W) / H) * devicePixelRatio;
+        if (w > 1) thumb(c, s, w, resolvePairing(s, available));
+      }
+      setTimeout(next, 0);
+    };
+    const t = setTimeout(next, 150);
+    return () => { stop = true; clearTimeout(t); };
+  }, [spec, loaded, tab, sheet, advanced, pages.mood]);
+
   // Kept thumbnails of the page shown
   useEffect(() => {
     if (sheet !== 'kept' || !loaded) return;
@@ -484,7 +523,8 @@ export function App({ ready }: { ready: Promise<void> }) {
     if (!scene) return '';
     // the layout the Scene drew, as the Graphic lock names its motif
     if (f === 'layout') return human(scene.frame) || 'Fallback';
-    if (f === 'colour') return paletteName(spec.style, scene.palette) ?? '';
+    // Simple names no style (spec 10.2): a palette's plain name there
+    if (f === 'colour') return (advanced ? paletteName(spec.style, scene.palette) : plainName(scene.palette, spec.style)) ?? '';
     // the display family only; the full pairing name belongs to the Type tab (R10)
     if (f === 'type') return choosePairing(spec).name.split(' / ')[0];
     const g = scene.items.filter((i) => i.kind === 'graphic').map((i) => (i as { name: string }).name);
@@ -492,9 +532,11 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
 
   const setPage = (n: number) => setPages((p) => ({ ...p, [tab]: n }));
-  const seg = <T extends string>(list: [T, string][], cur: T, on: (v: T) => void, attr: string) => (
-    <div class="seg" role="group">
-      {list.map(([v, label]) => <button class={cur === v ? 'on' : ''} aria-pressed={cur === v} {...{ [attr]: v }} onClick={() => on(v)}><L t={label} /></button>)}
+  // a segmented row: every option with its icon (spec 10.1, R30); `wide` sets icon and label side by side (the format
+  // row, Light/Dark, the energy), else the icon sits over the label so five options keep their words at 360 wide
+  const seg = <T extends string>(list: Opt<T>[], cur: T, on: (v: T) => void, attr: string, wide = false) => (
+    <div class={wide ? 'seg wide' : 'seg'} role="group">
+      {list.map(([v, label, ic]) => <button class={cur === v ? 'on' : ''} aria-pressed={cur === v} {...{ [attr]: v }} onClick={() => on(v)}><Icon n={ic} /><L t={label} /></button>)}
     </div>
   );
 
@@ -551,48 +593,54 @@ export function App({ ready }: { ready: Promise<void> }) {
     for (let i = 0; i < rows.length; i += per) out.push(rows.slice(i, i + per));
     return out.map((r) => <div class="rows" style={out.length > 1 ? { gridTemplateRows: `repeat(${per}, minmax(0, 1fr))` } : undefined}>{r}</div>);
   };
-  const dialects = DIALECT[spec.style];
-  // a picked layout of the other dialect would win over the Dialect control (review R6 M4): it goes
-  const setDialect = (d: string) => commit((s) => {
-    const dialect = d === 'either' ? null : (d as Spec['pick']['dialect']);
-    const of = dialect && STYLES[s.style].parts.layout.layoutsOf?.[dialect];
-    return { ...s, pick: { ...s.pick, dialect, layout: of && s.pick.layout && !of.includes(s.pick.layout) ? null : s.pick.layout } };
-  });
   const textPages = paged([...spec.text.map(textRow), addRow]);
-  const modeRow = seg([['light', 'Light'], ['dark', 'Dark']], spec.mode, (m) => set({ mode: m }), 'data-mode');
+  const modeRow = seg(MODES, spec.mode, (m) => set({ mode: m }), 'data-mode', true);
   const finishRow = seg(FINISHES, spec.finish, (f) => set({ finish: f }), 'data-finish');
   const marksRow = <div class="captioned"><L t="Marks" c="cap" />{seg(MARKS, spec.marks, (m) => set({ marks: m }), 'data-marks')}</div>;
   const rerollBtn = (f: Facet) => <button aria-label={REROLL_LABEL[f]} data-reroll={f} onClick={() => commit((s) => reroll(s, f))}><Icon n="reroll" /><L t={FACET_LABEL[f]} /></button>;
-  // the Elements filter (spec 8.0, 10.2): the style's graphics as family tiles on a page of their own, All first; a
-  // tile with no filter set sets the filter to its family, with one it switches its members on or off
-  const elList = filterable(STYLES[spec.style].parts.graphics), fams = familiesOf(elList), els = spec.pick.elements ?? null;
-  const setElements = (next: string[] | null) => commit((s) => ({ ...s, pick: { ...s.pick, elements: next } }));
-  const famTiles = [{ id: 'all', label: 'All', on: !els, go: () => setElements(null) },
-    ...fams.map((f) => ({ id: f.id, label: f.label, on: familyOn(els, f, elList), go: () => setElements(toggleFamily(els, f, elList)) }))];
-  // captioned "Elements" on its first row, as the Dialect and Marks rows are (review bundle 9 M3); the rows after it
-  // keep the caption's column empty, as Dialect's second row does
-  const elementRows = chunk(famTiles, SEG_MAX).map((part, k) => (
-    <div class="captioned" data-row={'elements-cap-' + k} aria-label={k ? 'Elements, continued' : 'Elements'}>
-      {k ? <span class="cap" /> : <L t="Elements" c="cap" />}
-      <div class="seg" role="group" data-row={'elements-' + k} data-fit-row="">
-        {part.map((t) => <button class={t.on ? 'on' : ''} aria-pressed={t.on} data-family={t.id} onClick={t.go}><L t={t.label} /></button>)}
-      </div>
+
+  // Simple (spec 10.2, R30). Mood: six live tiles, then the energy row; on a short screen the energy row is a page of
+  // its own. Each tile is the design in hand with the mood's draw written in, as a tap makes it
+  const moodTileRow = (
+    <div class="tiles moods" data-row="moods">
+      {RECIPES.map((r) => (
+        <button class={spec.pick.mood === r.id ? 'tile on' : 'tile'} aria-pressed={spec.pick.mood === r.id} data-mood={r.id} onClick={() => commit((s) => withMood(s, r.id))}>
+          <span class="thumb"><canvas ref={(c) => { moodTiles.current[r.id] = c; }} /></span>
+          <span class="words"><L t={r.name} c="name" /></span>
+        </button>
+      ))}
     </div>
-  ));
-  const lookPages = [...paged([
-    modeRow,
+  );
+  const energyRow = (
+    <div class="captioned" data-row="energy"><L t="Energy" c="cap" />
+      {seg(ENERGY_LIST.map((e) => [e.id, e.name, ENERGY_ICON[e.id]] as Opt<Energy>), spec.pick.mood ? spec.pick.energy ?? 'bold' : ('' as Energy), (e) => commit((s) => withEnergy(s, e)), 'data-energy', true)}
+    </div>
+  );
+  const moodPages = tall ? [<div class="rows mood-page">{moodTileRow}{energyRow}</div>] : [moodTileRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{energyRow}</div>];
+  // Colour: five proposed palettes as chips (a tap sets pick.palette), then Light/Dark and New palettes (a new colour
+  // seed: five new offers, nothing else moves; Back steps through earlier offers)
+  const offers = offersFor(spec), chosen = spec.pick.palette ?? offers[0]?.id;
+  const offerRow = (
+    <div class="offers" data-row="offers">
+      {offers.map((o) => (
+        <button class={chosen === o.id ? 'offer on' : 'offer'} aria-pressed={chosen === o.id} data-offer={o.id} aria-label={plainName(o.id, spec.style)}
+          onClick={() => commit((s) => ({ ...s, pick: { ...s.pick, palette: o.id, colours: null } }))}>
+          <span class="bands">{o.colours.map((c) => <i style={{ background: c }} />)}</span>
+          <L t={plainName(o.id, spec.style)} c="name" />
+        </button>
+      ))}
+    </div>
+  );
+  const newPalettes = <button class="newpal" data-reroll="colour" data-testid="new-palettes" aria-label="New palettes" onClick={() => commit((s) => reroll(s, 'colour'))}><Icon n="newPalettes" /><L t="New palettes" /></button>;
+  const paletteActions = <div class="slot" data-row="colour-actions">{modeRow}{newPalettes}</div>;
+  const colourPagesSimple = tall ? [<div class="rows colour-page">{offerRow}{paletteActions}</div>] : [offerRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{paletteActions}</div>];
+  // Look: Finish, Marks and three rerolls (New colours is New palettes on the Colour tab)
+  const lookPages = paged([
     // spec 7 (R7): every finish and marks level draws
     finishRow,
     marksRow,
-    <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group">{FACETS.map(rerollBtn)}</div></div>,
-    // the Dialect control where the style has one (spec 8.1 Swiss, 8.2 Postmodern); Swiss's five options on two rows
-    // under one caption (Any, Zurich, Basel / Programme, Now), so every name is drawn whole at 360 wide and each button
-    // keeps 48 px (review R25 S11: on one row without a caption "Programme" was cut to "Progra…")
-    ...(dialects ? (dialects.length > 4
-      ? [<div class="captioned" data-row="dialect" aria-label="Dialect"><L t="Dialect" c="cap" />{seg(dialects.slice(0, 3), spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>,
-        <div class="captioned" data-row="dialect-2" aria-label="Dialect, continued"><span class="cap" />{seg(dialects.slice(3), spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>]
-      : [<div class="captioned"><L t="Dialect" c="cap" />{seg(dialects, spec.pick.dialect ?? 'either', setDialect, 'data-dialect')}</div>]) : []),
-  ]), ...paged(elementRows)];
+    <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group">{(['layout', 'graphic', 'type'] as Facet[]).map(rerollBtn)}</div></div>,
+  ]);
 
   // Advanced (spec 10.3): the controls the parts list for the design on screen, drawn by kind
   // a control whose effect hangs on how the text fits is tried with the fonts in use (review R10 S1): a few solves, so
@@ -607,7 +655,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       return (
         <div class="captioned" data-row={c.id}><L t={c.label} c="cap" />
           <div class="seg" role="group">
-            {c.options.map((o) => <button class={cur === o.v ? 'on' : ''} aria-pressed={cur === o.v} data-ctl={c.id} data-v={String(o.v)} onClick={() => setCtl(c, o.v)}><L t={o.label} /></button>)}
+            {c.options.map((o) => <button class={cur === o.v ? 'on' : ''} aria-pressed={cur === o.v} data-ctl={c.id} data-v={String(o.v)} onClick={() => setCtl(c, o.v)}><Icon n={optionIcon(c.id, o.v)} /><L t={o.label} /></button>)}
           </div>
         </div>
       );
@@ -657,7 +705,9 @@ export function App({ ready }: { ready: Promise<void> }) {
       <div class="seg" role="group">
         {part.map((c) => {
           const on = read(spec, c.where) === null;
-          return <button class={on ? 'on' : ''} aria-pressed={on} data-ctl={c.id} onClick={() => c.kind === 'switch' && setCtl(c, on ? c.off : null)}><L t={c.label} /></button>;
+          // an element's switch carries its family's icon; a mark's the marks icon (spec 10.1, R30)
+          const fam = c.where.at === 'element' ? FAMILIES.find((f) => f.members.includes((c.where as { key: string }).key))?.id ?? 'more' : null;
+          return <button class={on ? 'on' : ''} aria-pressed={on} data-ctl={c.id} onClick={() => c.kind === 'switch' && setCtl(c, on ? c.off : null)}><Icon n={fam ? FAMILY_ICON[fam] : 'marksFull'} /><L t={c.label} /></button>;
         })}
       </div>
     </div>
@@ -746,7 +796,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         {part.map((v) => {
           const on = (spec.photo?.treatment ?? null) === v, can = v === null || treatOffered(v as Treatment, form);
           const drawnHere = !on && v !== null && spec.photo?.treatment == null && drawnTreat === v;
-          return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} aria-pressed={on} data-drawn={drawnHere ? '' : undefined} disabled={!has || !can} data-treat={v ?? 'auto'} onClick={() => commit((s) => apply(s, treatmentControl(), v))}><L t={v ? TREATMENT_LABEL[v as keyof typeof TREATMENT_LABEL] : 'Auto'} /></button>;
+          return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} aria-pressed={on} data-drawn={drawnHere ? '' : undefined} disabled={!has || !can} data-treat={v ?? 'auto'} onClick={() => commit((s) => apply(s, treatmentControl(), v))}><Icon n={TREAT_ICON[v ?? 'auto'] ?? 'tune'} /><L t={v ? TREATMENT_LABEL[v as keyof typeof TREATMENT_LABEL] : 'Auto'} /></button>;
         })}
       </div>
     )),
@@ -784,11 +834,14 @@ export function App({ ready }: { ready: Promise<void> }) {
       const pos = lead?.id === l.id && l.level !== 'body' && l.level !== 'label' ? adv?.positions[k] : adv?.layerPlaces[l.id];
       return [textRow(l, i), ...(pos ? [ctlRow(pos)] : [])];
     }), addRow]),
-    look: lookPages,
+    // Simple's tabs: not in Advanced
+    look: [],
+    mood: [],
     // the treatment is on its tiles; the generated list adds the rest
     photo: paged([...photoRows, ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]),
   };
-  const panel = advanced ? advPages[tab] : { style: stylePages, text: textPages, look: lookPages, photo: photoPages }[tab as 'style' | 'text' | 'look' | 'photo'];
+  const simplePages: Partial<Record<Tab, ComponentChildren[]>> = { mood: moodPages, text: textPages, photo: photoPages, colour: colourPagesSimple, look: lookPages };
+  const panel = advanced ? advPages[tab] : simplePages[tab] ?? moodPages;
 
   // the export sheet: which sizes this phone can make for the formats and file chosen, and what the file will be
   // a size not yet probed counts as one that works until the probe after paint says otherwise (review R16 M6); a size
@@ -837,7 +890,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         <div class="wm" aria-label="rstr">rs<b>t</b>r</div>
         <button class="seedchip" data-testid="seed" aria-label="Copy seed" onClick={copySeed}><L t={flash === 'copied' ? 'Copied' : flash === 'copyfail' ? 'Copy failed' : `#${seedCode(spec.seeds)}`} /></button>
         <button class="kept" data-testid="kept" aria-label="Kept" onClick={() => setSheet('kept')}><Icon n="kept" /><L t={String(kept.length)} /></button>
-        <button class="adv" data-testid="advanced" aria-pressed={advanced} onClick={() => { setAdvanced((a) => !a); setTab((t) => (advanced ? (SIMPLE_TABS.includes(t) ? t : 'style') : t === 'look' ? 'style' : t)); }}><L t="Advanced" /></button>
+        <button class="adv" data-testid="advanced" aria-pressed={advanced} onClick={() => { setAdvanced((a) => !a); setTab((t) => (advanced ? (SIMPLE_TABS.includes(t) ? t : 'mood') : ADV_TABS.includes(t) ? t : 'style')); }}><L t="Advanced" /></button>
       </header>
       <input ref={fileIn} type="file" accept="image/*" hidden data-testid="photo-input" onChange={onFile} />
       <div class={note || saveNote ? 'stage noted' : 'stage'}>
@@ -854,7 +907,7 @@ export function App({ ready }: { ready: Promise<void> }) {
           </div>
         )}
       </div>
-      {seg(FORMAT_LIST.map((f) => [f, f] as [Format, string]), spec.format, (f) => set({ format: f }), 'data-format')}
+      {seg(FORMAT_LIST.map((f) => [f, f, FORMAT_ICON[f]] as Opt<Format>), spec.format, (f) => set({ format: f }), 'data-format', true)}
       <div class="locks" role="group" aria-label="Locks">
         {FACETS.map((f) => (
           <button class={locks[f] ? 'lock on' : 'lock'} aria-pressed={locks[f]} data-lock={f} onClick={() => setLocks((l) => ({ ...l, [f]: !l[f] }))}>
@@ -891,7 +944,7 @@ export function App({ ready }: { ready: Promise<void> }) {
                   setExpNote('');
                   // Print is A3: a format other than A takes the largest screen size instead
                   if (size === 'print' && next.some((x) => x !== 'A')) setSize('3x');
-                }}><L t={f} /></button>
+                }}><Icon n={FORMAT_ICON[f]} /><L t={f} /></button>
               ))}
             </div>
           </div>
@@ -899,14 +952,14 @@ export function App({ ready }: { ready: Promise<void> }) {
             <L t="Size" c="cap" />
             <div class="seg" role="group">
               {(sizes.includes('A') ? (['1x', '2x', '3x', 'print'] as Size[]) : (['1x', '2x', '3x'] as Size[])).map((z) => (
-                <button class={size === z ? 'on' : ''} aria-pressed={size === z} data-size={z} disabled={!expOk.includes(z)} onClick={() => { setExpNote(''); setSize(z); if (z === 'print') setSizes(['A']); }}><L t={SIZE_LABEL[z]} /></button>
+                <button class={size === z ? 'on' : ''} aria-pressed={size === z} data-size={z} disabled={!expOk.includes(z)} onClick={() => { setExpNote(''); setSize(z); if (z === 'print') setSizes(['A']); }}><Icon n={SIZE_ICON[z]} /><L t={SIZE_LABEL[z]} /></button>
               ))}
             </div>
           </div>
           {size === 'print' && (
             <div class="captioned" data-row="bleed">
               <L t="Bleed" c="cap" />
-              {seg([['off', 'Off'], ['3mm', '3 mm']], bleed ? '3mm' : 'off', (v) => { setExpNote(''); setBleed(v === '3mm'); }, 'data-bleed')}
+              {seg([['off', 'Off', 'off'], ['3mm', '3 mm', 'bleed']], bleed ? '3mm' : 'off', (v) => { setExpNote(''); setBleed(v === '3mm'); }, 'data-bleed', true)}
             </div>
           )}
           <div class="captioned" data-row="file">

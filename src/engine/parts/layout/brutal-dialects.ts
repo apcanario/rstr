@@ -21,6 +21,7 @@ import type { Rect } from '../../geom';
 import type { Dialect } from '../../spec';
 import { cardIn, estLines, neoMetrics, rawMetrics } from '../shared/brutal-dialects';
 import { NEO_LAYOUTS, NEO_OUTLINE, NEO_SHADOW, RAW_COLS, RAW_LAYOUTS } from '../shared/brutal-lists';
+import { turnOdds } from '../../energy';
 
 type Role = 'accent' | 'accent2' | 'accent3' | 'ground';
 
@@ -36,7 +37,7 @@ function start(c: PartCtx, list: string[], dialect: Dialect, turns: 'quarter' | 
   const { W, H, spec, story } = c, prm = spec.params;
   const ul = c.rf(), ut = c.rf(), ua = c.rf();
   const p = spec.pick.layout, name = p && list.includes(p) ? p : list[Math.floor(ul * list.length)];
-  let transform: Transform = ut < 1 / 6 ? turns : 'none';
+  let transform: Transform = ut < turnOdds(1 / 6, spec) ? turns : 'none';
   const pt = prm['layout.transform'];
   if (pt === 'none' || pt === turns) transform = pt;
   // the size class from the stream itself, not a candidate's: every candidate (and the fallback) keeps the same boxes, so

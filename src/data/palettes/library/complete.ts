@@ -54,8 +54,12 @@ export function roleColours(form: Roles): string[] {
 
 /** The figures of 5.1. A threshold moved by R29 is recorded in the changelog. */
 export const TAG_RULE = {
-  pastel: { L: 0.8, C: 0.1 },
-  muted: { C: 0.1 },
+  // R30 (Carried R30 from R29 S1): a pastel palette also has a tint, some colour but ink of C 0.03 or more, so a dark ink
+  // on a white or grey paper alone is not pastel
+  pastel: { L: 0.8, C: 0.1, tint: 0.03 },
+  // R30 (Carried R30 from R29 S2): muted is every palette with no colour of C 0.15 or more that is not pastel, so the 43
+  // palettes whose loudest colour lay between C 0.10 and 0.15 carry a tag a mood can draw
+  muted: { C: 0.15 },
   vibrant: { C: 0.15 },
   fluoro: { C: 0.22, L: 0.65 },
   mono: { C: 0.04 },
@@ -64,21 +68,25 @@ export const TAG_RULE = {
 
 /**
  * The tags of a palette (5.1), from its colours and its light form's ground and ink. pastel: every colour but ink has
- * L >= 0.80 and C <= 0.10. muted: no colour has C above 0.10, and not pastel. vibrant: some colour has C >= 0.15.
- * fluoro: some colour has C >= 0.22 with L >= 0.65, or is a riso ink named Fluorescent. mono: at most one colour
- * besides ground and ink has C above 0.04. clash: two colours with C >= 0.15 whose hues are 120 to 240 degrees apart.
+ * L >= 0.80 and C <= 0.10, and one of them C >= 0.03. muted: no colour has C of 0.15 or more, and not pastel. vibrant:
+ * some colour has C >= 0.15, and not pastel. So every palette is exactly one of pastel, muted and vibrant (R30: Carried
+ * R30 from R29 S1 and S2, from bundle 11 M2). fluoro: some colour has C >= 0.22 with L >= 0.65, or is a riso ink named
+ * Fluorescent. mono: at most one colour besides ground and ink has C above 0.04. clash: two colours with C >= 0.15
+ * whose hues are 120 to 240 degrees apart.
  */
 export function tagsOf(colours: string[], light: { ground: string; ink: string }, inks?: string[]): Tag[] {
   const T = TAG_RULE, all = colours.map((c) => ({ c, ...oklch(c) }));
   const tags: Tag[] = [];
-  const pastel = all.filter((x) => !same(x.c, light.ink)).every((x) => x.L >= T.pastel.L && x.C <= T.pastel.C);
+  const lights = all.filter((x) => !same(x.c, light.ink));
+  const pastel = lights.every((x) => x.L >= T.pastel.L && x.C <= T.pastel.C) && lights.some((x) => x.C >= T.pastel.tint);
   if (pastel) tags.push('pastel');
-  if (!pastel && all.every((x) => x.C <= T.muted.C)) tags.push('muted');
-  if (all.some((x) => x.C >= T.vibrant.C)) tags.push('vibrant');
+  const loud = all.some((x) => x.C >= T.vibrant.C);
+  if (!pastel && !loud) tags.push('muted');
+  if (!pastel && loud) tags.push('vibrant');
   if (all.some((x) => x.C >= T.fluoro.C && x.L >= T.fluoro.L) || (inks ?? []).some((n) => /^Fluorescent\b/.test(n))) tags.push('fluoro');
   if (all.filter((x) => !same(x.c, light.ground) && !same(x.c, light.ink) && x.C > T.mono.C).length <= 1) tags.push('mono');
-  const loud = all.filter((x) => x.C >= T.clash.C);
+  const louds = all.filter((x) => x.C >= T.clash.C);
   const apart = (a: number, b: number) => { const d = Math.abs(a - b); return d >= T.clash.from && d <= T.clash.to; };
-  if (loud.some((a, i) => loud.some((b, j) => j > i && apart(a.h, b.h)))) tags.push('clash');
+  if (louds.some((a, i) => louds.some((b, j) => j > i && apart(a.h, b.h)))) tags.push('clash');
   return tags;
 }

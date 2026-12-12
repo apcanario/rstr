@@ -144,6 +144,7 @@ function repair(out: Scene, items: Item[], cands: string[]): string[] {
       if (!best) continue;
       // the plate goes under the first text item it would cover, so it is never drawn over text (rule 3)
       const plate = plateUnder(best.u, best.plate, Math.max(4, best.u.size * 0.12));
+      plate.repair = true;
       let at = i;
       for (let j = 0; j < i; j++) if (items[j].kind === 'text' && overlapsQuad(items[j] as TextItem, plate.quad)) { at = j; break; }
       items[i] = best.u;

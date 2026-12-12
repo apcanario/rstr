@@ -26,6 +26,7 @@ import type { Seg } from '../../graphics/rulings';
 import { colsOf, SWISS_MARGIN, SWISS_POS, textNeed } from './swiss';
 
 import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
+import { turnOdds } from '../../energy';
 /** The least size of an info value at 1080 (the Swiss setter's, spec 8.1): Now `edge` reads it to judge, from the words, whether a value takes one line. */
 const MIN_INFO = 16;
 export { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS };
@@ -88,7 +89,7 @@ function transformOf(c: PartCtx, turns: boolean, odds = 1 / 6): Transform {
   const u = c.rf(), pt = c.spec.params['layout.transform'];
   if (!turns) return 'none';
   if (pt === 'none' || pt === 'quarter') return pt;
-  return u < odds ? 'quarter' : 'none';
+  return u < turnOdds(odds, c.spec) ? 'quarter' : 'none';
 }
 /** The size class: small or normal from the candidate (no oversize but where a layout says so); Advanced within that. */
 function sizeOf(c: PartCtx): SizeClass {

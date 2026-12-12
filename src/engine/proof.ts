@@ -15,6 +15,8 @@ import { apply, designColours, setColour } from './controls';
 import { choosePalette } from './layout';
 import { EDIT_GREY } from '../data/palettes/system';
 import { pickerList, type Shelf } from '../data/palettes/library';
+import { moodLayout } from './mood';
+import { ENERGIES, MOODS, type Energy, type Mood } from './spec';
 
 export { coverOf };
 
@@ -659,4 +661,72 @@ export function runNeoLines(m: Measure, o: Opts = {}, resolve?: Resolve): NeoLin
     if (lines.size >= 4) { r.four++; r.pairings[sc.pairing] = (r.pairings[sc.pairing] ?? 0) + 1; }
   }
   return r;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// moods and energy (spec 9.4, 10.4, row R30)
+
+export interface MoodOpts { moods?: Mood[]; energies?: Energy[]; formats?: Format[]; modes?: Mode[]; n?: number; start?: number; photo?: Spec['photo']; variants?: 'all' | 'cycle'; }
+/**
+ * Designs of each mood at each energy, format and mode over n seed sets (the text variants in turn, or all of them):
+ * each as Simple makes it, the mood's draw written in from its layout seed (`moodLayout`).
+ */
+export function* moodSpecs(o: MoodOpts = {}): Generator<Spec> {
+  const variants = textVariants(), start = o.start ?? 0, n = o.n ?? 200;
+  for (const mood of o.moods ?? MOODS) for (const energy of o.energies ?? ENERGIES)
+    for (const format of o.formats ?? FORMAT_LIST) for (const mode of o.modes ?? (['light', 'dark'] as Mode[]))
+      for (let i = start; i < start + n; i++)
+        for (const v of o.variants === 'all' ? variants : [variants[i % variants.length]]) {
+          const d = defaultSpec(seedSet(i));
+          const s = moodLayout({ ...d, format, mode, pick: { ...d.pick, mood, energy }, text: structuredClone(v.text), photo: o.photo ? structuredClone(o.photo) : null });
+          yield s;
+        }
+}
+
+/**
+ * 9.2 rules 1 to 5 on every mood design (spec 9.4, R30). A fallback the mood causes is counted in `fallbacks`; one the
+ * same design with no mood (its style, dialect, Elements and seeds, the style's own palette) falls back on too is the
+ * style's, not the mood's, and is counted apart in `inherited` (the stub measure: two Heavy 1:1 designs with the eight-word
+ * title in 4,800).
+ */
+export function runMoods(m: Measure, o: MoodOpts = {}, resolve?: Resolve): Report & { styles: Record<string, number>; inherited: number } {
+  const r: Report & { styles: Record<string, number>; inherited: number } = { count: 0, fallbacks: 0, fallbackSpecs: [], failures: [], pairings: [], fonts: [], faces: [], styles: {}, inherited: 0 };
+  for (const spec of moodSpecs(o)) {
+    r.count++;
+    const k = spec.style + (spec.pick.dialect ? ' ' + spec.pick.dialect : '');
+    r.styles[k] = (r.styles[k] ?? 0) + 1;
+    const { scene } = solve(spec, m, resolve?.(spec));
+    if (scene.layout === 'fallback') {
+      const plain: Spec = { ...spec, pick: { ...spec.pick, mood: null, energy: null } };
+      if (solve(plain, m, resolve?.(plain)).scene.layout === 'fallback') r.inherited++;
+      else if (r.fallbacks++ < 20) r.fallbackSpecs.push(spec);
+    }
+    const f = check(scene);
+    if (f.length && r.failures.length < 50) r.failures.push({ spec, failures: f });
+  }
+  return r;
+}
+
+/**
+ * 9.3 with a mood set (spec 9.4, R30): the colour seed moves no box (a contrast plate the repair of a library palette
+ * puts under text is not a box of the layout: it is left out, as the photo's palette values are); the type seed moves no
+ * graphic; the layout seed, with the mood's draw written in again, changes no palette; Light/Dark moves no box.
+ */
+export function runMoodIndependence(m: Measure, o: MoodOpts = {}, resolve?: Resolve): { count: number; failures: { spec: Spec; facet: string }[] } {
+  const out = { count: 0, failures: [] as { spec: Spec; facet: string }[] };
+  const go = (s: Spec) => solve(s, m, resolve?.(s)).scene;
+  const laid = (i: Item) => !(i.kind === 'rect' && i.repair);
+  for (const spec of moodSpecs(o)) {
+    out.count++;
+    const base = go(spec);
+    const vary = (facet: 'colour' | 'type' | 'layout') => { const s = structuredClone(spec); s.seeds[facet] = mix(s.seeds[facet], 77); return facet === 'layout' ? moodLayout(s) : s; };
+    if (boxes(base, laid, 'colour') !== boxes(go(vary('colour')), laid, 'colour')) out.failures.push({ spec, facet: 'colour moved a box' });
+    const gr = (i: Item) => i.kind === 'graphic' && notMark(i);
+    if (boxes(base, gr, 'type') !== boxes(go(vary('type')), gr, 'type')) out.failures.push({ spec, facet: 'type moved a graphic' });
+    if (go(vary('layout')).palette !== base.palette) out.failures.push({ spec, facet: 'layout changed the palette' });
+    const md = structuredClone(spec);
+    md.mode = spec.mode === 'light' ? 'dark' : 'light';
+    if (boxes(base, laid, 'colour') !== boxes(go(md), laid, 'colour')) out.failures.push({ spec, facet: 'mode moved a box' });
+  }
+  return out;
 }

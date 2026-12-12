@@ -33,6 +33,24 @@ def brutal_dialect_sheets(pg, out=None):
         print('wrote', f'shots/sheet-brutal-{d}.jpg')
 
 
+def mood_sheets(pg, out=None):
+    """`shots/mood-<name>.jpg` (R30, spec 10.4): one row per energy (Soft, Bold, Wild), four designs each in 1:1, 3:4 and
+    9:16, light and dark alternating; each design as Simple makes it, the mood's draw written in from its layout seed.
+    Labelled with what it drew. Whether a mood draws what its name says is Pedro's call (H10)."""
+    for m in [r['id'] for r in pg.evaluate('() => window.__rstr.moods.recipes()')]:
+        rows = []
+        for e in ['soft', 'bold', 'wild']:
+            cells = []
+            for k in range(4):
+                for f in ['1:1', '3:4', '9:16']:
+                    spec = pg.evaluate('([m, e, k, f]) => { const x = window.__rstr.spec(); x.format = f; x.mode = k % 2 ? "dark" : "light"; x.seeds = {layout: 9100 + k * 7919, colour: 9200 + k * 104729, graphic: 9300 + k * 1299709, type: 9400 + k * 31}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: m, energy: e}; x.params = {}; x.finish = "clean"; x.marks = "off"; x.photo = null; return window.__rstr.moods.layout(x); }', [m, e, k, f])
+                    lab = pg.evaluate('(s) => { const c = window.__rstr.scene(s); return [s.pick.energy, s.style, s.pick.dialect || "", c.transform, c.palette].join(" "); }', spec)
+                    cells.append((img(pg, spec), lab))
+            rows.append(cells)
+        strip(rows, h=420).save(os.path.join(out or OUT, f'mood-{m}.jpg'), quality=85)
+        print('wrote', f'shots/mood-{m}.jpg')
+
+
 def library_sheets(pg, out=None, only=None):
     """`shots/palettes-<shelf>.jpg` for the Movement, Wada, Riso and Chromotome shelves (R29)."""
     def swatched(im, form, roles=('ground', 'ink', 'accent', 'accent2', 'accent3')):
@@ -133,6 +151,8 @@ with served() as url, browser() as b:
     # Brutalist per dialect (R27): 12 designs each across the four formats, light and dark alternating, the three layouts
     # of Raw and Neo in turn (Heavy: its own layouts as the layout stream rolls them)
     brutal_dialect_sheets(pg)
+    # R30: a sheet per mood, the three energies
+    mood_sheets(pg)
     # per style: 24 shuffles at 3:4, labelled with what the variety tests count (row R13)
     for style in STYLES:
         rows = []
@@ -349,6 +369,10 @@ with served() as url, browser() as b:
         pg.evaluate('(s) => window.__rstr.app.load(JSON.parse(s))', first)
         idle(pg)
         pg.click('[data-testid="keep"]')
+        # Simple's tabs (R30) on a design with a mood, as a new design has: Clean, Bold
+        pg.evaluate('(s) => { const x = JSON.parse(s); window.__rstr.app.load(window.__rstr.moods.layout({ ...x, pick: { ...x.pick, mood: "clean", energy: "bold" } })); }', first)
+        idle(pg)
+        pg.wait_for_timeout(1200)
         for t in appcheck.TABS:
             pg.click(f'[data-tab="{t}"]')
             for i in range(appcheck.npages(pg)):
@@ -363,7 +387,7 @@ with served() as url, browser() as b:
         idle(pg)
         for mode in ['simple', 'advanced']:
             if mode == 'advanced':
-                pg.click('[data-tab="style"]')
+                appcheck.home(pg)
                 pg.click('[data-testid="advanced"]')
                 idle(pg)
             pg.click('[data-tab="text"]')
@@ -383,7 +407,7 @@ with served() as url, browser() as b:
             pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-text8-{mode}-more.png'))
             pg.click(f'[data-done="{lid}"]')
             appcheck.goto(pg, 0)
-        pg.click('[data-tab="style"]')
+        appcheck.home(pg)
         pg.click('[data-testid="advanced"]')
         idle(pg)
         pg.evaluate('(s) => window.__rstr.app.load(JSON.parse(s))', cur8)
@@ -408,7 +432,7 @@ with served() as url, browser() as b:
             pg.wait_for_timeout(150)
             pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-look-brutal-simple-{i + 1}.png'))
         appcheck.goto(pg, 0)
-        pg.click('[data-tab="style"]')
+        appcheck.home(pg)
         pg.click('[data-testid="advanced"]')
         # each design as the app reaches it (review bundle 4 S3): the Swiss ref's picks, params and positions cleared,
         # as a tap on the style tile clears them, so every row shows what that style draws; every style
@@ -431,11 +455,11 @@ with served() as url, browser() as b:
                     pg.wait_for_timeout(150)
                     pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-adv-{name}-{t}{"-empty" if t == "photo" else ""}-{i + 1}.png'))
                 appcheck.goto(pg, 0)
-        pg.click('[data-tab="style"]')
+        appcheck.home(pg)
         pg.click('[data-testid="advanced"]')
         pg.evaluate('(s) => window.__rstr.app.load(JSON.parse(s))', cur)
         idle(pg)
-        pg.click('[data-tab="style"]')
+        appcheck.home(pg)
         for name in ['export', 'kept']:
             pg.click(f'[data-testid="{name}"]')
             pg.wait_for_timeout(250)
@@ -457,12 +481,16 @@ with served() as url, browser() as b:
                 pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-sheet-export-all.png'))
                 pg.click('button[data-size="1x"]')
             pg.click('[data-testid="close"]')
+        # the style tiles are on Advanced's Style tab since R30
+        appcheck.to_mode(pg, True)
+        pg.click('[data-tab="style"]')
         for style in STYLES:
             pg.click(f'button[data-style="{style}"]')
             idle(pg)
             pg.wait_for_timeout(150)
             pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-style-{style}.png'))
-        pg.click('[data-tab="look"]')
+        appcheck.to_mode(pg, False)
+        appcheck.find(pg, 'colour', 'button[data-mode="dark"]')
         pg.click('button[data-mode="dark"]')
         idle(pg)
         pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-{STYLES[-1]}-dark.png'))

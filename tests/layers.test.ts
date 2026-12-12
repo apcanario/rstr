@@ -74,7 +74,7 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
     expect(saved.kept).toHaveLength(Math.min(FIX.length, 500));
     const off: string[] = [];
     saved.kept.forEach((s, i) => {
-      expect(s.v).toBe(3);
+      expect(s.v).toBe(4);
       expect(s.text.map((l) => [l.id, l.level])).toEqual([['t1', 'headline'], ['t2', 'subhead'], ['t3', 'data'], ['t4', 'caption']]);
       const sc = solve(s, stubMeasure).scene;
       if (fp(sc) !== FIX[i].fp) off.push(`${i} ${FIX[i].frame} -> ${sc.frame} ${JSON.stringify(FIX[i].spec)}`);

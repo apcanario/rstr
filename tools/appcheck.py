@@ -12,7 +12,8 @@ from common import idle, open_app
 
 SIZES = {'1:1': (1080, 1080), '3:4': (1080, 1440), '9:16': (1080, 1920), 'A': (1080, 1527)}
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
-TABS = ['style', 'text', 'look', 'photo']
+# Simple's five tabs (spec 10.2, R30)
+TABS = ['mood', 'text', 'photo', 'colour', 'look']
 # Advanced's tabs (spec 10.3, R10; Photo with R14)
 ADV_TABS = ['style', 'layout', 'graphic', 'type', 'colour', 'text', 'photo']
 FACETS = ['layout', 'colour', 'graphic', 'type']
@@ -135,6 +136,29 @@ def goto(pg, i):
         pg.click('[data-step]')
 
 
+def home(pg):
+    """The first tab of the mode shown: Mood in Simple, Style in Advanced (R30)."""
+    pg.click('[data-tab="mood"], [data-tab="style"]')
+
+
+def to_mode(pg, adv):
+    """Simple (False) or Advanced (True), whichever is asked."""
+    if (pg.get_attribute('[data-testid="advanced"]', 'aria-pressed') == 'true') != adv:
+        pg.click('[data-testid="advanced"]')
+        idle(pg)
+
+
+def tap_style(pg, style):
+    """A style tile tapped: they are on Advanced's Style tab since R30 (spec 10.2); back to the mode it was in."""
+    was = pg.get_attribute('[data-testid="advanced"]', 'aria-pressed') == 'true'
+    to_mode(pg, True)
+    pg.click('[data-tab="style"]')
+    goto(pg, 0)
+    ok = tap(pg, f'button[data-style="{style}"]') if spec(pg)['style'] != style else True
+    to_mode(pg, was)
+    return ok
+
+
 def views(pg, tabs=None):
     """Every tab and page, then every sheet: yields a label for each screen as it is shown."""
     for t in tabs or TABS:
@@ -143,7 +167,7 @@ def views(pg, tabs=None):
             goto(pg, i)
             yield f'{t} page {i + 1}'
         goto(pg, 0)
-    pg.click('[data-tab="style"]')
+    home(pg)
     for name in ['export', 'kept']:
         pg.click(f'[data-testid="{name}"]')
         pg.wait_for_selector(f'[data-testid="{name}-sheet"]')
@@ -216,75 +240,17 @@ def find(pg, tab, sel):
 
 
 def run_elements(pg, at, fail):
-    """The Elements filter (spec 8.0, 10.2, 10.3; R24): family tiles on a page of the Look tab of their own, at least
-    48 px and inside that page, for every style; a tile sets pick.elements; Shuffle and New graphic keep it and the
-    design draws only from it; a style change clears it; in Advanced every graphic of the style is a switch."""
-    def look_page():
-        pg.click('[data-tab="look"]')
-        for i in range(npages(pg)):
-            goto(pg, i)
-            if pg.query_selector('button[data-family]'):
-                return i
-        return -1
-    for style in ['swiss', 'brutal', 'pomo', 'vapor']:
-        pg.evaluate('(st) => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: st, pick: { ...x.pick, palette: null, pairing: null, motif: null, layout: null, dialect: null, elements: null } }); }', style)
-        idle(pg)
-        i = look_page()
-        if i < 0:
-            fail(f'{at} {style}: no Elements tiles on the Look tab')
-            continue
-        # the page holds the tiles only: no other control shares it
-        if pg.query_selector('.page button[data-mode], .page button[data-finish], .page button[data-reroll], .page button[data-dialect]'):
-            fail(f'{at} {style}: the Elements tiles share their page with other controls')
-        box = pg.evaluate('() => { const r = document.querySelector(".page").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }')
-        tiles = pg.evaluate('() => [...document.querySelectorAll("button[data-family]")].map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.family, r.left, r.top, r.right, r.bottom, r.width, r.height]; })')
-        for fam, l, t, r, bt, w, hh in tiles:
-            if w < 48 - 0.5 or hh < 48 - 0.5:
-                fail(f'{at} {style}: the {fam} tile is {w:.0f} x {hh:.0f} px')
-            if l < box[0] - 0.5 or t < box[1] - 0.5 or r > box[2] + 0.5 or bt > box[3] + 0.5:
-                fail(f'{at} {style}: the {fam} tile is outside its page')
-        # the first row is captioned "Elements", as the Dialect and Marks rows are (review bundle 9 M3)
-        if not pg.evaluate('() => [...document.querySelectorAll(".page [data-row=elements-cap-0] [data-fit]")].some((l) => l.dataset.fit === "Elements" && l.textContent === "Elements")'):
-            fail(f'{at} {style}: the Elements tiles have no "Elements" caption drawn whole')
-        if not pg.query_selector('button[data-family="all"][aria-pressed="true"]'):
-            fail(f'{at} {style}: All is not on with no filter')
-        fam = tiles[1][0]
-        tap(pg, f'button[data-family="{fam}"]')
-        want = spec(pg)['pick'].get('elements')
-        if not want:
-            fail(f'{at} {style}: the {fam} tile set no filter')
-            continue
-        if pg.get_attribute(f'button[data-family="{fam}"]', 'aria-pressed') != 'true':
-            fail(f'{at} {style}: the {fam} tile does not show on')
-        for k in range(3):
-            tap(pg, '[data-testid="shuffle"]')
-            if spec(pg)['pick'].get('elements') != want:
-                fail(f'{at} {style}: Shuffle changed the filter')
-        pg.click('[data-tab="look"]')
-        for j in range(npages(pg)):
-            goto(pg, j)
-            if pg.query_selector('button[data-reroll="graphic"]'):
-                break
-        tap(pg, 'button[data-reroll="graphic"]')
-        if spec(pg)['pick'].get('elements') != want:
-            fail(f'{at} {style}: New graphic changed the filter')
-        if style == 'swiss':
-            sc = pg.evaluate('(x) => window.__rstr.scene(x)', spec(pg))
-            # the graphics a layout fixes whatever the filter says (R25: Basel's glyph and form, the hairlines) aside
-            off = [g for g in sc['graphics'] if g not in want and g not in ('glyph', 'form', 'rulings')]
-            if off:
-                fail(f'{at} {style}: the filter {want} drew {off}')
-        # a style change clears it
-        pg.click('[data-tab="style"]')
-        other = 'brutal' if style != 'brutal' else 'swiss'
-        tap(pg, f'button[data-style="{other}"]')
-        if spec(pg)['pick'].get('elements') is not None:
-            fail(f'{at}: a style change from {style} kept the filter')
-    # Advanced, Graphic tab: every graphic of the style by name, on or off (spec 10.3)
-    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "swiss", pick: { ...x.pick, elements: null, motif: null, layout: null } }); }')
+    """The Elements filter (spec 8.0, 10.3; R24). Since R30 Simple has no Elements tiles and no Dialect row (spec 10.2):
+    none on any page of any Simple tab. In Advanced every graphic of the style is a switch; switching one off writes the
+    filter; Shuffle and New graphic keep it, the design draws only from it; a style change clears it."""
+    to_mode(pg, False)
+    for t in TABS:
+        if find(pg, t, 'button[data-family], button[data-dialect], button[data-style]'):
+            fail(f'{at}: Simple\'s {t} tab shows Elements, Dialect or style tiles')
+    goto(pg, 0)
+    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "swiss", pick: { ...x.pick, elements: null, motif: null, layout: null, mood: null } }); }')
     idle(pg)
-    pg.click('[data-testid="advanced"]')
-    idle(pg)
+    to_mode(pg, True)
     pg.click('[data-tab="graphic"]')
     seen = set()
     for j in range(npages(pg)):
@@ -301,20 +267,34 @@ def run_elements(pg, at, fail):
     got = spec(pg)['pick'].get('elements')
     if not got or 'topo' in got or len(got) != len(want) - 1:
         fail(f'{at}: switching Topo off on the Graphic tab wrote {got}')
-    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, elements: null } }); }')
+    for k in range(3):
+        tap(pg, '[data-testid="shuffle"]')
+        if spec(pg)['pick'].get('elements') != got:
+            fail(f'{at}: Shuffle changed the filter')
+        sc = pg.evaluate('(x) => window.__rstr.scene(x)', spec(pg))
+        off = [g for g in sc['graphics'] if g not in got and g not in ('glyph', 'form', 'rulings')]
+        if off:
+            fail(f'{at}: the filter without topo drew {off}')
+    if find(pg, 'graphic', 'button[data-reroll="graphic"]'):
+        tap(pg, 'button[data-reroll="graphic"]')
+        if spec(pg)['pick'].get('elements') != got:
+            fail(f'{at}: New graphic changed the filter')
+    tap_style(pg, 'brutal')
+    if spec(pg)['pick'].get('elements') is not None:
+        fail(f'{at}: a style change kept the filter')
+    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "swiss", pick: { ...x.pick, elements: null } }); }')
     idle(pg)
-    pg.click('[data-testid="advanced"]')
-    idle(pg)
+    to_mode(pg, False)
     goto(pg, 0)
-    pg.click('[data-tab="style"]')
-    print(f'{at}: Elements tiles at least 48 px inside their page in every style; the filter kept by Shuffle and New graphic, cleared by a style change; {len(want)} switches in Advanced')
+    home(pg)
+    print(f'{at}: no Elements, Dialect or style tiles in Simple; {len(want)} Elements switches in Advanced; the filter kept by Shuffle and New graphic, cleared by a style change')
 
 
 def run_advanced(pg, at, fail):
     """Advanced (spec 10.3, row R10): six tabs; every control the parts list for the design is drawn; nothing scrolls,
     wraps or is under 48 px on any page of any tab, in every style and both modes; each kind of control writes its value
     to the spec and the stage draws it; the colour edit survives Shuffle with Colour locked and goes without."""
-    pg.click('[data-tab="style"]')
+    home(pg)
     pg.click('[data-testid="advanced"]')
     s0 = spec(pg)
     n = 0
@@ -482,7 +462,7 @@ def run_advanced(pg, at, fail):
     print(f'{at}: Advanced controls tapped: a segment, a stepper, ranges and Auto, a position, a colour edit (kept with Colour locked, cleared by Shuffle and Reset)')
     pg.evaluate('(x) => window.__rstr.app.load(x)', s0)
     idle(pg)
-    pg.click('[data-tab="style"]')
+    home(pg)
     pg.click('[data-testid="advanced"]')
     return n
 
@@ -513,7 +493,7 @@ def run_layers(pg, at, fail):
     n = nflag = 0
     for adv in [False, True]:
         if (pg.get_attribute('[data-testid="advanced"]', 'aria-pressed') == 'true') != adv:
-            pg.click('[data-tab="style"]')
+            home(pg)
             pg.click('[data-testid="advanced"]')
             idle(pg)
         for style in STYLES:
@@ -611,10 +591,10 @@ def run_layers(pg, at, fail):
     pg.click('[data-tab="text"]')
     goto(pg, 0)
     if pg.get_attribute('[data-testid="advanced"]', 'aria-pressed') == 'true':
-        pg.click('[data-tab="style"]')
+        home(pg)
         pg.click('[data-testid="advanced"]')
         idle(pg)
-    pg.click('[data-tab="style"]')
+    home(pg)
 
 
 def run(b, url, fail):
@@ -644,20 +624,21 @@ def run(b, url, fail):
 
         # spec 10.1: page chips only when a tab does not fit; four rows fit on a tall screen (review R4 S5)
         if h >= 760:
-            # Postmodern and Swiss add a fifth Look row (Dialect, R6 and R25), so they may page there; the Elements
-            # tiles (R24) are a page of their own, so the Look tab is two pages: its four rows, then the tiles
-            for t in ([] if spec(pg)['style'] in ('pomo', 'swiss') else ['look']):
+            # R30: Simple's Mood, Colour and Look tabs fit one page on a tall screen
+            for t in ['mood', 'colour', 'look']:
                 pg.click(f'[data-tab="{t}"]')
-                if npages(pg) != 2:
-                    fail(f'{at}: the {t.title()} tab has {npages(pg)} pages, not its four rows and the Elements page')
+                if npages(pg) != 1:
+                    fail(f'{at}: the {t.title()} tab has {npages(pg)} pages on a tall screen, not one')
         # the Text tab (R17): one row per layer and the Add row, four to a page on a tall screen, two on a short one
         pg.click('[data-tab="text"]')
         want = -(-(len(spec(pg)['text']) + 1) // (4 if h >= 760 else 2))
         if npages(pg) != want:
             fail(f'{at}: the Text tab has {npages(pg)} pages for {len(spec(pg)["text"])} layers and the Add row, not {want}')
-            pg.click('[data-tab="style"]')
+            home(pg)
 
-        # Style tiles, format, Light/Dark on the Look tab, finish, marks, rerolls, text switches
+        # Style tiles (on Advanced's Style tab since R30), format, Light/Dark on the Colour tab (R30), finish, marks,
+        # rerolls, text switches
+        to_mode(pg, True)
         pg.click('[data-tab="style"]')
         for style in STYLES:
             if spec(pg)['style'] != style:
@@ -677,13 +658,14 @@ def run(b, url, fail):
                 f = pg.evaluate('(s) => window.__rstr.check(s)', spec(pg))
                 if f:
                     fail(f'{at} {style} {fmt}: {f[:3]}', )
-        pg.click('[data-tab="look"]')
+        to_mode(pg, False)
+        find(pg, 'colour', 'button[data-mode]')
         for mode in (['light', 'dark'] if spec(pg)['mode'] == 'dark' else ['dark', 'light']):
             before = spec(pg)
             tap(pg, f'button[data-mode="{mode}"]')
             after = spec(pg)
             if after['mode'] != mode or {**after, 'mode': 0} != {**before, 'mode': 0}:
-                fail(f'{at}: Light/Dark on the Look tab did not change only the mode')
+                fail(f'{at}: Light/Dark on the Colour tab did not change only the mode')
         if pg.query_selector('header [data-mode], header [data-testid="mode"]'):
             fail(f'{at}: a Light/Dark control is still in the header')
         # Finish and Marks (spec 7, row R7): every button is enabled; each changes only the finish or the marks
@@ -694,6 +676,7 @@ def run(b, url, fail):
                 if pg.query_selector(sel):
                     return i
             return -1
+        pg.click('[data-tab="look"]')
         for attr, key, values in [('finish', 'finish', ['grain', 'grunge', 'vhs', 'glitch', 'clean']), ('marks', 'marks', ['light', 'full', 'off'])]:
             for v in values:
                 if find_page(f'button[data-{attr}="{v}"]') < 0:
@@ -710,8 +693,9 @@ def run(b, url, fail):
                 if before[key] != v and stage0 == stage1:
                     fail(f'{at}: {attr} {v} drew the same stage as {before[key]}')
             goto(pg, 0)
-        find_page('button[data-reroll="layout"]')
         for f in FACETS:
+            # New colours is New palettes on the Colour tab (spec 10.2, R30)
+            find(pg, 'colour' if f == 'colour' else 'look', f'button[data-reroll="{f}"]')
             before = spec(pg)
             tap(pg, f'button[data-reroll="{f}"]')
             after = spec(pg)
@@ -719,183 +703,76 @@ def run(b, url, fail):
                 fail(f'{at}: New {f} did not change only the {f} seed')
         goto(pg, 0)
         run_elements(pg, at, fail)
-        # Postmodern's Dialect control (spec 8.2, 10.2; R6): on the Look tab for Postmodern only; Shuffle keeps it;
-        # in Advanced the Paper edge switch writes pomo.paperEdge
-        def find_on_look(sel):
-            pg.click('[data-tab="look"]')
-            for i in range(npages(pg)):
-                goto(pg, i)
-                if pg.query_selector(sel):
-                    return True
-            return False
-        # Swiss's Dialect control (spec 8.1, 10.2; R25): Any, Zurich, Basel, Programme, Now; each draws its own layouts;
-        # Shuffle keeps it; a style change clears it. Vaporwave shows none; Brutalist's (R27) is checked below
+        # The Dialect control (spec 8.1 to 8.3, 10.3). Since R30 it is in Advanced only, on the Layout tab, the first row
+        # (Simple shows none: run_elements). For Swiss, Brutalist and Postmodern: the row is there (Vaporwave shows
+        # none); each dialect set draws its own layouts; Shuffle keeps it; a style change clears it
         s0 = spec(pg)
-        for st in ('vapor',):
-            pg.evaluate('([x, st]) => window.__rstr.app.load({ ...x, style: st, pick: { ...x.pick, dialect: null, layout: null } })', [s0, st])
+        nd = [0]
+        def dfail(msg, sp=None):
+            nd[0] += 1
+            fail(msg, sp)
+        frames = {'basel': ['letter', 'contrast', 'counter'], 'programme': ['matrix', 'strip', 'modules'], 'now': ['edge', 'orbit', 'ticket'],
+                  'raw': ['document', 'frames', 'clash'], 'neo': ['cards', 'window', 'billboard']}
+        def drew(d, frame):
+            return (frame in frames[d]) if d in frames else (frame.startswith('copy-') if d == 'photocopy' else not frame.startswith('copy-') if d == 'icecream' else True)
+        to_mode(pg, True)
+        for st, ds in [('vapor', []), ('swiss', ['basel', 'programme', 'now', 'zurich']), ('brutal', ['raw', 'neo', 'heavy']), ('pomo', ['photocopy', 'icecream'])]:
+            pg.evaluate('([x, st]) => window.__rstr.app.load({ ...x, style: st, pick: { ...x.pick, dialect: null, layout: null, motif: null, mood: null } })', [s0, st])
             idle(pg)
-            if find_on_look('button[data-dialect]'):
-                fail(f'{at}: a Dialect control shows for {st}')
-            goto(pg, 0)
-        # review bundle 10 M1: a line in the log when the block passes
-        ns = [0]
-        def sfail(msg):
-            ns[0] += 1
-            fail(msg)
-        pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "swiss", pick: { ...x.pick, dialect: null, layout: null, motif: null } })', s0)
-        idle(pg)
-        if not find_on_look('button[data-dialect="programme"]'):
-            sfail(f'{at}: no Dialect control for Swiss')
-        else:
-            n += check_layout(pg, f'{at} swiss Dialect row', sfail)
-            find_on_look('button[data-dialect="programme"]')
-            got_opts = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].map((b) => b.dataset.dialect)')
-            if got_opts != ['either', 'zurich', 'basel', 'programme', 'now']:
-                sfail(f'{at}: the Swiss Dialect control offers {got_opts}')
-            # every option's name drawn whole, neither shortened nor overflowing, under a Dialect caption (review R25 S11)
-            cut = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect] [data-fit]")].filter((l) => l.textContent !== l.dataset.fit || l.scrollWidth > l.clientWidth + 0.5 || l.closest("button").scrollWidth > l.closest("button").clientWidth + 0.5).map((l) => l.dataset.fit + " as " + l.textContent)')
-            if cut:
-                sfail(f'{at}: Swiss Dialect labels not drawn whole: {cut}')
-            if not pg.evaluate('() => [...document.querySelectorAll("[data-row=dialect] [data-fit]")].some((l) => l.dataset.fit === "Dialect")'):
-                sfail(f'{at}: the Swiss Dialect rows have no caption')
-            frames = {'basel': ['letter', 'contrast', 'counter'], 'programme': ['matrix', 'strip', 'modules'], 'now': ['edge', 'orbit', 'ticket']}
-            for d in ['basel', 'programme', 'now', 'zurich', 'either']:
-                find_on_look(f'button[data-dialect="{d}"]')
-                tap(pg, f'button[data-dialect="{d}"]')
-                got = spec(pg)['pick'].get('dialect')
-                if got != (None if d == 'either' else d):
-                    sfail(f'{at}: Swiss Dialect {d} set pick.dialect {got}')
-                frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
-                if d in frames and frame not in frames[d] or d == 'zurich' and any(frame in v for v in frames.values()):
-                    sfail(f'{at}: Swiss Dialect {d} drew {frame}')
-                if d in ('programme', 'now'):
-                    for _ in range(3):
-                        tap(pg, '[data-testid="shuffle"]')
-                        if spec(pg)['pick'].get('dialect') != d:
-                            sfail(f'{at}: Shuffle dropped the Swiss dialect {d}')
-                        frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
-                        if frame not in frames[d]:
-                            sfail(f'{at}: after Shuffle, Swiss Dialect {d} drew {frame}')
-            # a style change clears it: set Basel, tap the Brutalist tile on the Style tab, then back to Swiss
-            find_on_look('button[data-dialect="basel"]')
-            tap(pg, 'button[data-dialect="basel"]')
-            pg.click('[data-tab="style"]')
-            goto(pg, 0)
-            tap(pg, 'button[data-style="brutal"]')
-            if spec(pg)['pick'].get('dialect') is not None:
-                sfail(f'{at}: a style change kept the dialect {spec(pg)["pick"].get("dialect")}')
-            tap(pg, 'button[data-style="swiss"]')
-            if spec(pg)['pick'].get('dialect') is not None:
-                sfail(f'{at}: coming back to Swiss brought the dialect back')
-        if not ns[0]:
-            print(f'{at}: Swiss Dialect row: 5 options (Any, Zurich, Basel, Programme, Now), labels whole, captioned; each draws its own layouts; Shuffle keeps it; a style change clears it')
-        goto(pg, 0)
-        # Brutalist's Dialect control (spec 8.3, 10.2; R27): Any, Heavy, Raw, Neo on one row; each draws its own layouts;
-        # Shuffle keeps it; a style change clears it
-        # review bundle 10 M1: a line in the log when the block passes
-        nb = [0]
-        def bfail(msg):
-            nb[0] += 1
-            fail(msg)
-        pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "brutal", pick: { ...x.pick, dialect: null, layout: null, motif: null } })', s0)
-        idle(pg)
-        if not find_on_look('button[data-dialect="neo"]'):
-            bfail(f'{at}: no Dialect control for Brutalist')
-        else:
-            n += check_layout(pg, f'{at} brutal Dialect row', bfail)
-            find_on_look('button[data-dialect="neo"]')
-            got_opts = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].map((b) => b.dataset.dialect)')
-            if got_opts != ['either', 'heavy', 'raw', 'neo']:
-                bfail(f'{at}: the Brutalist Dialect control offers {got_opts}')
-            cut = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect] [data-fit]")].filter((l) => l.textContent !== l.dataset.fit || l.scrollWidth > l.clientWidth + 0.5 || l.closest("button").scrollWidth > l.closest("button").clientWidth + 0.5).map((l) => l.dataset.fit + " as " + l.textContent)')
-            if cut:
-                bfail(f'{at}: Brutalist Dialect labels not drawn whole: {cut}')
-            small = pg.evaluate('() => [...document.querySelectorAll("button[data-dialect]")].filter((b) => b.getBoundingClientRect().height < 47.5 || b.getBoundingClientRect().width < 47.5).length')
-            if small:
-                bfail(f'{at}: {small} Brutalist Dialect buttons under 48 px')
-            bframes = {'raw': ['document', 'frames', 'clash'], 'neo': ['cards', 'window', 'billboard']}
-            for d in ['raw', 'neo', 'heavy', 'either']:
-                find_on_look(f'button[data-dialect="{d}"]')
-                tap(pg, f'button[data-dialect="{d}"]')
-                got = spec(pg)['pick'].get('dialect')
-                if got != (None if d == 'either' else d):
-                    bfail(f'{at}: Brutalist Dialect {d} set pick.dialect {got}')
-                frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
-                if d in bframes and frame not in bframes[d] or d == 'heavy' and any(frame in v for v in bframes.values()):
-                    bfail(f'{at}: Brutalist Dialect {d} drew {frame}')
-                if d in bframes:
-                    for _ in range(3):
-                        tap(pg, '[data-testid="shuffle"]')
-                        if spec(pg)['pick'].get('dialect') != d:
-                            bfail(f'{at}: Shuffle dropped the Brutalist dialect {d}')
-                        frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
-                        if frame not in bframes[d]:
-                            bfail(f'{at}: after Shuffle, Brutalist Dialect {d} drew {frame}')
-            find_on_look('button[data-dialect="raw"]')
-            tap(pg, 'button[data-dialect="raw"]')
-            pg.click('[data-tab="style"]')
-            goto(pg, 0)
-            tap(pg, 'button[data-style="swiss"]')
-            if spec(pg)['pick'].get('dialect') is not None:
-                bfail(f'{at}: a style change kept the Brutalist dialect {spec(pg)["pick"].get("dialect")}')
-            tap(pg, 'button[data-style="brutal"]')
-            if spec(pg)['pick'].get('dialect') is not None:
-                bfail(f'{at}: coming back to Brutalist brought the dialect back')
-        if not nb[0]:
-            print(f'{at}: Brutalist Dialect row: 4 options (Any, Heavy, Raw, Neo) at 48 px, labels whole; each draws its own layouts; Shuffle keeps Raw and Neo (3 x 2); a style change clears it')
-        goto(pg, 0)
-        pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "pomo" })', s0)
-        idle(pg)
-        if not find_on_look('button[data-dialect="photocopy"]'):
-            fail(f'{at}: no Dialect control for Postmodern')
-        else:
-            n += check_layout(pg, f'{at} pomo Dialect row', fail)
-            find_on_look('button[data-dialect="photocopy"]')
-            for d, want in [('photocopy', 'copy-'), ('icecream', None), ('either', None)]:
-                tap(pg, f'button[data-dialect="{d}"]')
-                got = spec(pg)['pick'].get('dialect')
-                if got != (None if d == 'either' else d):
-                    fail(f'{at}: Dialect {d} set pick.dialect {got}')
-                frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
-                if d == 'photocopy' and not frame.startswith('copy-') or d == 'icecream' and frame.startswith('copy-'):
-                    fail(f'{at}: Dialect {d} drew {frame}')
-                if d == 'photocopy':
-                    tap(pg, '[data-testid="shuffle"]')
-                    if spec(pg)['pick'].get('dialect') != 'photocopy':
-                        fail(f'{at}: Shuffle dropped the dialect')
-            if pg.query_selector('[data-testid="paper-edge"]'):
-                fail(f'{at}: the Paper edge switch shows in Simple')
-            # in Advanced it is on the Type tab (spec 10.3, Carried R10 from R6), for a photocopy design
-            pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "pomo", pick: { ...x.pick, dialect: "photocopy", layout: null } })', spec(pg))
-            idle(pg)
-            pg.click('[data-testid="advanced"]')
-            def find_on(tab, sel):
-                pg.click(f'[data-tab="{tab}"]')
-                for i in range(npages(pg)):
-                    goto(pg, i)
-                    if pg.query_selector(sel):
-                        return True
-                return False
-            if not find_on('type', '[data-testid="paper-edge"]'):
-                fail(f'{at}: no Paper edge switch on the Advanced Type tab')
-            else:
-                n += check_layout(pg, f'{at} pomo Paper edge row', fail, ADV_TABS)
-                find_on('type', '[data-testid="paper-edge"]')
-                tap(pg, '[data-testid="paper-edge"]')
-                if spec(pg)['params'].get('pomo.paperEdge') is not False:
-                    fail(f'{at}: Paper edge off did not reach the spec')
-                # the rows are drawn again from the new design: find the switch again before the second tap (in one
-                # R14 smoke run it was not found on the page shown and the tap timed out; not seen again)
-                if not find_on('type', '[data-testid="paper-edge"]'):
-                    fail(f'{at}: the Paper edge switch went away once off')
+            has = find(pg, 'layout', '[data-row="pick.dialect"]')
+            if has != bool(ds):
+                dfail(f'{at}: the Advanced Layout tab {"shows no" if ds else "shows a"} Dialect control for {st}')
+            if has:
+                n += check_layout(pg, f'{at} {st} Dialect row (Advanced)', dfail, ['layout'])
+            for d in ds:
+                if st == 'brutal' or st == 'pomo':
+                    # four options or fewer: a row of segments, each with its value
+                    find(pg, 'layout', f'button[data-ctl="pick.dialect"][data-v="{d}"]')
+                    tap(pg, f'button[data-ctl="pick.dialect"][data-v="{d}"]')
                 else:
-                    tap(pg, '[data-testid="paper-edge"]')
-                if 'pomo.paperEdge' in spec(pg)['params']:
-                    fail(f'{at}: Paper edge on did not clear the value')
-                goto(pg, 0)
-            pg.click('[data-tab="style"]')
-            pg.click('[data-testid="advanced"]')
-        pg.click('[data-tab="look"]')
+                    pg.evaluate('([x, d]) => window.__rstr.app.load({ ...x, pick: { ...x.pick, dialect: d, layout: null } })', [spec(pg), d])
+                    idle(pg)
+                if spec(pg)['pick'].get('dialect') != d:
+                    dfail(f'{at}: {st} Dialect {d} set pick.dialect {spec(pg)["pick"].get("dialect")}')
+                for k in range(2):
+                    frame = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
+                    if not drew(d, frame):
+                        dfail(f'{at}: {st} Dialect {d} drew {frame}', spec(pg))
+                    tap(pg, '[data-testid="shuffle"]')
+                    if spec(pg)['pick'].get('dialect') != d:
+                        dfail(f'{at}: Shuffle dropped the {st} dialect {d}')
+            if ds:
+                other = 'brutal' if st != 'brutal' else 'swiss'
+                tap_style(pg, other)
+                tap_style(pg, st)
+                if spec(pg)['pick'].get('dialect') is not None:
+                    dfail(f'{at}: a style change kept the {st} dialect {spec(pg)["pick"].get("dialect")}')
+        if not nd[0]:
+            print(f'{at}: Dialect in Advanced only: Swiss, Brutalist and Postmodern each draw their own layouts per dialect; Shuffle keeps it; a style change clears it; none for Vaporwave')
+        # the Paper edge switch: on the Advanced Type tab (spec 10.3, Carried R10 from R6), for a photocopy design
+        pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "pomo", pick: { ...x.pick, dialect: "photocopy", layout: null, mood: null } })', s0)
+        idle(pg)
+        to_mode(pg, False)
+        if pg.query_selector('[data-testid="paper-edge"]'):
+            fail(f'{at}: the Paper edge switch shows in Simple')
+        to_mode(pg, True)
+        if not find(pg, 'type', '[data-testid="paper-edge"]'):
+            fail(f'{at}: no Paper edge switch on the Advanced Type tab')
+        else:
+            n += check_layout(pg, f'{at} pomo Paper edge row', fail, ADV_TABS)
+            find(pg, 'type', '[data-testid="paper-edge"]')
+            tap(pg, '[data-testid="paper-edge"]')
+            if spec(pg)['params'].get('pomo.paperEdge') is not False:
+                fail(f'{at}: Paper edge off did not reach the spec')
+            if not find(pg, 'type', '[data-testid="paper-edge"]'):
+                fail(f'{at}: the Paper edge switch went away once off')
+            else:
+                tap(pg, '[data-testid="paper-edge"]')
+            if 'pomo.paperEdge' in spec(pg)['params']:
+                fail(f'{at}: Paper edge on did not clear the value')
+            goto(pg, 0)
+        to_mode(pg, False)
+        home(pg)
         goto(pg, 0)
         pg.evaluate('(x) => window.__rstr.app.load(x)', s0)
         idle(pg)
@@ -912,7 +789,7 @@ def run(b, url, fail):
         idle(pg)
         if layer(spec(pg), 't1')['v'] != 'Typed title':
             fail(f'{at}: typing the headline did not reach the design')
-        pg.click('[data-tab="style"]')
+        home(pg)
 
         # a locked facet survives 50 shuffles: its seed, its pick and what it draws; the other facets change
         for f in FACETS:
@@ -954,11 +831,12 @@ def run(b, url, fail):
 
         # Back restores the previous design exactly: the spec and the stage's pixels, step by step
         steps = [
-            ('[data-testid="shuffle"]', None), ('button[data-style="pomo"]', None), ('button[data-format="3:4"]', None),
-            ('[data-tab="look"]', 'mode'), (None, 'mode'),
-            ('[data-tab="text"]', 'type'), ('[data-more="t2"]', 'button[data-layer-on="t2"]'), ('[data-tab="style"]', 'button[data-style="vapor"]'),
-            (None, '[data-testid="shuffle"]'), (None, 'button[data-format="1:1"]'), ('[data-tab="look"]', 'button[data-reroll-page]'),
-            ('[data-tab="style"]', '[data-testid="shuffle"]'),
+            # R30: a mood tile in place of a style tile; Light/Dark and New palettes on the Colour tab
+            ('[data-testid="shuffle"]', None), ('[data-tab="mood"]', 'button[data-mood="quirky"]'), ('button[data-format="3:4"]', None),
+            ('[data-tab="colour"]', 'mode'), (None, 'mode'),
+            ('[data-tab="text"]', 'type'), ('[data-more="t2"]', 'button[data-layer-on="t2"]'), ('[data-tab="mood"]', 'button[data-mood="dreamy"]'),
+            (None, '[data-testid="shuffle"]'), (None, 'button[data-format="1:1"]'), ('[data-tab="colour"]', 'button[data-reroll-page]'),
+            ('[data-tab="mood"]', '[data-testid="shuffle"]'),
             # Advanced (review R10 S4): a range dragged (three input events, one Back step, spec 10.1) and a colour
             # edited (two input events, one step)
             (None, 'adv-range'), (None, 'adv-colour'),
@@ -970,6 +848,7 @@ def run(b, url, fail):
             sel = act or pre
             hist.append((json.dumps(spec(pg), sort_keys=True), pg.evaluate('() => window.__rstr.app.stage()')))
             if sel == 'mode':
+                find(pg, 'colour', 'button[data-mode]')
                 sel = f'button[data-mode="{"light" if spec(pg)["mode"] == "dark" else "dark"}"]'
             if sel == 'type':
                 find(pg, 'text', '[data-field="t2"]')
@@ -1009,7 +888,7 @@ def run(b, url, fail):
                 tap(pg, sel)
             if json.dumps(spec(pg), sort_keys=True) == hist[-1][0]:
                 fail(f'{at}: Back test step {sel} did not change the design')
-        pg.click('[data-tab="style"]')
+        home(pg)
         nb = len(pg.evaluate('() => window.__rstr.app.state().back'))
         for i in range(len(steps)):
             pg.click('[data-testid="back"]')
@@ -1856,7 +1735,7 @@ def run_fresh_measure(b, url, fail):
     q = '?s=' + urllib.parse.quote(json.dumps(ref_specs()[1][1]))
     pg, errors = open_app(b, url, 412, 915, query=q)
     cur = pg.evaluate('() => JSON.stringify(window.__rstr.spec())')
-    pg.click('[data-tab="style"]')
+    home(pg)
     pg.click('[data-testid="advanced"]')
     idle(pg)
     for st, pk in [('swiss', {}), ('brutal', {}), ('pomo', {'dialect': 'photocopy'}), ('vapor', {'layout': 'title-sky'})]:
@@ -1893,7 +1772,7 @@ def run_library(b, url, fail, shots=None):
         pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "brutal", mode: "light", pick: { ...x.pick, palette: null, colours: null, layout: null, motif: null, dialect: null, elements: null } }); }')
         idle(pg)
         if pg.get_attribute('[data-testid="advanced"]', 'aria-pressed') != 'true':
-            pg.click('[data-tab="style"]')
+            home(pg)
             pg.click('[data-testid="advanced"]')
             idle(pg)
         own = pg.evaluate('() => window.__rstr.palettes("brutal")')
@@ -1981,4 +1860,142 @@ def run_library(b, url, fail, shots=None):
         if errors:
             fail(f'{at}: page errors ' + '; '.join(errors[:3]))
         print(f'{at}: Any style switch, shelf filter (off: {sorted(set(shelves))}), a Wada palette picked and drawn ({pid}), named with the switch off, Shuffle back to the own list')
+        pg.close()
+
+
+# R30 (spec 10.1): a tab, an action button or a segmented option without an icon, on the screen as shown
+NO_ICON_JS = r'''() => {
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const name = (el) => el.dataset.tab || el.dataset.testid || el.getAttribute('aria-label') || (el.querySelector('[data-fit]') || {}).dataset?.fit || el.className;
+  return [...document.querySelectorAll('.app .tabs button, .app .actions button, .app .seg button')].filter((b) => shown(b) && !b.querySelector('svg')).map(name);
+}'''
+# R30 (spec 10.2): every word Simple shows or names (text, labels, accessible names), for the hidden-names test
+WORDS_JS = r'''() => {
+  const out = [];
+  for (const el of document.querySelectorAll('.app *')) {
+    if (el.closest('.sheet')) continue;
+    for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) out.push(n.textContent);
+    for (const a of ['aria-label', 'title', 'data-fit', 'placeholder', 'alt']) if (el.getAttribute(a)) out.push(el.getAttribute(a));
+  }
+  return out;
+}'''
+
+
+def run_moods(b, url, fail):
+    """Row R30 (spec 10.1, 10.2, 10.4) at both phone sizes: a new design opens on the Mood tab with mood Clean and energy
+    Bold; six mood tiles with live renders; a tile writes its mood's draw and changes neither finish, marks, format, mode
+    nor photo; the energy row; the Colour tab's five proposed palettes (a chip sets pick.palette, New palettes a new
+    colour seed and nothing else, Back the earlier offers); no style, dialect or movement name anywhere in Simple; an
+    icon on every tab, action button and segmented option in both modes; LAYOUT_JS on every Simple screen."""
+    import re
+    for w, h in [(360, 640), (412, 915)]:
+        at = f'app {w}x{h} moods'
+        pg, errors = open_app(b, url, w, h, mood=True)
+        s = spec(pg)
+        if [s['pick'].get('mood'), s['pick'].get('energy')] != ['clean', 'bold']:
+            fail(f'{at}: a new design opens with mood {s["pick"].get("mood")} and energy {s["pick"].get("energy")}, not Clean and Bold')
+        if [t.get_attribute('data-tab') for t in pg.query_selector_all('[data-tab]')] != TABS:
+            fail(f'{at}: Simple shows the tabs {[t.get_attribute("data-tab") for t in pg.query_selector_all("[data-tab]")]}, not {TABS}')
+        if pg.get_attribute('[data-tab="mood"]', 'aria-selected') != 'true':
+            fail(f'{at}: Simple does not open on the Mood tab')
+        hidden = pg.evaluate('() => window.__rstr.moods.hidden()')
+        rx = re.compile(r'\b(' + '|'.join(re.escape(x) for x in hidden) + r')\b', re.I)
+        recipes = [r['id'] for r in pg.evaluate('() => window.__rstr.moods.recipes()')]
+        # the tiles: six, each a live render
+        home(pg)
+        goto(pg, 0)
+        pg.wait_for_timeout(1500)
+        tiles = pg.evaluate('() => [...document.querySelectorAll("button[data-mood]")].map((b) => [b.dataset.mood, b.querySelector("canvas").width])')
+        if [t[0] for t in tiles] != recipes:
+            fail(f'{at}: the mood tiles are {[t[0] for t in tiles]}, not {recipes}')
+        if any(t[1] < 8 for t in tiles):
+            fail(f'{at}: mood tiles without a live render: {[t[0] for t in tiles if t[1] < 8]}')
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, finish: "grain", marks: "light", format: "9:16", mode: "dark", photo: { id: "test-portrait", treatment: "duotone", place: null } }); }')
+        idle(pg)
+        keep = lambda x: json.dumps([x['finish'], x['marks'], x['format'], x['mode'], x['photo'], x.get('logo')], sort_keys=True)
+        words_bad, screens = set(), 0
+        for m in recipes[::-1]:
+            before = spec(pg)
+            want = pg.evaluate('([x, m]) => window.__rstr.moods.layout({ ...x, pick: { ...x.pick, mood: m, energy: x.pick.energy || "bold" } })', [before, m])
+            find(pg, 'mood', f'button[data-mood="{m}"]')
+            tap(pg, f'button[data-mood="{m}"]', expect_change=before['pick'].get('mood') != m)
+            now = spec(pg)
+            if [now['style'], now['pick']['dialect'], now['pick']['elements'], now['pick']['mood']] != [want['style'], want['pick']['dialect'], want['pick']['elements'], m]:
+                fail(f'{at}: the {m} tile drew {now["style"]} {now["pick"]["dialect"]}, its draw is {want["style"]} {want["pick"]["dialect"]}')
+            if keep(now) != keep(before):
+                fail(f'{at}: the {m} tile changed finish, marks, format, mode or photo')
+            for e in ['wild', 'soft', 'bold']:
+                b4 = spec(pg)
+                find(pg, 'mood', f'button[data-energy="{e}"]')
+                tap(pg, f'button[data-energy="{e}"]', expect_change=b4['pick'].get('energy') != e)
+                x = spec(pg)
+                if x['pick'].get('energy') != e or keep(x) != keep(b4) or x['style'] != b4['style'] or x['seeds'] != b4['seeds']:
+                    fail(f'{at}: the {e} energy changed more than the energy and the palette')
+            # every Simple screen of this design: the hidden names, the icons, the layout rules
+            for v in views(pg):
+                if 'sheet' in v:
+                    continue
+                screens += 1
+                for wd in pg.evaluate(WORDS_JS):
+                    for hit in rx.findall(wd):
+                        words_bad.add(f'{hit!r} in {wd[:40]!r} ({m}, {v})')
+                for x in pg.evaluate(NO_ICON_JS):
+                    fail(f'{at} {m}, {v}: no icon on {x}')
+                pg.evaluate('() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                for p_ in pg.evaluate(LAYOUT_JS)[:4]:
+                    fail(f'{at} {m}, {v}: {p_}')
+        for x in sorted(words_bad)[:8]:
+            fail(f'{at}: a style, dialect or movement name in Simple: {x}')
+        # shuffles under a mood: Simple still names no style
+        for i in range(6):
+            tap(pg, '[data-testid="shuffle"]')
+            for t in TABS:
+                pg.click(f'[data-tab="{t}"]')
+                for wd in pg.evaluate(WORDS_JS):
+                    for hit in rx.findall(wd):
+                        fail(f'{at}: after Shuffle {i + 1}, {hit!r} in {wd[:40]!r} on the {t} tab ({spec(pg)["style"]})')
+        # the Colour tab: five chips, the drawn palette first; a chip sets pick.palette; New palettes; Back
+        find(pg, 'colour', 'button[data-offer]')
+        offers = [o['id'] for o in pg.evaluate('(x) => window.__rstr.moods.offers(x)', spec(pg))]
+        shown = pg.evaluate('() => [...document.querySelectorAll("button[data-offer]")].map((b) => b.dataset.offer)')
+        if shown != offers or len(shown) != 5:
+            fail(f'{at}: the Colour tab shows {shown}, the offers are {offers}')
+        sc = pg.evaluate('(x) => window.__rstr.scene(x)', spec(pg))
+        if not shown or sc['palette'] != shown[0] or pg.get_attribute(f'button[data-offer="{shown[0]}"]', 'aria-pressed') != 'true':
+            fail(f'{at}: the design draws {sc["palette"]}, not the first offer {shown[:1]} marked on')
+        tap(pg, f'button[data-offer="{shown[3]}"]')
+        if spec(pg)['pick'].get('palette') != shown[3] or pg.evaluate('(x) => window.__rstr.scene(x).palette', spec(pg)) != shown[3]:
+            fail(f'{at}: the fourth chip did not set and draw pick.palette {shown[3]}')
+        before, box0 = spec(pg), pg.evaluate('(x) => window.__rstr.scene(x).items.filter((i) => !(i.kind === "rect" && i.repair)).map((i) => JSON.stringify([i.kind, i.quad.map((p) => p.map(Math.round))])).join()', spec(pg))
+        find(pg, 'colour', 'button[data-reroll="colour"]')
+        tap(pg, 'button[data-reroll="colour"]')
+        after = spec(pg)
+        box1 = pg.evaluate('(x) => window.__rstr.scene(x).items.filter((i) => !(i.kind === "rect" && i.repair)).map((i) => JSON.stringify([i.kind, i.quad.map((p) => p.map(Math.round))])).join()', after)
+        if after['seeds']['colour'] == before['seeds']['colour'] or any(after['seeds'][f] != before['seeds'][f] for f in FACETS if f != 'colour') or after['pick'].get('palette') is not None or after['style'] != before['style']:
+            fail(f'{at}: New palettes changed more than the colour seed and the palette pick')
+        if box1 != box0:
+            fail(f'{at}: New palettes moved a box', after)
+        find(pg, 'colour', 'button[data-offer]')
+        if pg.evaluate('() => [...document.querySelectorAll("button[data-offer]")].map((b) => b.dataset.offer)') == shown:
+            fail(f'{at}: New palettes left the same five offers')
+        pg.click('[data-testid="back"]')
+        idle(pg)
+        find(pg, 'colour', 'button[data-offer]')
+        if pg.evaluate('() => [...document.querySelectorAll("button[data-offer]")].map((b) => b.dataset.offer)') != shown or spec(pg)['pick'].get('palette') != shown[3]:
+            fail(f'{at}: Back did not return the earlier offers and the chip picked')
+        # Advanced: an icon on every tab, action and segmented option, for a design of each style
+        to_mode(pg, True)
+        nadv = 0
+        for st, pk in [('swiss', {}), ('brutal', {'dialect': 'neo'}), ('brutal', {'dialect': 'raw'}), ('pomo', {'dialect': 'photocopy'}), ('vapor', {})]:
+            pg.evaluate('([st, pk]) => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: st, pick: { ...x.pick, palette: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, ...pk } }); }', [st, pk])
+            idle(pg)
+            for v in views(pg, ADV_TABS):
+                nadv += 1
+                for x in pg.evaluate(NO_ICON_JS):
+                    fail(f'{at} Advanced {st} {pk}, {v}: no icon on {x}')
+        to_mode(pg, False)
+        if errors:
+            fail(f'{at}: page errors {errors[:3]}')
+        print(f'{at}: opens on Mood with Clean and Bold; six live mood tiles, each writes its draw and keeps finish, marks, format, mode and photo; three energies; {screens} Simple screens with no style, dialect or movement name, an icon on every tab, action and option, nothing cut or under 48 px; 6 shuffles name no style; five offers, a chip, New palettes moved no box, Back brought the offers back; {nadv} Advanced screens with an icon on every tab, action and option')
         pg.close()

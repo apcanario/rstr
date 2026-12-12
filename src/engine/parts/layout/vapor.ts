@@ -16,6 +16,7 @@ import type { Rect } from '../../geom';
 import { frameFor } from '../frame';
 import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, type Transform } from '../types';
 import { layoutPicker, sizeControl, transformControl, type Ranged } from '../../controls';
+import { turnPick } from '../../energy';
 
 export const VAPOR_LAYOUTS = ['title-sky', 'title-floor', 'title-window', 'title-band', 'windows', 'tunnel', 'sun-huge', 'orb'];
 /** The layouts with a horizon: the sky gradient above it, the floor below. */
@@ -50,7 +51,7 @@ export const vaporLayout: LayoutPart = {
     if (li < 0 && (motif === 'horizon' || motif === 'mountains') && !HORIZON.includes(name)) name = HORIZON[Math.floor(ul * 32) % 4];
     if (li < 0 && motif === 'grid' && (name === 'windows' || name === 'tunnel')) name = 'title-floor';
     const horizonL = HORIZON.includes(name);
-    let transform: Transform = horizonL ? 'none' : (['none', 'none', 'none', 'none', 'tilt', 'quarter'] as Transform[])[Math.floor(ut * 6)];
+    let transform: Transform = horizonL ? 'none' : turnPick(['none', 'none', 'none', 'none', 'tilt', 'quarter'], ut, spec);
     if (!horizonL && TRANSFORMS.includes(prm['layout.transform'] as Transform)) transform = prm['layout.transform'] as Transform;
     let size: SizeClass = (['small', 'normal', 'normal', 'normal', 'oversize', 'oversize'] as SizeClass[])[Math.floor(us * 6)];
     if (SIZE_CLASSES.includes(prm['layout.size'] as SizeClass)) size = prm['layout.size'] as SizeClass;

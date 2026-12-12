@@ -17,7 +17,8 @@ fails = []
 # comma-separated: e1 (9.2 unpinned, picked, palettes, text layers, transforms), e2 (graphic ends, knock-outs, ghost,
 # copier, fallback, 9.3, marks), e3 (finishes and Glitch against R7), e4 (export times, 9.2.6, variety, full width,
 # weights, Advanced), e5 (photo), library (R29: the Kept fixture's pixels and the own-palette picks, 9.2 with library palettes,
-# the Colour tab's switch and filter), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# the Colour tab's switch and filter), moods (R30: 9.2 and 9.3 for every mood and energy, and the Mood and Colour tabs),
+# export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -840,6 +841,25 @@ with served() as url, browser() as b:
                 for f in r['failures'][:5]:
                     fail(f'library {style} {shelf}: ' + '; '.join(f"{x['rule']} {x['part']} {x['msg']}" for x in f['failures'][:3]), f['spec'])
                 print(f'library {style} {shelf}: {r["count"]} designs, {r["palettes"]} palettes, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+    # row R30 (spec 9.4, 10.4): every mood at every energy, every format and mode, with and without a photo, 9.2 with the
+    # real fonts (the stub run of tests/moods.test.ts holds the 200 seeds; here N // 8 seed sets of each); 9.3 with a
+    # mood set over N // 50
+    if part_on('moods'):
+        tm = time.time()
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        for mood in [r['id'] for r in pg.evaluate('() => window.__rstr.moods.recipes()')]:
+            for photo in [None, {'id': 'test-portrait', 'treatment': None, 'place': None}]:
+                r = pg.evaluate('(o) => window.__rstr.proof.moods(o)', {'moods': [mood], 'n': max(2, N // 8), **({'photo': photo} if photo else {})})
+                for f in r['failures'][:5]:
+                    fail(f'moods {mood}{" photo" if photo else ""}: ' + '; '.join(f"{x['rule']} {x['part']} {x['msg']}" for x in f['failures'][:3]), f['spec'])
+                for sp in r['fallbackSpecs'][:3]:
+                    fail(f'moods {mood}{" photo" if photo else ""}: fell back', sp)
+                print(f'moods {mood}{" with a photo" if photo else ""}: {r["count"]} designs (every energy, format and mode), {r["fallbacks"]} fallbacks of the mood, {r["inherited"]} of the style itself (the same design with no mood falls back too), {len(r["failures"])} failing; drew {r["styles"]}')
+            q = pg.evaluate('(o) => window.__rstr.proof.moodIndependence(o)', {'moods': [mood], 'n': max(1, N // 50)})
+            for f in q['failures'][:5]:
+                fail(f'moods {mood} 9.3: {f["facet"]}', f['spec'])
+            print(f'moods {mood} 9.3: {q["count"]} designs, {len(q["failures"])} moved')
+        print(f'moods took {time.time() - tm:.0f} s')
     print(f'engine checks took {time.time() - t0:.0f} s')
     # row R16 (spec 10.1, 9.4): export sizes, files, strips, the bleed, the honest failure, the export size of marks,
     # finishes and photo
@@ -869,6 +889,9 @@ with served() as url, browser() as b:
         appcheck.run_fresh_measure(b, url, fail)
     if part_on('library'):
         appcheck.run_library(b, url, fail)
+    # row R30: Simple's Mood and Colour tabs, the names Simple never shows, an icon on every tab, action and option
+    if part_on('app') or part_on('moods'):
+        appcheck.run_moods(b, url, fail)
 
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)
 if fails:

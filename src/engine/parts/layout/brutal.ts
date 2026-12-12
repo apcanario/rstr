@@ -26,6 +26,7 @@ import { BRUTAL_DIALECTS, BRUTAL_DIALECT_ODDS, BRUTAL_DIALECT_SALT, NEO_GRAPHICS
 /** The graphics Raw and Neo list (spec 8.3); Heavy lists every one. */
 const BRUTAL_GRAPHICS_OF: Partial<Record<Dialect, string[]>> = { raw: RAW_GRAPHICS, neo: NEO_GRAPHICS };
 import { brutalDialectPlan } from './brutal-dialects';
+import { turnPick } from '../../energy';
 export { BRUTAL_DIALECTS, NEO_LAYOUTS, RAW_LAYOUTS };
 
 /** Every Heavy layout (spec 8.3): R8's eight, R26's three, and `cropped`, which Shuffle never rolls (Advanced only). */
@@ -168,7 +169,7 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     const ul = c.rf(), ut = c.rf(), ua = c.rf(), us = c.rf();
     let name = li >= 0 ? BRUTAL_LAYOUTS[li] : BRUTAL_ROLLED[Math.floor(ul * BRUTAL_ROLLED.length)];
     if (li < 0 && spec.pick.motif && name === 'screen') name = 'title-top';
-    let transform: Transform = (['none', 'none', 'none', 'none', 'tilt', 'quarter'] as Transform[])[Math.floor(ut * 6)];
+    let transform: Transform = turnPick(['none', 'none', 'none', 'none', 'tilt', 'quarter'], ut, spec);
     if (force) { name = force.name; transform = force.transform; }
     if (TRANSFORMS.includes(prm['layout.transform'] as Transform)) transform = prm['layout.transform'] as Transform;
     // a title already up the edge is not turned again (it would read sideways): the style rule wins over Advanced,

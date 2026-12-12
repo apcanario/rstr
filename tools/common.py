@@ -41,7 +41,10 @@ def browser():
             b.close()
 
 
-def open_app(b, url, w=412, h=915, scale=2.625, query='', ctx=None):
+def open_app(b, url, w=412, h=915, scale=2.625, query='', ctx=None, mood=False):
+    """Open the app. A new design starts with mood Clean (spec 10.4, R30), under which Shuffle draws a new style; the
+    checks written before R30 test a design's own style, so unless `mood` is asked for, the design opened takes no mood
+    (as a v3 design opened in Simple, spec 10.4). Row R30's own checks open with `mood=True`."""
     pg = ctx.new_page() if ctx else b.new_page(viewport={'width': w, 'height': h}, device_scale_factor=scale, accept_downloads=True)
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -49,6 +52,9 @@ def open_app(b, url, w=412, h=915, scale=2.625, query='', ctx=None):
     pg.wait_for_function('window.__rstr !== undefined')
     pg.evaluate('() => window.__rstr.ready')
     pg.evaluate('() => window.__rstr.idle()')
+    if not mood and pg.evaluate('() => !!window.__rstr.spec().pick.mood'):
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, mood: null, energy: null } }); }')
+        pg.evaluate('() => window.__rstr.idle()')
     return pg, errors
 
 

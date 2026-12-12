@@ -125,6 +125,23 @@ describe('tags (spec 5.1)', () => {
     expect(tagsOf(['#FFFFFF', '#000000', '#FF0000', '#0060FF'], lt)).toContain('clash');
     expect(tagsOf(['#FFFFFF', '#000000', '#FF0000', '#FF8000'], lt)).not.toContain('clash');
   });
+  // R30 (Carried R30 from R29 S1, S2 and bundle 11 M2): a pastel has a tint; pastel, muted and vibrant are exclusive
+  test('R30: dark ink on bare paper is not pastel; pastel, muted and vibrant are one each; no palette is untagged', () => {
+    const lt = { ground: '#F2EFE8', ink: '#000000' };
+    expect(tagsOf(['#F2EFE8', '#000000'], lt)).not.toContain('pastel');
+    expect(tagsOf(['#F2EFE8', '#000000'], lt)).toContain('muted');
+    // chromotome-dt01's shape: a vivid ink on pastel paper is pastel, not vibrant
+    expect(tagsOf(['#172A89', '#F7F7F3', '#F3ABB0'], { ground: '#F7F7F3', ink: '#172A89' })).toEqual(expect.arrayContaining(['pastel']));
+    expect(tagsOf(['#172A89', '#F7F7F3', '#F3ABB0'], { ground: '#F7F7F3', ink: '#172A89' })).not.toContain('vibrant');
+    // a loudest colour between C 0.10 and 0.15 is muted (it had no tag before R30)
+    expect(tagsOf(['#FFFFFF', '#000000', '#C05A3A', '#3A70B0'], { ground: '#FFFFFF', ink: '#000000' })).toContain('muted');
+    for (const p of LIBRARY) {
+      expect(p.tags.length, p.id).toBeGreaterThan(0);
+      expect(p.tags.filter((t) => t === 'pastel' || t === 'muted' || t === 'vibrant'), p.id).toHaveLength(1);
+    }
+    expect(libraryPalette('riso-black')!.tags).not.toContain('pastel');
+    expect(libraryPalette('chromotome-dt01')!.tags).not.toContain('vibrant');
+  });
 });
 
 describe('shelves (spec 5.1)', () => {

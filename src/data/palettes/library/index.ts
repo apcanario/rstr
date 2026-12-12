@@ -12,8 +12,9 @@ import { CHROMOTOME } from './chromotome';
 import { complete, roleColours, tagsOf } from './complete';
 import { FLAT, FLAT_SOURCE } from './movement';
 import { RISO } from './riso';
-import { SHELVES, type Imported, type LibraryPalette, type Shelf } from './types';
+import { SHELF_LABEL, SHELVES, type Imported, type LibraryPalette, type Shelf } from './types';
 import { WADA } from './wada';
+import { HIDDEN_NAMES } from '../../moods';
 
 export { SHELVES, SHELF_LABEL, TAGS, type LibraryPalette, type Shelf, type Tag } from './types';
 export { complete, tagsOf, oklch, chroma, TAG_RULE } from './complete';
@@ -67,3 +68,20 @@ export const shelvesIn = (list: PickerEntry[]): Shelf[] => SHELVES.filter((s) =>
 /** The name of a palette id for a style: its own list first, then the library. */
 export const paletteName = (style: string, id: string | null | undefined): string | undefined =>
   (HOUSE_LISTS[style] ?? []).find((p) => p.id === id)?.name ?? libraryPalette(id)?.name;
+
+/**
+ * A palette's name as Simple shows it (spec 10.2: no style, dialect or movement name in Simple, R30): a House palette
+ * without its style in brackets, a Flat palette without "Flat", a Chromotome name in words. Advanced keeps the full name.
+ */
+export function plainName(id: string | null | undefined, style?: string): string {
+  const p = libraryPalette(id);
+  if (!p) { const own = style ? (HOUSE_LISTS[style] ?? []).find((x) => x.id === id) : undefined; return own?.name ?? ''; }
+  let n = p.name;
+  if (p.shelf === 'house') n = n.replace(/\s*\([^)]*\)\s*$/, '');
+  if (p.shelf === 'movement') n = n.replace(/^Flat\s+/, '');
+  if (p.shelf === 'chromotome') n = n.replace(/[-_]+/g, ' ').replace(/(\D)(\d)/g, '$1 $2');
+  // a movement's name inside a source's name (chromotome's yuma_punk) is left out; a name left empty takes its shelf's
+  for (const w of HIDDEN_NAMES) n = n.replace(new RegExp(`\\b${w}\\b`, 'gi'), ' ');
+  n = n.replace(/\s+/g, ' ').trim();
+  return n ? n.replace(/^./, (c) => c.toUpperCase()) : SHELF_LABEL[p.shelf];
+}

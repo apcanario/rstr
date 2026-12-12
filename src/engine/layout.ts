@@ -2,6 +2,7 @@
 import { defaultPairing, faceKey, facesOf, PAIRINGS, ROLES, weightsOffered, withWeight, type Pairing } from '../data/pairings';
 import { formOf, type Form, type Mode } from '../data/palettes';
 import { libraryPalette } from '../data/palettes/library';
+import { paletteOffers } from './mood';
 import { FORMATS } from './formats';
 import { check, type Failure } from './invariants';
 import type { Measure } from './measure';
@@ -27,11 +28,13 @@ const capFor = (k: number) => (k <= 0 ? 1 : [1, 0.85, 0.72, 0.6][Math.floor(k / 
 /**
  * The palette (pick, else the colour seed) in the spec's mode. A pick is looked up in the style's own list first, then
  * in the library (spec 5.1, the Any style switch of 10.3), whose forms carry their roles completed; the colour seed
- * draws from the style's own list only, as before R29.
+ * draws from the style's own list, as before R29, unless a mood is set: then it draws from the whole library by the
+ * energy's tags (5.1, 10.4, R30), the first of Simple's five proposed palettes (`paletteOffers`).
  */
 export function choosePalette(spec: Spec): Form {
   const list = palettesOf(spec.style), id = spec.pick.palette;
-  return formOf(list.find((p) => p.id === id) ?? libraryPalette(id) ?? pick(rng(spec.seeds.colour), list), spec.mode);
+  const drawn = () => (spec.pick.mood ? paletteOffers(spec.seeds.colour, spec.pick.energy, 1)[0] : undefined) ?? pick(rng(spec.seeds.colour), list);
+  return formOf(list.find((p) => p.id === id) ?? libraryPalette(id) ?? drawn(), spec.mode);
 }
 /**
  * The pairing the spec asks for: pick.pairing, else the type seed over the style's allowed list; in a style whose
@@ -180,13 +183,18 @@ export function stepLight(T: Pairing, finish: Spec['finish'], weights: (family: 
 
 /**
  * Every form of every palette of the style, the one in use first: light and dark of each, so neither the
- * colour seed nor the mode can move a box.
+ * colour seed nor the mode can move a box. A palette the style does not list (the library, spec 5.1) is checked in its
+ * other mode too, second (R30, Carried R29 from review R29 M3): Light/Dark on a library palette moves no box either.
  */
 function formsFor(spec: Spec, P: Form): Form[] {
   const modes: Mode[] = spec.mode === 'dark' ? ['dark', 'light'] : ['light', 'dark'];
   const all = modes.flatMap((md) => palettesOf(spec.style).map((p) => formOf(p, md)));
-  return [P, ...all.filter((q) => !(q.id === P.id && q.mode === P.mode))];
+  const lib = isForeign(spec, P) ? libraryPalette(P.id) : undefined;
+  const other = lib ? [formOf(lib, P.mode === 'dark' ? 'light' : 'dark')] : [];
+  return [P, ...other, ...all.filter((q) => !(q.id === P.id && q.mode === P.mode))];
 }
+/** A palette the style does not list itself (spec 5.1: a library palette), whose text is repaired from its own colours. */
+const isForeign = (spec: Spec, Q: Form): boolean => !palettesOf(spec.style).some((p) => p.id === Q.id);
 
 /** Times a candidate is solved again after a layer's place failed in another form (Carried R12 from R17). */
 const BAN_TRIES = 24;
@@ -218,17 +226,21 @@ function passesOnce(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, name
       if (!b) return unfit;
       bases.push(b);
     }
-    const pick = photoPick(bases);
+    // the photo's place is picked over the style's own forms only (R30): a library palette (5.1) does not move it, so
+    // the colour seed, which under a mood draws from the library, moves no box (9.3); its text over the photo is
+    // repaired from its own colours below, as all its text is
+    const own = bases.filter((_, i) => !isForeign(spec, forms[i]));
+    const pick = photoPick(own.length ? own : bases);
     if (!pick) return { first: null, failures: [{ rule: 4, part: 'photo', msg: 'text over the photo fails in some form' }] };
     built = bases.map((b) => { const r = composeFinish(b, pick); return { items: r.items, frame: r.plan.frame, transform: r.plan.transform, inert: r.plan.inert }; });
   }
-  const foreign = !palettesOf(spec.style).some((p) => p.id === P.id);
   for (const [qi, Q] of forms.entries()) {
     const r = built ? built[qi] : build(spec, m, Q, T, k);
     if (!r) return unfit;
     let sc = sceneOf(spec, r.items, Q, T, name, measured, r.frame, r.transform, r.inert);
-    // a palette the style does not list (the library, spec 5.1): text under contrast is repaired from its own colours
-    if (Q === P && foreign) sc = repairForm(sc, P).scene;
+    // a palette the style does not list (the library, spec 5.1), in either mode: text under contrast is repaired from
+    // its own colours
+    if (isForeign(spec, Q)) sc = repairForm(sc, Q).scene;
     const f = check(sc, Q === P ? [1, 2, 3, 4, 5] : [4]);
     if (f.length) return { first: null, failures: f };
     if (!first) first = sc;

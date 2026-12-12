@@ -63,6 +63,8 @@ export interface RectItem {
   xf?: Xf;
   fill: Paint;
   plate?: boolean;           // sits under text on purpose
+  /** A plate the contrast repair put under text (a colour edit, or a library palette's text, spec 5, 5.1): not a box of the layout (R30). */
+  repair?: boolean;
   shadow?: { dx: number; dy: number; fill: string };
   stroke?: { colour: string; width: number };
   quad: Quad;                // world, fill only (the shadow is in shadowQuad)
