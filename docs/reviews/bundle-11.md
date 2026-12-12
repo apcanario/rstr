@@ -1,0 +1,74 @@
+# Viewer check: bundle 11 (R28, R29), preview and the palette library
+
+Viewer: a fresh Opus 5.5 agent that had not seen the work. HEAD `11866d4` on `main` (R28 and R29 closed and pushed). Base before the bundle `7480b2a`. Read against `CLAUDE.md`, `docs/RUN.md` 4b, rows R28 and R29 and the Bundle 11 header as they stood before the bundle (`git show 7480b2a:docs/BACKLOG.md`), `docs/reviews/R28.md` and `R29.md` (to avoid repeating closed findings). I changed no source file. Probes ran from scratch scripts in `/tmp/b11/probe/` against the build of HEAD. `npm run check` ran in a copy of the tree (`/tmp/b11/chk`, `cp -a` of HEAD, so its `vite build` did not race the smoke's `dist/`); sheet and smoke ran in the repo. The session server stopped three times during the check (during `check` and smoke `e2`, during `e3`, during `e4`); the detached runs survived and nothing was restarted. After the third stop the main chat asked me to finish without waiting for the rest of the smoke.
+
+## Scripts (this run, 11 to 12 Dec 2026, HEAD 11866d4)
+
+- `npm run sheet` (repo, 23:15 to 23:28): **exit 0**, 0 PROBLEM lines. Wrote `shots/ui-preview.jpg`, `palettes-{movement,wada,riso,chromotome}.jpg`, the Colour tab and preview screens; the sheet's own preview lines read 0 channel values differing at every look.
+- `npm run check` (copy `/tmp/b11/chk`, started 23:15, finished after the first server stop): **exit 0**. tsc clean; vitest 31 files, **649 passed, 1 skipped (650)**, 5717 s; build clean. 9.3 photo lines: Swiss, Postmodern, Vaporwave 0 of 256; Brutalist 4 of 256 (column 4), as before.
+- `npm run smoke`, in parts after the sheet's `vite build` (`RSTR_SMOKE_PARTS`, one at a time from a detached chain, `/tmp/b11/smoke_chain.sh`):
+  - `library`: **exit 0** (1 min 42 s). Kept pixels 672 of 672; every shelf on every style, every palette drawn, 0 fallbacks, 0 failing; `run_library` at both sizes.
+  - `app`: **exit 1** (15 min 26 s), 5 FAIL lines: the known 'eight long headlines' flake (4 lines, Swiss, 360 x 640; Carried R20 (from R26)) and **`FAIL preview 412x915 grunge: back did not close the preview`** (S1). Every other preview line passed.
+  - `e1`: **exit 0** (23 min), no FAIL or WARN line.
+  - `e2`: **exit 0** (36 min), no FAIL or WARN line.
+  - `app` again, alone, from the copy `/tmp/b11/chk` (its `dist/` built by `check` from the same HEAD), while the chain ran `e3` and `e4` on the other core: **exit 0**, "smoke: passed (parts app only)", 0 FAIL lines; neither the flake nor the back-gesture failure showed.
+  - `e3`: **exit 0** (19 min), no FAIL or WARN line.
+  - `e4`: **did not finish before this file was written** (started 01:05, still running at 01:28 on 12 Dec). Its lines so far have no FAIL and four WARN lines, the known export-time ones (Carried R20 (from R23)): `export 9:16 clean swiss zurich: 2.00 x`, `grunge swiss zurich: 2.64 x`, `grunge brutal heavy: 2.68 x` the R7 build, `4x throttle 3:4 grunge: 2.44 x`.
+  - **Not run: `e5`, `export`, `fonts`, `bench`**, and `e4` has no exit line. So the whole smoke was not shown to pass on HEAD in this check. R28 and R29 change no code that `e5` (photo), `export`, `fonts` or `bench` reach beyond what `app`, `library` and `e1` to `e3` cover, but that is my reading, not a run.
+- `node tools/palette_counts.mjs` on HEAD: the counts under R29 line 6.
+
+## Done-when, line by line
+
+### R28. Full-size preview
+
+1. The preview at 1x gives the same pixels as the export of that size (tested): **true**. Smoke `app`, `run_preview`, both sizes: "1x = the 1x PNG", and after each swipe.
+2. At 4x a title edge is as sharp as in a 4x render of the same region: the zoomed canvas is drawn, not scaled (tested on pixels): **true**. This run, all eight looks (Clean, Grain, Grunge at 4x; VHS at 2.3x; both sizes): 0 channel values differ from the whole export at that zoom; title edges 2.20 to 3.02 px in the preview, the same in the zoomed render, 5.84 to 10.44 px in the 1x scaled up. After the real pinch and the resting pan the smoke waits for the zoomed rows to cover the screen (the R28 E1 fix); no FAIL line there.
+3. A swipe left changes the seeds of the unlocked facets only; a swipe right returns the design before it (tested): **true**. `tests/preview.test.ts`; smoke, three swipes each way with Colour and Type locked, both sizes, no FAIL.
+4. Android back closes the preview and does not leave the app (tested in the smoke): **true in the code, not proved in this run**. In the first `app` run, `FAIL preview 412x915 grunge: back did not close the preview` (the preview was still attached 3 s after `go_back()`; the 'left the app' check after it did not fail, so the app stayed and the design was unchanged). The other seven looks closed. See S1. In the second `app` run, alone, all eight looks closed on back and the part passed. So it passed once and failed once in this run.
+5. Outside the preview nothing scrolls or pans, at 360 x 640 and 412 x 915 (tested, as today): **true** (smoke `app`, no FAIL line on the layout check after Close, nor on the drag across the stage).
+6. `shots/ui-preview.jpg` exists: **true** (rewritten by this run's `sheet`).
+
+### R29. The palette library
+
+1. Every palette of every shelf passes the contrast rule of 5 in both forms with its roles completed (tested): **true** (`tests/library.test.ts`; `npm run check` exit 0 this run, 649 passed).
+2. Every tag holds at least 12 palettes, or a threshold was moved (tested): **true**; no threshold moved; the smallest tag is muted, 16 (`node tools/palette_counts.mjs`, this run).
+3. A palette's colours are the same under the four styles (tested): **true** (`tests/library.test.ts`; `complete()` reads no style).
+4. With Any style on, every library palette can be picked for every style and the design passes 9.2 over 100 seeds per shelf and style (tested): **true**. Smoke `library`, this run, exit 0: 4 styles x 5 shelves, every palette drawn, 0 fallbacks, 0 failing; `run_library` passed at both sizes.
+5. The 9.3 tests pass unchanged and every Kept fixture draws the same pixels as before the row (tested): **true**. Smoke `library`: 672 of 672 Kept fixture designs draw the same pixels; no file under `tests/` changed after R29's build but the R29 additions.
+6. The changelog gives the counts the tool printed: **true**. The R29 entry says Wada 348 imported, 135 kept, 213 dropped; Riso 24 written, 24 kept (9 fluorescent); Chromotome 172 imported, 158 kept, 14 dropped; library 369, House 44, Movement 8; per tag pastel 18, muted 16, vibrant 260, fluoro 24, mono 122, clash 29, no tag 43 (Wada 24, Chromotome 19). This run's `node tools/palette_counts.mjs` on HEAD prints exactly these: 369 (house 44, movement 8, wada 135, riso 24, chromotome 158); pastel 18, muted 16, vibrant 260, fluoro 24, mono 122, clash 29; untagged 43; a scratch count of the untagged per shelf gives house 0, movement 0, wada 24, riso 0, chromotome 19; riso sets with the fluoro tag 9. The changelog gives per-tag totals, not per-shelf splits of each tag; the row asks for "palettes per tag", so that is enough.
+7. `shots/palettes-<shelf>.jpg` exists for the four shelves: **true** (`palettes-movement.jpg`, `-wada.jpg`, `-riso.jpg`, `-chromotome.jpg`, rewritten by this run). Which palettes are worth keeping is Pedro's call (H9).
+
+## Findings
+
+### Errors
+
+**E1. A text item can run off the page on the stage, and `check` does not see it: the measure cache keeps widths taken before a face had loaded.** Seen on `shots/screen-412x915-adv-vapor-colour-1.png` and `screen-360x640-adv-vapor-colour-1.png` (and the R29 reviewer saw the same shot in its run): Vaporwave `title-sky`, Outrun, vp-monoton, seed `#0844-7F75`, 3:4; the subtitle reads "A MODULAR IDENTITY SYST" and its last letters are off the right edge. Not R28's or R29's code (an own palette), but the preview shows the stage's pixels at 1x and an export of that page draws the same Scene. Probe (`/tmp/b11/probe/vapor5.py`, `vapor6.py`): following the sheet's steps (Advanced on, then Swiss, Brutalist, Postmodern photocopy and Vaporwave designs loaded in turn), the Scene sets the subtitle in Michroma at 32 px, tracking 13.44, from x 136.7; in the same page with Michroma loaded (`document.fonts.check` true), `measureText` of that run at that size and tracking is 1048.3 px, so it ends at about 1185 on a 1080 page; `window.__rstr.check(spec)` returns no failure. The same spec in a fresh page (`vapor.py`, `vapor4.py`, with and without the font preload) gives a different Scene: 29 px, tracking 12.18, from x 72.5, about 1022 px wide, inside the page, and draws whole. So one spec gives two Scenes (against 9.3) and one of them breaks 9.2 rule 1 on screen without a flag. Cause, by reading: `canvasMeasure` (`src/engine/measure.ts:15-35`) caches every measurement by family, weight, size, tracking and string, with no note of whether the face had loaded; a measurement taken while the face was still loading (the fallback face's widths) stays in the cache for the page's life. Which earlier call measured Michroma before it loaded (style tiles, another tab) was not traced. Fix: do not cache a measurement whose face is not loaded (`document.fonts.check(fontCss(font, px))` false), or clear the cache on `document.fonts` `loadingdone`, and re-solve the stage when a face it used loads; add a smoke check that runs the sheet's sequence and compares the Scene with a fresh page's.
+
+### Should-fix
+
+**S1. Android back did not close the preview within 3 s once in this run (412 x 915, Grunge at 4x).** `tools/appcheck.py:1771-1775`. The 'left the app' check that follows did not fail, so the app stayed. The likely cause is R28 S3, carried: the zoomed rows of a Grunge design are drawn on the main thread, a band at a time with 0.9 to 4.4 s blocks measured by the R28 fixer, and `popstate` waits behind a band; `check` was holding the other core. Not proved: I did not trace it. If that is the cause, it is the same thing Pedro would feel on the phone: back does nothing for a second or more while the zoom sharpens. Fix: with the Worker draw of Carried R28 (S3); until then, drop the zoomed job on `popstate` before anything else, and record the flake under Carried R28 (S3) so a smoke `app` FAIL of this line is not read as new.
+
+**S2. README Status row 11 is stale.** `README.md`, Status table: "R28 done (closed 11 Dec 2026); R29 built (the palette library), in review; Pedro strikes palettes out before bundle 12 (H9)". R29 closed on 11 Dec 2026 (`11866d4`, Done line in `docs/BACKLOG.md`). The bundle close should write "R29 done (closed 11 Dec 2026)" and the viewer check. "What it does today" describes the app as it is, but for M1.
+
+**S3. The eight R29 minor findings are neither applied nor in Carried.** No fixer ran on R29; the R29 changelog entry adds Carried only for S1 and S2. CLAUDE.md: "Carried holds every known fix". R29 M1 (the 9.2 library test does not assert fallbacks), M2 (no pixel proof for hand-picked own palettes), M3 (a library palette's other mode not solved), M4 (designmodo Flat UI not in `public/LICENSES.txt`; CC BY asks for attribution), M5 (README "tagged by rule", 43 are not), M6 (the library repair not in spec 5.1; the last-resort fallback not repaired), M7 (palette picker on page 2 of 3 at 360 x 640, seen again on this run's `screen-360x640-colour-library.png`: page 1 holds Any style and Shelf, the palette is behind the page turn), M8 (stale file name in `tools/palettes.py:282`). Fix: apply them in the bundle fixer (M4 and M5 are one line each), or add each to Carried.
+
+### Minor
+
+**M1. README "every palette ... is tagged by rule" is still in "What it does today"** (R29 M5, open): 43 palettes carry no tag.
+
+**M2. A palette can carry `pastel` and `vibrant` together.** `shots/palettes-chromotome.jpg`, `chromotome-dt01`: "pastel, vibrant, mono". Two tags that read as opposites on one palette; it follows the 5.1 figures, and it matters at R30 when an energy draws by tag. Add to Carried R30 (from R29 S1), which already questions the pastel rule.
+
+**M3. Seen at 360 x 640 in the preview's 1x shot (`screen-360x640-preview-1x.png`, a Swiss Now `ticket` design): the values Lisboa, 23 Nov 2026 and 01 sit on the dashed frame line, which breaks around them, and the left cell above is empty below the title.** Legal (no overlap flagged); older than the bundle (R25). For Pedro's eye with Retouch (from bundle 9).
+
+## Look
+
+What I opened: `shots/ui-preview.jpg`; `screen-360x640-preview-{1x,4x,swiped}.png` (the swiped one in a crop of its lower half); `screen-360x640-colour-library.png`, `screen-412x915-colour-library.png`; `screen-412x915-adv-vapor-colour-1.png` and the top of `screen-360x640-adv-vapor-colour-1.png`; `palettes-movement.jpg` whole and a crop of its first palette; `palettes-riso.jpg` whole; `palettes-wada.jpg` in three bands (rows 1 to 6, the band at 6000 to 7700 px, the last rows); `palettes-chromotome.jpg` in one band (7000 to 8700 px). I did not open every one of the 397 files in `shots/`: the other sheets and screens are of earlier rows and were not changed in kind by this bundle; the palette sheets were opened in bands, not cell by cell.
+
+- Preview: at 1x, at both sizes, the zoom pill and Close sit on black above the design and the hint below it; no control lies on the design. At 4x the type edges are sharp. Controls measure 48 px and over on the shots (the expand button about 47.6 CSS px across its outer drawn ring at 360 x 640, which is antialiasing; the smoke reads the DOM box as 48).
+- Colour tab, 412 x 915: Any style, Shelf, Palette and the swatches on one page; the shelf and palette names whole. At 360 x 640: Any style and Shelf on page 1, the palette on page 2 (S3, R29 M7).
+- The Neo `cards` design on `screen-412x915-colour-library.png` (Wada 2, two colours): the subtitle wraps as "A modular identity / system", one word alone on the second line; the bar chart is drawn in a muddy olive mixed from the two colours. Legal; Pedro's eye.
+- Palette sheets: as the R29 reviewer said, on the Swiss `bands` cell the light and dark forms often look alike because the field is the accent in both; two-colour Wada palettes draw as two-tone posters; near repeats on Chromotome (`dt02` and `dt02b`) and Riso. `riso-black` carries `pastel` (Carried R30 (from R29 S1)). Which palettes stay is Pedro's call (H9); nothing here says a palette looks good.
+
+## Verdict
+
+**fix.** 1 error, 3 should-fix, 3 minor. Every Done-when line of R28 and R29 is true on HEAD but R28 line 4, which is true in the code and failed once in two `app` runs here (S1). E1 is older than the bundle and not caused by it, but it is a 9.2 and 9.3 break on screen that no script catches, and the preview shows it at 1x; it goes to the fixer with a test that fails before the fix. S2 and S3 are the close's record. Whether the preview and the palettes look right is Pedro's call (H9); nothing here says they look good.
