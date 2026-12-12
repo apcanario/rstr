@@ -145,9 +145,10 @@ describe('shelves (spec 5.1)', () => {
   test('Le Corbusier\'s Polychromie is not imported', () => {
     for (const p of LIBRARY) expect(`${p.id} ${p.name} ${p.source}`, p.id).not.toMatch(/corbusier|polychrom/i);
   });
-  test('the three licences are in public/LICENSES.txt', () => {
+  test('the three licences and the Flat UI notice are in public/LICENSES.txt (review R29 M4)', () => {
     const t = readFileSync(new URL('../public/LICENSES.txt', import.meta.url), 'utf8');
-    for (const n of ['dictionary-of-colour-combinations 1.0.2', 'riso-colors 1.0.1', 'chromotome 1.21.4']) expect(t, n).toContain(n);
+    for (const n of ['dictionary-of-colour-combinations 1.0.2', 'riso-colors 1.0.1', 'chromotome 1.21.4', 'designmodo-flat-ui 2.3.0']) expect(t, n).toContain(n);
+    expect(t).toContain('Attribution: Flat UI Free by Designmodo');
     expect(t.match(/MIT License|The MIT License/g)!.length).toBeGreaterThanOrEqual(3);
   });
 });
@@ -190,6 +191,8 @@ describe('9.2 with Any style on: every library palette on every style (stub meas
       expect(r.count).toBe(n);
       // every palette of the shelf was drawn at least once
       expect(r.palettes).toBe(pickerList(style, true, shelf).length);
+      // review R29 M1: a fallback passes 9.2 by shortening the text, so none is allowed
+      expect(r.fallbacks, `${style} ${shelf}`).toBe(0);
       expect(r.failures.map((f) => `${f.spec.pick.palette} ${f.spec.format} ${f.spec.mode}: ${f.failures.map((x) => `${x.rule} ${x.part} ${x.msg}`).join('; ')}`)).toEqual([]);
     }, 600000);
   }

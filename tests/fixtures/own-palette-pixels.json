@@ -1,0 +1,5287 @@
+{
+"from": "build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels",
+"specs": [
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "paper",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "paper",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "signal",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "signal",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "night",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "night",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "yellow",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "yellow",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "cobalt",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "cobalt",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "pine",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "pine",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "orange",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "orange",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "magenta",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "magenta",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "mono",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "mono",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "vermilion",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "vermilion",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "black",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "black",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "riso",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "riso",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "teal",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "teal",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "ultramarine",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "swiss",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "ultramarine",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": "top"
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "concrete",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "concrete",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "blackout",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "blackout",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "hazard",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "hazard",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "alarm",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "alarm",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "klein",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "klein",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "steel",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "steel",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "acid",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "acid",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "riot",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "riot",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "plain",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "plain",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "newsprint",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "newsprint",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "link",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "link",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "terminal",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "terminal",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "pop",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "pop",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "clash",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "brutal",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "clash",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "milano",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "milano",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "arcade",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "arcade",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "citrus",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "citrus",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "lilac",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "lilac",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "bubblegum",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "bubblegum",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "terrazzo",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "terrazzo",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "lagoon",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "lagoon",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "riso",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "pomo",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "off",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "riso",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "sunset",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "sunset",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "night",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "night",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "miami",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "miami",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "mint",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "mint",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "grape",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "grape",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "outrun",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "outrun",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "lagoon",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "lagoon",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "light",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "peach",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+},
+{
+"v": 1,
+"style": "vapor",
+"format": "3:4",
+"mode": "dark",
+"finish": "clean",
+"marks": "full",
+"seeds": {
+"layout": 1115035207,
+"colour": 1782620777,
+"graphic": 3059277216,
+"type": 2870825010
+},
+"pick": {
+"palette": "peach",
+"colours": null,
+"pairing": null,
+"motif": null,
+"layout": null,
+"dialect": null
+},
+"photo": null,
+"params": {},
+"text": {
+"title": {
+"on": true,
+"v": "Signal",
+"pos": null
+},
+"subtitle": {
+"on": true,
+"v": "A modular identity system",
+"pos": null
+},
+"info": {
+"on": true,
+"v": [
+{
+"k": "Where",
+"v": "Lisboa"
+},
+{
+"k": "When",
+"v": "23 Nov 2026"
+},
+{
+"k": "Edition",
+"v": "01"
+}
+],
+"pos": null
+},
+"caption": {
+"on": true,
+"v": "Vol. 01 \u2014 generated, not drawn",
+"pos": null
+}
+}
+}
+],
+"hashes": [
+"4557a058:6220800",
+"b5573c1b:6220800",
+"590a64e0:6220800",
+"2c07670a:6220800",
+"c97688df:6220800",
+"cc6875e5:6220800",
+"7ae12847:6220800",
+"16e43b2f:6220800",
+"e5028857:6220800",
+"5480a5cf:6220800",
+"e02b437c:6220800",
+"4926a9dd:6220800",
+"3a9e21d:6220800",
+"6f8ab7de:6220800",
+"63e49c8:6220800",
+"3e95dbb9:6220800",
+"d1d59757:6220800",
+"fe15ee91:6220800",
+"1718e553:6220800",
+"353ce7f:6220800",
+"56899f4a:6220800",
+"89eed3dc:6220800",
+"8d8d5af5:6220800",
+"32d7b764:6220800",
+"1cb7a57a:6220800",
+"765a7569:6220800",
+"5010ae9f:6220800",
+"f96585e5:6220800",
+"9ed7a408:6220800",
+"d8ae20c8:6220800",
+"806f4b94:6220800",
+"2f3de7cd:6220800",
+"45fd74c3:6220800",
+"a96909a4:6220800",
+"f7f6ee97:6220800",
+"c6870934:6220800",
+"67338017:6220800",
+"93144d3c:6220800",
+"db05e327:6220800",
+"f14869bd:6220800",
+"8ae7d16d:6220800",
+"9d089346:6220800",
+"20fe95b6:6220800",
+"2d661b37:6220800",
+"e2def55c:6220800",
+"aa922fd9:6220800",
+"910d63c:6220800",
+"eed569e3:6220800",
+"f0a6b23c:6220800",
+"10f963ac:6220800",
+"7bb6e953:6220800",
+"c18616ed:6220800",
+"d9726657:6220800",
+"a87188fd:6220800",
+"424dc4e:6220800",
+"b1922ee0:6220800",
+"82676680:6220800",
+"f5deb83d:6220800",
+"2e68f73c:6220800",
+"de993f43:6220800",
+"e28ed53e:6220800",
+"42247dc7:6220800",
+"ff3b8627:6220800",
+"f384ad51:6220800",
+"71f9678a:6220800",
+"b59356a8:6220800",
+"7960dbbf:6220800",
+"eb46bbaa:6220800",
+"32226bb2:6220800",
+"23b96f0b:6220800",
+"98aad75:6220800",
+"eee8dcce:6220800",
+"110aa938:6220800",
+"db24c0c2:6220800",
+"dc54d3f6:6220800",
+"3ecd60fe:6220800",
+"6236e116:6220800",
+"94e403cd:6220800",
+"62b6b581:6220800",
+"482ee92b:6220800",
+"2fe4271e:6220800",
+"d0fbb539:6220800",
+"6ed68827:6220800",
+"6d3da6bb:6220800",
+"f667f16e:6220800",
+"4da93e9d:6220800",
+"18cbccde:6220800",
+"c2d7ecc1:6220800"
+]
+}

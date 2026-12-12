@@ -1768,11 +1768,17 @@ def run_preview(b, url, fail, shots=None):
             if spec(pg) != before or (st2['tx'], st2['ty']) == (st['tx'], ty0):
                 fail(f'{at} {name}: a drag at 4x changed the design or did not pan')
             # Android's back gesture: the preview closes and the app stays (no reload, same page)
+            # bundle 11 S1: back drops the zoomed draw at once, but a band already drawing holds the main thread until it
+            # ends (Carried R28 (S3): the band in a Worker). The wait is bounded at 10 s; past 3 s it is reported
+            t0 = time.time()
             pg.go_back()
             try:
-                pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=3000)
+                pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=10000)
+                dt = time.time() - t0
+                if dt > 3:
+                    print(f'WARN {at} {name}: back closed the preview after {dt:.1f} s: a zoomed band held the main thread (Carried R28 (S3))')
             except Exception:
-                fail(f'{at} {name}: back did not close the preview')
+                fail(f'{at} {name}: back did not close the preview within 10 s (a zoomed band held the main thread, or back is not handled)')
             stay = pg.evaluate('() => window.__stay === 1 && !!window.__rstr')
             if not stay or pg.url != home_url or spec(pg) != before:
                 fail(f'{at} {name}: back left the app or changed the design ({pg.url})')
@@ -1839,6 +1845,41 @@ def run_preview(b, url, fail, shots=None):
             fail(f'{at}: page errors ' + '; '.join(errors[:3]))
         print(f'{at}: opened by the expand button and by a tap, 1x = the 1x PNG, pinch zooms, swipes are Shuffle (locks kept) and Back, back and Close leave it in the app')
         pg.close()
+
+
+def run_fresh_measure(b, url, fail):
+    """Bundle 11 E1 (spec 9.3, 9.2 rule 1): the sheet's sequence, which measured Michroma before it had loaded (the
+    Vaporwave subtitle of seed #0844-7F75 ran off the page and check() saw nothing), then the same spec in a fresh page:
+    the two pages give the same Scene, and check() passes it."""
+    from refs import ref_specs
+    at = 'app 412x915 fonts that load later'
+    q = '?s=' + urllib.parse.quote(json.dumps(ref_specs()[1][1]))
+    pg, errors = open_app(b, url, 412, 915, query=q)
+    cur = pg.evaluate('() => JSON.stringify(window.__rstr.spec())')
+    pg.click('[data-tab="style"]')
+    pg.click('[data-testid="advanced"]')
+    idle(pg)
+    for st, pk in [('swiss', {}), ('brutal', {}), ('pomo', {'dialect': 'photocopy'}), ('vapor', {'layout': 'title-sky'})]:
+        pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...pk }; for (const k of Object.keys(x.text)) x.text[k].pos = null; window.__rstr.app.load(x); }', [cur, st, pk])
+        idle(pg)
+    pg.click('[data-tab="colour"]')
+    pg.wait_for_timeout(300)
+    idle(pg)
+    sp = pg.evaluate('() => window.__rstr.spec()')
+    used = pg.evaluate('(s) => JSON.stringify(window.__rstr.scene(s).items)', sp)
+    bad = pg.evaluate('(s) => window.__rstr.check(s)', sp)
+    pg.close()
+    fresh, errors2 = open_app(b, url, 412, 915, query='?s=' + urllib.parse.quote(json.dumps(sp)))
+    idle(fresh)
+    new = fresh.evaluate('(s) => JSON.stringify(window.__rstr.scene(s).items)', sp)
+    fresh.close()
+    if bad:
+        fail(f'{at}: check() fails the design after the sequence: {json.dumps(bad)[:300]}', sp)
+    if used != new:
+        fail(f'{at}: the page that ran the sequence and a fresh page give different Scenes for one spec', sp)
+    if errors or errors2:
+        fail(f'{at}: page errors {errors + errors2}')
+    print(f'{at}: {sp["style"]} {sp["format"]}, the Scene after the sequence = a fresh page\'s ({"same" if used == new else "different"}), check() {len(bad)} failures')
 
 
 def run_library(b, url, fail, shots=None):

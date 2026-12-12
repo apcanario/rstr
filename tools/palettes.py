@@ -238,6 +238,14 @@ def ts(shelf, kept):
     return '\n'.join(lines) + '\n'
 
 
+# review R29 M4: the Flat set (src/data/palettes/library/movement.ts) is written by hand from designmodo Flat UI Free, not
+# imported here; its notice is kept in the same block so a run of this tool does not drop it
+FLAT_UI = ('designmodo-flat-ui', '2.3.0', '''Flat UI Free (2013) by Designmodo, https://github.com/designmodo/Flat-UI
+The Movement shelf's Flat set takes the colour values and names of less/variables.less of the npm package
+designmodo-flat-ui 2.3.0, licensed under the MIT License and Creative Commons Attribution 3.0
+(CC BY 3.0, https://creativecommons.org/licenses/by/3.0/). Attribution: Flat UI Free by Designmodo.''')
+
+
 def write_licences(texts):
     start, end = '=== PALETTE LICENCES (tools/palettes.py) ===', '=== END PALETTE LICENCES ==='
     body = open(LICENCES, encoding='utf8').read()
@@ -277,9 +285,9 @@ def main():
             f.write(ts(shelf, kept))
         extra = f', {len(RISO_SETS)} sets written from them' if shelf == 'riso' else ''
         print(f'{shelf}: {name} {ver} ({pj.get("license")}): {in_source} in the source{extra}; imported {len(pals)}, kept {len(kept)}, dropped {len(dropped)}; one ground only (light = dark) {same}')
-    write_licences(licences)
+    write_licences(licences + [FLAT_UI])
     print(f'licences: {", ".join(n for n, _, _ in licences)} written to public/LICENSES.txt')
-    # the tags are computed by the app's own rule (src/data/palettes/library/tags.ts), so the count is the app's
+    # the tags are computed by the app's own rule (src/data/palettes/library/complete.ts), so the count is the app's
     r = subprocess.run(['node', os.path.join('tools', 'palette_counts.mjs')], cwd=ROOT, capture_output=True, text=True)
     sys.stdout.write(r.stdout)
     if r.returncode:

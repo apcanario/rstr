@@ -294,7 +294,10 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
     if (r.first) return { scene: done(r.first), tried: CANDIDATES + 1, failures: last };
   }
   const r = build(tries[tries.length - 1], m, P, T, -1);
-  return { scene: done(sceneOf(spec, r?.items ?? [], P, T, 'fallback', measured, r?.frame ?? '', r?.transform ?? 'none', r?.inert)), tried: CANDIDATES + 1, failures: last };
+  let fb = sceneOf(spec, r?.items ?? [], P, T, 'fallback', measured, r?.frame ?? '', r?.transform ?? 'none', r?.inert);
+  // a library palette (spec 5.1) is repaired here too, as in every candidate (review R29 M6); an own palette never is
+  if (!palettesOf(spec.style).some((p) => p.id === P.id)) fb = repairForm(fb, P).scene;
+  return { scene: done(fb), tried: CANDIDATES + 1, failures: last };
 }
 
 /**

@@ -39,6 +39,8 @@ export interface Zoomed { z: number; W: number; H: number; y0: number; y1: numbe
  */
 export async function renderZoom(canvas: HTMLCanvasElement | OffscreenCanvas, spec: Spec, use: Use, z: number, from: number, to: number, step: () => Promise<boolean>): Promise<Zoomed | null> {
   const sc = sceneOf(spec, browserMeasure(), use), D = zoomDims(sc.w, sc.h, z);
+  // a step between the layout and the first band, so back or a finger is answered between the two (bundle 11 S1)
+  if (!(await step())) return null;
   const [y0, y1] = zoomRows(D.trimH, from, to);
   const d = await renderRowsStepped(spec, sc, D, y0, y1, step);
   if (!d) return null;

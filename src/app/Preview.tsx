@@ -22,6 +22,8 @@ export interface PreviewHooks {
   state(): { zoom: number; label: string; tx: number; ty: number; box: Box; fit: Box; sharp: (Zoomed & { shown: boolean }) | null };
   /** Zoom to z with the design's point (fx, fy), as fractions of its width and height, at the box's centre; resolves once drawn. */
   zoomTo(z: number, fx: number, fy: number): Promise<boolean>;
+  /** Drop the zoomed draw at its next step: the first thing back does (bundle 11 S1), before the preview unmounts. */
+  cancel(): void;
 }
 
 interface Props {
@@ -52,6 +54,8 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
   pzRef.current = pz; boxRef.current = box; fitRef.current = fit; drawnRef.current = drawn; keyRef.current = key;
   const g = useRef<Gesture>(NO_GESTURE);
   const waiters = useRef<((drawn: boolean) => void)[]>([]);
+  /** Set by back (cancel): no zoomed band is drawn after it. */
+  const dead = useRef(false);
 
   // the box's size, now and on resize, and the bands its controls take (review R28 S2): Close and the zoom level above,
   // the hint below, each with 8 px of black between it and the design
@@ -75,7 +79,7 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
     if (pz.z <= 1 || !box.w) { waiters.current.splice(0).forEach((f) => f(true)); return; }
     let stop = false;
     // the job is dropped when the view or the design changes, or a finger goes down (review R28 S3)
-    const alive = () => !stop && g.current.stroke.mode === 'none' && keyRef.current === key;
+    const alive = () => !stop && !dead.current && g.current.stroke.mode === 'none' && keyRef.current === key;
     const t = setTimeout(async () => {
       if (!alive()) return;
       const snap = settleStep(pz, g.current.mid, box, fit);
@@ -106,6 +110,7 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
       waiters.current.push(ok);
       setPz(clamp({ z: zq, tx: b.w / 2 - fx * f.w * zq, ty: b.h / 2 - fy * f.h * zq }, b, f));
     }),
+    cancel: () => { dead.current = true; },
   };
 
   const at = (e: PointerEvent): [number, number] => { const r = boxEl.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };

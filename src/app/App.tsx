@@ -282,7 +282,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
   const closePreview = () => { if (previewRef.current) history.back(); };
   useEffect(() => {
-    const f = () => { if (previewRef.current) setPreview(false); };
+    // the zoomed draw is dropped first, so no band of it runs before the preview closes (bundle 11 S1)
+    const f = () => { if (previewRef.current) { previewHooks.current?.cancel(); setPreview(false); } };
     addEventListener('popstate', f);
     return () => removeEventListener('popstate', f);
   }, []);
@@ -764,10 +765,11 @@ export function App({ ready }: { ready: Promise<void> }) {
     graphic: paged([...gAll.filter((c) => !gLib.includes(c) && c.where.at !== 'element').map(ctlRow), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctlRow),
       ...switchRows(gAll.filter((c) => c.where.at === 'element'), 'Elements')]),
     type: paged([...tabRows('type').map(ctlRow), newRow('type')]),
+    // the palette first, then Any style and the shelf (review R29 M7: at 360 x 640 the palette had moved to page 2)
     colour: paged([
+      ...(adv?.tabs.colour ?? []).map(ctlRow),
       anyRow,
       shelfRow,
-      ...(adv?.tabs.colour ?? []).map(ctlRow),
       ...chunk(colours, SWATCH_ROW).map((part, k) => <div class="swatches" data-row={'colours-' + k}>{part.map((d, j) => swatch(d, k * SWATCH_ROW + j))}</div>),
       <div class="captioned" data-row="colour-reset">
         <button class="reset" data-testid="colour-reset" disabled={!edited} onClick={() => commit(resetColours)}><L t="Reset" /></button>

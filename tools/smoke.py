@@ -16,8 +16,8 @@ fails = []
 # R25: the run in parts, for a machine that cannot hold one 90-minute run. RSTR_SMOKE_PARTS names the parts to run,
 # comma-separated: e1 (9.2 unpinned, picked, palettes, text layers, transforms), e2 (graphic ends, knock-outs, ghost,
 # copier, fallback, 9.3, marks), e3 (finishes and Glitch against R7), e4 (export times, 9.2.6, variety, full width,
-# weights, Advanced), e5 (photo), library (R29: the Kept fixture's pixels, 9.2 with library palettes, the Colour tab's
-# switch and filter), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# weights, Advanced), e5 (photo), library (R29: the Kept fixture's pixels and the own-palette picks, 9.2 with library palettes,
+# the Colour tab's switch and filter), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -832,6 +832,7 @@ with served() as url, browser() as b:
     # every library palette can be picked for every style, 9.2 over 100 seeds per shelf and style with the real fonts
     if part_on('library'):
         keptpixels.compare(pg, fail)
+        keptpixels.compare_own(pg, fail)
         for style in STYLES:
             for shelf in pg.evaluate('() => window.__rstr.library.shelves()'):
                 n = max(N // 2, len(pg.evaluate('([s, sh]) => window.__rstr.library.picker(s, true, sh)', [style, shelf])))
@@ -864,6 +865,8 @@ with served() as url, browser() as b:
         appcheck.run_fullest(b, url, fail)
         # row R28: the full-size preview
         appcheck.run_preview(b, url, fail)
+        # bundle 11 E1: widths measured before a face loaded are not kept
+        appcheck.run_fresh_measure(b, url, fail)
     if part_on('library'):
         appcheck.run_library(b, url, fail)
 

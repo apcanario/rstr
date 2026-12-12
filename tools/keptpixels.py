@@ -7,6 +7,12 @@ part draws them again and fails on any that differ.
 
   python3 tools/keptpixels.py --write PATH [--dist DIR]   record the hashes of the build in DIR (default dist/)
   python3 tools/keptpixels.py [--dist DIR]                compare with tests/fixtures/kept-pixels.json
+
+Review R29 M2: none of the 672 has a hand-picked palette, the case `choosePalette` changed for. own-palette-pixels.json
+holds every own palette of each style picked by hand on one Kept design of that style (its first 3:4 one), light and
+dark (88 designs), hashed on the same build before R29; smoke's `library` part compares them as it does the 672.
+
+  python3 tools/keptpixels.py --write-own PATH [--dist DIR]   record the own-palette picks of the build in DIR
 """
 import argparse, json, os, sys, time
 from common import ROOT, browser, open_app, served
@@ -14,6 +20,31 @@ import fontcheck
 
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'v1-kept.json')
 HASHES = os.path.join(ROOT, 'tests', 'fixtures', 'kept-pixels.json')
+OWN = os.path.join(ROOT, 'tests', 'fixtures', 'own-palette-pixels.json')
+
+
+def own_specs(pg):
+    """Every own palette of each style, picked by hand on the style's first 3:4 Kept design, light and dark."""
+    kept = [f['spec'] for f in json.load(open(FIXTURE))]
+    out = []
+    for style in ['swiss', 'brutal', 'pomo', 'vapor']:
+        base = next(s for s in kept if s['style'] == style and s['format'] == '3:4')
+        for pid in pg.evaluate('(st) => window.__rstr.palettes(st)', style):
+            for mode in ['light', 'dark']:
+                out.append({**base, 'mode': mode, 'pick': {**base['pick'], 'palette': pid}})
+    return out
+
+
+def compare_own(pg, fail):
+    """Smoke: the own-palette picks against their recorded hashes (review R29 M2)."""
+    t0 = time.time()
+    rec = json.load(open(OWN))
+    got = [pg.evaluate('(s) => window.__rstr.pixels(s)', s) for s in rec['specs']]
+    off = [i for i, (a, b) in enumerate(zip(rec['hashes'], got)) if a != b]
+    for i in off[:10]:
+        fail(f'own palette pixels: {rec["specs"][i]["style"]} {rec["specs"][i]["pick"]["palette"]} {rec["specs"][i]["mode"]} draws other pixels than before R29', rec['specs'][i])
+    print(f'own palette pixels: {len(got) - len(off)} of {len(got)} hand-picked own palettes draw the same pixels as before R29 ({time.time() - t0:.0f} s)')
+    return off
 
 
 def hashes(pg):
@@ -39,17 +70,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dist')
     ap.add_argument('--write')
+    ap.add_argument('--write-own')
     a = ap.parse_args()
     fails = []
     with served(a.dist) as url, browser() as b:
         pg, errors = open_app(b, url)
         if not fontcheck.preload(pg, fails.append):
             sys.exit('no font bundle: ' + '; '.join(fails))
-        if a.write:
+        if a.write_own:
+            specs = own_specs(pg)
+            json.dump({'from': 'build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels', 'specs': specs, 'hashes': [pg.evaluate('(s) => window.__rstr.pixels(s)', s) for s in specs]}, open(a.write_own, 'w'), indent=0)
+            print('wrote', a.write_own, len(specs))
+        elif a.write:
             json.dump({'from': 'build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels', 'hashes': hashes(pg)}, open(a.write, 'w'), indent=0)
             print('wrote', a.write)
         else:
             compare(pg, fails.append)
+            compare_own(pg, lambda m, s=None: fails.append(m))
         fails += errors
     for f in fails:
         print('FAIL', f)

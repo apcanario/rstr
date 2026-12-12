@@ -8,11 +8,30 @@ import type { Scene } from './scene';
 import type { Spec } from './spec';
 
 let shared: Measure | null = null;
-/** A Measure on a small canvas of its own, cached across calls. */
+let sharedFaces = '';
+/**
+ * Which faces the page can measure with: how many faces its font set holds and how many of them have loaded. A face
+ * not yet in the set, or in it and still loading, is measured in a fallback face; the count moves when it lands.
+ */
+function facesKey(): string {
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+  if (!fonts) return '';
+  let loaded = 0;
+  fonts.forEach((f) => { if (f.status === 'loaded') loaded++; });
+  return `${fonts.size}/${loaded}`;
+}
+/**
+ * A Measure on a small canvas of its own, cached across calls while the loaded faces stay the same. When a face
+ * loads, the next call gives a new Measure, so no width taken in a fallback face before it loaded is used again
+ * (bundle 11 E1: a subtitle measured in the fallback face before its face loaded kept that width, and the stage drew
+ * a Scene a fresh page does not draw). Everything keyed by the Measure (the layer memo and bans) starts afresh with it.
+ */
 export function browserMeasure(): Measure {
-  if (shared) return shared;
+  const key = facesKey();
+  if (shared && key === sharedFaces) return shared;
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(8, 8) : Object.assign(document.createElement('canvas'), { width: 8, height: 8 });
   shared = canvasMeasure(c.getContext('2d') as Ctx);
+  sharedFaces = key;
   return shared;
 }
 

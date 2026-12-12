@@ -957,4 +957,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+================================================================
+designmodo-flat-ui 2.3.0
+================================================================
+Flat UI Free (2013) by Designmodo, https://github.com/designmodo/Flat-UI
+The Movement shelf's Flat set takes the colour values and names of less/variables.less of the npm package
+designmodo-flat-ui 2.3.0, licensed under the MIT License and Creative Commons Attribution 3.0
+(CC BY 3.0, https://creativecommons.org/licenses/by/3.0/). Attribution: Flat UI Free by Designmodo.
+
 === END PALETTE LICENCES ===
