@@ -141,6 +141,20 @@ export const human = (id: string) => (id ? id.charAt(0).toUpperCase() + id.slice
 export function choice(id: string, label: string, where: Where, facet: Facet | null, values: readonly Value[], labels: (v: Value) => string = (v) => human(String(v)), auto = true): Choice {
   return { kind: 'choice', id, label, where, facet, options: [...(auto ? [{ v: null, label: 'Auto' }] : []), ...values.map((v) => ({ v, label: labels(v) }))] };
 }
+/**
+ * The value a stepper's previous (-1) or next (1) sets (spec 10.3): from the value set, or unset from what the design
+ * draws; a value the options do not hold steps to the start or the end of the list. A step that lands on the value
+ * already set (unset, from the last option drawn, next is Auto, which is unset) steps once more, so the stepper never
+ * sticks (review R31 M11: from the last palette drawn, Next set nothing however often it was tapped). Pure.
+ */
+export function stepChoice(c: Choice, cur: Value, dir: 1 | -1): Value {
+  const n = c.options.length, at = cur === null && c.drawn !== undefined ? c.drawn : cur;
+  const found = c.options.findIndex((o) => o.v === at), i = Math.max(0, found);
+  if (found < 0 && cur !== null && c.outside !== undefined) return c.options[dir > 0 ? Math.min(1, n - 1) : n - 1].v;
+  let k = (i + dir + n) % n;
+  if (c.options[k].v === cur && n > 1) k = (k + dir + n) % n;
+  return c.options[k].v;
+}
 export const paramChoice = (key: string, label: string, values: readonly Value[], labels?: (v: Value) => string): Choice =>
   choice(key, label, { at: 'params', key }, facetOfParam(key), values, labels);
 

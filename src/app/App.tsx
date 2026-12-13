@@ -30,8 +30,9 @@ import { addLogo, ensureLogo, pruneLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
 import { photoOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
-import { apply, editedForm, human, read, setColour, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
-import { logoThumb } from '../engine/logodraw';
+import { apply, editedForm, human, read, setColour, stepChoice, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
+import { logoThumb, releaseLogos } from '../engine/logodraw';
+import { LogoRefused } from '../engine/svg';
 import { BLACK_ID, LOGO_BLACK, LOGO_WHITE, WHITE_ID } from '../data/palettes/system';
 import type { GraphicItem } from '../engine/scene';
 import { FAMILIES } from '../engine/elements';
@@ -233,7 +234,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [photoGone, setPhotoGone] = useState(false);
   const fileIn = useRef<HTMLInputElement>(null);
   /** Logo page (spec 8.10, 10.3): the same states for the logo's file, and the logo colour By colour is mapping now. */
-  const [logoState, setLogoState] = useState<'' | 'reading' | 'failed'>('');
+  const [logoState, setLogoState] = useState<'' | 'reading' | 'failed' | 'large' | 'deep'>('');
   const [logoGone, setLogoGone] = useState(false);
   const [logoFrom, setLogoFrom] = useState(0);
   const logoIn = useRef<HTMLInputElement>(null);
@@ -264,6 +265,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   // released after each draw and read from the phone again when a design needs them
   const keptShown = useRef<(string | undefined)[]>([]);
   keptShown.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).map((k) => k.photo?.id) : [];
+  // the logos of the Kept page shown (review R31 S6): kept decoded with the current design's, every other one released
+  const keptLogos = useRef<(string | undefined)[]>([]);
+  keptLogos.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).map((k) => k.logo?.id) : [];
 
   const draw = (s: Spec) => {
     const my = ++token.current;
@@ -275,6 +279,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       setLogoGone(!!s.logo && !hasLogo);
       const sc = render(cv.current, s, null, use);
       releasePhotos([s.photo?.id, ...keptShown.current]);
+      releaseLogos([s.logo?.id, ...keptLogos.current]);
       drawn.current = d;
       drawnSpec.current = s;
       drawnScene.current = sc;
@@ -321,7 +326,9 @@ export function App({ ready }: { ready: Promise<void> }) {
     // the Scene on the stage when it was drawn from this spec (review R12 M4), else one solve of it
     const drawnOf = (x: Spec) => (drawnSpec.current === x && drawnScene.current ? drawnScene.current : sceneOf(x, undefined, scene ? { pairing: scene.pairing } : {}));
     const held = locksRef.current.layout && s.photo ? holdPhoto(s, drawnOf(s)) : s;
-    const r = shuffleFresh(held, locksRef.current, recentShuffles.current, shuffleKey);
+    // a draw whose logo finds no room is drawn again, as a repeat is, so only a design pinned by hand loses its logo (review R31 S5)
+    const noRoom = (x: Spec) => !!x.logo && !!logoOf(x.logo.id) && !sceneOf(x).logo?.drawn;
+    const r = shuffleFresh(held, locksRef.current, recentShuffles.current, shuffleKey, undefined, noRoom);
     recentShuffles.current = r.recent;
     return preferAvailable(r.spec, locksRef.current.type);
   });
@@ -522,6 +529,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         const box = c.parentElement.getBoundingClientRect(), [W, H] = FORMATS[s.format];
         thumb(c, s, Math.min(box.width - 8, ((box.height - 8) * W) / H) * devicePixelRatio, resolvePairing(s, available));
         releasePhotos([docRef.current.spec.photo?.id, ...keptShown.current]);
+        releaseLogos([docRef.current.spec.logo?.id, ...keptLogos.current]);
       });
     });
     return () => { stop = true; };
@@ -676,14 +684,14 @@ export function App({ ready }: { ready: Promise<void> }) {
       // a stepper through Auto and every option: one thumb, nothing to scroll; unset, it shows what the design draws
       // (muted) and steps from there (review R10 M6)
       const at = cur === null && c.drawn !== undefined ? c.drawn : cur;
-      const found = c.options.findIndex((o) => o.v === at), i = Math.max(0, found), n = c.options.length;
+      const found = c.options.findIndex((o) => o.v === at), i = Math.max(0, found);
       // a value set that the options do not hold (a palette on another shelf, R29) is named; the steps start the list
       const off = found < 0 && cur !== null && c.outside !== undefined;
       return (
         <div class="captioned stepper" data-row={c.id}><L t={c.label} c="cap" />
-          <button class="step" aria-label={`${c.label}: previous`} data-ctl-prev={c.id} onClick={() => setCtl(c, c.options[off ? n - 1 : (i + n - 1) % n].v)}><Icon n="prev" /></button>
+          <button class="step" aria-label={`${c.label}: previous`} data-ctl-prev={c.id} onClick={() => setCtl(c, stepChoice(c, cur, -1))}><Icon n="prev" /></button>
           <L t={off ? c.outside! : c.options[i].label} c={cur === null ? 'value unset' : 'value'} />
-          <button class="step" aria-label={`${c.label}: next`} data-ctl-next={c.id} onClick={() => setCtl(c, c.options[off ? Math.min(1, n - 1) : (i + 1) % n].v)}><Icon n="next" /></button>
+          <button class="step" aria-label={`${c.label}: next`} data-ctl-next={c.id} onClick={() => setCtl(c, stepChoice(c, cur, 1))}><Icon n="next" /></button>
         </div>
       );
     }
@@ -831,15 +839,21 @@ export function App({ ready }: { ready: Promise<void> }) {
       setLogoState('');
       setLogoFrom(0);
       commit((s) => withLogo(s, id));
-    } catch { setLogoState('failed'); }
+    } catch (err) { setLogoState(err instanceof LogoRefused ? err.why : 'failed'); }
   };
   const logo = spec.logo ?? null, ld = logoOf(logo?.id);
   const logoMode = !logo?.colour || logo.colour === 'original' ? 'original' : 'one' in logo.colour ? 'one' : ld?.map ? 'map' : 'original';
   const logoDrawn = scene?.items.find((i) => i.kind === 'graphic' && i.name === 'logo') as GraphicItem | undefined;
   const formNow = editedForm(form, spec);
   const tHex = (t: LogoTarget) => (t === WHITE_ID ? LOGO_WHITE : t === BLACK_ID ? LOGO_BLACK : formNow[t] ?? formNow.accent ?? formNow.ink);
+  // review R31 S4: a file refused for its size or its depth says so; S3: an SVG's text (and masks, filters, markers,
+  // patterns) the engine does not draw is named
+  const undrawn = ld?.undrawn ?? [];
   const logoHint = logoState === 'reading' ? 'Reading logo' : logoState === 'failed' ? 'Not a PNG or SVG it can read'
-    : !logo ? 'PNG or SVG, kept on this phone' : logoGone ? 'Logo not on this phone' : scene?.logo?.note ? scene.logo.note
+    : logoState === 'large' ? 'Too large for a logo' : logoState === 'deep' ? 'Nested too deep for a logo'
+    : !logo ? 'PNG or SVG, kept on this phone' : logoGone ? 'Logo not on this phone'
+    : undrawn.includes('text') ? 'Text in this SVG is not drawn: outline it first' : undrawn.length ? `Not drawn: ${undrawn.join(', ')}`
+    : scene?.logo?.note ? scene.logo.note
     : ld ? (ld.kind === 'svg' ? 'SVG, drawn as vector' : `PNG ${ld.w} × ${ld.h} px`) : '';
   const froms = ld?.colours ?? [], from = froms[logoFrom % Math.max(1, froms.length)];
   const mapOf = (): Record<string, LogoTarget> => (logo?.colour && logo.colour !== 'original' && 'map' in logo.colour ? logo.colour.map : ld ? firstMap(ld) : {});
@@ -880,7 +894,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       </div>
     </div>,
     <div class="captioned" data-row="logo-size">
-      <L t={logoHint} c={logoState === 'failed' || logoGone || scene?.logo?.note ? 'hint warn' : 'hint'} />
+      <L t={logoHint} c={logoState === 'failed' || logoState === 'large' || logoState === 'deep' || logoGone || scene?.logo?.note || undrawn.length ? 'hint warn' : 'hint'} />
       <div class="seg sizes" role="group">
         {([['s', 'S', 'sizeS'], ['m', 'M', 'sizeM'], ['l', 'L', 'sizeL']] as [LogoSize, string, IconName][]).map(([v, label, ic]) => (
           <button class={logo?.size === v ? 'on' : ''} aria-pressed={logo?.size === v} aria-label={`Size ${label}`} data-logo-size={v} disabled={!logo} onClick={() => commit((s) => setLogo(s, { size: v }))}><Icon n={ic} /><L t={label} /></button>

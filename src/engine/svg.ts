@@ -9,9 +9,14 @@
  *
  * Drawing: paths and the basic shapes, groups, `use` of an element of the file, presentation attributes, `style`
  * attributes and a `style` element of simple selectors (tag, `.class`, `#id`), transforms, opacity, linear and radial
- * gradients, `clipPath`. Not drawn: `text` (it needs the logo's own font; kept in the stored file), masks, filters,
- * markers; a pattern fill is drawn in one grey. Group opacity multiplies into each shape (a group of overlapping
- * shapes at part opacity draws a little darker where they overlap than a browser would).
+ * gradients, `clipPath`, a nested `svg`'s and a used `symbol`'s view box and size (fitted as `xMidYMid meet`, or
+ * stretched with `preserveAspectRatio="none"`; their viewport does not clip). Not drawn: `text` (it needs the logo's
+ * own font; kept in the stored file), masks, filters, markers; a pattern fill is drawn in one grey. What a file holds
+ * of these is named (`SvgModel.undrawn`) and the Logo page says so (review R31 S3). Group opacity multiplies into each
+ * shape (a group of overlapping shapes at part opacity draws a little darker where they overlap than a browser would).
+ *
+ * Limits (review R31 S4): a file over SVG_MAX_BYTES, elements nested deeper than SVG_MAX_DEPTH and more than
+ * SVG_MAX_SHAPES shapes are refused with their own reason (`LogoRefused`), never by running out of stack.
  */
 import { SVG_CURRENT, SVG_NAMED, SVG_TRANSPARENT } from '../data/palettes/svgcolours';
 import { SVG_DEFAULT_FILL, SVG_PATTERN_FILL } from '../data/palettes/system';
@@ -21,6 +26,17 @@ import { toHex } from './colour';
 // XML
 
 export interface El { name: string; attrs: [string, string][]; kids: XNode[]; }
+
+/** The most bytes an SVG logo may have (review R31 S4). */
+export const SVG_MAX_BYTES = 5 * 1024 * 1024;
+/** The deepest elements may nest: deeper files are refused, so no reader below recurses past it (review R31 S4). */
+export const SVG_MAX_DEPTH = 128;
+/** The most shapes an SVG logo may draw (review R31 S4). */
+export const SVG_MAX_SHAPES = 50000;
+/** An SVG refused for its size, not because it cannot be read: `why` names which limit (the Logo page says it). */
+export class LogoRefused extends Error {
+  constructor(readonly why: 'large' | 'deep') { super(why === 'large' ? 'too large for a logo' : 'nested too deep'); }
+}
 export type XNode = El | { text: string };
 const isEl = (n: XNode): n is El => 'name' in n;
 
@@ -40,6 +56,7 @@ export function parseXml(src: string): El {
   let i = 0;
   const root: El = { name: '#root', attrs: [], kids: [] }, stack: El[] = [root];
   const n = src.length;
+  if (n > SVG_MAX_BYTES) throw new LogoRefused('large');
   while (i < n) {
     const lt = src.indexOf('<', i);
     if (lt < 0) { stack[stack.length - 1].kids.push({ text: decode(src.slice(i)) }); break; }
@@ -96,7 +113,7 @@ export function parseXml(src: string): El {
       else j++;
     }
     stack[stack.length - 1].kids.push(el);
-    if (!self) stack.push(el);
+    if (!self) { stack.push(el); if (stack.length > SVG_MAX_DEPTH) throw new LogoRefused('deep'); }
     i = j;
   }
   const svg = root.kids.find((k): k is El => isEl(k) && local(k.name) === 'svg');
@@ -116,6 +133,8 @@ const TEXTY = new Set(['style', 'title', 'desc', 'text', 'tspan']);
 const NAME_OK = /^[A-Za-z_][-A-Za-z0-9_.]*$/;
 /** A `url(...)` that points outside the file (anything but `#id`), a script or an import. */
 function outside(v: string): boolean {
+  // a CSS escape can spell url( or @import past the reader (review R31 M2): a value holding a backslash is dropped
+  if (v.includes('\\')) return true;
   const s = v.replace(/\s+/g, '').toLowerCase();
   if (s.includes('javascript:') || s.includes('@import') || s.includes('expression(')) return true;
   for (const m of s.matchAll(/url\(([^)]*)\)/g)) { const u = m[1].replace(/^['"]|['"]$/g, ''); if (!u.startsWith('#')) return true; }
@@ -127,7 +146,8 @@ function cleanCss(css: string): string {
   const body = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;?/gi, '');
   for (const m of body.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
     const decls = m[2].split(';').map((d) => d.trim()).filter((d) => d && d.includes(':') && !outside(d));
-    if (decls.length) out.push(`${m[1].trim()}{${decls.join(';')}}`);
+    // a selector holding an outside reference or an escape (what was an escaped @import) is dropped with its rule
+    if (decls.length && !outside(m[1])) out.push(`${m[1].trim()}{${decls.join(';')}}`);
   }
   return out.join('\n');
 }
@@ -146,9 +166,12 @@ function cleanEl(el: El, rm: Removed): El | null {
     const k = k0 === 'xlink:href' ? 'href' : k0;
     const kl = k.toLowerCase();
     const drop = kl.startsWith('on') || (k.includes(':') && k !== 'xml:space') || kl === 'xmlns' || !NAME_OK.test(k.replace(':', '_'))
-      || ((kl === 'href') && !v.trim().startsWith('#')) || kl === 'xml:base' || kl === 'externalresourcesrequired' || outside(v);
+      || ((kl === 'href') && !v.trim().startsWith('#')) || kl === 'xml:base' || kl === 'externalresourcesrequired' || (kl !== 'style' && outside(v));
     if (drop) { rm.attributes.push(k0); continue; }
-    attrs.push([k, kl === 'style' ? cleanStyleAttr(v) : v]);
+    // a style attribute loses only the declarations that hold an outside reference, not its whole style (review R31 M1)
+    const cv = kl === 'style' ? cleanStyleAttr(v) : v;
+    if (kl === 'style' && cv !== v.split(';').map((d) => d.trim()).filter((d) => d && d.includes(':')).join(';')) rm.attributes.push(k0);
+    attrs.push([k, cv]);
   }
   const kids: XNode[] = [];
   for (const c of el.kids) {
@@ -337,6 +360,8 @@ export interface SvgModel {
   all: string[];
   /** It draws a gradient or a pattern: By colour is not offered (spec 8.10). */
   gradient: boolean;
+  /** What the file holds that is not drawn: `text`, `mask`, `filter`, `marker`, `pattern` (drawn in one grey), in that order (review R31 S3). */
+  undrawn: string[];
 }
 
 type Css = { sel: string[]; decls: [string, string][] }[];
@@ -362,8 +387,8 @@ function matches(sel: string, el: El, a: Record<string, string>): boolean {
 }
 
 const INHERIT = ['fill', 'stroke', 'stroke-width', 'fill-opacity', 'stroke-opacity', 'fill-rule', 'clip-rule', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'visibility', 'color'];
-const PROPS = new Set([...INHERIT, 'opacity', 'display', 'clip-path', 'stop-color', 'stop-opacity', 'transform']);
-interface Ctx0 { ids: Map<string, El>; css: Css; vb: [number, number, number, number]; colours: string[]; all: string[]; gradient: boolean; depth: number; }
+const PROPS = new Set([...INHERIT, 'opacity', 'display', 'clip-path', 'stop-color', 'stop-opacity', 'transform', 'mask', 'filter', 'marker', 'marker-start', 'marker-mid', 'marker-end']);
+interface Ctx0 { ids: Map<string, El>; css: Css; vb: [number, number, number, number]; colours: string[]; all: string[]; gradient: boolean; depth: number; undrawn: Set<string>; }
 
 /** An element's own properties: presentation attributes, then the style element, then its style attribute. */
 function propsOf(el: El, c: Ctx0): Record<string, string> {
@@ -413,7 +438,7 @@ function paintOf(v: string | undefined, colour: string | undefined, c: Ctx0): Sv
   if (u) {
     const t = c.ids.get(u[1]);
     if (t && (t.name === 'linearGradient' || t.name === 'radialGradient')) { const g = gradientOf(t, c); if (g) { c.gradient = true; return g; } }
-    if (t && t.name === 'pattern') { c.gradient = true; c.all.push(SVG_PATTERN_FILL); return { kind: 'flat', hex: SVG_PATTERN_FILL, a: 1 }; }
+    if (t && t.name === 'pattern') { c.gradient = true; c.undrawn.add('pattern'); c.all.push(SVG_PATTERN_FILL); return { kind: 'flat', hex: SVG_PATTERN_FILL, a: 1 }; }
     // a missing reference falls back to what follows it, or none
     const rest = v.trim().slice(u[0].length).trim();
     return rest ? paintOf(rest, colour, c) : null;
@@ -430,27 +455,55 @@ function clipsOf(v: string | undefined, m: M6, c: Ctx0): Clip[] | null {
   if (!t || t.name !== 'clipPath') return null;
   const out: Clip[] = [];
   const m0 = mul(m, parseTransform(t.attrs.find(([k]) => k === 'transform')?.[1]));
-  const walk = (el: El, mm: M6) => {
+  // a use may name its own group (a loop): the depth guard of walk below holds here too (review R31 S4)
+  const walk = (el: El, mm: M6, depth: number) => {
+    if (depth > 8 || out.length > SVG_MAX_SHAPES) return;
     for (const k of el.kids) {
       if (!isEl(k)) continue;
       const a = Object.fromEntries(k.attrs) as Record<string, string>, p = propsOf(k, c), m2 = mul(mm, parseTransform(p.transform ?? a.transform));
-      if (k.name === 'use') { const r = c.ids.get((a.href ?? '').slice(1)); if (r) walk({ ...k, kids: [r] }, mul(m2, [1, 0, 0, 1, num(a.x), num(a.y)])); continue; }
+      if (k.name === 'use') { const r = c.ids.get((a.href ?? '').slice(1)); if (r) walk({ ...k, kids: [r] }, mul(m2, [1, 0, 0, 1, num(a.x), num(a.y)]), depth + 1); continue; }
       const d = shapeD(k.name, a, c.vb);
       if (d) out.push({ d, m: m2, rule: (p['clip-rule'] ?? 'nonzero') === 'evenodd' ? 'evenodd' : 'nonzero' });
-      else if (k.name === 'g') walk(k, m2);
+      else if (k.name === 'g') walk(k, m2, depth + 1);
     }
   };
-  walk(t, m0);
+  walk(t, m0, 0);
   return out;
 }
 
 const SKIP = new Set(['defs', 'clipPath', 'linearGradient', 'radialGradient', 'pattern', 'symbol', 'style', 'title', 'desc', 'text', 'tspan', 'stop', 'mask']);
 
+/**
+ * The map from a viewport's view box onto its viewport (x, y, w, h in the parent's units): a nested svg, or a symbol
+ * drawn by a use (review R31 M3). `xMidYMid meet` unless preserveAspectRatio says `none`. No view box: a move to x, y.
+ */
+function viewportM(vbAttr: string | undefined, par: string | undefined, x: number, y: number, w: number, h: number): M6 {
+  const v = nums(vbAttr);
+  if (v.length !== 4 || !(v[2] > 0 && v[3] > 0) || !(w > 0 && h > 0)) return [1, 0, 0, 1, x, y];
+  if ((par ?? '').trim().startsWith('none')) return [w / v[2], 0, 0, h / v[3], x - (v[0] * w) / v[2], y - (v[1] * h) / v[3]];
+  const k = Math.min(w / v[2], h / v[3]);
+  return [k, 0, 0, k, x + (w - v[2] * k) / 2 - v[0] * k, y + (h - v[3] * k) / 2 - v[1] * k];
+}
+
+/** What the engine does not draw, by the name the Logo page uses (review R31 S3). */
+function noteUndrawn(k: El, a: Record<string, string>, own: Record<string, string>, c: Ctx0) {
+  if (k.name === 'text' || k.name === 'tspan') {
+    const words = (e: El): boolean => e.kids.some((x) => (isEl(x) ? words(x) : !!x.text.trim()));
+    if (words(k)) c.undrawn.add('text');
+  }
+  if (k.name === 'mask' || a.mask || own.mask) c.undrawn.add('mask');
+  if (a.filter || own.filter) c.undrawn.add('filter');
+  if (a['marker-start'] || a['marker-mid'] || a['marker-end'] || a.marker || own['marker-start'] || own['marker-mid'] || own['marker-end'] || own.marker) c.undrawn.add('marker');
+}
+
 function walk(el: El, inh: Record<string, string>, m: M6, op: number, clips: Clip[], c: Ctx0, out: SvgShape[]) {
   if (c.depth > 24) return;
   for (const k of el.kids) {
-    if (!isEl(k) || SKIP.has(k.name)) continue;
+    if (!isEl(k)) continue;
+    if (out.length > SVG_MAX_SHAPES) throw new LogoRefused('large');
     const a = Object.fromEntries(k.attrs) as Record<string, string>, own = propsOf(k, c);
+    noteUndrawn(k, a, own, c);
+    if (SKIP.has(k.name)) continue;
     if (own.display === 'none') continue;
     const p: Record<string, string> = { ...inh };
     for (const n of INHERIT) if (own[n] !== undefined && own[n] !== 'inherit') p[n] = own[n];
@@ -459,7 +512,8 @@ function walk(el: El, inh: Record<string, string>, m: M6, op: number, clips: Cli
     const cl = clipsOf(own['clip-path'], mm, c);
     const cc = cl ? [...clips, ...cl] : clips;
     if (k.name === 'g' || k.name === 'svg') {
-      if (k.name === 'svg') mm = mul(mm, [1, 0, 0, 1, num(a.x), num(a.y)]);
+      // a nested svg: its view box onto its own x, y, width and height (default 100% of the root's view box)
+      if (k.name === 'svg') mm = mul(mm, viewportM(a.viewBox, a.preserveAspectRatio, len(a.x, 0, c.vb[2]), len(a.y, 0, c.vb[3]), len(a.width ?? '100%', 0, c.vb[2]), len(a.height ?? '100%', 0, c.vb[3])));
       c.depth++; walk(k, p, mm, o, cc, c, out); c.depth--;
       continue;
     }
@@ -467,7 +521,12 @@ function walk(el: El, inh: Record<string, string>, m: M6, op: number, clips: Cli
       const r = c.ids.get((a.href ?? '').slice(1));
       if (!r || c.depth > 8) continue;
       const host: El = { name: 'g', attrs: [], kids: [r.name === 'symbol' ? { ...r, name: 'g' } : r] };
-      c.depth++; walk(host, p, mul(mm, [1, 0, 0, 1, num(a.x), num(a.y)]), o, cc, c, out); c.depth--;
+      // a symbol with a view box is fitted into the use's width and height (default 100%); anything else is moved to x, y
+      const ra = Object.fromEntries(r.attrs) as Record<string, string>;
+      const um = r.name === 'symbol' && ra.viewBox
+        ? viewportM(ra.viewBox, ra.preserveAspectRatio, len(a.x, 0, c.vb[2]), len(a.y, 0, c.vb[3]), len(a.width ?? ra.width ?? '100%', 0, c.vb[2]), len(a.height ?? ra.height ?? '100%', 0, c.vb[3]))
+        : [1, 0, 0, 1, num(a.x), num(a.y)] as M6;
+      c.depth++; walk(host, p, mul(mm, um), o, cc, c, out); c.depth--;
       continue;
     }
     const d = shapeD(k.name, a, c.vb);
@@ -480,8 +539,11 @@ function walk(el: El, inh: Record<string, string>, m: M6, op: number, clips: Cli
     for (const [pt, on] of [[fill, fo > 0], [stroke, so > 0 && sw > 0]] as const) {
       if (on && pt && pt.kind === 'flat') { if (!c.colours.includes(pt.hex)) c.colours.push(pt.hex); c.all.push(pt.hex); }
     }
-    const pts = pathPoints(d), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-    const box: [number, number, number, number] = pts.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] : [0, 0, 0, 0];
+    // bounds by a loop, not by spreading every point into Math.min (a path of 200000 points overflows the stack: review R31 S4)
+    const pts = pathPoints(d);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [px, py] of pts) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+    const box: [number, number, number, number] = pts.length ? [x0, y0, x1 - x0, y1 - y0] : [0, 0, 0, 0];
     out.push({
       d, m: mm, fill: fo > 0 ? fill : null, stroke: so > 0 && sw > 0 ? stroke : null, sw, op: o, fo, so,
       rule: p['fill-rule'] === 'evenodd' ? 'evenodd' : 'nonzero', cap: p['stroke-linecap'] ?? 'butt', join: p['stroke-linejoin'] ?? 'miter',
@@ -514,17 +576,25 @@ export function svgModel(src: string): SvgModel {
   const r = strip(root);
   index(r);
   let vb = viewBoxOf(r);
-  const c: Ctx0 = { ids, css: readCss(styles.join('\n')), vb: vb ?? [0, 0, 100, 100], colours: [], all: [], gradient: false, depth: 0 };
+  const c: Ctx0 = { ids, css: readCss(styles.join('\n')), vb: vb ?? [0, 0, 100, 100], colours: [], all: [], gradient: false, depth: 0, undrawn: new Set() };
   const shapes: SvgShape[] = [];
-  walk(r, {}, I6, 1, [], c, shapes);
+  // a root with display none draws nothing, as in a browser (review R31 M3)
+  if (propsOf(r, c).display !== 'none') walk(r, {}, I6, 1, [], c, shapes);
   if (!shapes.length) throw new Error('the SVG draws nothing');
+  if (shapes.length > SVG_MAX_SHAPES) throw new LogoRefused('large');
   if (!vb) {
-    // no view box: the bounds of every shape as drawn
-    const pts = shapes.flatMap((s) => { const [x, y, w, h] = s.box; return [applyM(s.m, x, y), applyM(s.m, x + w, y), applyM(s.m, x, y + h), applyM(s.m, x + w, y + h)]; });
-    const x0 = Math.min(...pts.map((p) => p[0])), y0 = Math.min(...pts.map((p) => p[1])), x1 = Math.max(...pts.map((p) => p[0])), y1 = Math.max(...pts.map((p) => p[1]));
+    // no view box: the bounds of every shape as drawn, by a loop (review R31 S4: 100000 shapes overflow a spread)
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of shapes) {
+      const [x, y, w, h] = s.box;
+      for (const [px, py] of [applyM(s.m, x, y), applyM(s.m, x + w, y), applyM(s.m, x, y + h), applyM(s.m, x + w, y + h)]) {
+        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      }
+    }
     vb = [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
   }
-  return { vb, shapes, colours: c.colours, all: [...new Set(c.all)], gradient: c.gradient };
+  const undrawn = ['text', 'mask', 'filter', 'marker', 'pattern'].filter((x) => c.undrawn.has(x));
+  return { vb, shapes, colours: c.colours, all: [...new Set(c.all)], gradient: c.gradient, undrawn };
 }
 
 /** True if a file's start reads as SVG text (an `<svg` element before anything that is not a prolog). */

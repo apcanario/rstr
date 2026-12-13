@@ -8,12 +8,15 @@
  * too), keeps a gap off every text item, mark and text plate, and against what is behind it reaches 3:1 or sits on a
  * plate. Where it goes is the layout stream's (a stream of its own from the layout seed), so a design without a logo
  * draws exactly as before; `place` pins a corner or the footer. The place is read from boxes only, never from colours,
- * so the colour seed moves no logo (9.3); whether it needs a plate is read from colours.
+ * so the colour seed moves no logo (9.3); whether it needs a plate is read from colours. Of the boxes, only those the
+ * graphic seed does not move are read for a spot's preference (fields and the photo, never a library graphic), so the
+ * graphic seed moves no logo either (review R31 E1). The type seed still can: the logo keeps off the set text, whose
+ * quads the pairing changes; spec 8.10 records it and `tests/logo.test.ts` bounds it (LOGO_TYPE_MOVES).
  */
 import { contrast, luminance } from './colour';
 import { contains, overlaps, rectQuad, type Quad, type Rect } from './geom';
 import { sample } from './invariants';
-import { measureUnder, photoOf, ANY_COLOUR } from './photo';
+import { measureUnder, photoOf, photoShare, ANY_COLOUR, PHOTO_FLOOR } from './photo';
 import { mix, rng, shuffle } from './rng';
 import type { GraphicItem, Item, Scene } from './scene';
 import type { Spec } from './spec';
@@ -48,6 +51,8 @@ export interface LogoData {
   map: boolean;
   svg?: SvgModel;
   img?: CanvasImageSource;
+  /** What an SVG holds that is not drawn (text, mask, filter, marker, pattern): the Logo page names it (review R31 S3). */
+  undrawn?: string[];
   /** Never released (the tools' test logos). */
   held?: boolean;
 }
@@ -57,6 +62,16 @@ export const registerLogo = (d: LogoData) => { registry.set(d.id, d); };
 export const logoOf = (id: string | null | undefined): LogoData | undefined => (id ? registry.get(id) : undefined);
 export const forgetLogo = (id: string) => { registry.delete(id); };
 export const registeredLogos = (): string[] => [...registry.keys()];
+/**
+ * Which decoded logos to release (review R31 S6: a PNG logo is kept at up to 4096 px, about 64 MB decoded): every one
+ * not in `keep` (the current design's and the shown Kept page's) and not held, as for photos (`toRelease`). Pure.
+ */
+export function logosToRelease(registered: readonly { id: string; held?: boolean }[], keep: Iterable<string | null | undefined>): string[] {
+  const k = new Set([...keep].filter((x): x is string => !!x));
+  return registered.filter((d) => !d.held && !k.has(d.id)).map((d) => d.id);
+}
+/** The registered logos, for the release (logodraw.ts also drops their tinted copies). */
+export const registeredLogoData = (): LogoData[] => [...registry.values()];
 
 /** The colour mode a logo is drawn in: By colour on a logo that does not offer it draws as uploaded. */
 export function modeOf(spec: LogoSpec, d: LogoData): 'original' | 'one' | 'map' {
@@ -197,20 +212,30 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   // read on their own quads, so a turned text item keeps only its own room, not its bounds' (a tilted page has room)
   const keep = sc.items.filter((it) => it.kind === 'text' || (it.kind === 'graphic' && it.layer === 'mark') || (it.kind === 'rect' && (it.plate || it.repair))).map((it) => it.quad);
   const free = (b: Rect) => { const q = rectQuad(b); return !keep.some((k) => overlaps(q, k, -gap)); };
-  // clear: nothing but a field that holds it whole lies under it, so it most likely needs no plate (boxes only)
+  // clear: no field edge and no photo under it, so it most likely needs no plate. Read from what the graphic seed does
+  // not move (review R31 E1: a spot chosen by the library graphics under it moved with the graphic seed in 28 of 320)
   const clear = (b: Rect) => {
     const q = rectQuad(b);
     return sc.items.slice(0, at).every((it) => {
-      if (it.kind === 'text' || (it.kind === 'graphic' && (it.layer === 'mark' || it.pass)) || !overlaps(it.quad, q)) return true;
+      if (it.kind === 'text' || (it.kind === 'graphic' && it.name !== 'photo') || !overlaps(it.quad, q)) return true;
       return it.kind === 'rect' && contains(it.quad, q);
     });
+  };
+  // the photo shows as much of its box as spec 8.9 asks with the logo over it (review R31 M7): the logo and its plate
+  // count as a cover, and a spot that takes the share under PHOTO_FLOOR (or under what it was, where it was less) is skipped
+  const pi = sc.items.findIndex((it, j) => j < at && it.kind === 'graphic' && it.name === 'photo');
+  const base = pi < 0 ? 1 : photoShare(sc.items, pi, W, H);
+  const shows = (b: Rect) => {
+    if (pi < 0 || !overlaps(sc.items[pi].quad, rectQuad(b))) return true;
+    const cover = { kind: 'rect', quad: rectQuad(b), fill: sc.ground } as unknown as Item;
+    return photoShare([...sc.items.slice(0, at), cover, ...sc.items.slice(at)], pi, W, H) >= Math.min(PHOTO_FLOOR, base) - 1e-9;
   };
   const want = LOGO_SIZES[L.size];
   const shares = [want, ...SMALLER.filter((s) => s < want - 1e-9)];
   for (const share of shares) {
     const g = boxAt(d, share, W);
     const list = candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, b: { x: c.x, y: c.y, w: g.bw, h: g.bh } }));
-    const ok = list.filter((c) => free(c.b));
+    const ok = list.filter((c) => free(c.b) && shows(c.b));
     if (!ok.length) continue;
     // a pinned place keeps to its own spots first; in each group, a clear spot before one over shapes
     const own = L.place ? ok.filter((c) => c.at === L.place) : [];

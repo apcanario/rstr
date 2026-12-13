@@ -466,6 +466,13 @@ Pedro, 28 Nov 2026: "in advanced mode we should add an option to upload logo if 
 - **Place, `logo.place`:** `null` lets the layout stream place it in room the layout leaves; `corner` and `footer` pin it. **Size, `logo.size`:** `s`, `m`, `l`: its longer side 14%, 20% or 28% of the canvas width. These three figures are a first pick, moved on the sheet.
 - **It is one more item in the Scene.** It stays inside the margins, overlaps no text box, and against what is behind it reaches 3:1 measured on pixels, or sits on a plate (9.2). Finishes and the copier pass apply to it. The layout is solved first; the logo takes room that is left and never moves a text box.
 - Shuffle moves an unpinned logo with the layout seed and keeps the logo itself, as it keeps the photo (3).
+- Recorded at review R31 (13 Dec 2026, the fixer's readings where the review asked for a line):
+  - **The type seed may move the logo** (review R31 E1, the same exception as the photo's, review R12 E1). The logo keeps off the set text, whose quads the pairing changes, so a new type seed can block the spot it took or free an earlier one. The colour seed and the graphic seed never move it (a spot's preference reads fields and the photo, never a library graphic), so Layout locked holds it against New colours and New graphic but not always against New type. Bounded per style in `tests/logofix.test.ts` (`LOGO_TYPE_MOVES`: Swiss 4, Postmodern 16, Brutalist 2, Vaporwave 12 of 288 designs, Auto, Corner and Footer, measured on the stub at the fix); a test fails if a count grows past it.
+  - **Smaller, then none** (review R31 S5). Where no spot has room at the size asked, 20%, 14%, 11% and 8% of the width are tried in turn (those under the size asked); 8% is the floor. Where none has room the logo is not drawn and the Logo page says "No room for the logo". Shuffle treats a draw whose logo finds no room as a repeat and draws again (at most the tries of 8.0's repeat rule), so only a design pinned by hand, or the rare draw whose every retry also has no room, loses it.
+  - **The 3:1 rule, read on the Scene** (review R31 M4): where more than one colour lies behind the logo, a logo colour whose luminance lies between theirs counts as 1:1 (their blended edges pass through it), so the logo must be lighter or darker than everything behind it, as text over a photo must (8.9).
+  - **Over the photo** (review R31 M7): the logo and its plate count as a cover in the photo's "It shows" share (8.9); a spot that takes the share under 35% of the photo's box, or under what it was without the logo where that was less, is not taken.
+  - **What an SVG does not draw is said** (review R31 S3): text, masks, filters, markers, and a pattern (drawn in one grey). The Logo page names them: "Text in this SVG is not drawn: outline it first", else "Not drawn: …".
+  - **Limits** (review R31 S4): an SVG over 5 MB, nested deeper than 128 elements or drawing more than 50000 shapes, and any picture over 25 MB, is refused with "Too large for a logo" or "Nested too deep for a logo", not as a file it cannot read.
 
 ### 8.11 Japanese text (row R32)
 
@@ -582,6 +589,7 @@ Any failure prints the spec that caused it, so it can be opened in the app.
 
 - The same spec drawn twice gives identical pixels.
 - Changing only the colour seed leaves every box in the Scene where it was. The same for the type seed against graphics, and the graphic seed against text boxes.
+- Known exceptions to the type seed against graphics, each bounded per style by a test that fails past its count: the photo's "It shows" placement (carried as an error, review R12 E1, `PHOTO_TYPE_MOVES`) and the logo's spot (recorded in 8.10 at review R31 E1, `LOGO_TYPE_MOVES`).
 
 ### 9.4 Variety, photo, export
 

@@ -1794,9 +1794,8 @@ def run_library(b, url, fail, shots=None):
             fail(f'{at}: with Any style off the shelf filter shows {shelves}')
         find(pg, 'colour', '[data-ctl-next="pick.palette"]')
         tap(pg, '[data-ctl-next="pick.palette"]')
-        # from the last palette drawn, next is Auto: one more step picks the first
-        if spec(pg)['pick']['palette'] is None:
-            tap(pg, '[data-ctl-next="pick.palette"]')
+        # from the last palette drawn, Next skips Auto (unset already) and picks the first (review R31 M11: it set
+        # nothing before, so this read failed whenever the design's seed drew the style's last palette)
         if spec(pg)['pick']['palette'] not in own:
             fail(f'{at}: with Any style off the picker set {spec(pg)["pick"]["palette"]}, not one of Brutalist\'s')
         # on: step the shelf to Wada and pick its first palette
@@ -2034,6 +2033,192 @@ def logo_png(path):
     im.save(path)
 
 
+V1_DB_JS = r"""() => new Promise((ok, no) => {
+  // the database as the v1 build (before R31) made it: version 1, one store, photos; one photo kept in it
+  const c = document.createElement('canvas'); c.width = 600; c.height = 800;
+  const x = c.getContext('2d'); x.fillStyle = '#3366aa'; x.fillRect(0, 0, 600, 800); x.fillStyle = '#ffcc00'; x.fillRect(100, 100, 300, 500);
+  c.toBlob((blob) => {
+    const r = indexedDB.open('rstr-photos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
+    r.onsuccess = () => {
+      const t = r.result.transaction('photos', 'readwrite');
+      t.objectStore('photos').put({ id: 'pv1photo', blob, w: 600, h: 800, added: Date.now() });
+      t.oncomplete = () => { window.__v1 = r.result; ok(r.result.version); };
+      t.onerror = () => no(String(t.error));
+    };
+    r.onerror = () => no(String(r.error));
+  }, 'image/jpeg', 0.9);
+})"""
+DB_STATE_JS = r"""() => new Promise((ok) => { const r = indexedDB.open('rstr-photos'); r.onsuccess = () => { const d = r.result, names = [...d.objectStoreNames].sort(); const t = d.transaction('photos', 'readonly').objectStore('photos').get('pv1photo'); t.onsuccess = () => { const out = { version: d.version, stores: names, photo: !!(t.result && t.result.blob) }; d.close(); ok(out); }; t.onerror = () => { d.close(); ok({ version: d.version, stores: names, photo: false }); }; }; r.onerror = () => ok(null); })"""
+
+
+def logo_pngs(tmp, n):
+    """n small flat PNG logos on transparency, each its own colour, for the release check (review R31 S6)."""
+    from PIL import ImageDraw
+    out = []
+    for i in range(n):
+        p = os.path.join(tmp, f'logo{i}.png')
+        im = Image.new('RGBA', (300 + 10 * i, 120), (0, 0, 0, 0))
+        ImageDraw.Draw(im).rectangle((10, 10, 200 + 10 * i, 110), fill=(20 * i, 200 - 15 * i, 90, 255))
+        im.save(p)
+        out.append(p)
+    return out
+
+
+def run_logo_store(b, url, fail):
+    """Review R31 S1, S2, S3, S4, S6, M5 in the app: the database's step from version 1 keeps a kept photo and adds the
+    logos store; an older tab holding version 1 open does not stop a design from drawing; logo prune keeps what Back or
+    Kept holds and deletes the rest; ten logos then Back x 9 leave only the current one decoded; an SVG whose text is
+    not drawn says so, and a file too large for a logo says that, at both sizes with the layout rules."""
+    import tempfile
+    origin = url.rstrip('/') + '/LICENSES.txt' if not url.endswith('.html') else url.rsplit('/', 1)[0] + '/LICENSES.txt'
+    at = 'logo store 412x915'
+    # S2: the step to version 2, from a database the v1 build made, holding a photo
+    ctx = b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2.625)
+    old = ctx.new_page()
+    old.goto(origin)
+    v = old.evaluate(V1_DB_JS)
+    old.evaluate('() => window.__v1.close()')
+    pg, errors = open_app(b, url, ctx=ctx)
+    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, photo: { id: "pv1photo", treatment: null, place: null } }); }')
+    drew = idle(pg)
+    reg = pg.evaluate('() => window.__rstr.photo.registered()')
+    pg.close()
+    st = old.evaluate(DB_STATE_JS)
+    if v != 1 or not st or st['version'] != 2 or st['stores'] != ['logos', 'photos'] or not st['photo'] or not drew or 'pv1photo' not in reg:
+        fail(f'{at}: the step from version 1 (made at {v}): after the new build opened it {st}; drawn {drew}; decoded {reg}')
+    else:
+        print(f'{at}: a version 1 database holding a photo, opened by this build: version 2, stores {st["stores"]}, the photo kept and drawn')
+    # M5: a tab of the old build holding version 1 open: the new build's draw completes (the photo reads as not on this phone)
+    ctx.close()
+    ctx = b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2.625)
+    old = ctx.new_page()
+    old.goto(origin)
+    old.evaluate(V1_DB_JS)
+    pg, errors2 = open_app(b, url, ctx=ctx)
+    pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, photo: { id: "pv1photo", treatment: null, place: null } }); }')
+    t0 = time.time()
+    # raced against 20 s: with the open blocked and no onblocked, the draw (and so idle) waited for ever
+    drew = pg.evaluate('() => Promise.race([window.__rstr.idle(), new Promise((r) => setTimeout(() => r(false), 20000))])')
+    if not drew:
+        fail(f'{at}: with an older tab holding the database open the design did not draw in {time.time() - t0:.0f} s')
+    else:
+        print(f'{at}: an older tab holding version 1 open: the design drew in {time.time() - t0:.1f} s, its photo read as not on this phone')
+    errors += errors2
+    pg.close()
+    ctx.close()
+    # S1, S6: prune and release, a fresh phone
+    pg, errors3 = open_app(b, url, 412, 915)
+    errors += errors3
+    with tempfile.TemporaryDirectory() as tmp:
+        files = logo_pngs(tmp, 10)
+        to_mode(pg, True)
+        find(pg, 'photo', '[data-testid="to-logo"]')
+        pg.click('[data-testid="to-logo"]')
+        def add(f):
+            before = (spec(pg).get('logo') or {}).get('id')
+            pg.set_input_files('[data-testid="logo-input"]', f)
+            try:
+                pg.wait_for_function('(id) => { const l = window.__rstr.spec().logo; return l && l.id !== id; }', arg=before, timeout=15000)
+            except Exception:
+                fail(f'{at}: adding logo {f} did not put it on the design')
+            idle(pg)
+            return spec(pg)['logo']['id']
+        def reload_and_wait():
+            pg.wait_for_timeout(600)
+            pg.reload()
+            pg.wait_for_function('window.__rstr !== undefined')
+            pg.evaluate('() => window.__rstr.ready')
+            idle(pg)
+            pg.wait_for_timeout(3600)
+            return pg.evaluate('() => window.__rstr.logo.stored()')
+        a = add(files[0])
+        bb = add(files[1])
+        stored = reload_and_wait()
+        if a not in stored or bb not in stored:
+            fail(f'{at}: after reload a logo Back holds left the phone ({a}, {bb} not both in {stored})')
+        # Back once: the design with the first logo, which Kept then holds; Remove; 32 shuffles push every design with a
+        # logo out of Back's 30 steps: the first stays (Kept), the second (nothing holds it) leaves the phone
+        tap(pg, '[data-testid="back"]')
+        if (spec(pg).get('logo') or {}).get('id') != a:
+            fail(f'{at}: Back did not bring back the design with the first logo: {spec(pg).get("logo")}')
+        pg.click('[data-testid="keep"]')
+        idle(pg)
+        to_mode(pg, True)
+        find(pg, 'photo', '[data-testid="to-logo"]')
+        pg.click('[data-testid="to-logo"]')
+        find(pg, 'photo', '[data-testid="logo-remove"]')
+        tap(pg, '[data-testid="logo-remove"]')
+        for _ in range(32):
+            tap(pg, '[data-testid="shuffle"]')
+        before_prune = pg.evaluate('() => window.__rstr.logo.stored()')
+        stored = reload_and_wait()
+        back = pg.evaluate('() => JSON.parse(localStorage.getItem("rstr.app.v1")).back.map((s) => s.logo && s.logo.id)')
+        if any(back):
+            fail(f'{at}: Back still holds a logo after 32 shuffles: {back}')
+        if bb in stored or bb not in before_prune:
+            fail(f'{at}: a logo no design holds was not deleted from the phone by the prune ({bb}: before {before_prune}, after {stored})')
+        if a not in stored:
+            fail(f'{at}: a logo only Kept holds left the phone ({a} not in {stored})')
+        print(f'{at}: prune: two logos kept past a reload while Back held them; then the one Kept holds stays, the one nothing holds is deleted ({len(before_prune)} stored before, {len(stored)} after)')
+        # S6: ten logos, then Back x 9: only the current design's stays decoded
+        to_mode(pg, True)
+        find(pg, 'photo', '[data-testid="to-logo"]')
+        pg.click('[data-testid="to-logo"]')
+        for f in files:
+            add(f)
+        peak = len(pg.evaluate('() => window.__rstr.logo.registered()'))
+        for _ in range(9):
+            tap(pg, '[data-testid="back"]')
+        reg = pg.evaluate('() => window.__rstr.logo.registered()')
+        cur = (spec(pg).get('logo') or {}).get('id')
+        if not cur or reg != [cur]:
+            fail(f'{at}: after ten logos and Back x 9, {len(reg)} logos stay decoded ({reg}; current {cur})')
+        print(f'{at}: ten logos then Back x 9 leave {len(reg)} decoded, the current design\'s (after the ten adds: {peak})')
+        pg.close()
+        # S3, S4: what the Logo page says, at both sizes, with the layout rules
+        texty = os.path.join(tmp, 'texty.svg')
+        open(texty, 'w').write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><rect width="90" height="90" fill="#E4002B"/><text x="110" y="70" font-size="60" fill="#1F3FBF">ACME</text></svg>')
+        big = os.path.join(tmp, 'big.svg')
+        with open(big, 'w') as fh:
+            fh.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/><desc>' + 'x' * (6 * 1024 * 1024) + '</desc></svg>')
+        for w, h in [(360, 640), (412, 915)]:
+            at2 = f'logo hints {w}x{h}'
+            pg, e4 = open_app(b, url, w, h)
+            errors += e4
+            to_mode(pg, True)
+            find(pg, 'photo', '[data-testid="to-logo"]')
+            pg.click('[data-testid="to-logo"]')
+            pg.set_input_files('[data-testid="logo-input"]', texty)
+            try:
+                pg.wait_for_function('() => !!window.__rstr.spec().logo', timeout=15000)
+            except Exception:
+                fail(f'{at2}: an SVG with text did not put a logo on the design')
+            idle(pg)
+            hint = '[data-row="logo-size"] .hint'
+            find(pg, 'photo', hint)
+            pg.evaluate(FRAME_JS)
+            said = pg.get_attribute(hint, 'data-fit')
+            if said != 'Text in this SVG is not drawn: outline it first':
+                fail(f'{at2}: an SVG with text not drawn: the Logo page says "{said}"')
+            for p_ in pg.evaluate(LAYOUT_JS)[:4]:
+                fail(f'{at2}, text hint: {p_}')
+            keep_id = spec(pg)['logo']['id']
+            pg.set_input_files('[data-testid="logo-input"]', big)
+            try:
+                pg.wait_for_function('(sel) => { const e = document.querySelector(sel); return e && e.dataset.fit === "Too large for a logo"; }', arg=hint, timeout=20000)
+            except Exception:
+                fail(f'{at2}: a 6 MB SVG: the Logo page says "{pg.get_attribute(hint, "data-fit") if pg.query_selector(hint) else None}"')
+            if spec(pg)['logo']['id'] != keep_id:
+                fail(f'{at2}: a file too large replaced the logo')
+            for p_ in pg.evaluate(LAYOUT_JS)[:4]:
+                fail(f'{at2}, too large hint: {p_}')
+            print(f'{at2}: an SVG with text says "{said}"; a 6 MB SVG says "Too large for a logo" and keeps the logo; layout rules hold')
+            pg.close()
+    if errors:
+        fail(f'{at}: page errors {errors[:3]}')
+
+
 def run_logo(b, url, fail):
     """Row R31 in the app (spec 8.10, 10.3) at both phone sizes: the Logo page of Advanced's Photo tab, reached by its
     Logo button; an SVG chosen from the phone holding a script, a foreignObject, event attributes and outside references
@@ -2198,3 +2383,4 @@ def run_logo(b, url, fail):
             fail(f'{at}: page errors {errors[:3]}')
         print(f'{at}: Logo page from the Photo tab, {pages} pages checked (layout and icons); a dirty SVG kept clean (as {kept_kind}) and drawn; Colour, colour tiles, By colour swatch, Place and Size write the spec; Shuffle keeps it; gradient SVG offers no By colour; PNG kept and named on the export sheet; reload brings it back; Simple has no logo control and draws it; Remove')
         pg.close()
+    run_logo_store(b, url, fail)

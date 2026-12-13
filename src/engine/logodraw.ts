@@ -5,7 +5,7 @@
  */
 import type { Ctx } from './graphics/types';
 import type { GraphicItem } from './scene';
-import { logoOf, nearestColour, type LogoData } from './logo';
+import { forgetLogo, logoOf, logosToRelease, nearestColour, registeredLogoData, type LogoData } from './logo';
 import { parseHex } from './colour';
 import { I6, type M6, type SvgModel, type SvgPaint } from './svg';
 
@@ -82,22 +82,48 @@ export function drawSvg(c: Ctx, m: SvgModel, r: { x: number; y: number; w: numbe
   }
 }
 
-/** Recoloured copies of PNG logos, by logo and colours (a finish paints a Scene more than once). */
-const tinted = new Map<string, CanvasImageSource>();
+/** Recoloured copies of PNG logos, by logo, colours and size (a finish paints a Scene more than once). */
+const tinted = new Map<string, { id: string; img: CanvasImageSource }>();
 const TINT_KEEP = 6;
-/** A PNG logo with every pixel painted in one colour (alpha kept), or each pixel in the colour its nearest flat colour maps to. */
-export function tintedPng(d: LogoData, mode: 'one' | 'map', colours: Record<string, string>): CanvasImageSource | null {
+/** Drop every tinted copy (`id` absent), or those of one logo (the smoke's determinism read, review R31 M6; the release). */
+export function clearTints(id?: string): void {
+  for (const [k, v] of [...tinted]) if (id === undefined || v.id === id) tinted.delete(k);
+}
+/** How many tinted copies are kept (the smoke's release read). */
+export const tintCount = (): number => tinted.size;
+/**
+ * Release every decoded logo but those in `keep` and the held ones, with their tinted copies (review R31 S6, as
+ * `releasePhotos`). A released logo is read from the phone again when a design needs it.
+ */
+export function releaseLogos(keep: Iterable<string | null | undefined>): string[] {
+  const gone = logosToRelease(registeredLogoData(), keep);
+  for (const id of gone) {
+    const d = logoOf(id);
+    forgetLogo(id);
+    clearTints(id);
+    if (d?.img && 'close' in d.img && typeof d.img.close === 'function') d.img.close();
+  }
+  return gone;
+}
+/**
+ * A PNG logo as uploaded, or with every pixel painted in one colour (alpha kept), or each pixel in the colour its nearest flat colour
+ * maps to; at the size it is drawn (`dw` x `dh` device px, at most the stored size: review R31 S6), not the stored size.
+ */
+export function tintedPng(d: LogoData, mode: 'original' | 'one' | 'map', colours: Record<string, string>, dw = d.w, dh = d.h): CanvasImageSource | null {
   if (!d.img) return null;
-  const key = JSON.stringify([d.id, mode, colours]);
+  const w = Math.max(1, Math.round(Math.min(d.w, dw))), h = Math.max(1, Math.round(Math.min(d.h, dh)));
+  const key = JSON.stringify([d.id, mode, colours, w, h]);
   const kept = tinted.get(key);
-  if (kept) return kept;
-  const w = Math.max(1, Math.round(d.w)), h = Math.max(1, Math.round(d.h));
+  if (kept) return kept.img;
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
   const x = cv.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings) as Ctx | null;
   if (!x) return null;
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
   x.drawImage(d.img, 0, 0, w, h);
   const im = x.getImageData(0, 0, w, h), px = im.data;
-  if (mode === 'one') {
+  if (mode === 'original') { /* the copy at the drawn size only: drawn through the same resampling as a recoloured one */ }
+  else if (mode === 'one') {
     const [r, g, b] = parseHex(colours.one);
     for (let i = 0; i < px.length; i += 4) { px[i] = r; px[i + 1] = g; px[i + 2] = b; }
   } else {
@@ -109,7 +135,7 @@ export function tintedPng(d: LogoData, mode: 'one' | 'map', colours: Record<stri
     }
   }
   x.putImageData(im, 0, 0);
-  tinted.set(key, cv as CanvasImageSource);
+  tinted.set(key, { id: d.id, img: cv as CanvasImageSource });
   while (tinted.size > TINT_KEEP) tinted.delete(tinted.keys().next().value as string);
   return cv as CanvasImageSource;
 }
@@ -120,7 +146,10 @@ export function drawLogo(c: Ctx, g: GraphicItem): void {
   if (!d) return;
   const P = g.params as Record<string, number>, r = { x: P.x, y: P.y, w: P.w, h: P.h }, mode = String(g.params.mode);
   if (d.kind === 'svg' && d.svg) { drawSvg(c, d.svg, r, mode, g.colours); return; }
-  const src = mode === 'one' || mode === 'map' ? tintedPng(d, mode, g.colours) : d.img;
+  // tinted at the size it is drawn on the device (the canvas's scale times its rect), so an S logo on a phone is not a 4096 px copy
+  const T = c.getTransform(), sx = Math.hypot(T.a, T.b), sy = Math.hypot(T.c, T.d);
+  // as uploaded it is drawn from a copy at the same size, so its transparency matches a recoloured one pixel for pixel
+  const src = tintedPng(d, mode === 'one' || mode === 'map' ? mode : 'original', mode === 'one' || mode === 'map' ? g.colours : {}, Math.ceil(r.w * sx), Math.ceil(r.h * sy));
   if (!src) return;
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';

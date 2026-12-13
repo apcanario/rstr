@@ -215,10 +215,14 @@ export function runIndependence(m: Measure, o: Opts = {}, resolve?: Resolve): { 
     const c = vary('colour');
     if (boxes(base, () => true, 'colour') !== boxes(c, () => true, 'colour')) out.failures.push({ spec, facet: 'colour moved a box' });
     const t = vary('type');
-    const gr = (i: Item) => i.kind === 'graphic' && notMark(i), other = (i: Item) => gr(i) && !(i.kind === 'graphic' && i.name === 'photo');
+    const gr = (i: Item) => i.kind === 'graphic' && notMark(i), isG = (i: Item, n: string) => i.kind === 'graphic' && i.name === n;
+    const noPhoto = (i: Item) => gr(i) && !isG(i, 'photo'), other = (i: Item) => noPhoto(i) && !isG(i, 'logo');
     // review bundle 6 M2: a move of the photo alone is named apart from a move of any other graphic, so the carried
-    // type-seed move of the photo (Carried R12 from R12) can be bounded without hiding a move of anything else
-    if (boxes(base, gr, 'type') !== boxes(t, gr, 'type')) out.failures.push({ spec, facet: boxes(base, other, 'type') === boxes(t, other, 'type') ? 'type moved the photo' : 'type moved a graphic' });
+    // type-seed move of the photo (Carried R12 from R12) can be bounded without hiding a move of anything else; the
+    // logo's (review R31 E1, spec 8.10) is named the same way
+    if (boxes(base, gr, 'type') !== boxes(t, gr, 'type')) {
+      out.failures.push({ spec, facet: boxes(base, other, 'type') !== boxes(t, other, 'type') ? 'type moved a graphic' : boxes(base, noPhoto, 'type') !== boxes(t, noPhoto, 'type') ? 'type moved the logo' : 'type moved the photo' });
+    }
     // the check means something only where the type seed changed the pairing and so the text
     if (t.pairing !== base.pairing && boxes(base, (i) => i.kind === 'text') !== boxes(t, (i) => i.kind === 'text')) out.typeMoved++;
     const g = vary('graphic');
@@ -259,9 +263,10 @@ export const VARIETY_WINDOW = 60, VARIETY_TRIES = 8;
  * while the key is among the last VARIETY_WINDOW - 1 keys, draw again, at most VARIETY_TRIES times; the last draw
  * stands. The app's Shuffle and the variety runs go through this.
  */
-export function freshDraw<T>(draw: () => T, keyOf: (t: T) => string, recent: readonly string[], tries = VARIETY_TRIES): { value: T; key: string } {
+export function freshDraw<T>(draw: () => T, keyOf: (t: T) => string, recent: readonly string[], tries = VARIETY_TRIES, reject?: (t: T) => boolean): { value: T; key: string } {
+  // `reject`: a draw drawn again like a repeat (review R31 S5: a design whose logo finds no room)
   let value = draw(), key = keyOf(value);
-  for (let i = 0; i < tries && recent.includes(key); i++) { value = draw(); key = keyOf(value); }
+  for (let i = 0; i < tries && (recent.includes(key) || !!reject?.(value)); i++) { value = draw(); key = keyOf(value); }
   return { value, key };
 }
 /** The recent keys after one more shuffle: the newest VARIETY_WINDOW - 1. */

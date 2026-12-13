@@ -109,9 +109,10 @@ export function holdPhoto(s: Spec, drawn: Scene | null): Spec {
  * and second graphic, palette, within one style and format) repeats one of the recent shuffles is drawn again, a few
  * times at most (freshDraw). `recent` is the session's last keys; the result carries them on. All locked: no change.
  */
-export function shuffleFresh(s: Spec, locks: Locks, recent: readonly string[], keyOf: (s: Spec) => string, seed: () => number = newSeed): { spec: Spec; recent: string[] } {
+export function shuffleFresh(s: Spec, locks: Locks, recent: readonly string[], keyOf: (s: Spec) => string, seed: () => number = newSeed, reject?: (s: Spec) => boolean): { spec: Spec; recent: string[] } {
   if (FACETS.every((f) => locks[f])) return { spec: s, recent: [...recent] };
-  const { value, key } = freshDraw(() => shuffle(s, locks, seed), keyOf, recent);
+  // `reject` (review R31 S5, spec 8.10): a draw whose logo finds no room is drawn again, as a repeat is
+  const { value, key } = freshDraw(() => shuffle(s, locks, seed), keyOf, recent, undefined, reject);
   return { spec: value, recent: pushRecent(recent, key) };
 }
 

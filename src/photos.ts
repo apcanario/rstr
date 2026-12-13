@@ -16,8 +16,15 @@ export function open(): Promise<IDBDatabase> {
       if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' });
       if (!r.result.objectStoreNames.contains(LOGO_STORE)) r.result.createObjectStore(LOGO_STORE, { keyPath: 'id' });
     };
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error);
+    r.onsuccess = () => {
+      // a newer build opening the database asks this one to let go: close, so it is not blocked (review R31 M5)
+      r.result.onversionchange = () => { r.result.close(); db = null; };
+      ok(r.result);
+    };
+    r.onerror = () => { db = null; no(r.error); };
+    // an older tab holds version 1 open: the photo and the logo read as not on this phone (the hint says so) rather
+    // than every draw waiting for ever; the next read tries again (review R31 M5)
+    r.onblocked = () => { db = null; no(new Error('blocked by an open tab of an older build')); };
   });
   return db;
 }

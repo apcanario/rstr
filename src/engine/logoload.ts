@@ -6,11 +6,13 @@
  * its transparency, at a long edge of LOGO_EDGE at most.
  */
 import type { Ctx } from './graphics/types';
-import { cleanSvg, looksSvg, svgModel } from './svg';
+import { cleanSvg, looksSvg, svgModel, LogoRefused, SVG_MAX_BYTES } from './svg';
 import { pngColours, type LogoData } from './logo';
 
 /** The long edge a PNG logo is kept at, at most (an L logo at A3 is about 1000 px wide). */
 export const LOGO_EDGE = 4096;
+/** The most bytes a picture logo may have before it is read (review R31 S4); an SVG's own limit is SVG_MAX_BYTES. */
+export const LOGO_MAX_BYTES = 25 * 1024 * 1024;
 /** The long edge a PNG's colours are read at. */
 const READ_EDGE = 1024;
 
@@ -27,8 +29,10 @@ async function pngOf(c: HTMLCanvasElement | OffscreenCanvas): Promise<Blob> {
 
 /** A file from the phone as the logo is kept. Throws if it is neither an SVG that draws something nor a picture the browser reads. */
 export async function importLogo(file: Blob): Promise<LogoFile> {
+  if (file.size > LOGO_MAX_BYTES) throw new LogoRefused('large');
   const head = await file.slice(0, 8192).text().catch(() => '');
   if (file.type === 'image/svg+xml' || looksSvg(head)) {
+    if (file.size > SVG_MAX_BYTES) throw new LogoRefused('large');
     const { svg, removed } = cleanSvg(await file.text());
     svgModel(svg);
     return { kind: 'svg', text: svg, removed: removed.elements.length + removed.attributes.length };
@@ -47,7 +51,7 @@ export async function importLogo(file: Blob): Promise<LogoFile> {
 /** A kept SVG as a logo ready to draw (pure: the unit tests use it). */
 export function svgLogo(id: string, text: string): LogoData {
   const m = svgModel(text);
-  return { id, kind: 'svg', w: m.vb[2], h: m.vb[3], colours: m.colours, all: m.all.length ? m.all : m.colours, map: !m.gradient && m.colours.length > 0, svg: m };
+  return { id, kind: 'svg', w: m.vb[2], h: m.vb[3], colours: m.colours, all: m.all.length ? m.all : m.colours, map: !m.gradient && m.colours.length > 0, svg: m, undrawn: m.undrawn };
 }
 
 /** A kept PNG decoded, with its colours read (spec 8.10: By colour offered only for at most four flat colours). */

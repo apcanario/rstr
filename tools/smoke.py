@@ -903,6 +903,7 @@ with served() as url, browser() as b:
                         for x in L['noneSpecs'][:2]:
                             print('  no room:', json.dumps(x, ensure_ascii=False))
         print(f'logo 9.2: {nl["count"]} designs (test SVG at M and test PNG at L, unpinned, every style, format and mode, {LOGO_N} seeds each): {nl["drawn"]} drew the logo ({nl["moved"]} smaller than asked, {nl["plated"]} on a plate), {nl["none"]} had no room; real fonts')
+        LS0 = '([st, f, md, i, id, colour, place, size]) => { const x = window.__rstr.spec(); x.style = st; x.format = f; x.mode = md; x.params = {}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.seeds = {layout: 8100 + i * 13, colour: 8200 + i, graphic: 8300 + i, type: 8400 + i}; x.logo = {id, colour, place, size}; return x; }'
         # pinned places, every colour mode and size, with marks and a photo in some: 9.2 and the logo rules
         np_ = 0
         for kind in ['svg', 'png']:
@@ -917,6 +918,27 @@ with served() as url, browser() as b:
                     for f in r['failures'][:3]:
                         fail(f'9.2 logo {kind} {place} {colour} {size} {style}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
         print(f'logo 9.2 pinned: {np_} designs (corner and footer, every colour mode and size, marks and a photo in some), none failing')
+        # review R31 M7 (spec 8.9 with 8.10): with a logo over the photo, the photo still shows 35% of its box on pixels, or
+        # what it showed without the logo where that was less (2 points of slack for antialiased edges)
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        nps, over, low = 0, 0, 0
+        for style in STYLES:
+            for i in range(24):
+                x = pg.evaluate(LS0, [style, FORMATS[i % 4], 'light' if i % 2 else 'dark', 40 + i, 'test-logo-' + ('svg' if i % 2 else 'png'), None, [None, 'corner', 'footer'][i % 3], ['m', 'l'][i % 2]])
+                x['photo'] = {'id': 'test-portrait', 'treatment': None, 'place': None}
+                w = pg.evaluate('(s) => window.__rstr.photo.shows(s)', x)
+                y = dict(x)
+                del y['logo']
+                wo = pg.evaluate('(s) => window.__rstr.photo.shows(s)', y)
+                if not w or not wo:
+                    continue
+                nps += 1
+                if w['share'] < wo['share'] - 1e-9:
+                    over += 1
+                if w['share'] < min(0.35, wo['share']) - 0.02:
+                    low += 1
+                    fail(f'logo over photo {style}: the photo shows {w["share"]:.2f} of its box on pixels with the logo, {wo["share"]:.2f} without', x)
+        print(f'logo over photo (pixels): {nps} designs with a photo and a logo, the logo over the photo in {over}; {low} under 35% of the box (or under what it showed without the logo)')
         # the cleaned SVG: kept with none of the script, foreignObject, event attributes or outside references, and drawn
         cl = reg['dirty']['cleaned']
         bad = [x for x in ['<script', 'foreignObject', 'onload', 'onclick', 'onmouseover', 'alert', 'https:', 'javascript:', '<image', '@import'] if x in cl]
@@ -983,11 +1005,19 @@ with served() as url, browser() as b:
                 print(f'logo A3 ({r["w"]} x {r["h"]}): logo edges {r["logo"]:.2f} px, title {r["title"]:.2f} px; scaled from 1x the logo would be {wr["logo"]:.2f} px')
         if nsh < 3:
             fail(f'logo A3: only {nsh} designs drew a logo and a title')
-        # the same spec and logo give the same pixels, SVG and PNG
+        # the same spec and logo give the same pixels, SVG and PNG; the second draw is made with no tinted copy kept, so a
+        # recoloured PNG is tinted again and the read can fail (review R31 M6)
         for kind in ['svg', 'png']:
             sp = pg.evaluate(LS, ['brutal', '9:16', 'dark', 3, 'test-logo-' + kind, {'one': 'white'}, 'corner', 'm'])
-            if pg.evaluate('(s) => window.__rstr.pixels(s)', sp) != pg.evaluate('(s) => window.__rstr.pixels(s)', sp):
+            pg.evaluate('() => window.__rstr.logo.clearTints()')
+            first = pg.evaluate('(s) => window.__rstr.pixels(s)', sp)
+            made = pg.evaluate('() => window.__rstr.logo.tints()')
+            pg.evaluate('() => window.__rstr.logo.clearTints()')
+            if pg.evaluate('() => window.__rstr.logo.tints()') != 0 or (kind == 'png' and made < 1):
+                fail(f'logo determinism {kind}: the tint cache was not cleared between the draws ({made} copies made)')
+            if first != pg.evaluate('(s) => window.__rstr.pixels(s)', sp):
                 fail(f'logo determinism {kind}: the same spec and logo drew different pixels', sp)
+            print(f'logo determinism {kind}: two draws, the tint cache cleared between them ({made} tinted copies made by the first), same pixels')
         print(f'logo engine checks took {time.time() - tl:.0f} s')
     if part_on('export'):
         exportcheck.run(pg, fail)

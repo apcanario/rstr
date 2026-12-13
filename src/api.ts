@@ -35,6 +35,7 @@ import { cleanSvg } from './engine/svg';
 import { LOGO_TEST } from './data/palettes/system';
 import { parseHex } from './engine/colour';
 import { logoPixels, logoSharp } from './engine/pixels';
+import { clearTints, tintCount } from './engine/logodraw';
 import { logoNeed } from './engine/export';
 import { exportDims, type Size } from './engine/formats';
 import { exportName, forgetFailures, makeExport, photoNeed, workingSizes, type FileKind, type Limits } from './engine/export';
@@ -208,6 +209,9 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       files: () => { const [a, b] = LOGO_TEST; return { svg: testSvg(a, b), dirty: dirtySvg(a, b), gradient: gradientSvg(a, b) }; },
       info: (id: string) => { const d = logoOf(id); return d ? { kind: d.kind, w: d.w, h: d.h, colours: d.colours, map: d.map } : null; },
       registered: () => registeredLogos(),
+      /** Drop every tinted PNG copy (review R31 M6: the determinism read draws the second time from no cache); and how many are kept. */
+      clearTints: () => clearTints(),
+      tints: () => tintCount(),
       stored: () => storedLogos(),
       /** The logo read on pixels (spec 9.4): colours, transparency, contrast. */
       pixels: (raw: unknown) => { const s = migrate(raw); return logoPixels(s, useOf(s)); },
