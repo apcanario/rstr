@@ -2018,3 +2018,183 @@ def run_moods(b, url, fail):
             fail(f'{at}: page errors {errors[:3]}')
         print(f'{at}: opens on Mood with Clean and Bold; six live mood tiles, each writes its draw and keeps finish, marks, format, mode and photo; three energies; {screens} Simple screens with no style, dialect or movement name, an icon on every tab, action and option, nothing cut or under 48 px; 6 shuffles name no style; five offers, a chip, New palettes moved no box, Back brought the offers back; {nadv} Advanced screens with an icon on every tab, action and option; the export sheet with Print: {nsheet} options, each with an icon')
         pg.close()
+
+
+# R31: the logo's record as kept on the phone (IndexedDB, beside the photos): its kind and its text, for an SVG
+LOGO_REC_JS = r'''(id) => new Promise((ok) => { const r = indexedDB.open('rstr-photos', 2); r.onsuccess = () => { const t = r.result.transaction('logos', 'readonly').objectStore('logos').get(id); t.onsuccess = () => ok(t.result ? { kind: t.result.kind, text: t.result.text || null } : null); t.onerror = () => ok(null); }; r.onerror = () => ok(null); })'''
+
+
+def logo_png(path):
+    """A flat red and blue PNG logo on transparency (the test logo's colours, spec 9.4), 680 x 200."""
+    from PIL import ImageDraw
+    im = Image.new('RGBA', (680, 200), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((10, 10, 190, 190), fill=(0xE4, 0x00, 0x2B, 255))
+    d.rectangle((240, 40, 660, 160), fill=(0x1F, 0x3F, 0xBF, 255))
+    im.save(path)
+
+
+def run_logo(b, url, fail):
+    """Row R31 in the app (spec 8.10, 10.3) at both phone sizes: the Logo page of Advanced's Photo tab, reached by its
+    Logo button; an SVG chosen from the phone holding a script, a foreignObject, event attributes and outside references
+    is kept with none of them and drawn; Colour (Original, One colour, By colour with its source swatch), the colour
+    tiles, Place and Size write the spec; a gradient SVG offers no By colour; a PNG is kept and named on the export sheet;
+    nothing cut or under 48 px, an icon on every option; reload brings the logo back from the phone; Simple has no logo
+    control and draws it; Remove takes it off."""
+    import tempfile
+    for w, h in [(360, 640), (412, 915)]:
+        at = f'logo {w}x{h}'
+        pg, errors = open_app(b, url, w, h)
+        files = pg.evaluate('() => window.__rstr.logo.files()')
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {}
+            for k in ['dirty', 'gradient']:
+                paths[k] = os.path.join(tmp, f'{k}.svg')
+                open(paths[k], 'w').write(files[k])
+            paths['png'] = os.path.join(tmp, 'logo.png')
+            logo_png(paths['png'])
+            to_mode(pg, True)
+            if not find(pg, 'photo', '[data-testid="to-logo"]'):
+                fail(f'{at}: no Logo button on Advanced\'s Photo tab')
+                pg.close()
+                continue
+            pg.click('[data-testid="to-logo"]')
+            if not pg.query_selector('[data-row="logo-file"]'):
+                fail(f'{at}: the Logo button did not show the Logo page')
+            pages = 0
+            # every page of the Logo page, no logo yet: the layout rules, an icon on every option, all but Add disabled
+            def walk(label):
+                n = 0
+                find(pg, 'photo', '[data-testid="to-logo"]')
+                pg.click('[data-testid="to-logo"]')
+                start = int(pg.get_attribute('[data-page]', 'data-page'))
+                for i in range(start, npages(pg)):
+                    goto(pg, i)
+                    pg.evaluate(FRAME_JS)
+                    for p_ in pg.evaluate(LAYOUT_JS)[:4]:
+                        fail(f'{at}, {label}, page {i + 1}: {p_}')
+                    for x in pg.evaluate(NO_ICON_JS):
+                        fail(f'{at}, {label}, page {i + 1}: no icon on {x}')
+                    n += 1
+                return n
+            pages += walk('Logo page, no logo')
+            find(pg, 'photo', '[data-testid="logo-add"]')
+            live = pg.evaluate('() => [...document.querySelectorAll("[data-logo-colour], [data-logo-target], [data-logo-place], [data-logo-size], [data-testid=logo-remove]")].filter((b) => !b.disabled).length')
+            if live:
+                fail(f'{at}: {live} Logo controls live with no logo')
+            before = spec(pg)
+            pg.set_input_files('[data-testid="logo-input"]', paths['dirty'])
+            try:
+                pg.wait_for_function('() => !!window.__rstr.spec().logo', timeout=15000)
+            except Exception:
+                fail(f'{at}: choosing an SVG did not put a logo on the design')
+                pg.close()
+                continue
+            idle(pg)
+            s = spec(pg)
+            lid = s['logo']['id']
+            if {k: v for k, v in s.items() if k != 'logo'} != {k: v for k, v in before.items() if k != 'logo'} or s['logo'] != {'id': lid, 'colour': None, 'place': None, 'size': 'm'}:
+                fail(f'{at}: adding a logo changed more than the logo, or set {s["logo"]}')
+            rec = pg.evaluate(LOGO_REC_JS, lid)
+            kept_kind = rec and rec['kind']
+            bad = [x for x in ['<script', 'foreignObject', 'onload', 'onclick', 'onmouseover', 'https:', 'javascript:', '<image', 'alert'] if not rec or not rec['text'] or x in rec['text']]
+            if bad:
+                fail(f'{at}: the SVG kept on the phone still holds {bad}')
+            info = pg.evaluate('(id) => window.__rstr.logo.info(id)', lid)
+            if not info or info['kind'] != 'svg' or not info['map'] or len(info['colours']) != 2:
+                fail(f'{at}: the cleaned SVG reads as {info}, not a two-colour SVG that offers By colour')
+            sc = pg.evaluate('(s) => window.__rstr.scene(s)', s)
+            if not sc.get('logo', {}).get('drawn') or not any(i['kind'] == 'graphic' and i['name'] == 'logo' for i in sc['items']):
+                fail(f'{at}: the design with the cleaned SVG draws no logo')
+            px = pg.evaluate('(s) => window.__rstr.logo.pixels(s)', s)
+            if px['opaque'] < 500:
+                fail(f'{at}: the cleaned SVG draws {px["opaque"]} opaque pixels')
+            # the controls write the spec
+            def press(sel, want, what):
+                find(pg, 'photo', sel)
+                tap(pg, sel, expect_change=True)
+                got = spec(pg)['logo']
+                if not want(got):
+                    fail(f'{at}: {what} set {got}')
+            press('[data-logo-colour="one"]', lambda x: x['colour'] == {'one': 'ink'}, 'One colour')
+            press('[data-logo-target="white"]', lambda x: x['colour'] == {'one': 'white'}, 'White')
+            press('[data-logo-colour="map"]', lambda x: isinstance(x['colour'], dict) and set(x['colour'].get('map', {}).values()) == {'ink', 'accent'}, 'By colour')
+            find(pg, 'photo', '[data-testid="logo-from"]')
+            src0 = pg.get_attribute('[data-testid="logo-from"]', 'aria-label')
+            pg.click('[data-testid="logo-from"]')
+            if pg.get_attribute('[data-testid="logo-from"]', 'aria-label') == src0:
+                fail(f'{at}: the By colour swatch did not step to the next logo colour')
+            press('[data-logo-target="black"]', lambda x: 'black' in x['colour']['map'].values() and 'ink' in x['colour']['map'].values(), 'By colour, second colour to Black')
+            press('[data-logo-place="corner"]', lambda x: x['place'] == 'corner', 'Corner')
+            press('[data-logo-place="footer"]', lambda x: x['place'] == 'footer', 'Footer')
+            press('[data-logo-size="l"]', lambda x: x['size'] == 'l', 'Size L')
+            press('[data-logo-colour="original"]', lambda x: x['colour'] is None, 'Original')
+            sc = pg.evaluate('(s) => window.__rstr.scene(s)', spec(pg))
+            if sc.get('logo', {}).get('drawn') and sc['logo']['at'] != 'footer' and not sc['logo'].get('note'):
+                fail(f'{at}: Footer drew the logo at {sc["logo"]["at"]} and said nothing')
+            pages += walk('Logo page, SVG logo')
+            # Shuffle keeps the logo and its settings
+            keep_logo = spec(pg)['logo']
+            tap(pg, '[data-testid="shuffle"]')
+            if spec(pg)['logo'] != keep_logo:
+                fail(f'{at}: Shuffle changed the logo: {spec(pg)["logo"]}')
+            # a gradient SVG: no By colour
+            find(pg, 'photo', '[data-testid="logo-replace"]')
+            pg.set_input_files('[data-testid="logo-input"]', paths['gradient'])
+            pg.wait_for_function('(id) => window.__rstr.spec().logo && window.__rstr.spec().logo.id !== id', arg=lid, timeout=15000)
+            idle(pg)
+            find(pg, 'photo', '[data-logo-colour="map"]')
+            if pg.get_attribute('[data-logo-colour="map"]', 'disabled') is None:
+                fail(f'{at}: a gradient SVG offers By colour')
+            if spec(pg)['logo']['size'] != 'l':
+                fail(f'{at}: Replace did not keep the size')
+            # a PNG: kept as a PNG, By colour offered, the export sheet names its pixels
+            pg.set_input_files('[data-testid="logo-input"]', paths['png'])
+            pg.wait_for_function('() => { const l = window.__rstr.spec().logo; return l && window.__rstr.logo.info(l.id) && window.__rstr.logo.info(l.id).kind === "png"; }', timeout=15000)
+            idle(pg)
+            pid = spec(pg)['logo']['id']
+            rec = pg.evaluate(LOGO_REC_JS, pid)
+            info = pg.evaluate('(id) => window.__rstr.logo.info(id)', pid)
+            if not rec or rec['kind'] != 'png' or not info or (info['w'], info['h']) != (680, 200) or not info['map']:
+                fail(f'{at}: the PNG logo was kept as {rec and rec["kind"]} {info}')
+            pg.click('[data-testid="export"]')
+            pg.wait_for_selector('[data-testid="export-sheet"]')
+            lines = pg.evaluate('() => [...document.querySelectorAll("[data-testid=export-info] [data-fit]")].map((e) => e.dataset.fit)')
+            if not any(l.startswith('Logo 680×200, wants ') for l in lines):
+                fail(f'{at}: the export sheet does not name the PNG logo\'s pixels: {lines}')
+            pg.click('[data-testid="close"]')
+            # reload: the logo comes back from the phone and is drawn
+            stage0 = pg.evaluate('() => window.__rstr.app.stage()')
+            pg.reload()
+            pg.wait_for_function('window.__rstr !== undefined')
+            pg.evaluate('() => window.__rstr.ready')
+            idle(pg)
+            if spec(pg).get('logo', {}).get('id') != pid or pg.evaluate('() => window.__rstr.app.stage()') != stage0:
+                fail(f'{at}: after a reload the logo is not drawn as before')
+            # Simple: no logo control, and the logo drawn
+            to_mode(pg, False)
+            for t in TABS:
+                pg.click(f'[data-tab="{t}"]')
+                for i in range(npages(pg)):
+                    goto(pg, i)
+                    if pg.query_selector('button[data-testid^="logo"], [data-logo-colour], [data-testid="to-logo"]'):
+                        fail(f'{at}: Simple shows a logo control on the {t} tab')
+                goto(pg, 0)
+            with_logo = pg.evaluate('() => window.__rstr.app.stage()')
+            pg.evaluate('() => { const x = window.__rstr.spec(); delete x.logo; window.__rstr.app.load(x); }')
+            idle(pg)
+            without = pg.evaluate('() => window.__rstr.app.stage()')
+            if with_logo == without:
+                fail(f'{at}: Simple drew the design with a logo as without one')
+            pg.click('[data-testid="back"]')
+            idle(pg)
+            # Remove
+            to_mode(pg, True)
+            find(pg, 'photo', '[data-testid="logo-remove"]')
+            tap(pg, '[data-testid="logo-remove"]')
+            if 'logo' in spec(pg):
+                fail(f'{at}: Remove left {spec(pg).get("logo")}')
+        if errors:
+            fail(f'{at}: page errors {errors[:3]}')
+        print(f'{at}: Logo page from the Photo tab, {pages} pages checked (layout and icons); a dirty SVG kept clean (as {kept_kind}) and drawn; Colour, colour tiles, By colour swatch, Place and Size write the spec; Shuffle keeps it; gradient SVG offers no By colour; PNG kept and named on the export sheet; reload brings it back; Simple has no logo control and draws it; Remove')
+        pg.close()

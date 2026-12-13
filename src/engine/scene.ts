@@ -155,5 +155,7 @@ export interface Scene {
   inert?: string[];
   /** Text layers that are on and could not be drawn in full (spec 8.6): not drawn, or shortened. The Text tab flags their rows. */
   flagged?: string[];
+  /** Where the design's logo went (spec 8.10, R31): at what share of the width, on a plate or not, and why if moved. */
+  logo?: import('./logo').LogoNote;
   designRoles?: ('ground' | 'ink' | 'accent' | 'accent2' | 'accent3' | 'paper' | 'toner' | 'spot' | 'window' | 'windowInk' | 'chrome')[][];
 }

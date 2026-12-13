@@ -691,3 +691,85 @@ export function zoomProof(spec: Spec, use: Use, got: HTMLCanvasElement | Offscre
   const g = edgeWidth(G, W, rows, x0, x1), r = edgeWidth(R, W, rows, x0, x1), s = edgeWidth(S, W, rows, x0, x1);
   return { w: W, h: n, ...rgbDiff(G, R), rows: rows.length, edgeGot: g.width, edgeRef: r.width, edgeScaled: s.width, edges: g.edges };
 }
+
+/**
+ * Row R31 (spec 8.10, 9.4): the logo read on pixels at 1x, finish off. Three paints of the Scene: whole, without the
+ * logo (what is behind it), and the logo alone on transparency without its plate, in its colours and as uploaded.
+ * `opaque`: logo pixels fully opaque; `notTarget`: of those, pixels not of a colour the logo is drawn in (One colour:
+ * the one; By colour: a mapped colour, within 2 levels); `alphaDiff`: the most the logo's alpha differs from the same
+ * logo as uploaded (its transparency kept); `low`: opaque pixels under 3:1 against what is drawn behind them, where it
+ * has no plate; `plate`: it sits on one.
+ */
+export function logoPixels(spec: Spec, use: Use = {}): { drawn: boolean; mode: string; opaque: number; notTarget: number; unmapped: number; alphaDiff: number; low: number; worst: number; plate: boolean; ink: number } {
+  // the copier pass (Postmodern photocopy) is a surface over the logo, as over everything: the logo's own colours are read without it
+  const sc0 = sceneOf(spec, browserMeasure(), use), sc = { ...sc0, items: sc0.items.filter((i) => !(i.kind === 'graphic' && i.pass)) };
+  const at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'logo');
+  const none = { drawn: false, mode: '', opaque: 0, notTarget: 0, unmapped: 0, alphaDiff: 0, low: 0, worst: 0, plate: false, ink: 0 };
+  if (at < 0) return none;
+  const g = sc.items[at] as import('./scene').GraphicItem, W = sc.w, H = sc.h;
+  const whole = canvas(W, H), back = canvas(W, H), alone = canvas(W, H), orig = canvas(W, H);
+  paint(whole, sc);
+  paint(back, { ...sc, items: sc.items.filter((_, i) => i !== at) });
+  const bare = { ...g, plate: undefined };
+  paint(alone, { ...sc, items: [bare] }, null, { noGround: true });
+  paint(orig, { ...sc, items: [{ ...bare, params: { ...g.params, mode: 'original' }, colours: {} }] }, null, { noGround: true });
+  const A = whole.getImageData(0, 0, W, H).data, B = back.getImageData(0, 0, W, H).data, L = alone.getImageData(0, 0, W, H).data, O = orig.getImageData(0, 0, W, H).data;
+  const targets = Object.values(g.params.mode === 'one' ? { one: g.colours.one } : g.params.mode === 'map' ? g.colours : {}).map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  let opaque = 0, notTarget = 0, unmapped = 0, alphaDiff = 0, low = 0, worst = Infinity, ink = 0;
+  const hex = (d: Uint8ClampedArray, i: number) => toHex([d[i], d[i + 1], d[i + 2]]);
+  for (let i = 0; i < L.length; i += 4) {
+    alphaDiff = Math.max(alphaDiff, Math.abs(L[i + 3] - O[i + 3]));
+    if (L[i + 3] > 0) ink++;
+    if (L[i + 3] < 255) continue;
+    opaque++;
+    if (targets.length && !targets.some((t) => Math.abs(A[i] - t[0]) <= 2 && Math.abs(A[i + 1] - t[1]) <= 2 && Math.abs(A[i + 2] - t[2]) <= 2)) {
+      notTarget++;
+      // left unmapped: neither a mapped colour nor a blend of two (where two mapped colours meet, drawn smaller)
+      if (blendDist([A[i], A[i + 1], A[i + 2]], targets, false) > 6) unmapped++;
+    }
+    if (!g.plate) {
+      const r = contrast(hex(A, i), hex(B, i));
+      if (r < worst) worst = r;
+      if (r < 3 - 1e-6) low++;
+    }
+  }
+  for (const c of [whole, back, alone, orig]) (c.canvas as OffscreenCanvas).width = 0;
+  return { drawn: true, mode: String(g.params.mode), opaque, notTarget, unmapped, alphaDiff, low, worst: Number.isFinite(worst) ? worst : 0, plate: !!g.plate, ink };
+}
+
+/**
+ * Row R31 (spec 8.10: "an A3 export draws the SVG at the print size: its edge is as sharp as the title's"): the design
+ * drawn at A3 (finish off), and the mean width of the strong edges along rows through the logo and through the title.
+ * `wrong` (the test of the test): the logo drawn at 1x and scaled up into the A3 canvas, as a scaled bitmap would be.
+ */
+export function logoSharp(spec: Spec, use: Use = {}, wrong = false): { logo: number; title: number; logoEdges: number; titleEdges: number; w: number; h: number } | null {
+  const s = { ...spec, finish: 'clean' as const };
+  const sc = sceneOf(s, browserMeasure(), use);
+  const g = sc.items.find((i): i is import('./scene').GraphicItem => i.kind === 'graphic' && i.name === 'logo');
+  const t = sc.items.find((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
+  if (!g || !t) return null;
+  const D = exportDims(s.format, s.format === 'A' ? 'print' : '3x'), k = D.trimW / sc.w;
+  const big = new OffscreenCanvas(D.trimW, D.trimH);
+  renderSingle(big, s, sc, D);
+  const bc = big.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings) as Ctx;
+  const P = g.params as Record<string, number>;
+  if (wrong) {
+    const one = new OffscreenCanvas(sc.w, sc.h);
+    renderSingle(one, s, sc, { trimW: sc.w, trimH: sc.h, w: sc.w, h: sc.h, bleed: [0, 0, 0, 0] });
+    bc.setTransform(1, 0, 0, 1, 0, 0);
+    bc.imageSmoothingEnabled = true;
+    bc.imageSmoothingQuality = 'high';
+    bc.drawImage(one as unknown as CanvasImageSource, P.x, P.y, P.w, P.h, P.x * k, P.y * k, P.w * k, P.h * k);
+    one.width = 0;
+  }
+  const read = (b: { x: number; y: number; w: number; h: number }) => {
+    const y0 = Math.max(0, Math.floor(b.y * k)), y1 = Math.min(D.trimH, Math.ceil((b.y + b.h) * k));
+    const rows: number[] = [];
+    for (let j = 0; j < 32 && y1 > y0; j++) rows.push(Math.floor(((j + 0.5) * (y1 - y0)) / 32));
+    const d = bc.getImageData(0, y0, D.trimW, Math.max(1, y1 - y0)).data;
+    return edgeWidth(d, D.trimW, rows, Math.max(0, Math.floor(b.x * k)), Math.min(D.trimW, Math.ceil((b.x + b.w) * k)));
+  };
+  const L = read({ x: P.x, y: P.y, w: P.w, h: P.h }), T = read(bounds(t.quad));
+  big.width = 0;
+  return { logo: L.width, title: T.width, logoEdges: L.edges, titleEdges: T.edges, w: D.trimW, h: D.trimH };
+}

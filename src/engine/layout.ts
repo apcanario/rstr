@@ -16,7 +16,8 @@ import { compose5, composeBase, composeFinish, photoPick, type Base } from './st
 import { photoOf } from './photo';
 import { addMarks } from './marks';
 import { applyColourEdits, repairForm } from './recolour';
-import { typeCap } from './controls';
+import { editedForm, typeCap } from './controls';
+import { addLogo } from './logo';
 
 /** A style's palettes: its palette part's list. */
 const palettesOf = (style: Spec['style']) => STYLES[style].parts.palette.list;
@@ -270,7 +271,8 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
   // the marks layer (spec 7.2) goes on the Scene that passed, after text and graphics, in free space only;
   // its micro labels are measured like any text, so their face is recorded with the rest
   // this design's edited colours (spec 5) go on last, marks included: neither the layout nor the marks see them
-  const done = (sc: Scene): Scene => applyColourEdits(withMarks(sc), P, spec);
+  // the logo (spec 8.10) last of all: it takes room the text, the graphics and the marks leave, in the edited colours
+  const done = (sc: Scene): Scene => addLogo(applyColourEdits(withMarks(sc), P, spec), spec, editedForm(P, spec));
   const withMarks = (sc: Scene): Scene => {
     const out = addMarks(sc, spec, m, P);
     if (out === sc) return sc;

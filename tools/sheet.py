@@ -51,6 +51,30 @@ def mood_sheets(pg, out=None):
         print('wrote', f'shots/mood-{m}.jpg')
 
 
+def logo_sheet(pg, out=None):
+    """`shots/logo.jpg` (R31, spec 8.10): one logo (the red and blue test SVG), each style a row of two designs in each of
+    the three colour modes: Original, One colour (white in dark, ink in light), By colour (red to ink, blue to accent).
+    Labelled with where it went, its size and whether it sits on a plate. Then `shots/logo-png.jpg`, the test PNG the
+    same way. Whether the sizes and the plates look right is Pedro's call."""
+    for kind, name in [('svg', 'logo'), ('png', 'logo-png')]:
+        reg = pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [kind, 'sheet-logo-' + kind])
+        a, b2 = reg['colours'][:2]
+        rows = []
+        for st_i, style in enumerate(STYLES):
+            cells = []
+            for k, (mode_name, colour) in enumerate([('Original', None), ('One colour', 'one'), ('By colour', {'map': {a: 'ink', b2: 'accent'}})]):
+                for j in range(2):
+                    n = st_i * 6 + k * 2 + j
+                    md = 'dark' if j else 'light'
+                    col = ({'one': 'white'} if md == 'dark' else {'one': 'ink'}) if colour == 'one' else colour
+                    spec = pg.evaluate('([s, n, md, id, col, size]) => { const x = window.__rstr.spec(); x.style = s; x.format = ["3:4", "1:1", "9:16", "A"][n % 4]; x.mode = md; x.params = {}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.seeds = {layout: 9600 + n * 7919, colour: 9700 + n * 104729, graphic: 9800 + n * 1299709, type: 9900 + n * 31}; x.logo = {id, colour: col, place: null, size}; return x; }', [style, n, md, 'sheet-logo-' + kind, col, ['m', 'l', 's'][n % 3]])
+                    sc = pg.evaluate('(s) => { const c = window.__rstr.scene(s); const L = c.logo || {}; return [L.drawn ? L.at : "no room", L.share ? Math.round(L.share * 100) + "%" : "", L.plate ? "plate" : "", L.note || ""].filter(Boolean).join(" "); }', spec)
+                    cells.append((img(pg, spec), f'{mode_name} {md} {sc}'))
+            rows.append(cells)
+        strip(rows).save(os.path.join(out or OUT, f'{name}.jpg'), quality=85)
+        print('wrote', f'shots/{name}.jpg')
+
+
 def library_sheets(pg, out=None, only=None):
     """`shots/palettes-<shelf>.jpg` for the Movement, Wada, Riso and Chromotome shelves (R29)."""
     def swatched(im, form, roles=('ground', 'ink', 'accent', 'accent2', 'accent3')):
@@ -153,6 +177,8 @@ with served() as url, browser() as b:
     brutal_dialect_sheets(pg)
     # R30: a sheet per mood, the three energies
     mood_sheets(pg)
+    # row R31: the logo, each style, the three colour modes
+    logo_sheet(pg)
     # per style: 24 shuffles at 3:4, labelled with what the variety tests count (row R13)
     for style in STYLES:
         rows = []
@@ -510,6 +536,27 @@ with served() as url, browser() as b:
                 pg.wait_for_timeout(150)
                 pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-adv-photo-{i + 1}.png'))
             appcheck.goto(pg, 0)
+            # row R31: the Logo page with a logo on the design (an SVG chosen from the phone), in One colour, then By colour
+            svgp = os.path.join(tmp, 'logo.svg')
+            open(svgp, 'w').write(pg.evaluate('() => window.__rstr.logo.files().dirty'))
+            appcheck.find(pg, 'photo', '[data-testid="to-logo"]')
+            pg.click('[data-testid="to-logo"]')
+            pg.set_input_files('[data-testid="logo-input"]', svgp)
+            pg.wait_for_function('() => !!window.__rstr.spec().logo', timeout=15000)
+            idle(pg)
+            for mode_v in ['one', 'map']:
+                appcheck.find(pg, 'photo', f'[data-logo-colour="{mode_v}"]')
+                pg.click(f'[data-logo-colour="{mode_v}"]')
+                idle(pg)
+                pg.click('[data-testid="to-logo"]') if pg.query_selector('[data-testid="to-logo"]') else None
+                appcheck.find(pg, 'photo', '[data-testid="to-photo"]')
+                start = int(pg.get_attribute('[data-page]', 'data-page'))
+                for i in range(start, appcheck.npages(pg)):
+                    appcheck.goto(pg, i)
+                    pg.wait_for_timeout(150)
+                    pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-adv-logo-{mode_v}-{i - start + 1}.png'))
+            pg.evaluate('() => { const x = window.__rstr.spec(); delete x.logo; window.__rstr.app.load(x); }')
+            idle(pg)
             # review bundle 5 S3: the Photo tab and the photo under every style, as the app reaches each design
             withp = pg.evaluate('() => JSON.stringify(window.__rstr.spec())')
             for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}')]:

@@ -64,11 +64,16 @@ export interface Opts {
   photo?: Spec['photo'];
   /** Text layer list i (`layerMix`) on seed set i in place of the text variants (spec 8.6, review R17 S6). */
   layers?: boolean;
+  /** The logo set on every spec (spec 8.10, R31): a registered logo's id, colour, place and size. */
+  logo?: Spec['logo'];
 }
 /** What layout may use for a spec: the app's font check (spec 6). Absent: every pairing is drawn as asked. */
 export type Resolve = (spec: Spec) => Use;
 /** fallbackSpecs: the first 20 specs that fell back, so an unexpected fallback can be printed. */
-export interface Report { count: number; fallbacks: number; fallbackSpecs: Spec[]; failures: { spec: Spec; failures: Failure[] }[]; pairings: string[]; fonts: string[]; faces: string[]; }
+export interface Report { count: number; fallbacks: number; fallbackSpecs: Spec[]; failures: { spec: Spec; failures: Failure[] }[]; pairings: string[]; fonts: string[]; faces: string[];
+  /** With a logo (R31): designs that drew it, drew it smaller than asked or away from its pinned place, drew it on a plate, and could not draw it. */
+  logos?: { drawn: number; moved: number; plated: number; none: number; noneSpecs: Spec[] };
+}
 
 type Pick = Partial<Spec['pick']>;
 /** One pick per value of pick.layout and pick.motif the style lists. */
@@ -110,6 +115,7 @@ export function* specs(o: Opts = {}): Generator<Spec> {
               if (o.marks) s.marks = o.marks;
               if (o.finish) s.finish = o.finish;
               if (o.photo) s.photo = structuredClone(o.photo);
+              if (o.logo) s.logo = structuredClone(o.logo);
               yield s;
             }
 }
@@ -126,6 +132,12 @@ export function runInvariants(m: Measure, o: Opts = {}, resolve?: Resolve): Repo
     scene.faces.forEach((f) => faces.add(f));
     if (scene.layout === 'fallback' && r.fallbacks++ < 20) r.fallbackSpecs.push(spec);
     const f = check(scene);
+    if (spec.logo) {
+      r.logos ??= { drawn: 0, moved: 0, plated: 0, none: 0, noneSpecs: [] };
+      const L = scene.logo;
+      if (L?.drawn) { r.logos.drawn++; if (L.note) r.logos.moved++; if (L.plate) r.logos.plated++; }
+      else if (r.logos.none++ < 10) r.logos.noneSpecs.push(spec);
+    }
     // the marks layer (spec 7.2): no mark on a text item it does not hold; labels say only what the spec holds
     if (spec.marks !== 'off') {
       for (const m of markOverlaps(scene)) f.push({ rule: 3, part: 'mark', msg: m });

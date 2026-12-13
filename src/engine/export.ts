@@ -19,6 +19,7 @@ import { cellSums, cleanOf, finishBody, GUARD_ROUNDS, readingOf, readsLow, resto
 import { bounds } from './geom';
 import { scene as sceneOf, browserMeasure } from './index';
 import type { Use } from './layout';
+import { logoOf } from './logo';
 import { photoOf } from './photo';
 import type { GraphicItem, Scene, TextItem } from './scene';
 import type { Spec } from './spec';
@@ -432,6 +433,18 @@ export function photoNeed(spec: Spec, use: Use, size: Size): { has: [number, num
   if (!g || !p) return null;
   const D = exportDims(spec.format, size), [W, H] = FORMATS[spec.format], P = g.params as Record<string, number>;
   return { has: [p.w, p.h], wants: [Math.round((P.w * D.trimW) / W), Math.round((P.h * D.trimH) / H)] };
+}
+/**
+ * A PNG logo's pixels against what the size wants (spec 8.10: "a PNG is drawn like a photo and the export sheet says
+ * how many pixels it has against what the size wants"). Null when the design draws no logo, or an SVG (drawn as vector).
+ */
+export function logoNeed(spec: Spec, use: Use, size: Size): { has: [number, number]; wants: [number, number] } | null {
+  const sc = sceneOf(spec, browserMeasure(), use);
+  const g = sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'logo');
+  const d = g && logoOf(String(g.params.id));
+  if (!g || !d || d.kind !== 'png') return null;
+  const D = exportDims(spec.format, size), [W, H] = FORMATS[spec.format], P = g.params as Record<string, number>;
+  return { has: [d.w, d.h], wants: [Math.round((P.w * D.trimW) / W), Math.round((P.h * D.trimH) / H)] };
 }
 /** Whether a photo has fewer pixels than the size draws it at, on either axis (review R16 S3). */
 export const photoShort = (n: { has: [number, number]; wants: [number, number] }) => n.has[0] < n.wants[0] || n.has[1] < n.wants[1];

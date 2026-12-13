@@ -2,6 +2,7 @@
 import { MASK } from '../data/palettes/system';
 import { GRAPHICS } from './graphics';
 import { drawMark } from './markdraw';
+import { drawLogo } from './logodraw';
 import { photoOf } from './photo';
 import { isTreatment, treatColours, treatPixels, treatReach } from './treat';
 import { clock, type Time } from './graphics/clock';
@@ -256,7 +257,8 @@ function layer(w: number, h: number): Ctx | null {
 function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, noLayer = false) {
   // a mark (spec 7.2) is drawn by the marks layer, not the graphics library
   // the photo (spec 8.9) is drawn from the picture the app registered, covering its box
-  const G = it.name === 'mark' ? { draw: (c: Ctx, g: GraphicItem, r: ReturnType<typeof rng>) => drawMark(c, g, r) } : it.name === 'photo' ? { draw: drawPhoto } : GRAPHICS[it.name];
+  // the logo (spec 8.10) is drawn from the logo the app registered: an SVG as vector, a PNG from its pixels
+  const G = it.name === 'mark' ? { draw: (c: Ctx, g: GraphicItem, r: ReturnType<typeof rng>) => drawMark(c, g, r) } : it.name === 'photo' ? { draw: drawPhoto } : it.name === 'logo' ? { draw: drawLogo } : GRAPHICS[it.name];
   if (!G) return;
   const T = clock(t);
   const run = (c: Ctx) => {

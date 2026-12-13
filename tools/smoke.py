@@ -18,6 +18,8 @@ fails = []
 # copier, fallback, 9.3, marks), e3 (finishes and Glitch against R7), e4 (export times, 9.2.6, variety, full width,
 # weights, Advanced), e5 (photo), library (R29: the Kept fixture's pixels and the own-palette picks, 9.2 with library palettes,
 # the Colour tab's switch and filter), moods (R30: 9.2 and 9.3 for every mood and energy, and the Mood and Colour tabs),
+# logo (R31: 9.2 with a test SVG and PNG over 300 seeds per style and format, the cleaned SVG, One colour and By colour
+# on pixels, 3:1 on pixels or a plate, the A3 edge, determinism, the Logo page and Simple),
 # export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
@@ -52,6 +54,13 @@ FLAG_CEILING = {'swiss': 0.09, 'pomo': 0.09, 'brutal': 0.12, 'vapor': 0.11}
 # review R30 M6: fallbacks of a mood design that its twin with no mood (its palette, layout and transform pinned) falls
 # back on too, per mood and photo case; the real-font figure measured at R30 was 0 of 600 designs each
 MOODS_INHERITED_MAX = 0
+# R31: seeds per style and format of the logo's 9.2 run (spec 9.4: 300), the designs per style of its pixel reads, the
+# most designs of a run that may find no room for the logo (it is then not drawn and the Scene says so), and the share of
+# a logo's opaque pixels that may read under 3:1 with no plate (edges of graphics behind it, blended by antialiasing)
+LOGO_N = int(os.environ.get('RSTR_LOGO_N', '300'))
+LOGO_PX = 6
+LOGO_NONE_MAX = 0.02
+LOGO_LOW_SHARE = 0.01
 
 
 def fail(msg, spec=None):
@@ -869,6 +878,115 @@ with served() as url, browser() as b:
     print(f'engine checks took {time.time() - t0:.0f} s')
     # row R16 (spec 10.1, 9.4): export sizes, files, strips, the bleed, the honest failure, the export size of marks,
     # finishes and photo
+    if part_on('logo'):
+        # row R31 (spec 8.10, 9.4): with a test SVG and a test PNG, 9.2 and the logo rules (inside the margins, over no
+        # text box, 3:1 or a plate) in every style and format over 300 seeds, both modes, real fonts
+        tl = time.time()
+        reg = {k: pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [k, 'test-logo-' + k]) for k in ['svg', 'png', 'dirty', 'gradient']}
+        nl = dict(drawn=0, moved=0, plated=0, none=0, count=0)
+        for kind, size in [('svg', 'm'), ('png', 'l')]:
+            for style in STYLES:
+                for fmt in FORMATS:
+                    o = {'styles': [style], 'formats': [fmt], 'n': LOGO_N, 'start': 1000, 'variants': 'cycle', 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': size}}
+                    r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
+                    L = r['logos']
+                    for k in ['drawn', 'moved', 'plated', 'none']:
+                        nl[k] += L[k]
+                    nl['count'] += r['count']
+                    fallback_check(f'9.2 logo {kind} {style} {fmt}', r, 0)
+                    for f in r['failures'][:3]:
+                        fail(f'9.2 logo {kind} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+                    if L['none'] > LOGO_NONE_MAX * r['count']:
+                        fail(f'9.2 logo {kind} {style} {fmt}: no room for the logo in {L["none"]} of {r["count"]} designs')
+                        for x in L['noneSpecs'][:2]:
+                            print('  no room:', json.dumps(x, ensure_ascii=False))
+        print(f'logo 9.2: {nl["count"]} designs (test SVG at M and test PNG at L, unpinned, every style, format and mode, {LOGO_N} seeds each): {nl["drawn"]} drew the logo ({nl["moved"]} smaller than asked, {nl["plated"]} on a plate), {nl["none"]} had no room; real fonts')
+        # pinned places, every colour mode and size, with marks and a photo in some: 9.2 and the logo rules
+        np_ = 0
+        for kind in ['svg', 'png']:
+            for k, (place, colour, size) in enumerate([('corner', {'one': 'white'}, 's'), ('footer', {'map': {reg[kind]['colours'][0]: 'ink', reg[kind]['colours'][1]: 'accent'}}, 'm'), ('corner', {'one': 'accent'}, 'l'), ('footer', None, 'l')]):
+                for style in STYLES:
+                    o = {'styles': [style], 'n': max(7, N // 20), 'start': 1500 + k * 50, 'variants': 'cycle', 'marks': 'full' if k % 2 else None, 'logo': {'id': 'test-logo-' + kind, 'colour': colour, 'place': place, 'size': size}}
+                    if k == 3:
+                        o['photo'] = {'id': 'test-portrait', 'treatment': None, 'place': None}
+                        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+                    r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
+                    np_ += r['count']
+                    for f in r['failures'][:3]:
+                        fail(f'9.2 logo {kind} {place} {colour} {size} {style}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        print(f'logo 9.2 pinned: {np_} designs (corner and footer, every colour mode and size, marks and a photo in some), none failing')
+        # the cleaned SVG: kept with none of the script, foreignObject, event attributes or outside references, and drawn
+        cl = reg['dirty']['cleaned']
+        bad = [x for x in ['<script', 'foreignObject', 'onload', 'onclick', 'onmouseover', 'alert', 'https:', 'javascript:', '<image', '@import'] if x in cl]
+        if bad:
+            fail(f'logo: the cleaned SVG still holds {bad}')
+        LS = '([st, f, md, i, id, colour, place, size]) => { const x = window.__rstr.spec(); x.style = st; x.format = f; x.mode = md; x.params = {}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.seeds = {layout: 8100 + i * 13, colour: 8200 + i, graphic: 8300 + i, type: 8400 + i}; x.logo = {id, colour, place, size}; return x; }'
+        dr = pg.evaluate('(s) => window.__rstr.logo.pixels(s)', pg.evaluate(LS, ['swiss', '3:4', 'light', 0, 'test-logo-dirty', None, None, 'l']))
+        if not dr['drawn'] or dr['opaque'] < 1000 or reg['dirty']['shapes'] < 6:
+            fail(f'logo: the cleaned SVG does not draw ({dr["opaque"]} opaque pixels, {reg["dirty"]["shapes"]} shapes)')
+        # One colour white, By colour, contrast on pixels, per style, format and mode; both logos
+        stats = dict(one=0, map_svg=0, map_png=0, low=0, opaque=0, plated=0, designs=0, alpha=0, png_opaque=0, png_unmapped=0, png_blend=0)
+        for kind in ['svg', 'png']:
+            a, b2 = reg[kind]['colours'][:2]
+            for st_i, style in enumerate(STYLES):
+                for i in range(LOGO_PX):
+                    fmt, md = FORMATS[(st_i + i) % 4], 'dark' if i % 2 else 'light'
+                    for colour in [{'one': 'white'}, {'map': {a: 'ink', b2: 'accent'}}, None, {'one': 'accent'}]:
+                        sp = pg.evaluate(LS, [style, fmt, md, i, 'test-logo-' + kind, colour, None, ['s', 'm', 'l'][i % 3]])
+                        r = pg.evaluate('(s) => window.__rstr.logo.pixels(s)', sp)
+                        if not r['drawn']:
+                            continue
+                        stats['designs'] += 1
+                        stats['opaque'] += r['opaque']
+                        if r['plate']:
+                            stats['plated'] += 1
+                        else:
+                            stats['low'] += r['low']
+                            if r['low'] > LOGO_LOW_SHARE * r['opaque']:
+                                fail(f'logo pixels {kind} {style} {colour}: {r["low"]} of {r["opaque"]} opaque logo pixels under 3:1 with no plate (worst {r["worst"]:.2f})', sp)
+                        stats['alpha'] = max(stats['alpha'], r['alphaDiff'])
+                        if r['alphaDiff'] > 1:
+                            fail(f'logo pixels {kind} {style} {colour}: its transparency changed by {r["alphaDiff"]} levels', sp)
+                        if colour and 'one' in colour:
+                            if r['notTarget']:
+                                fail(f'logo pixels {kind} {style} {colour}: {r["notTarget"]} of {r["opaque"]} fully opaque pixels not the one colour', sp)
+                            stats['one'] += 1
+                        if colour and 'map' in colour:
+                            if kind == 'svg' and r['notTarget']:
+                                fail(f'logo pixels svg {style} By colour: {r["notTarget"]} of {r["opaque"]} opaque pixels not a mapped colour', sp)
+                            if kind == 'png':
+                                stats['png_opaque'] += r['opaque']
+                                stats['png_unmapped'] += r['unmapped']
+                                stats['png_blend'] += r['notTarget'] - r['unmapped']
+                                if r['unmapped'] > 0.02 * r['opaque']:
+                                    fail(f'logo pixels png {style} By colour: {r["unmapped"]} of {r["opaque"]} opaque pixels unmapped, over 2%', sp)
+                            stats['map_' + kind] += 1
+        if reg['gradient']['map'] or not reg['svg']['map'] or not reg['png']['map'] or len(reg['svg']['colours']) != 2 or len(reg['png']['colours']) != 2:
+            fail(f'logo: By colour offered wrongly (svg {reg["svg"]["map"]} {reg["svg"]["colours"]}, png {reg["png"]["map"]} {reg["png"]["colours"]}, gradient {reg["gradient"]["map"]})')
+        print(f'logo pixels: {stats["designs"]} designs, {stats["opaque"]} opaque logo pixels: One colour {stats["one"]} designs, every opaque pixel the one colour; By colour {stats["map_svg"]} SVG exact, {stats["map_png"]} PNG with {stats["png_unmapped"]} of {stats["png_opaque"]} opaque pixels unmapped ({stats["png_blend"]} more a blend of two mapped colours where they meet); transparency off by at most {stats["alpha"]} level; {stats["plated"]} on a plate, {stats["low"]} opaque pixels under 3:1 elsewhere; a gradient SVG offers no By colour')
+        # the A3 edge: the SVG drawn at the print size is as sharp as the title; a scaled bitmap would not be (test of the test)
+        nsh = 0
+        for i, (style, colour) in enumerate([('swiss', {'one': 'ink'}), ('brutal', {'one': 'white'}), ('pomo', None), ('vapor', {'one': 'white'})]):
+            sp = pg.evaluate(LS, [style, 'A', 'light', 20 + i, 'test-logo-svg', colour, None, 'l'])
+            r = pg.evaluate('(s) => window.__rstr.logo.sharp(s)', sp)
+            if not r:
+                continue
+            nsh += 1
+            if r['logoEdges'] < 8 or r['titleEdges'] < 8 or r['logo'] > r['title'] + 0.5:
+                fail(f'logo A3 {style}: the logo\'s edges are {r["logo"]:.2f} px wide ({r["logoEdges"]} edges), the title\'s {r["title"]:.2f} ({r["titleEdges"]})', sp)
+            if i == 0:
+                wr = pg.evaluate('(s) => window.__rstr.logo.sharp(s, true)', sp)
+                if not wr or wr['logo'] <= r['title'] + 0.8:
+                    fail(f'logo A3: a logo scaled up from 1x reads as sharp ({wr and wr["logo"]:.2f} px against the title\'s {r["title"]:.2f}): the test cannot fail')
+                print(f'logo A3 ({r["w"]} x {r["h"]}): logo edges {r["logo"]:.2f} px, title {r["title"]:.2f} px; scaled from 1x the logo would be {wr["logo"]:.2f} px')
+        if nsh < 3:
+            fail(f'logo A3: only {nsh} designs drew a logo and a title')
+        # the same spec and logo give the same pixels, SVG and PNG
+        for kind in ['svg', 'png']:
+            sp = pg.evaluate(LS, ['brutal', '9:16', 'dark', 3, 'test-logo-' + kind, {'one': 'white'}, 'corner', 'm'])
+            if pg.evaluate('(s) => window.__rstr.pixels(s)', sp) != pg.evaluate('(s) => window.__rstr.pixels(s)', sp):
+                fail(f'logo determinism {kind}: the same spec and logo drew different pixels', sp)
+        print(f'logo engine checks took {time.time() - tl:.0f} s')
     if part_on('export'):
         exportcheck.run(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face
@@ -895,6 +1013,9 @@ with served() as url, browser() as b:
         appcheck.run_fresh_measure(b, url, fail)
     if part_on('library'):
         appcheck.run_library(b, url, fail)
+    # row R31: the Logo page, a logo chosen from the phone, Simple draws it
+    if part_on('logo'):
+        appcheck.run_logo(b, url, fail)
     # row R30: Simple's Mood and Colour tabs, the names Simple never shows, an icon on every tab, action and option
     if part_on('app') or part_on('moods'):
         appcheck.run_moods(b, url, fail)

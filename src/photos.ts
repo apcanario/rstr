@@ -6,11 +6,16 @@ import { decodePhoto, importPicture } from './engine/photoload';
 import { photoOf, registerPhoto } from './engine/photo';
 
 const DB = 'rstr-photos', STORE = 'photos';
+/** The logos (spec 8.10, R31) are kept beside the photos, in a store of their own in the same database (version 2). */
+export const LOGO_STORE = 'logos';
 let db: Promise<IDBDatabase> | null = null;
-function open(): Promise<IDBDatabase> {
+export function open(): Promise<IDBDatabase> {
   db ??= new Promise((ok, no) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+    const r = indexedDB.open(DB, 2);
+    r.onupgradeneeded = () => {
+      if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' });
+      if (!r.result.objectStoreNames.contains(LOGO_STORE)) r.result.createObjectStore(LOGO_STORE, { keyPath: 'id' });
+    };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);
   });

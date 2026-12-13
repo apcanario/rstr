@@ -3,6 +3,7 @@ import { contrast, mixHex, needRatio } from './colour';
 import { STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { contains, overlaps, type Quad } from './geom';
 import type { Item, Paint, Scene, TextItem } from './scene';
+import { logoFailures } from './logo';
 
 export interface Failure { rule: number; part: string; msg: string; }
 
@@ -146,6 +147,8 @@ export function check(scene: Scene, rules: number[] = [1, 2, 3, 4, 5]): Failure[
     if (rules.includes(5) && t.px < t.min - 1e-6) f.push({ rule: 5, part: name, msg: `${t.px.toFixed(1)} px under the minimum ${t.min}` });
   }
   if (rules.includes(1)) f.push(...cropFailures(scene));
+  // the logo (spec 8.10, R31): inside the margins, over no text box, 3:1 or on a plate
+  if (scene.logo?.drawn) f.push(...logoFailures(scene).filter((x) => rules.includes(x.rule)));
   if (rules.includes(2)) {
     for (let a = 0; a < texts.length; a++) for (let b = a + 1; b < texts.length; b++) {
       const ga = texts[a][0].group;

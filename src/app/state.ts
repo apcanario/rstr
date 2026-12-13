@@ -5,6 +5,7 @@
 import { freshDraw, pushRecent } from '../engine/proof';
 import { facetOfParam } from '../engine/controls';
 import { PHOTO_ROLES, type PhotoRole } from '../engine/photo';
+import type { LogoSpec } from '../engine/logospec';
 import type { Scene } from '../engine/scene';
 import { defaultSpec, FACETS, MAX_LAYERS, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
 import { moodLayout } from '../engine/mood';
@@ -134,6 +135,19 @@ export function withStyle(s: Spec, style: Spec['style']): Spec {
   // a treatment picked by hand is the Graphic facet's, like the rest (R15)
   // choosing a style clears the mood (spec 10.2); the energy stays, read only with a mood
   return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: s.pick.energy } };
+}
+
+/**
+ * A logo chosen from the phone (spec 8.10, R31): its id in, colour back to as uploaded, place Auto, the size kept (M for
+ * the first). Null removes the field, so the design reads as one that never had a logo.
+ */
+export function withLogo(s: Spec, id: string | null): Spec {
+  const { logo, ...rest } = s;
+  return id ? { ...rest, logo: { id, colour: null, place: null, size: logo?.size ?? 'm' } } : rest;
+}
+/** The Logo page's settings (spec 8.10): colour, place and size; none belongs to a facet, so Shuffle keeps them. */
+export function setLogo(s: Spec, p: Partial<Pick<LogoSpec, 'colour' | 'place' | 'size'>>): Spec {
+  return s.logo ? { ...s, logo: { ...s.logo, ...p } } : s;
 }
 
 /** A photo chosen from the phone (spec 8.9): its id in, its treatment and anything pinned about where it sat gone. */

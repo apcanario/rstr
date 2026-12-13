@@ -15,7 +15,7 @@ import { ENERGY_LIST, RECIPES } from '../data/moods';
 import { offersFor } from '../engine/mood';
 import { available, coreFailures, ensure, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
-import { exportName, ExportError, KIND_LABEL, makeExport, photoNeed, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
+import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeed, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
 import { STYLES } from '../engine/styles';
 import type { Scene } from '../engine/scene';
 import { FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Energy, type Facet, type Finish, type Level, type Marks, type Mood, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
@@ -24,11 +24,16 @@ import { Icon, type IconName } from './icons';
 import { FAMILY_ICON, optionIcon, TREAT_ICON } from './optionIcon';
 import { Preview, type PreviewHooks } from './Preview';
 import { isTap } from './gesture';
-import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { addKept, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
+import { addLogo, ensureLogo, pruneLogos } from '../logos';
+import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
 import { photoOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
-import { apply, human, read, setColour, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
+import { apply, editedForm, human, read, setColour, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
+import { logoThumb } from '../engine/logodraw';
+import { LOGO_BLACK, LOGO_WHITE } from '../data/palettes/system';
+import type { GraphicItem } from '../engine/scene';
 import { FAMILIES } from '../engine/elements';
 import { TREATMENT_LABEL, TREATMENTS, treatOffered, type Treatment } from '../engine/treat';
 
@@ -88,6 +93,10 @@ const LIMITS: Limits = (() => {
 const px = (w: number, h: number) => `${w}×${h}`;
 /** The export sheet's lines shrink no smaller than this, then shorten (review R16 S4). */
 const INFO_MIN = 11;
+
+/** A colour as a round swatch, the icon of a colour option (spec 10.1: every option carries an icon; R31's Logo page). */
+const Dot = ({ c }: { c: string }) => <svg viewBox="0 0 24 24" aria-hidden="true" class="dot"><circle cx="12" cy="12" r="8" style={{ fill: c }} /></svg>;
+const TARGET_LABEL: Record<LogoTarget, string> = { ink: 'Ink', accent: 'Accent', ground: 'Ground', accent2: 'Accent 2', accent3: 'Accent 3', white: 'White', black: 'Black' };
 
 /** A label that shrinks to fit (to `min` px at the least, if given), then shortens (spec 10.1). Its text is set by fitAll, never by Preact. */
 const L = ({ t, c, min }: { t: string; c?: string; min?: number }) => <span class={c ? `fit ${c}` : 'fit'} data-fit={t} data-fit-min={min} />;
@@ -222,6 +231,13 @@ export function App({ ready }: { ready: Promise<void> }) {
   /** The design names a photo that is not on this phone (deleted, or a design from elsewhere). */
   const [photoGone, setPhotoGone] = useState(false);
   const fileIn = useRef<HTMLInputElement>(null);
+  /** Logo page (spec 8.10, 10.3): the same states for the logo's file, and the logo colour By colour is mapping now. */
+  const [logoState, setLogoState] = useState<'' | 'reading' | 'failed'>('');
+  const [logoGone, setLogoGone] = useState(false);
+  const [logoFrom, setLogoFrom] = useState(0);
+  const logoIn = useRef<HTMLInputElement>(null);
+  /** How many pages the Advanced Photo tab has before its Logo page. */
+  const photoAdvN = useRef(0);
   const spec = doc.spec;
 
   const cv = useRef<HTMLCanvasElement>(null);
@@ -251,9 +267,11 @@ export function App({ ready }: { ready: Promise<void> }) {
   const draw = (s: Spec) => {
     const my = ++token.current;
     // the design's photo is read from the phone before the design is drawn (spec 8.9); one not on this phone is drawn without
-    const job = Promise.all([fontsFor(ready, s), ensurePhoto(s.photo?.id)]).then(([{ use, drawn: d }, has]) => {
+    // and so is its logo (spec 8.10): in Simple too, which has no logo control
+    const job = Promise.all([fontsFor(ready, s), ensurePhoto(s.photo?.id), ensureLogo(s.logo?.id)]).then(([{ use, drawn: d }, has, hasLogo]) => {
       if (my !== token.current || !cv.current) return;
       setPhotoGone(!!s.photo && !has);
+      setLogoGone(!!s.logo && !hasLogo);
       const sc = render(cv.current, s, null, use);
       releasePhotos([s.photo?.id, ...keptShown.current]);
       drawn.current = d;
@@ -341,6 +359,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       const one = { ...s, format: f }, z: Size = size === 'print' && f !== 'A' ? '3x' : size, b = bleed && z === 'print';
       const { use } = await fontsFor(ready, one);
       await ensurePhoto(one.photo?.id);
+      await ensureLogo(one.logo?.id);
       try {
         const m = await makeExport(one, use, z, b, kind, LIMITS, undefined, (i, n) => setMaking([i, n]));
         setMaking(null);
@@ -427,6 +446,8 @@ export function App({ ready }: { ready: Promise<void> }) {
     const t = setTimeout(() => {
       const used = new Set([doc.spec, ...doc.back, ...kept].map((s) => s.photo?.id).filter((x): x is string => !!x));
       prune(used).catch(() => undefined);
+      // and logos (spec 8.10), the same way
+      pruneLogos(new Set([doc.spec, ...doc.back, ...kept].map((s) => s.logo?.id).filter((x): x is string => !!x))).catch(() => undefined);
     }, 3000);
     return () => clearTimeout(t);
   }, [doc, kept, loaded]);
@@ -495,7 +516,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       const s = kept[keptPage * KEPT_PAGE + i];
       if (!c || !s) return;
       // a kept design's photo is read from the phone first (spec 8.9)
-      ensurePhoto(s.photo?.id).then(() => {
+      Promise.all([ensurePhoto(s.photo?.id), ensureLogo(s.logo?.id)]).then(() => {
         if (stop || !c.parentElement) return;
         const box = c.parentElement.getBoundingClientRect(), [W, H] = FORMATS[s.format];
         thumb(c, s, Math.min(box.width - 8, ((box.height - 8) * W) / H) * devicePixelRatio, resolvePairing(s, available));
@@ -773,6 +794,8 @@ export function App({ ready }: { ready: Promise<void> }) {
     <div class="seg" role="group" data-row="photo-file">
       <button data-testid="photo-add" disabled={photoState === 'reading'} onClick={() => fileIn.current?.click()}><Icon n="photo" /><L t={has ? 'Change' : 'Add photo'} /></button>
       <button data-testid="photo-remove" disabled={!has} onClick={() => commit((s) => withPhoto(s, null))}><Icon n="close" /><L t="Remove" /></button>
+      {/* Advanced only (spec 10.3, R31): the Logo page of the Photo tab */}
+      {advanced && <button data-testid="to-logo" aria-label="Logo page" onClick={() => setPage(photoAdvN.current)}><Icon n="logo" /><L t="Logo" /></button>}
     </div>,
     <div class="captioned" data-row="photo-crop">
       <L t={photoHint} c={photoState === 'failed' || photoGone ? 'hint warn' : 'hint'} />
@@ -792,6 +815,78 @@ export function App({ ready }: { ready: Promise<void> }) {
     )),
   ];
   const photoPages = paged(photoRows);
+  const photoAdv = paged([...photoRows, ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]);
+  photoAdvN.current = photoAdv.length;
+
+  // Logo page (spec 8.10, 10.3, R31), Advanced's Photo tab only: add or replace, remove, Colour (Original, One colour, By
+  // colour), the colour tiles, Place (Auto, Corner, Footer), Size (S, M, L). Simple has no logo control.
+  const onLogoFile = async (e: Event) => {
+    const input = e.target as HTMLInputElement, f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    setLogoState('reading');
+    try {
+      const id = await addLogo(f);
+      setLogoState('');
+      setLogoFrom(0);
+      commit((s) => withLogo(s, id));
+    } catch { setLogoState('failed'); }
+  };
+  const logo = spec.logo ?? null, ld = logoOf(logo?.id);
+  const logoMode = !logo?.colour || logo.colour === 'original' ? 'original' : 'one' in logo.colour ? 'one' : ld?.map ? 'map' : 'original';
+  const logoDrawn = scene?.items.find((i) => i.kind === 'graphic' && i.name === 'logo') as GraphicItem | undefined;
+  const formNow = editedForm(form, spec);
+  const tHex = (t: LogoTarget) => (t === 'white' ? LOGO_WHITE : t === 'black' ? LOGO_BLACK : formNow[t] ?? formNow.accent ?? formNow.ink);
+  const logoHint = logoState === 'reading' ? 'Reading logo' : logoState === 'failed' ? 'Not a PNG or SVG it can read'
+    : !logo ? 'PNG or SVG, kept on this phone' : logoGone ? 'Logo not on this phone' : scene?.logo?.note ? scene.logo.note
+    : ld ? (ld.kind === 'svg' ? 'SVG, drawn as vector' : `PNG ${ld.w} × ${ld.h} px`) : '';
+  const froms = ld?.colours ?? [], from = froms[logoFrom % Math.max(1, froms.length)];
+  const mapOf = (): Record<string, LogoTarget> => (logo?.colour && logo.colour !== 'original' && 'map' in logo.colour ? logo.colour.map : ld ? firstMap(ld) : {});
+  const targetNow: LogoTarget | null = logoMode === 'one' ? (logo!.colour as { one: LogoTarget }).one : logoMode === 'map' && from ? mapOf()[from] ?? null : null;
+  const setTarget = (t: LogoTarget) => commit((s) => setLogo(s, { colour: logoMode === 'map' && from ? { map: { ...mapOf(), [from]: t } } : { one: t } }));
+  const logoRows = [
+    <div class="seg" role="group" data-row="logo-file">
+      <button class={logo ? 'logothumb' : ''} data-testid="logo-add" disabled={logoState === 'reading'} aria-label={logo ? 'Replace logo' : 'Add logo'} onClick={() => logoIn.current?.click()}>
+        {logo && ld ? <><canvas ref={(c) => { if (c && logo) logoThumb(c, logo.id, 96 * devicePixelRatio, 48 * devicePixelRatio, logoDrawn); }} /><Icon n="replace" /></> : <><Icon n="logo" /><L t="Add logo" /></>}
+      </button>
+      {logo && <button data-testid="logo-replace" onClick={() => logoIn.current?.click()}><Icon n="replace" /><L t="Replace" /></button>}
+      <button data-testid="logo-remove" disabled={!logo} onClick={() => commit((s) => withLogo(s, null))}><Icon n="remove" /><L t="Remove" /></button>
+      <button data-testid="to-photo" aria-label="Photo page" onClick={() => setPage(0)}><Icon n="photo" /><L t="Photo" /></button>
+    </div>,
+    <div class="captioned" data-row="logo-colour"><L t="Colour" c="cap" />
+      <div class="seg" role="group">
+        {([['original', 'Original', 'logoOriginal'], ['one', 'One colour', 'logoOne'], ['map', 'By colour', 'logoMap']] as [string, string, IconName][]).map(([v, label, ic]) => (
+          <button class={logoMode === v ? 'on' : ''} aria-pressed={logoMode === v} data-logo-colour={v} disabled={!logo || !ld || (v === 'map' && !ld.map)}
+            onClick={() => commit((s) => setLogo(s, { colour: v === 'original' ? null : v === 'one' ? { one: targetNow ?? 'ink' } : { map: mapOf() } }))}><Icon n={ic} /><L t={label} /></button>
+        ))}
+      </div>
+    </div>,
+    <div class="captioned" data-row="logo-as">
+      {logoMode === 'map' && from
+        ? <button class="logofrom" data-testid="logo-from" aria-label={`Logo colour ${logoFrom % froms.length + 1} of ${froms.length}: next`} onClick={() => setLogoFrom((x) => (x + 1) % froms.length)}><Dot c={from} /><L t={`${logoFrom % froms.length + 1}/${froms.length}`} c="cap" /></button>
+        : <L t="As" c="cap" />}
+      <div class="seg" role="group">
+        {(['ink', 'accent', 'white', 'black'] as LogoTarget[]).map((t) => (
+          <button class={targetNow === t ? 'on' : ''} aria-pressed={targetNow === t} data-logo-target={t} disabled={!logo || !ld || logoMode === 'original'} onClick={() => setTarget(t)}><Dot c={tHex(t)} /><L t={TARGET_LABEL[t]} /></button>
+        ))}
+      </div>
+    </div>,
+    <div class="captioned" data-row="logo-place"><L t="Place" c="cap" />
+      <div class="seg" role="group">
+        {([[null, 'Auto', 'auto'], ['corner', 'Corner', 'corner'], ['footer', 'Footer', 'footer']] as [LogoPlace | null, string, IconName][]).map(([v, label, ic]) => (
+          <button class={(logo?.place ?? null) === v ? 'on' : ''} aria-pressed={(logo?.place ?? null) === v} data-logo-place={v ?? 'auto'} disabled={!logo} onClick={() => commit((s) => setLogo(s, { place: v }))}><Icon n={ic} /><L t={label} /></button>
+        ))}
+      </div>
+    </div>,
+    <div class="captioned" data-row="logo-size">
+      <L t={logoHint} c={logoState === 'failed' || logoGone || scene?.logo?.note ? 'hint warn' : 'hint'} />
+      <div class="seg sizes" role="group">
+        {([['s', 'S', 'sizeS'], ['m', 'M', 'sizeM'], ['l', 'L', 'sizeL']] as [LogoSize, string, IconName][]).map(([v, label, ic]) => (
+          <button class={logo?.size === v ? 'on' : ''} aria-pressed={logo?.size === v} aria-label={`Size ${label}`} data-logo-size={v} disabled={!logo} onClick={() => commit((s) => setLogo(s, { size: v }))}><Icon n={ic} /><L t={label} /></button>
+        ))}
+      </div>
+    </div>,
+  ];
 
   const advPages: Record<Tab, ComponentChildren[]> = {
     style: [...stylePages, ...paged([
@@ -828,7 +923,8 @@ export function App({ ready }: { ready: Promise<void> }) {
     look: [],
     mood: [],
     // the treatment is on its tiles; the generated list adds the rest
-    photo: paged([...photoRows, ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]),
+    // then the Logo page (R31), reached by the Logo button of the first row
+    photo: [...photoAdv, ...paged(logoRows)],
   };
   const simplePages: Partial<Record<Tab, ComponentChildren[]>> = { mood: moodPages, text: textPages, photo: photoPages, colour: colourPagesSimple, look: lookPages };
   const panel = advanced ? advPages[tab] : simplePages[tab] ?? moodPages;
@@ -870,6 +966,13 @@ export function App({ ready }: { ready: Promise<void> }) {
       const n = photoNeed({ ...spec, format: first }, { pairing: drawn.current?.pairing }, size === 'print' && first !== 'A' ? '3x' : size);
       if (n) out.push(`Photo ${px(...n.has)}, wants ${px(...n.wants)}${photoShort(n) ? ': drawn anyway' : ''}`);
     }
+    if (spec.logo) {
+      // a PNG logo, like the photo (spec 8.10); an SVG is drawn as vector at every size and needs no line
+      const n = logoNeed({ ...spec, format: first }, { pairing: drawn.current?.pairing }, size === 'print' && first !== 'A' ? '3x' : size);
+      if (n) out.push(`Logo ${px(...n.has)}, wants ${px(...n.wants)}${photoShort(n) ? ': drawn anyway' : ''}`);
+    }
+    // at most four lines (review R16 S4): the photo's and the logo's share one where both are said
+    if (out.length > 4) out.splice(out.length - 2, 2, out.slice(-2).join(' · '));
     return out;
   }, [sheet, sizes, size, bleed, kind, expOk, expNote, spec]);
 
@@ -883,6 +986,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         <button class="adv" data-testid="advanced" aria-pressed={advanced} onClick={() => { setAdvanced((a) => !a); setTab((t) => (advanced ? (SIMPLE_TABS.includes(t) ? t : 'mood') : ADV_TABS.includes(t) ? t : 'style')); }}><L t="Advanced" /></button>
       </header>
       <input ref={fileIn} type="file" accept="image/*" hidden data-testid="photo-input" onChange={onFile} />
+      <input ref={logoIn} type="file" accept="image/png,image/svg+xml,.svg,.png" hidden data-testid="logo-input" onChange={onLogoFile} />
       <div class={note || saveNote ? 'stage noted' : 'stage'}>
         {/* a tap on the design opens the full-size preview, as the expand button does (spec 10.1, R28) */}
         {/* only a tap: a pointer that moved less than 10 px between down and up (review R28 M4) */}

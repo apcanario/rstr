@@ -28,6 +28,14 @@ import type { Control } from './engine/controls';
 import { photoOf, registerPhoto, registeredIds, testPicture, gridSize } from './engine/photo';
 import { decodePhoto, testBlob } from './engine/photoload';
 import { storedIds } from './photos';
+import { storedLogos } from './logos';
+import { logoOf, registerLogo, registeredLogos } from './engine/logo';
+import { dirtySvg, gradientSvg, pngFromPixels, svgLogo, testPngPixels, testSvg } from './engine/logoload';
+import { cleanSvg } from './engine/svg';
+import { LOGO_TEST } from './data/palettes/system';
+import { parseHex } from './engine/colour';
+import { logoPixels, logoSharp } from './engine/pixels';
+import { logoNeed } from './engine/export';
 import { exportDims, type Size } from './engine/formats';
 import { exportName, forgetFailures, makeExport, photoNeed, workingSizes, type FileKind, type Limits } from './engine/export';
 import { exportBench, exportPaths, scaleProof, stripsSame, zoomProof } from './engine/pixels';
@@ -176,6 +184,36 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       copier: (raw: unknown) => { const s = migrate(raw); return photoCopier(s, useOf(s)); },
       /** The treatment's time on the photo's box, and the whole render (R15). */
       treatTime: (raw: unknown) => { const s = migrate(raw); return treatBench(s, useOf(s)); },
+    },
+    /** Row R31 (spec 8.10, 9.4): test logos and the logo's proofs. */
+    logo: {
+      /**
+       * Register a test logo (held): 'svg' the red and blue SVG, 'dirty' the same holding a script, a foreignObject,
+       * event attributes and outside references, cleaned as the app cleans an import; 'gradient' an SVG with a gradient;
+       * 'png' a flat red and blue PNG, kept and decoded as the app keeps one. Returns what the app would know of it.
+       */
+      async test(kind: 'svg' | 'dirty' | 'gradient' | 'png', id: string) {
+        const [a, b] = LOGO_TEST;
+        let d;
+        let cleaned: string | undefined;
+        if (kind === 'png') d = await pngFromPixels(id, 680, 200, testPngPixels(680, 200, parseHex(a), parseHex(b)));
+        else if (kind === 'dirty') { cleaned = cleanSvg(dirtySvg(a, b)).svg; d = svgLogo(id, cleaned); }
+        else d = svgLogo(id, kind === 'gradient' ? gradientSvg(a, b) : cleanSvg(testSvg(a, b)).svg);
+        registerLogo({ ...d, held: true });
+        return { id, kind: d.kind, w: d.w, h: d.h, colours: d.colours, all: d.all, map: d.map, shapes: d.svg?.shapes.length ?? 0, cleaned };
+      },
+      /** An SVG text cleaned as the app cleans an import: what is stored, and what was taken out. */
+      clean: (text: string) => cleanSvg(text),
+      /** The SVG texts of the test logos, as files the app could import (the screens test uses them). */
+      files: () => { const [a, b] = LOGO_TEST; return { svg: testSvg(a, b), dirty: dirtySvg(a, b), gradient: gradientSvg(a, b) }; },
+      info: (id: string) => { const d = logoOf(id); return d ? { kind: d.kind, w: d.w, h: d.h, colours: d.colours, map: d.map } : null; },
+      registered: () => registeredLogos(),
+      stored: () => storedLogos(),
+      /** The logo read on pixels (spec 9.4): colours, transparency, contrast. */
+      pixels: (raw: unknown) => { const s = migrate(raw); return logoPixels(s, useOf(s)); },
+      /** The A3 logo's edges against the title's (`wrong`: the logo as a scaled bitmap, the test of the test). */
+      sharp: (raw: unknown, wrong = false) => { const s = migrate(raw); return logoSharp(s, useOf(s), wrong); },
+      need: (raw: unknown, size: Size) => { const s = migrate(raw); return logoNeed(s, useOf(s), size); },
     },
     /** Row R16 (spec 10.1): export sizes, files, strips, the bleed and the honest failure. */
     export: {

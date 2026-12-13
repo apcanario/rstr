@@ -3,6 +3,7 @@ import type { Format } from './formats';
 import { FORMATS } from './formats';
 import { PHOTO_ROLES, type PhotoPlace, type PhotoSpec } from './photo';
 import { isTreatment } from './treat';
+import { logoRef, type LogoSpec } from './logospec';
 
 export type StyleId = 'swiss' | 'pomo' | 'brutal' | 'vapor';
 export type Mode = 'light' | 'dark';
@@ -90,6 +91,11 @@ export interface Spec {
   params: Record<string, number | string | boolean>;
   /** The text layers (spec 8.6), in list order: zero to MAX_LAYERS. */
   text: TextLayer[];
+  /**
+   * The design's logo (spec 3, 8.10, R31): its id on the phone, its colour, place and size. No version step: absent on a
+   * design that never had one (so its JSON is unchanged), and an older build ignores it.
+   */
+  logo?: LogoSpec | null;
 }
 
 /** Making a new seed: the one place the engine uses the platform random source. */
@@ -320,6 +326,8 @@ export function migrate(raw: unknown): Spec {
       caption: slotText(r.text?.caption, DEFAULT_SLOTS.caption),
     }),
   };
+  const logo = logoRef(r.logo);
+  if (logo) spec.logo = logo;
   if (r.params && typeof r.params === 'object' && !Array.isArray(r.params)) {
     for (const [k, v] of Object.entries(r.params)) {
       if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') spec.params[k] = v;

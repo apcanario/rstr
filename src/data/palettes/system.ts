@@ -11,3 +11,11 @@ export const PHOTO_ANY = ['#000000', '#767676', '#FFFFFF'];
 export const PHOTO_FLAT = '#ffffff';
 /** The two flat pictures the photo-shows proof paints the photo as (review R14 S1): pixels that differ are the photo's. */
 export const PHOTO_PROBE = ['#000000', '#ffffff'] as const;
+/** The logo's fixed colours (spec 8.10, R31): One colour or By colour may paint it white or black, beside the roles. */
+export const LOGO_WHITE = '#FFFFFF';
+export const LOGO_BLACK = '#000000';
+/** An SVG shape with no fill named fills black (the SVG default); a pattern fill, which the reader does not draw, is drawn in this grey. */
+export const SVG_DEFAULT_FILL = '#000000';
+export const SVG_PATTERN_FILL = '#808080';
+/** The test logo's two colours (spec 9.4, R31: "a red and blue logo"), for the tools and the tests. */
+export const LOGO_TEST: readonly [string, string] = ['#E4002B', '#1F3FBF'];
