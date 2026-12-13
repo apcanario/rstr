@@ -1,0 +1,606 @@
+{
+ "about": "Review R30 E1: 60 v3 designs with a library palette (no House palette; tests/moods.test.ts v3LibrarySpec), drawn at R29's build a44051a on the stub measure, with and without a photo: the FNV-1a hash of the Scene JSON (R30's `repair` flag left out) and the layout drawn. Recorded 12 Dec 2026 by the R30 fixer.",
+ "base": "a44051a",
+ "designs": [
+  {
+   "i": 0,
+   "style": "swiss",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "chromotome-risograph",
+   "plain": "da5a5992",
+   "photo": "9ce389ac",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 1,
+   "style": "brutal",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "chromotome-candy-wrap",
+   "plain": "dd2807d8",
+   "photo": "458e5acf",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 2,
+   "style": "pomo",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "riso-black-blue-yellow",
+   "plain": "a15befe",
+   "photo": "1596f3f3",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 3,
+   "style": "vapor",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "riso-risofederalblue-brightred",
+   "plain": "7447ae0f",
+   "photo": "fc04c26",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 4,
+   "style": "swiss",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "wada-124",
+   "plain": "18775717",
+   "photo": "e08bac16",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 5,
+   "style": "brutal",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "wada-323",
+   "plain": "c02b8c49",
+   "photo": "60b11ccb",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 6,
+   "style": "pomo",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "wada-151",
+   "plain": "d8e71764",
+   "photo": "b106ae94",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 7,
+   "style": "vapor",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "wada-69",
+   "plain": "f5c2112",
+   "photo": "c9125e75",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 8,
+   "style": "swiss",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "wada-203",
+   "plain": "ed2bde45",
+   "photo": "2602639a",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 9,
+   "style": "brutal",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "wada-22",
+   "plain": "fe25e55c",
+   "photo": "2952123d",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 10,
+   "style": "pomo",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "chromotome-rag-taj",
+   "plain": "6cb3cdd0",
+   "photo": "66c12efd",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 11,
+   "style": "vapor",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "chromotome-mayo3",
+   "plain": "4d6a0b92",
+   "photo": "264c8cb4",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 12,
+   "style": "swiss",
+   "format": "A",
+   "mode": "light",
+   "palette": "wada-258",
+   "plain": "b9ae44c9",
+   "photo": "2f65be56",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 13,
+   "style": "brutal",
+   "format": "A",
+   "mode": "light",
+   "palette": "wada-348",
+   "plain": "e6112763",
+   "photo": "bf98aa6a",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 14,
+   "style": "pomo",
+   "format": "A",
+   "mode": "light",
+   "palette": "chromotome-book",
+   "plain": "98868f2d",
+   "photo": "ece70b3f",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 15,
+   "style": "vapor",
+   "format": "A",
+   "mode": "light",
+   "palette": "wada-157",
+   "plain": "a49d6cd7",
+   "photo": "3dbdf9cd",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 16,
+   "style": "swiss",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "chromotome-system-07",
+   "plain": "5f934dff",
+   "photo": "c635ecef",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 17,
+   "style": "brutal",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "wada-343",
+   "plain": "5b54913f",
+   "photo": "8993cc01",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 18,
+   "style": "pomo",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "riso-risofederalblue-fluorescentorange",
+   "plain": "db410f64",
+   "photo": "9c5e1bdf",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 19,
+   "style": "vapor",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "wada-151",
+   "plain": "a9733a5a",
+   "photo": "49d4d3a9",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 20,
+   "style": "swiss",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "wada-164",
+   "plain": "dd88691d",
+   "photo": "349c12da",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 21,
+   "style": "brutal",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "wada-210",
+   "plain": "a742a32",
+   "photo": "3a41cfd",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 22,
+   "style": "pomo",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "wada-125",
+   "plain": "c18b9cfe",
+   "photo": "3b35ba1c",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 23,
+   "style": "vapor",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "wada-281",
+   "plain": "75e21fa0",
+   "photo": "e38979b1",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 24,
+   "style": "swiss",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "chromotome-candy-wrap",
+   "plain": "a35ae64e",
+   "photo": "c9c47b1c",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 25,
+   "style": "brutal",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "wada-221",
+   "plain": "25a903b2",
+   "photo": "87368a21",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 26,
+   "style": "pomo",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "chromotome-dt10",
+   "plain": "34693f79",
+   "photo": "f82d3b78",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 27,
+   "style": "vapor",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "riso-indigo-fluorescentred",
+   "plain": "e14eca2f",
+   "photo": "3885f49",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 28,
+   "style": "swiss",
+   "format": "A",
+   "mode": "dark",
+   "palette": "chromotome-tricolor",
+   "plain": "6ed84228",
+   "photo": "855a1ac4",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 29,
+   "style": "brutal",
+   "format": "A",
+   "mode": "dark",
+   "palette": "wada-249",
+   "plain": "f66c4f5e",
+   "photo": "1ac3f83",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 30,
+   "style": "pomo",
+   "format": "A",
+   "mode": "dark",
+   "palette": "wada-190",
+   "plain": "1ee6f814",
+   "photo": "a393bdae",
+   "photoLayout": "c2"
+  },
+  {
+   "i": 31,
+   "style": "vapor",
+   "format": "A",
+   "mode": "dark",
+   "palette": "chromotome-jud-mural",
+   "plain": "4ae357e",
+   "photo": "55516138",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 32,
+   "style": "swiss",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "chromotome-saami",
+   "plain": "b527b6b6",
+   "photo": "2214ae9b",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 33,
+   "style": "brutal",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "chromotome-rohlfs-4",
+   "plain": "47ccc5e",
+   "photo": "6d11224d",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 34,
+   "style": "pomo",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "wada-170",
+   "plain": "42ad05c8",
+   "photo": "e5160ae8",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 35,
+   "style": "vapor",
+   "format": "1:1",
+   "mode": "light",
+   "palette": "wada-139",
+   "plain": "f0d31dd6",
+   "photo": "a8bf95e9",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 36,
+   "style": "swiss",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "wada-151",
+   "plain": "3accf461",
+   "photo": "3fa9879",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 37,
+   "style": "brutal",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "wada-112",
+   "plain": "c7c0d41d",
+   "photo": "14a3ae05",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 38,
+   "style": "pomo",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "chromotome-hilda05",
+   "plain": "fd4c5806",
+   "photo": "b63fe3a0",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 39,
+   "style": "vapor",
+   "format": "3:4",
+   "mode": "light",
+   "palette": "riso-steel-apricot",
+   "plain": "218a43a4",
+   "photo": "5f621566",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 40,
+   "style": "swiss",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "chromotome-cako1",
+   "plain": "a93592e7",
+   "photo": "57d8842f",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 41,
+   "style": "brutal",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "chromotome-exposito-sub2",
+   "plain": "cbe57a9a",
+   "photo": "197392b0",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 42,
+   "style": "pomo",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "wada-221",
+   "plain": "2707ef1",
+   "photo": "a666abf4",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 43,
+   "style": "vapor",
+   "format": "9:16",
+   "mode": "light",
+   "palette": "wada-190",
+   "plain": "9bcb5c30",
+   "photo": "f41783c7",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 44,
+   "style": "swiss",
+   "format": "A",
+   "mode": "light",
+   "palette": "wada-335",
+   "plain": "1d135e0f",
+   "photo": "d91ab0ed",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 45,
+   "style": "brutal",
+   "format": "A",
+   "mode": "light",
+   "palette": "chromotome-cako2",
+   "plain": "efa0d683",
+   "photo": "4f30eba3",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 46,
+   "style": "pomo",
+   "format": "A",
+   "mode": "light",
+   "palette": "wada-283",
+   "plain": "876338f0",
+   "photo": "a7b922",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 47,
+   "style": "vapor",
+   "format": "A",
+   "mode": "light",
+   "palette": "chromotome-slicks",
+   "plain": "4027f53f",
+   "photo": "e9824f9b",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 48,
+   "style": "swiss",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "wada-289",
+   "plain": "3f5f9f42",
+   "photo": "f379ae28",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 49,
+   "style": "brutal",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "chromotome-spotlight",
+   "plain": "e3552bb3",
+   "photo": "a5d43471",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 50,
+   "style": "pomo",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "chromotome-dt02",
+   "plain": "4c8cfe49",
+   "photo": "de82ad77",
+   "photoLayout": "c1"
+  },
+  {
+   "i": 51,
+   "style": "vapor",
+   "format": "1:1",
+   "mode": "dark",
+   "palette": "wada-126",
+   "plain": "cf5192c5",
+   "photo": "f40c777c",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 52,
+   "style": "swiss",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "wada-348",
+   "plain": "25a6052e",
+   "photo": "2293cb19",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 53,
+   "style": "brutal",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "wada-307",
+   "plain": "c5fa8fe4",
+   "photo": "750f7241",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 54,
+   "style": "pomo",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "wada-16",
+   "plain": "611f8479",
+   "photo": "786e0eab",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 55,
+   "style": "vapor",
+   "format": "3:4",
+   "mode": "dark",
+   "palette": "chromotome-rohlfs-1y",
+   "plain": "c9143d35",
+   "photo": "364fb33d",
+   "photoLayout": "fallback"
+  },
+  {
+   "i": 56,
+   "style": "swiss",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "chromotome-cako2-sub1",
+   "plain": "7fe8a09c",
+   "photo": "8606cae0",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 57,
+   "style": "brutal",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "riso-burgundy-aqua",
+   "plain": "65f8c86",
+   "photo": "9facac50",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 58,
+   "style": "pomo",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "chromotome-cc273",
+   "plain": "1beae596",
+   "photo": "39d84260",
+   "photoLayout": "c0"
+  },
+  {
+   "i": 59,
+   "style": "vapor",
+   "format": "9:16",
+   "mode": "dark",
+   "palette": "chromotome-hilda06",
+   "plain": "c0884630",
+   "photo": "ce487d84",
+   "photoLayout": "c0"
+  }
+ ]
+}

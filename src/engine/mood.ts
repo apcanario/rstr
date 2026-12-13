@@ -7,7 +7,7 @@
  * The energy's weights over the layout transform are in `./energy.ts`, which the layout parts read.
  */
 import { energyOf, recipeOf, STYLES_OFF, type RecipeLine } from '../data/moods';
-import { LIBRARY, type LibraryPalette } from '../data/palettes/library';
+import { HOUSE_LISTS, LIBRARY, libraryPalette, type LibraryPalette } from '../data/palettes/library';
 import { FAMILIES, filterable } from './elements';
 import { mix, rng } from './rng';
 import { STYLES } from './styles';
@@ -82,8 +82,19 @@ export function moodLayout(s: Spec): Spec {
   if (!s.pick.mood) return s;
   const d = moodDraw(s.pick.mood, s.seeds.layout), same = d.style === s.style;
   const params = same ? s.params : Object.fromEntries(Object.entries(s.params).filter(([k]) => facetOfParam(k) === null));
-  const pick: Spec['pick'] = same ? { ...s.pick } : { ...s.pick, pairing: null, motif: null, layout: null };
+  const pick: Spec['pick'] = same ? { ...s.pick } : { ...s.pick, pairing: null, motif: null, layout: null, palette: carryPalette(s.style, s.pick.palette) };
   return { ...s, style: d.style, params, pick: { ...pick, dialect: d.dialect, elements: d.elements, layout: s.pick.dialect === d.dialect ? pick.layout : null } };
+}
+
+/**
+ * A palette picked under one style, carried to another (review R30 S2): an id of the old style's own list (Advanced's
+ * own-list picker, a v3 design) is that style's, and own ids repeat across styles (`night`, `lagoon`, `riso`), so it is
+ * written as its library id (`<style>-<id>`, the House shelf, 5.1), the same palette under any style. A library id stays.
+ */
+export function carryPalette(from: StyleId, id: string | null): string | null {
+  if (!id || !(HOUSE_LISTS[from] ?? []).some((p) => p.id === id)) return id;
+  const lib = `${from}-${id}`;
+  return libraryPalette(lib) ? lib : id;
 }
 
 /** One proposed palette as the Colour tab shows it (spec 10.2): its id, which `pick.palette` takes, and its form's colours. */

@@ -686,8 +686,8 @@ export function* moodSpecs(o: MoodOpts = {}): Generator<Spec> {
 /**
  * 9.2 rules 1 to 5 on every mood design (spec 9.4, R30). A fallback the mood causes is counted in `fallbacks`; one the
  * same design with no mood (its style, dialect, Elements and seeds, the style's own palette) falls back on too is the
- * style's, not the mood's, and is counted apart in `inherited` (the stub measure: two Heavy 1:1 designs with the eight-word
- * title in 4,800).
+ * style's, not the mood's, and is counted apart in `inherited`. The twin draws the mood design's palette, layout and
+ * transform (review R30 M6), so the allowance covers only what the style falls back on with the mood's own draw.
  */
 export function runMoods(m: Measure, o: MoodOpts = {}, resolve?: Resolve): Report & { styles: Record<string, number>; inherited: number } {
   const r: Report & { styles: Record<string, number>; inherited: number } = { count: 0, fallbacks: 0, fallbackSpecs: [], failures: [], pairings: [], fonts: [], faces: [], styles: {}, inherited: 0 };
@@ -697,7 +697,9 @@ export function runMoods(m: Measure, o: MoodOpts = {}, resolve?: Resolve): Repor
     r.styles[k] = (r.styles[k] ?? 0) + 1;
     const { scene } = solve(spec, m, resolve?.(spec));
     if (scene.layout === 'fallback') {
-      const plain: Spec = { ...spec, pick: { ...spec.pick, mood: null, energy: null } };
+      // the twin draws what the mood design drew (review R30 M6): its palette, its layout and its transform pinned, so
+      // only the mood itself is taken away
+      const plain: Spec = { ...spec, params: { ...spec.params, 'layout.transform': scene.transform }, pick: { ...spec.pick, mood: null, energy: null, palette: scene.palette, layout: scene.frame } };
       if (solve(plain, m, resolve?.(plain)).scene.layout === 'fallback') r.inherited++;
       else if (r.fallbacks++ < 20) r.fallbackSpecs.push(spec);
     }

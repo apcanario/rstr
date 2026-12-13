@@ -8,8 +8,11 @@
 import type { Dialect, Energy, Mood, StyleId } from '../engine/spec';
 import type { Tag } from './palettes/library/types';
 
-/** One line of a recipe: a style, the dialect it is drawn in (null: the layout stream's, for a style with none), its weight. */
-export interface RecipeLine { style: StyleId; dialect: Dialect | null; w: number; }
+/**
+ * One line of a recipe: a style, the dialect it is drawn in (null: the layout stream's, for a style with none), its
+ * weight, and optionally the layouts the layout stream draws from in it (absent: the dialect's own list; review R30 S3).
+ */
+export interface RecipeLine { style: StyleId; dialect: Dialect | null; w: number; layouts?: string[]; }
 /**
  * Elements: `own` leaves `pick.elements` null (the style's own list); `none` writes an empty list (no graphic, spec 3);
  * a list of family ids (spec 8.0 `FAMILIES`) writes every graphic of the style in those families.
@@ -17,10 +20,22 @@ export interface RecipeLine { style: StyleId; dialect: Dialect | null; w: number
 export type RecipeElements = 'own' | 'none' | string[];
 export interface Recipe { id: Mood; name: string; lines: RecipeLine[]; elements: RecipeElements; draws: string; }
 
+/** Text only's Heavy layouts: Heavy's rolled list without `screen` (review R30 S3). */
+const TEXT_ONLY_HEAVY = ['title-top', 'title-bottom', 'table-first', 'split', 'boxed', 'title-up', 'slab', 'wall', 'repeat', 'cells'];
+/** Text only's Zurich layouts (review R30 S3). */
+const TEXT_ONLY_ZURICH = ['type-only', 'vertical', 'centred-low', 'centre', 'corner', 'bands', 'split'];
+
 export const RECIPES: Recipe[] = [
   { id: 'clean', name: 'Clean', lines: [{ style: 'swiss', dialect: 'zurich', w: 50 }, { style: 'swiss', dialect: 'programme', w: 30 }, { style: 'swiss', dialect: 'basel', w: 20 }], elements: 'own', draws: 'Grid, air, one graphic or none' },
   { id: 'geometric', name: 'Geometric', lines: [{ style: 'swiss', dialect: 'zurich', w: 40 }, { style: 'swiss', dialect: 'now', w: 20 }, { style: 'swiss', dialect: 'basel', w: 20 }, { style: 'brutal', dialect: 'heavy', w: 20 }], elements: ['lines', 'dots', 'circles', 'shapes'], draws: 'Shapes carry the design' },
-  { id: 'textonly', name: 'Text only', lines: [{ style: 'brutal', dialect: 'heavy', w: 45 }, { style: 'swiss', dialect: 'zurich', w: 25 }, { style: 'brutal', dialect: 'raw', w: 15 }, { style: 'swiss', dialect: 'programme', w: 15 }], elements: 'none', draws: 'Type and colour' },
+  // Text only draws no layout built round a graphic box, which would stay empty (review R30 S3): Heavy without
+  // `screen`; Zurich without graphic-above, graphic-below, full-bleed, column and diagonal; Programme, whose manner is
+  // the cell series, left out and its weight given to Zurich
+  { id: 'textonly', name: 'Text only', lines: [
+    { style: 'brutal', dialect: 'heavy', w: 45, layouts: TEXT_ONLY_HEAVY },
+    { style: 'swiss', dialect: 'zurich', w: 40, layouts: TEXT_ONLY_ZURICH },
+    { style: 'brutal', dialect: 'raw', w: 15 },
+  ], elements: 'none', draws: 'Type and colour' },
   { id: 'quirky', name: 'Quirky', lines: [{ style: 'pomo', dialect: 'icecream', w: 60 }, { style: 'brutal', dialect: 'neo', w: 40 }], elements: 'own', draws: 'Scattered shapes, odd colour' },
   { id: 'raw', name: 'Raw', lines: [{ style: 'pomo', dialect: 'photocopy', w: 60 }, { style: 'brutal', dialect: 'raw', w: 25 }, { style: 'brutal', dialect: 'heavy', w: 15 }], elements: 'own', draws: 'Photocopy, tape, rough edges' },
   { id: 'dreamy', name: 'Dreamy', lines: [{ style: 'vapor', dialect: null, w: 60 }, { style: 'swiss', dialect: 'now', w: 40 }], elements: 'own', draws: 'Gradients, glow, a soft horizon' },
@@ -44,6 +59,14 @@ export const FIRST_ENERGY: Energy = 'bold';
 export const STYLES_OFF: StyleId[] = [];
 
 export const recipeOf = (m: Mood): Recipe => RECIPES.find((r) => r.id === m)!;
+/**
+ * The layouts a design's mood lets the layout stream draw in its style and dialect (review R30 S3): the recipe line's
+ * list, or null (no mood, no such line, or a line with no list: the dialect's own list).
+ */
+export function moodLayoutsOf(pick: { mood?: Mood | null }, style: StyleId, dialect: Dialect | null): readonly string[] | null {
+  if (!pick.mood) return null;
+  return recipeOf(pick.mood).lines.find((l) => l.style === style && l.dialect === dialect)?.layouts ?? null;
+}
 export const energyOf = (e: Energy | null | undefined): EnergyDef => ENERGY_LIST.find((x) => x.id === e) ?? ENERGY_LIST.find((x) => x.id === FIRST_ENERGY)!;
 
 /**

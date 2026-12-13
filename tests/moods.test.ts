@@ -3,7 +3,7 @@
  * and 9.3 runs with the real fonts (`moods` part); the DOM lines (names, icons) are tested in the smoke's app part.
  */
 import { beforeAll, describe, expect, test } from 'vitest';
-import { solve } from '../src/engine/layout';
+import { choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { moodSpecs, runMoodIndependence, runMoods, seedSet } from '../src/engine/proof';
@@ -17,9 +17,30 @@ import { FAMILIES } from '../src/engine/elements';
 import { NO_LOCKS, newDesign, pushBack, reroll, shuffle, stepBack, withEnergy, withMood, withStyle } from '../src/app/state';
 import { mix } from '../src/engine/rng';
 import type { Item, Scene } from '../src/engine/scene';
+import { readFileSync } from 'node:fs';
 
 const PHOTO = 'mood-photo';
-beforeAll(() => { registerPhoto(testPhoto(PHOTO, 3000, 4000, 5)); });
+const V3_PHOTO = 'v3-library-photo';
+beforeAll(() => { registerPhoto(testPhoto(PHOTO, 3000, 4000, 5)); registerPhoto(testPhoto(V3_PHOTO, 3000, 4000, 5)); });
+
+/**
+ * Review R30 E1: a v3 design with a library palette (Advanced's Any style switch, R29), as recorded at R29's build in
+ * `tests/fixtures/v3-library-r29.json` (the same function made the fixture there): every fourth style and format,
+ * light then dark, a palette of a shelf other than House.
+ */
+const V3_STY = ['swiss', 'brutal', 'pomo', 'vapor'] as const, V3_FMT = ['1:1', '3:4', '9:16', 'A'] as const;
+function v3LibrarySpec(i: number, photo: boolean): Spec {
+  const d = defaultSpec(seedSet(i)), lib = LIBRARY.filter((p) => p.shelf !== 'house');
+  return { ...d, style: V3_STY[i % 4], format: V3_FMT[(i >> 2) % 4], mode: (i >> 4) % 2 ? 'dark' : 'light',
+    pick: { ...d.pick, palette: lib[(mix(i, 0x5eed) >>> 0) % lib.length].id }, photo: photo ? { id: V3_PHOTO, treatment: null, place: null } : null };
+}
+/** The FNV-1a hash of a Scene's JSON, R30's `repair` flag left out (it is new data on the same items). */
+function v3SceneHash(s: Spec): { hash: string; layout: string } {
+  const sc = solve(s, stubMeasure).scene, str = JSON.stringify(sc, (k, v) => (k === 'repair' ? undefined : v));
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return { hash: (h >>> 0).toString(16), layout: sc.layout };
+}
 
 const counter = (start = 1000) => { let n = start; return () => ++n; };
 const moodSpec = (mood: Mood, i: number, energy: Spec['pick']['energy'] = 'bold'): Spec => {
@@ -59,15 +80,43 @@ describe('spec v4 (spec 3)', () => {
       for (const energy of ENERGIES) expect(JSON.stringify(solve({ ...s, pick: { ...s.pick, energy } }, stubMeasure).scene)).toBe(JSON.stringify(a));
     }
   });
-  test('an empty Elements list draws no graphic; Text only draws none over 300 seeds (tested on the Scene)', () => {
-    const drew: string[] = [];
+  test('a v3 design with a library palette draws as at R29, except with a photo where R29 fell back (spec 3 v4, review R30 E1)', () => {
+    const fx = JSON.parse(readFileSync(new URL('./fixtures/v3-library-r29.json', import.meta.url), 'utf8')) as { designs: { i: number; palette: string; plain: string; photo: string; photoLayout: string }[] };
+    expect(fx.designs).toHaveLength(60);
+    const moved: number[] = [];
+    for (const d of fx.designs) {
+      const a = v3LibrarySpec(d.i, false), b = v3LibrarySpec(d.i, true);
+      expect(a.pick.palette, `seed set ${d.i}`).toBe(d.palette);
+      // without a photo: the same Scene as R29 drew
+      expect(v3SceneHash(a).hash, `seed set ${d.i}, no photo`).toBe(d.plain);
+      const h = v3SceneHash(b);
+      if (h.hash === d.photo) continue;
+      // with a photo: only a design R29 drew as its fallback may differ, and it now draws a layout of its own
+      expect(d.photoLayout, `seed set ${d.i}, with a photo: R29 drew ${d.photoLayout}, R30 draws another Scene`).toBe('fallback');
+      expect(h.layout, `seed set ${d.i}, with a photo`).not.toBe('fallback');
+      moved.push(d.i);
+    }
+    // spec 3: 13 of these 60, every one a fallback at R29
+    expect(moved).toEqual(fx.designs.filter((d) => d.photoLayout === 'fallback').map((d) => d.i));
+    expect(moved).toHaveLength(13);
+  });
+  test('an empty Elements list draws no graphic; Text only draws none, and no layout whose graphic box is left empty, over 300 seeds (tested on the Scene)', () => {
+    const drew: string[] = [], boxed: string[] = [], seen = new Set<string>();
+    // the layouts built round a graphic box (review R30 S3): Text only's recipe lines leave them out
+    const graphicBoxed = ['graphic-above', 'graphic-below', 'full-bleed', 'column', 'diagonal', 'matrix', 'strip', 'modules', 'screen'];
     for (let i = 0; i < 300; i++) {
       const s = { ...moodSpec('textonly', i, ENERGIES[i % 3]), format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4], mode: (i % 2 ? 'dark' : 'light') as Spec['mode'] };
       expect(s.pick.elements).toEqual([]);
-      const g = graphicsIn(solve(s, stubMeasure).scene);
+      const sc = solve(s, stubMeasure).scene, g = graphicsIn(sc);
       if (g.length) drew.push(`${i} ${s.style} ${s.pick.dialect}: ${g.join(',')}`);
+      const line = linesOf('textonly').find((l) => l.style === s.style && l.dialect === s.pick.dialect)!;
+      if (graphicBoxed.includes(sc.frame) || (line.layouts && !line.layouts.includes(sc.frame))) boxed.push(`${i} ${s.style} ${s.pick.dialect}: ${sc.frame} (${sc.layout})`);
+      seen.add(sc.frame);
     }
     expect(drew).toEqual([]);
+    expect(boxed).toEqual([]);
+    // every layout of the lists is drawn
+    for (const l of linesOf('textonly')) for (const x of l.layouts ?? []) expect(seen.has(x), `${l.style} ${l.dialect} ${x}`).toBe(true);
   });
 });
 
@@ -81,6 +130,9 @@ describe('the recipes (spec 10.4)', () => {
         const ds = STYLES[l.style].parts.layout.dialects ?? [];
         if (l.dialect) expect(ds, `${r.id} ${l.style}`).toContain(l.dialect);
         else expect(ds, `${r.id} ${l.style}`).toEqual([]);
+        // a line's layout list (review R30 S3) names layouts of its dialect
+        const own = l.dialect ? STYLES[l.style].parts.layout.layoutsOf?.[l.dialect] ?? [] : STYLES[l.style].parts.layout.layouts;
+        for (const x of l.layouts ?? []) expect(own, `${r.id} ${l.style} ${l.dialect}`).toContain(x);
       }
     }
   });
@@ -175,7 +227,9 @@ describe('9.2 for every mood at every energy over 200 seeds, every format and mo
       expect(r.count).toBe(200 * 3 * 4 * 2);
       // a fallback the mood causes: none; one the same design with no mood falls back on too is the style's (stub measure)
       expect(r.fallbacks, `${m} fallbacks: ${JSON.stringify(r.fallbackSpecs.slice(0, 2))}`).toBe(0);
-      expect(r.inherited, `${m}: fallbacks of the styles themselves`).toBeLessThanOrEqual(4);
+      // the twin pins the mood design's palette, layout and transform (review R30 M6); measured at the R30 fix on the stub:
+      // Text only 2 (Heavy 1:1, the eight-word title), every other mood 0
+      expect(r.inherited, `${m}: fallbacks of the styles themselves`).toBeLessThanOrEqual(m === 'textonly' ? 2 : 0);
       expect(fails(r)).toEqual([]);
       for (const l of linesOf(m)) expect(r.styles[`${l.style}${l.dialect ? ' ' + l.dialect : ''}`] ?? 0, `${m} drew ${l.style} ${l.dialect}`).toBeGreaterThan(0);
     }, 3600000);
@@ -214,6 +268,40 @@ describe('a mood and its energy (spec 10.4, 10.2)', () => {
     // a v3 design (no mood): Shuffle keeps its style until a mood is tapped (spec 10.4)
     const old = { ...defaultSpec(seedSet(2)), style: 'vapor' as const };
     for (let i = 0; i < 10; i++) expect(shuffle(old, NO_LOCKS, counter(i)).style).toBe('vapor');
+  });
+  test('an energy tap on a design with no mood keeps its palette pick and colour edits (review R30 S1)', () => {
+    const v3 = { ...defaultSpec(seedSet(6)), style: 'swiss' as const, pick: { ...defaultSpec(seedSet(6)).pick, palette: 'night', colours: { light: { ink: '#112233' } } } } as Spec;
+    for (const e of ENERGIES) {
+      const t = withEnergy(v3, e);
+      expect([t.pick.energy, t.pick.palette, t.pick.colours]).toEqual([e, 'night', { light: { ink: '#112233' } }]);
+      expect(JSON.stringify(solve(t, stubMeasure).scene)).toBe(JSON.stringify(solve(v3, stubMeasure).scene));
+    }
+    // with a mood the energy draws a new palette: the pick and the edits go (spec 10.4)
+    const m = withEnergy({ ...v3, pick: { ...v3.pick, mood: 'clean', energy: 'bold' } }, 'soft');
+    expect([m.pick.palette, m.pick.colours]).toEqual([null, null]);
+  });
+  test('a mood that draws a new style carries an own palette id as its library id (review R30 S2)', () => {
+    // Swiss's `night` and Vaporwave's `night` are two palettes: from Swiss to Vaporwave the pick is `swiss-night`
+    const i = [...Array(400).keys()].find((k) => moodDraw('dreamy', defaultSpec(seedSet(k)).seeds.layout).style === 'vapor')!;
+    const d = defaultSpec(seedSet(i));
+    const v3 = { ...d, style: 'swiss' as const, pick: { ...d.pick, palette: 'night' } } as Spec;
+    const t = withMood(v3, 'dreamy');
+    expect(t.style).toBe('vapor');
+    expect(t.pick.palette).toBe('swiss-night');
+    expect(solve(t, stubMeasure).scene.palette).toBe('swiss-night');
+    const a = choosePalette(v3), b = choosePalette(t);
+    expect([b.ground, b.ink, b.accent]).toEqual([a.ground, a.ink, a.accent]);
+    // the bug: the own id read in Vaporwave's list is Vaporwave's own Night, another palette
+    const wrong = choosePalette({ ...t, pick: { ...t.pick, palette: 'night' } });
+    expect([wrong.ground, wrong.ink, wrong.accent]).not.toEqual([a.ground, a.ink, a.accent]);
+    // Shuffle with Colour locked under a mood: the same rule
+    const j = [...Array(400).keys()].find((k) => moodDraw('dreamy', 5000 + k).style === 'vapor')!;
+    const sh = shuffle({ ...d, style: 'swiss', pick: { ...d.pick, mood: 'dreamy', energy: 'bold', palette: 'night', dialect: 'now' } } as Spec, { ...NO_LOCKS, colour: true }, () => 5000 + j);
+    expect([sh.style, sh.pick.palette]).toEqual(['vapor', 'swiss-night']);
+    // the same style: the own id stays; a library id stays across styles
+    const k = [...Array(400).keys()].find((x) => moodDraw('dreamy', defaultSpec(seedSet(x)).seeds.layout).style === 'swiss')!;
+    expect(withMood({ ...defaultSpec(seedSet(k)), style: 'swiss', pick: { ...defaultSpec(seedSet(k)).pick, palette: 'night' } } as Spec, 'dreamy').pick.palette).toBe('night');
+    expect(withMood({ ...v3, pick: { ...v3.pick, palette: 'wada-182' } }, 'dreamy').pick.palette).toBe('wada-182');
   });
   test('a new design in Simple starts with mood Clean, energy Bold', () => {
     const n = newDesign({ layout: 1, colour: 2, graphic: 3, type: 4 });

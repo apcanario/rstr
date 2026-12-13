@@ -22,6 +22,7 @@ import { dialectPlan } from './swiss-dialects';
 import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
 import { choice } from '../../controls';
 import { turnPick } from '../../energy';
+import { moodLayoutsOf } from '../../../data/moods';
 
 /** Zurich as R5 built it: eight layouts. */
 export const SWISS_LAYOUTS_R5 = ['graphic-above', 'graphic-below', 'full-bleed', 'column', 'type-only', 'vertical', 'centred-low', 'split'];
@@ -229,7 +230,9 @@ export const swissLayout: LayoutPart = {
     // positions, then the constructive layouts' own draws (always taken, so nothing before them moves)
     const li = SWISS_LAYOUTS.indexOf(spec.pick.layout ?? '');
     const ua = c.rf();
-    let arche = li >= 0 ? li : Math.floor(ua * SWISS_LAYOUTS.length);
+    // a mood's recipe line may narrow the list (review R30 S3: Text only draws no layout built round a graphic box)
+    const only = spec.style === 'swiss' ? (moodLayoutsOf(spec.pick, 'swiss', 'zurich') ?? []).filter((l) => SWISS_LAYOUTS.includes(l)) : [];
+    let arche = li >= 0 ? li : only.length ? SWISS_LAYOUTS.indexOf(only[Math.floor(ua * only.length)]) : Math.floor(ua * SWISS_LAYOUTS.length);
     // type only cannot carry a picked motif
     if (li < 0 && spec.pick.motif && SWISS_LAYOUTS[arche] === 'type-only') arche = 1;
     const name = SWISS_LAYOUTS[arche];

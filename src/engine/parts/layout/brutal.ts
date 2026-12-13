@@ -27,6 +27,7 @@ import { BRUTAL_DIALECTS, BRUTAL_DIALECT_ODDS, BRUTAL_DIALECT_SALT, NEO_GRAPHICS
 const BRUTAL_GRAPHICS_OF: Partial<Record<Dialect, string[]>> = { raw: RAW_GRAPHICS, neo: NEO_GRAPHICS };
 import { brutalDialectPlan } from './brutal-dialects';
 import { turnPick } from '../../energy';
+import { moodLayoutsOf } from '../../../data/moods';
 export { BRUTAL_DIALECTS, NEO_LAYOUTS, RAW_LAYOUTS };
 
 /** Every Heavy layout (spec 8.3): R8's eight, R26's three, and `cropped`, which Shuffle never rolls (Advanced only). */
@@ -167,7 +168,10 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     // the layout stream, in a fixed order: layout, transform, tilt angle, size class, then the emphasised line
     const li = BRUTAL_LAYOUTS.indexOf(spec.pick.layout ?? '');
     const ul = c.rf(), ut = c.rf(), ua = c.rf(), us = c.rf();
-    let name = li >= 0 ? BRUTAL_LAYOUTS[li] : BRUTAL_ROLLED[Math.floor(ul * BRUTAL_ROLLED.length)];
+    // a mood's recipe line may narrow the list (review R30 S3: Text only draws no `screen`)
+    const only = spec.style === 'brutal' ? (moodLayoutsOf(spec.pick, 'brutal', 'heavy') ?? []).filter((l) => BRUTAL_ROLLED.includes(l)) : [];
+    const rolled = only.length ? only : BRUTAL_ROLLED;
+    let name = li >= 0 ? BRUTAL_LAYOUTS[li] : rolled[Math.floor(ul * rolled.length)];
     if (li < 0 && spec.pick.motif && name === 'screen') name = 'title-top';
     let transform: Transform = turnPick(['none', 'none', 'none', 'none', 'tilt', 'quarter'], ut, spec);
     if (force) { name = force.name; transform = force.transform; }

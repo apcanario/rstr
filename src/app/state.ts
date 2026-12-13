@@ -75,10 +75,12 @@ export function withMood(s: Spec, mood: Mood): Spec {
 
 /**
  * An energy tapped (spec 10.4): the energy set; the palette the colour seed draws from the new tags replaces a
- * proposed palette that was picked, and this design's colour edits go with it. Nothing else moves.
+ * proposed palette that was picked, and this design's colour edits go with it. Nothing else moves. With no mood (a v3
+ * design) the energy is read nowhere, so the palette picked and the colour edits stay (review R30 S1).
  */
 export function withEnergy(s: Spec, energy: Energy): Spec {
   if (s.pick.energy === energy) return s;
+  if (!s.pick.mood) return { ...s, pick: { ...s.pick, energy } };
   return { ...s, pick: { ...s.pick, energy, palette: null, colours: null } };
 }
 

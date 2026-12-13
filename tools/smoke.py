@@ -49,6 +49,9 @@ GUARD_CEILING = {('vapor', 'grain'): 16, ('vapor', 'grunge'): 20}
 # review R27 S6: the most any one layout of Raw or Neo may take of that dialect's 300 shuffles (each draws one in three)
 DIALECT_LAYOUT_BAR = 0.45
 FLAG_CEILING = {'swiss': 0.09, 'pomo': 0.09, 'brutal': 0.12, 'vapor': 0.11}
+# review R30 M6: fallbacks of a mood design that its twin with no mood (its palette, layout and transform pinned) falls
+# back on too, per mood and photo case; the real-font figure measured at R30 was 0 of 600 designs each
+MOODS_INHERITED_MAX = 0
 
 
 def fail(msg, spec=None):
@@ -854,6 +857,9 @@ with served() as url, browser() as b:
                     fail(f'moods {mood}{" photo" if photo else ""}: ' + '; '.join(f"{x['rule']} {x['part']} {x['msg']}" for x in f['failures'][:3]), f['spec'])
                 for sp in r['fallbackSpecs'][:3]:
                     fail(f'moods {mood}{" photo" if photo else ""}: fell back', sp)
+                # review R30 M6: the allowance has a ceiling, the real-font figure measured at R30 (0 in 600 designs a mood)
+                if r['inherited'] > MOODS_INHERITED_MAX:
+                    fail(f'moods {mood}{" photo" if photo else ""}: {r["inherited"]} fallbacks the same design with no mood falls back on too, over the ceiling of {MOODS_INHERITED_MAX}')
                 print(f'moods {mood}{" with a photo" if photo else ""}: {r["count"]} designs (every energy, format and mode), {r["fallbacks"]} fallbacks of the mood, {r["inherited"]} of the style itself (the same design with no mood falls back too), {len(r["failures"])} failing; drew {r["styles"]}')
             q = pg.evaluate('(o) => window.__rstr.proof.moodIndependence(o)', {'moods': [mood], 'n': max(1, N // 50)})
             for f in q['failures'][:5]:
