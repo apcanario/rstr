@@ -59,7 +59,9 @@ MOODS_INHERITED_MAX = 0
 # a logo's opaque pixels that may read under 3:1 with no plate (edges of graphics behind it, blended by antialiasing)
 LOGO_N = int(os.environ.get('RSTR_LOGO_N', '300'))
 LOGO_PX = 6
-LOGO_NONE_MAX = 0.02
+# no room: measured with real fonts on 13 Dec 2026 at 16 of 600 Brutalist 3:4 designs (2.7%: wall, repeat and
+# table-first, whose type fills the page by design), none in the other styles; the ceiling is 3% per style and format
+LOGO_NONE_MAX = 0.03
 LOGO_LOW_SHARE = 0.01
 
 

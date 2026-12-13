@@ -11,7 +11,7 @@
  * so the colour seed moves no logo (9.3); whether it needs a plate is read from colours.
  */
 import { contrast, luminance } from './colour';
-import { bounds, contains, overlaps, pad, rectQuad, type Quad, type Rect } from './geom';
+import { contains, overlaps, rectQuad, type Quad, type Rect } from './geom';
 import { sample } from './invariants';
 import { measureUnder, photoOf, ANY_COLOUR } from './photo';
 import { mix, rng, shuffle } from './rng';
@@ -194,8 +194,9 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   const W = sc.w, H = sc.h, safe = logoSafe(spec, W, H), at = insertAt(sc.items);
   const gap = GAP * W;
   // what the logo keeps off: every text item, every mark, every plate under text (boxes only: 9.3)
-  const keep = sc.items.filter((it) => it.kind === 'text' || (it.kind === 'graphic' && it.layer === 'mark') || (it.kind === 'rect' && (it.plate || it.repair))).map((it) => pad(bounds(it.quad), gap));
-  const free = (b: Rect) => !keep.some((k) => b.x < k.x + k.w && k.x < b.x + b.w && b.y < k.y + k.h && k.y < b.y + b.h);
+  // read on their own quads, so a turned text item keeps only its own room, not its bounds' (a tilted page has room)
+  const keep = sc.items.filter((it) => it.kind === 'text' || (it.kind === 'graphic' && it.layer === 'mark') || (it.kind === 'rect' && (it.plate || it.repair))).map((it) => it.quad);
+  const free = (b: Rect) => { const q = rectQuad(b); return !keep.some((k) => overlaps(q, k, -gap)); };
   // clear: nothing but a field that holds it whole lies under it, so it most likely needs no plate (boxes only)
   const clear = (b: Rect) => {
     const q = rectQuad(b);
