@@ -175,16 +175,18 @@ header { display: flex; align-items: center; gap: 6px; height: 48px; flex: none;
 .seg button svg { width: 18px; height: 18px; }
 .seg.wide button { flex-direction: row; gap: 6px; font-size: 14px; }
 .seg.wide button svg { width: 20px; height: 20px; }
-/* the Mood tab: six live tiles, three to a row; on a tall screen each tile stands, thumb over name, the energy row under them */
+/* the Mood tab: six live tiles, three to a row, each tile standing, thumb over name, at every height (review R30 M1: beside
+   the thumb at 360 x 640 "Geometric" was cut to "Geome…"; under it the six names fit whole at one size, 12 px on a
+   short screen, 14 px on a tall one); on a tall screen the energy row is under them */
 .tiles.moods { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(48px, 1fr)); }
-.tiles.moods .tile { min-height: 48px; padding: 4px; }
-.tiles.moods .words .name { font-size: 14px; }
+.tiles.moods .tile { min-height: 48px; flex-direction: column; align-items: stretch; gap: 2px; padding: 3px 4px 2px; }
+.tiles.moods .thumb { width: auto; max-width: none; flex: 1; min-height: 0; }
+.tiles.moods .words { flex: none; align-items: center; }
+.tiles.moods .words .name { text-align: center; font-size: 12px; line-height: 14px; }
 .mood-page { grid-template-rows: minmax(0, 1fr) 48px; }
 @media (min-height: 760px) {
-  .tiles.moods .tile { flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 6px 4px; }
-  .tiles.moods .thumb { width: auto; max-width: none; flex: 1; min-height: 0; }
-  .tiles.moods .words { flex: none; align-items: center; }
-  .tiles.moods .words .name { text-align: center; }
+  .tiles.moods .tile { gap: 4px; padding: 6px 6px 4px; }
+  .tiles.moods .words .name { font-size: 14px; line-height: normal; }
 }
 /* the Colour tab: five proposed palettes as chips, each its colours in bands over its name */
 .offers { display: grid; grid-template-columns: repeat(5, minmax(48px, 1fr)); gap: 6px; min-width: 0; }

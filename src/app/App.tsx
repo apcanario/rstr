@@ -21,6 +21,7 @@ import type { Scene } from '../engine/scene';
 import { FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Energy, type Facet, type Finish, type Level, type Marks, type Mood, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
 import { fitAll } from './fit';
 import { Icon, type IconName } from './icons';
+import { FAMILY_ICON, optionIcon, TREAT_ICON } from './optionIcon';
 import { Preview, type PreviewHooks } from './Preview';
 import { isTap } from './gesture';
 import { addKept, addLayer, holdPhoto, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
@@ -52,17 +53,6 @@ const FORMAT_ICON: Record<Format, IconName> = { '1:1': 'f11', '3:4': 'f34', '9:1
 const SIZE_ICON: Record<Size, IconName> = { '1x': 'x1', '2x': 'x2', '3x': 'x3', print: 'print' };
 const KIND_ICON: Record<Kind, IconName> = { jpeg: 'jpeg', png: 'png', webp: 'webp' };
 const ENERGY_ICON: Record<Energy, IconName> = { soft: 'soft', bold: 'bold', wild: 'wild' };
-const TREAT_ICON: Record<string, IconName> = { auto: 'auto', colour: 'colour', mono: 'mono', duotone: 'duotone', halftone: 'halftone', threshold: 'threshold', posterise: 'posterise', dither: 'dither', tile: 'tune' };
-const FAMILY_ICON: Record<string, IconName> = { lines: 'famLines', dots: 'famDots', topo: 'famTopo', circles: 'famCircles', shapes: 'famShapes', signs: 'famSigns', more: 'famMore' };
-/** The icon of an option of a generated Advanced choice (spec 10.1, R30): by its value where it names a kind, else by its control. */
-const VALUE_ICON: Record<string, IconName> = { none: 'off', off: 'off', tilt: 'tilt', quarter: 'quarter', small: 'small', normal: 'normal', oversize: 'oversize', typed: 'typed', upper: 'upper', lower: 'lower', on: 'underline' };
-function optionIcon(id: string, v: unknown): IconName {
-  if (v === null) return 'auto';
-  if (id === 'photo.treatment' && typeof v === 'string') return TREAT_ICON[v] ?? 'tune';
-  if (typeof v === 'string' && VALUE_ICON[v]) return VALUE_ICON[v];
-  if (id === 'layout.cols') return 'cols';
-  return 'tune';
-}
 /** The six levels of spec 8.6: the row's level button (short) and the field's name. */
 const LEVEL_SHORT: Record<Level, string> = { headline: 'Head', subhead: 'Sub', body: 'Body', label: 'Label', caption: 'Cap', data: 'Data' };
 const LEVEL_NAME: Record<Level, string> = { headline: 'Headline', subhead: 'Subhead', body: 'Body', label: 'Label', caption: 'Caption', data: 'Data (Label: value · …)' };
@@ -655,7 +645,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       return (
         <div class="captioned" data-row={c.id}><L t={c.label} c="cap" />
           <div class="seg" role="group">
-            {c.options.map((o) => <button class={cur === o.v ? 'on' : ''} aria-pressed={cur === o.v} data-ctl={c.id} data-v={String(o.v)} onClick={() => setCtl(c, o.v)}><Icon n={optionIcon(c.id, o.v)} /><L t={o.label} /></button>)}
+            {c.options.map((o) => <button class={cur === o.v ? 'on' : ''} aria-pressed={cur === o.v} data-ctl={c.id} data-v={String(o.v)} onClick={() => setCtl(c, o.v)}><Icon n={optionIcon(c.id, o.v, o.label)} /><L t={o.label} /></button>)}
           </div>
         </div>
       );

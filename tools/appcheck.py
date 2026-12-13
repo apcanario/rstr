@@ -525,7 +525,9 @@ def run_layers(pg, at, fail):
                 fail(f'{at}: {style} flags {flagged} but the rows marked are {sorted(marked)}')
             # a list that always flags (review R17 S7): eight long headlines on 1:1; at least one row is marked and its
             # level button says so (its dot)
-            pg.evaluate('([x, st, t]) => window.__rstr.app.load({ ...x, style: st, format: "1:1", text: t })', [s0, style, CROWD])
+            # review R30 E2: the check is about the Text tab's marks, not a dialect: the design left by the checks before
+            # (Dialect, Elements, a picked layout, a mood) does not ride along; Swiss in Zurich, the others as drawn
+            pg.evaluate('([x, st, t]) => window.__rstr.app.load({ ...x, style: st, format: "1:1", text: t, pick: { ...x.pick, dialect: st === "swiss" ? "zurich" : null, elements: null, mood: null, layout: null } })', [s0, style, CROWD])
             idle(pg)
             flagged = pg.evaluate('(x) => window.__rstr.scene(x).flagged || []', spec(pg))
             if not flagged:
@@ -1867,7 +1869,7 @@ def run_library(b, url, fail, shots=None):
 NO_ICON_JS = r'''() => {
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const name = (el) => el.dataset.tab || el.dataset.testid || el.getAttribute('aria-label') || (el.querySelector('[data-fit]') || {}).dataset?.fit || el.className;
-  return [...document.querySelectorAll('.app .tabs button, .app .actions button, .app .seg button')].filter((b) => shown(b) && !b.querySelector('svg')).map(name);
+  return [...document.querySelectorAll('.app .tabs button, .app .actions button, .app .seg button, .sheet .seg button')].filter((b) => shown(b) && !b.querySelector('svg')).map(name);
 }'''
 # R30 (spec 10.2): every word Simple shows or names (text, labels, accessible names), for the hidden-names test
 WORDS_JS = r'''() => {
@@ -1910,6 +1912,10 @@ def run_moods(b, url, fail):
             fail(f'{at}: the mood tiles are {[t[0] for t in tiles]}, not {recipes}')
         if any(t[1] < 8 for t in tiles):
             fail(f'{at}: mood tiles without a live render: {[t[0] for t in tiles if t[1] < 8]}')
+        # review R30 M1: a mood's name is all Simple says of it: never shortened, and the six at one size
+        names = pg.evaluate('() => [...document.querySelectorAll("button[data-mood] .name")].map((n) => [n.dataset.fit, n.textContent, getComputedStyle(n).fontSize])')
+        if any(n[0] != n[1] for n in names) or len({n[2] for n in names}) != 1:
+            fail(f'{at}: mood names shortened or not at one size: {names}')
         pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
         pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, finish: "grain", marks: "light", format: "9:16", mode: "dark", photo: { id: "test-portrait", treatment: "duotone", place: null } }); }')
         idle(pg)
@@ -1994,8 +2000,21 @@ def run_moods(b, url, fail):
                 nadv += 1
                 for x in pg.evaluate(NO_ICON_JS):
                     fail(f'{at} Advanced {st} {pk}, {v}: no icon on {x}')
+        # review R30 M4: the export sheet's rows (Formats, Size, Bleed, File) with Print chosen, so Bleed is shown
+        pg.click('[data-testid="export"]')
+        pg.wait_for_selector('[data-testid="export-sheet"]')
+        if pg.get_attribute('[data-fmt="A"]', 'aria-pressed') != 'true':
+            pg.click('[data-fmt="A"]')
+        pg.click('[data-size="print"]')
+        pg.wait_for_selector('[data-testid="export-sheet"] [data-row="bleed"]')
+        nsheet = pg.evaluate('() => document.querySelectorAll(".sheet .seg button").length')
+        if pg.evaluate('() => [...document.querySelectorAll(".sheet [data-row]")].map((r) => r.dataset.row)') != ['formats', 'size', 'bleed', 'file'] or nsheet < 12:
+            fail(f'{at}: the export sheet with Print shows rows {pg.evaluate("() => [...document.querySelectorAll(\".sheet [data-row]\")].map((r) => r.dataset.row)")} and {nsheet} options')
+        for x in pg.evaluate(NO_ICON_JS):
+            fail(f'{at}, export sheet with Print: no icon on {x}')
+        pg.click('[data-testid="close"]')
         to_mode(pg, False)
         if errors:
             fail(f'{at}: page errors {errors[:3]}')
-        print(f'{at}: opens on Mood with Clean and Bold; six live mood tiles, each writes its draw and keeps finish, marks, format, mode and photo; three energies; {screens} Simple screens with no style, dialect or movement name, an icon on every tab, action and option, nothing cut or under 48 px; 6 shuffles name no style; five offers, a chip, New palettes moved no box, Back brought the offers back; {nadv} Advanced screens with an icon on every tab, action and option')
+        print(f'{at}: opens on Mood with Clean and Bold; six live mood tiles, each writes its draw and keeps finish, marks, format, mode and photo; three energies; {screens} Simple screens with no style, dialect or movement name, an icon on every tab, action and option, nothing cut or under 48 px; 6 shuffles name no style; five offers, a chip, New palettes moved no box, Back brought the offers back; {nadv} Advanced screens with an icon on every tab, action and option; the export sheet with Print: {nsheet} options, each with an icon')
         pg.close()

@@ -137,6 +137,48 @@ export const ICONS = {
   famMore: { box: '0 -960 960 960', d: 'm80-520 200-360 200 360H80Zm88 353q-47-47-47-113 0-67 47-113.5T281-440q66 0 113 47t47 113q0 66-47 113t-113 47q-66 0-113-47Zm184-42q29-29 29-71t-29-71q-29-29-71-29t-71 29q-29 29-29 71t29 71q29 29 71 29t71-29ZM182-580h196l-98-176-98 176Zm338 460v-320h320v320H520Zm60-60h200v-200H580v200Zm100-340q-57-48-95.5-81T523-659q-23-25-33-47t-10-47q0-45 31.5-76t78.5-31q26 0 50 12t40 35q16-23 40-35t50-12q47 0 78.5 31t31.5 76q0 25-10 47t-33 47q-23 25-61.5 58T680-520Zm0-79q85-70 112.5-100t27.5-52q0-21.97-12.86-35.48Q794.29-800 772-800q-13.1 0-25.55 7Q734-786 715-769l-35 33-35-33q-18.67-17.36-31.33-24.18Q601-800 588-800q-22.29 0-35.14 13.52Q540-772.97 540-751q0 22 27.5 52T680-599Zm0-101Zm-400 32Zm1 388Zm399 0Z' },
   // Material Symbols outlined shuffle (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), R30
   newPalettes: { box: '0 -960 960 960', d: 'M576-160v-60h120L522-393l42-43 176 174v-121h60v223H576Zm-374 0-42-43 538-537H576v-60h224v223h-60v-120L202-160Zm193-363L160-757l43-43 235 234-43 43Z' },
+  // Material Symbols outlined vertical_align_top (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posTop: { box: '0 -960 960 960', d: 'M160-780v-60h640v60H160Zm290 660v-484L329-483l-43-43 194-194 190 190-43 43-117-117v484h-60Z' },
+  // Material Symbols outlined vertical_align_bottom (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posLow: { box: '0 -960 960 960', d: 'M160-120v-60h640v60H160Zm320-120L286-434l43-43 121 121v-484h60v484l117-117 43 43-190 190Z' },
+  // Material Symbols outlined align_vertical_top (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posHead: { box: '0 -960 960 960', d: 'M290-80v-640h100v640H290Zm280-240v-400h100v400H570ZM80-820v-60h800v60H80Z' },
+  // Material Symbols outlined align_vertical_bottom (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posFoot: { box: '0 -960 960 960', d: 'M80-80v-60h800v60H80Zm210-160v-640h100v640H290Zm280 0v-400h100v400H570Z' },
+  // Material Symbols outlined north (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posOver: { box: '0 -960 960 960', d: 'M450-80v-686L242-558l-42-42 280-280 280 280-42 42-208-208v686h-60Z' },
+  // Material Symbols outlined south (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posUnder: { box: '0 -960 960 960', d: 'M480-80 200-360l42-42 208 208v-686h60v686l208-208 42 42L480-80Z' },
+  // Material Symbols outlined format_align_left (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posLeft: { box: '0 -960 960 960', d: 'M120-120v-60h720v60H120Zm0-165v-60h480v60H120Zm0-165v-60h720v60H120Zm0-165v-60h480v60H120Zm0-165v-60h720v60H120Z' },
+  // Material Symbols outlined format_align_right (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  posRight: { box: '0 -960 960 960', d: 'M120-780v-60h720v60H120Zm240 165v-60h480v60H360ZM120-450v-60h720v60H120Zm240 165v-60h480v60H360ZM120-120v-60h720v60H120Z' },
+  // Material Symbols outlined view_column (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  cutColumn: { box: '0 -960 960 960', d: 'M120-260v-440q0-24.75 17.63-42.38Q155.25-760 180-760h600q24.75 0 42.38 17.62Q840-724.75 840-700v440q0 24.75-17.62 42.37Q804.75-200 780-200H180q-24.75 0-42.37-17.63Q120-235.25 120-260Zm60 0h160v-440H180v440Zm220 0h160v-440H400v440Zm220 0h160v-440H620v440Z' },
+  // Material Symbols outlined view_day (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  cutBand: { box: '0 -960 960 960', d: 'M120-160v-60h720v60H120Zm0-580v-60h720v60H120Zm60 409q-24 0-42-18t-18-42v-178q0-24 18-42t42-18h600q24 0 42 18t18 42v178q0 24-18 42t-42 18H180Zm0-60h600v-178H180v178Zm0-178v178-178Z' },
+  // Material Symbols outlined square (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  cutBlock: { box: '0 -960 960 960', d: 'M120-120v-720h720v720H120Zm60-60h600v-600H180v600Zm0 0v-600 600Z' },
+  // Material Symbols outlined horizontal_rule (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  cutStrip: { box: '0 -960 960 960', d: 'M160-450v-60h640v60H160Z' },
+  // Material Symbols outlined filter_1 (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  n1: { box: '0 -960 960 960', d: 'M531-338h60v-405H448v60h83v345ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z' },
+  // Material Symbols outlined filter_2 (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  n2: { box: '0 -960 960 960', d: 'M428-338h230v-60H488v-112h110q24 0 42-18t18-42v-113q0-24-18-42t-42-18H428v60h170v113H488q-24.75 0-42.37 18Q428-534 428-510v172ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z' },
+  // Material Symbols outlined filter_3 (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  n3: { box: '0 -960 960 960', d: 'M405-338h170q24 0 42-18t18-42v-84q0-27-15-42.5T585-540q20 0 35-13.5t15-40.5v-89q0-24-18-42t-42-18H405v60h170v113h-83v60h83v112H405v60ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z' },
+  // Material Symbols outlined format_color_fill (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  fillSolid: { box: '0 -960 960 960', d: 'm255-917 43-43 347.69 347.69Q669-589 669-555.37q0 33.62-23 56.37L468-321q-23 23-54 23t-54-23L182-499q-23-22.77-23-56.44 0-33.66 23-56.44L371-801 255-917Zm159 159L215-559h398L414-758Zm287 455.85Q680-323.3 680-353q0-17.35 8-37.17Q696-410 710-431q8-13 19.5-28t22.5-28q11 13 22.5 28t19.5 28q14 21 22 40.83 8 19.82 8 37.17 0 29.7-21.21 50.85-21.21 21.15-51 21.15T701-302.15ZM80 1v-121h800V1H80Z' },
+  // Material Symbols outlined check_box_outline_blank (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  fillOutline: { box: '0 -960 960 960', d: 'M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h600v-600H180v600Z' },
+  // Material Symbols outlined contrast (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  fillSplit: { box: '0 -960 960 960', d: 'M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM500-140q137-10 228.5-106T820-480q0-138-91.5-234T500-820v680Z' },
+  // Material Symbols outlined picture_in_picture (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  inset: { box: '0 -960 960 960', d: 'M140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h680q24 0 42 18t18 42v520q0 24-18 42t-42 18H140Zm0-60h680v-520H140v520Zm0 0v-520 520Zm306-223h335v-257H446v257Zm60-60v-137h215v137H506Z' },
+  // Material Symbols outlined fullscreen (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  bleedOut: { box: '0 -960 960 960', d: 'M120-120v-193h60v133h133v60H120Zm527 0v-60h133v-133h60v193H647ZM120-647v-193h193v60H180v133h-60Zm660 0v-133H647v-60h193v193h-60Z' },
+  // Material Symbols outlined filter_4 (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), review R30 S4
+  n4: { box: '0 -960 960 960', d: 'M573-338h60v-405h-60v148H463v-148h-60v208h170v197ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
