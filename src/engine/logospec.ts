@@ -1,8 +1,9 @@
 /** The spec's logo field (spec 3, 8.10, R31): its shape and its reading from stored data. No engine imports, so spec.ts reads it. */
+import { BLACK_ID, WHITE_ID } from '../data/palettes/system';
 /** What a logo colour may be painted as (spec 8.10): a palette role, white or black. */
 export const LOGO_ROLES = ['ink', 'accent', 'ground', 'accent2', 'accent3'] as const;
-export type LogoTarget = (typeof LOGO_ROLES)[number] | 'white' | 'black';
-export const LOGO_TARGETS: readonly LogoTarget[] = [...LOGO_ROLES, 'white', 'black'];
+export type LogoTarget = (typeof LOGO_ROLES)[number] | typeof WHITE_ID | typeof BLACK_ID;
+export const LOGO_TARGETS: readonly LogoTarget[] = [...LOGO_ROLES, WHITE_ID, BLACK_ID];
 /** `logo.colour` (spec 8.10): null or 'original' as uploaded; one colour; each of its own colours to a target. */
 export type LogoColour = 'original' | { one: LogoTarget } | { map: Record<string, LogoTarget> };
 export type LogoPlace = 'corner' | 'footer';

@@ -32,7 +32,7 @@ import { photoOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
 import { apply, editedForm, human, read, setColour, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
 import { logoThumb } from '../engine/logodraw';
-import { LOGO_BLACK, LOGO_WHITE } from '../data/palettes/system';
+import { BLACK_ID, LOGO_BLACK, LOGO_WHITE, WHITE_ID } from '../data/palettes/system';
 import type { GraphicItem } from '../engine/scene';
 import { FAMILIES } from '../engine/elements';
 import { TREATMENT_LABEL, TREATMENTS, treatOffered, type Treatment } from '../engine/treat';
@@ -96,7 +96,8 @@ const INFO_MIN = 11;
 
 /** A colour as a round swatch, the icon of a colour option (spec 10.1: every option carries an icon; R31's Logo page). */
 const Dot = ({ c }: { c: string }) => <svg viewBox="0 0 24 24" aria-hidden="true" class="dot"><circle cx="12" cy="12" r="8" style={{ fill: c }} /></svg>;
-const TARGET_LABEL: Record<LogoTarget, string> = { ink: 'Ink', accent: 'Accent', ground: 'Ground', accent2: 'Accent 2', accent3: 'Accent 3', white: 'White', black: 'Black' };
+const cap1 = (w: string) => w[0].toUpperCase() + w.slice(1);
+const TARGET_LABEL: Record<LogoTarget, string> = { ink: 'Ink', accent: 'Accent', ground: 'Ground', accent2: 'Accent 2', accent3: 'Accent 3', [WHITE_ID]: cap1(WHITE_ID), [BLACK_ID]: cap1(BLACK_ID) };
 
 /** A label that shrinks to fit (to `min` px at the least, if given), then shortens (spec 10.1). Its text is set by fitAll, never by Preact. */
 const L = ({ t, c, min }: { t: string; c?: string; min?: number }) => <span class={c ? `fit ${c}` : 'fit'} data-fit={t} data-fit-min={min} />;
@@ -836,7 +837,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   const logoMode = !logo?.colour || logo.colour === 'original' ? 'original' : 'one' in logo.colour ? 'one' : ld?.map ? 'map' : 'original';
   const logoDrawn = scene?.items.find((i) => i.kind === 'graphic' && i.name === 'logo') as GraphicItem | undefined;
   const formNow = editedForm(form, spec);
-  const tHex = (t: LogoTarget) => (t === 'white' ? LOGO_WHITE : t === 'black' ? LOGO_BLACK : formNow[t] ?? formNow.accent ?? formNow.ink);
+  const tHex = (t: LogoTarget) => (t === WHITE_ID ? LOGO_WHITE : t === BLACK_ID ? LOGO_BLACK : formNow[t] ?? formNow.accent ?? formNow.ink);
   const logoHint = logoState === 'reading' ? 'Reading logo' : logoState === 'failed' ? 'Not a PNG or SVG it can read'
     : !logo ? 'PNG or SVG, kept on this phone' : logoGone ? 'Logo not on this phone' : scene?.logo?.note ? scene.logo.note
     : ld ? (ld.kind === 'svg' ? 'SVG, drawn as vector' : `PNG ${ld.w} × ${ld.h} px`) : '';
@@ -866,7 +867,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         ? <button class="logofrom" data-testid="logo-from" aria-label={`Logo colour ${logoFrom % froms.length + 1} of ${froms.length}: next`} onClick={() => setLogoFrom((x) => (x + 1) % froms.length)}><Dot c={from} /><L t={`${logoFrom % froms.length + 1}/${froms.length}`} c="cap" /></button>
         : <L t="As" c="cap" />}
       <div class="seg" role="group">
-        {(['ink', 'accent', 'white', 'black'] as LogoTarget[]).map((t) => (
+        {(['ink', 'accent', WHITE_ID, BLACK_ID] as LogoTarget[]).map((t) => (
           <button class={targetNow === t ? 'on' : ''} aria-pressed={targetNow === t} data-logo-target={t} disabled={!logo || !ld || logoMode === 'original'} onClick={() => setTarget(t)}><Dot c={tHex(t)} /><L t={TARGET_LABEL[t]} /></button>
         ))}
       </div>

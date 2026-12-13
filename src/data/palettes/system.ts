@@ -19,3 +19,6 @@ export const SVG_DEFAULT_FILL = '#000000';
 export const SVG_PATTERN_FILL = '#808080';
 /** The test logo's two colours (spec 9.4, R31: "a red and blue logo"), for the tools and the tests. */
 export const LOGO_TEST: readonly [string, string] = ['#E4002B', '#1F3FBF'];
+/** The two names `logo.colour` gives the fixed colours (spec 8.10): written here, as they name colours. */
+export const WHITE_ID = 'white' as const;
+export const BLACK_ID = 'black' as const;

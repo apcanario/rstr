@@ -20,7 +20,7 @@ import type { Spec } from './spec';
 import { STYLES } from './styles';
 import { STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import type { Form } from '../data/palettes/types';
-import { LOGO_BLACK, LOGO_WHITE } from '../data/palettes/system';
+import { BLACK_ID, LOGO_BLACK, LOGO_WHITE, WHITE_ID } from '../data/palettes/system';
 import type { SvgModel } from './svg';
 
 export { LOGO_ROLES, LOGO_TARGETS, logoRef, type LogoColour, type LogoPlace, type LogoSize, type LogoSpec, type LogoTarget } from './logospec';
@@ -68,8 +68,8 @@ export function modeOf(spec: LogoSpec, d: LogoData): 'original' | 'one' | 'map' 
 
 /** A target as a colour of this design (its edited form): a role it lacks reads as its accent, then its ink. */
 export function targetHex(t: LogoTarget, E: Form): string {
-  if (t === 'white') return LOGO_WHITE;
-  if (t === 'black') return LOGO_BLACK;
+  if (t === WHITE_ID) return LOGO_WHITE;
+  if (t === BLACK_ID) return LOGO_BLACK;
   return E[t] ?? E.accent ?? E.ink;
 }
 
