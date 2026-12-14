@@ -32,6 +32,28 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 12 to 14 Dec 2026 · Bundle 12 (Simple on moods; the logo) · chat 1 of 1
+- Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nRepo and push allowed" (no Notes line; no H9 strikes sent, so none dropped).
+- Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
+- Rows: 2 attempted / 2 closed (R30, R31); bundle viewer and fixer also run.
+- Agents, in order, all Opus 5.5:
+  - R30 builder: 0c40e3e; ran about 8 hours with no commit until a status message; stopped by server restarts.
+  - R30 reviewer: verdict fix, 2 errors, 4 should-fix, 8 minor (58d08ec, committed by the main chat as a draft); smoke `app` failed twice on `eight long headlines`.
+  - R30 fixer: applied 12 of 12 (2d00398, 8dabe87).
+  - R31 builder: 4b9cccd, a2d039d, c910ea5; first full check failed only `literals.test.ts`, fixed in a2d039d.
+  - R31 reviewer: verdict fix, 1 error, 6 should-fix, 11 minor (e6f5284; the main chat had committed a draft of 8 minor as 2ff40a1 first).
+  - R31 fixer: applied 15 of 18 (10bbe19); M8, M9, M10 carried.
+  - Bundle 12 viewer: verdict fix, 0 errors, 2 should-fix, 4 minor (6a60959). Stopped once by a server restart, resumed.
+  - Bundle 12 fixer: applied 4 of 6 (3c8bd9d); M3, M4 carried. Stopped once by a server restart, resumed.
+- Reviews: R30 fix (2/4/8; 12 applied); R31 fix (1/6/11; 15 applied, E1 in part, 3 carried); bundle viewer fix (0/2/4; 4 applied, 2 carried). No rebuild verdict.
+- Scripts: check passed on every tree it ran on (R30 693; R31 732; bundle 733 passed, 1 skipped; about 1.7 to 2.2 hours each). Smoke never ran as one pass; run by part. `app` was flaky: R30 reviewer 2 failures, bundle viewer 1 of 3; the `eight long headlines` cause was found and fixed in the bundle fixer, the `[data-more="t5"]` timeout is not proved fixed. Main chat ran smoke parts moods, library, app (R30) and logo, app, library, moods (R31) and app, moods (final), not every part. Sheet ran at every close, 0 PROBLEM at the main chat's runs. Google Fonts online check skipped (Carried R3). About 10 server restarts stopped agents; each was resumed from its transcript.
+- Choices taken without asking: Carried items given to the R30 builder were those naming R30 or palette tags; Programme's Text only weight went to Zurich; mood names under the thumb; R31 built while H11 still reads "text and one photo" (spec settled); the type seed may move the logo in a few designs (bounded by test, spec 8.10 and 9.3).
+- Human input during the chat: "[Request interrupted by user] Continue from where you left off." several times; status questions, verbatim: "Status", "Status".
+- Stopped: finished the bundle.
+- Commits: 0c40e3e..3c8bd9d on main, with the main chat's close commits 8dcdc58, 3106d21.
+- Usage: not visible.
+- Carried out of this chat: Retouch (from R30), Retouch (from R31), Retouch (from bundle 12); R20 (from R26) addendum.
+
 ### 11 to 12 Dec 2026 · Bundle 11 (phase 2: full-size preview, palette library) · chat 1 of 1
 - Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty). The chat before it, in the same session, had read the backlog and produced this starter at Pedro's question "What's the next row in rstr backlog?".
 - Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
