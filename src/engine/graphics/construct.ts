@@ -233,8 +233,9 @@ export function prepare(g: GraphicItem, G: Graphic | undefined): GraphicItem {
   // tint of the accent toward the ground (or the plate): a two-colour graphic does not collapse into one flat mass
   // (review R22 S4), and a graphic that paints only ink still paints (bundle 8 E1: moving the ink to the ground left
   // arcs, rays, steps, tri and quarter empty). The tint is mixed again from edited colours like every mixed colour.
-  // Not for the topo family, whose ink is its main mark: it draws a one-colour map (keepInk, review R23 E1).
-  if (!G.keepInk && colours.ink && colours.a && colours.bg && colours.ink.toLowerCase() === colours.a.toLowerCase()) {
+  // Not for the topo family, whose ink is its main mark: it draws a one-colour map (keepInk, review R23 E1). Nor where
+  // the item asks for one ink (`oneInk`, Tiles, spec 8.12: everything on a field in its text colour, no tint).
+  if (!G.keepInk && !g.params.oneInk && colours.ink && colours.a && colours.bg && colours.ink.toLowerCase() === colours.a.toLowerCase()) {
     mixed.ink = { a: colours.a, b: colours.bg, k: INK_TINT };
     colours.ink = mixHex(colours.a, colours.bg, INK_TINT);
   }

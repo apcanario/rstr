@@ -55,6 +55,8 @@ export interface TextItem {
   /** A fill (and its ink) mixed from two palette colours: a colour edit mixes it again (recolour.ts, review R12 S1). */
   mixed?: { fill: Mix };  /** The photocopy title's boxed word (paper letters on a toner box, spec 8.2): marked for the smoke's read (review R12 M5). */
   boxed?: true;
+  /** Tiles (spec 8.12): the tile it is drawn in. */
+  tile?: number;
 }
 
 export interface RectItem {
@@ -77,7 +79,9 @@ export interface RectItem {
    * What the rect is in Brutalist's Raw and Neo dialects (spec 8.3, R27), for the tests: a Neo card or pill (outline and
    * shadow), a window's title bar or one of its squares, a Raw table or frame cell, the title's underline, a full rule.
    */
-  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule';
+  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field';
+  /** Tiles (spec 8.12): the tile it is the field of, or drawn in. */
+  tile?: number;
 }
 
 export interface GraphicItem {
@@ -129,7 +133,12 @@ export interface GraphicItem {
    */
   yields?: true;
   knock?: { glyphs: number[]; boxes: Quad[]; pad: number };  // what paint cuts out: big text by its glyphs (padded), small text by its box
+  /** Tiles (spec 8.12): the tile it is drawn in. */
+  tile?: number;
 }
+
+/** Tiles (spec 8.12): one tile of the design, as drawn: where, which module, its field and text colour (before any edit). */
+export interface SceneTile { r: import('./geom').Rect; kind: string; lid?: string; lead?: boolean; field: string; text: string; }
 
 export type Item = TextItem | RectItem | GraphicItem;
 
@@ -157,5 +166,8 @@ export interface Scene {
   flagged?: string[];
   /** Where the design's logo went (spec 8.10, R31): at what share of the width, on a plate or not, and why if moved. */
   logo?: import('./logo').LogoNote;
+  /** Tiles (spec 8.12): the tiles and the counts of the modules drawn (the Modules control shows these). */
+  tiles?: SceneTile[];
+  modules?: { text: number; graphic: number; photo: number; colour: number };
   designRoles?: ('ground' | 'ink' | 'accent' | 'accent2' | 'accent3' | 'paper' | 'toner' | 'spot' | 'window' | 'windowInk' | 'chrome')[][];
 }

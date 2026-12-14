@@ -11,7 +11,8 @@ import { stubMeasure } from '../src/engine/measure';
 import { runLibrary, seedSet } from '../src/engine/proof';
 import { defaultSpec, STYLE_IDS } from '../src/engine/spec';
 import { PALETTES } from '../src/data/palettes';
-import { chroma, complete, HOUSE_LISTS, LIBRARY, libraryPalette, pickerList, SHELVES, shelfOf, shelvesIn, TAGS, tagsOf } from '../src/data/palettes/library';
+import { chroma, complete, OWN_LISTS, LIBRARY, libraryPalette, pickerList, SHELVES, shelfOf, shelvesIn, TAGS, tagsOf } from '../src/data/palettes/library';
+import { servesTiles } from '../src/data/palettes/fields';
 import { RISO } from '../src/data/palettes/library/riso';
 import { FLAT } from '../src/data/palettes/library/movement';
 import { WADA } from '../src/data/palettes/library/wada';
@@ -26,7 +27,8 @@ describe('the library (spec 5.1)', () => {
     for (const s of SHELVES) expect(shelfOf(s).length, s).toBeGreaterThan(0);
     for (const p of LIBRARY) expect(p.source.length, p.id).toBeGreaterThan(8);
     // House is every palette the styles list, each once
-    expect(shelfOf('house').length).toBe(STYLE_IDS.reduce((n, s) => n + PALETTES[s].length, 0));
+    // (Tiles' own palettes join the House shelf with its mood recipes, R39: they are not in it at R38)
+    expect(shelfOf('house').length).toBe(STYLE_IDS.filter((s) => s !== 'tiles').reduce((n, s) => n + PALETTES[s].length, 0));
   });
 
   test('every palette of every shelf passes the contrast rule of 5 in both forms, with its roles completed', () => {
@@ -175,17 +177,18 @@ describe('the picker and the colour seed (spec 10.3, 5.1)', () => {
     for (const style of STYLE_IDS) {
       expect(pickerList(style, false).map((e) => e.id)).toEqual(PALETTES[style].map((p) => p.id));
       const all = pickerList(style, true);
-      expect(all).toHaveLength(LIBRARY.length);
+      // Tiles offers a library palette only where its completed roles give four fields (spec 8.12)
+      expect(all).toHaveLength(style === 'tiles' ? PALETTES.tiles.length + LIBRARY.filter((p) => servesTiles(p)).length : LIBRARY.length);
       expect(new Set(all.map((e) => e.id)).size).toBe(all.length);
       for (const e of all) expect(choosePalette({ ...defaultSpec(), style, pick: { ...defaultSpec().pick, palette: e.id } }).id, `${style} ${e.id}`).toBe(e.id);
       for (const shelf of SHELVES) expect(pickerList(style, true, shelf).every((e) => e.shelf === shelf)).toBe(true);
-      expect(shelvesIn(all)).toEqual([...SHELVES]);
+      if (style !== 'tiles') expect(shelvesIn(all)).toEqual([...SHELVES]);
       expect(shelvesIn(pickerList(style, false))).toEqual(['house']);
     }
   });
   test('the colour seed still draws from the style\'s own list', () => {
     for (const style of STYLE_IDS) {
-      const own = new Set(HOUSE_LISTS[style].map((p) => p.id));
+      const own = new Set(OWN_LISTS[style].map((p) => p.id));
       for (let i = 0; i < 200; i++) {
         const s = defaultSpec(seedSet(i)); s.style = style;
         expect(own.has(choosePalette(s).id), `${style} ${i}`).toBe(true);
@@ -205,7 +208,8 @@ describe('9.2 with Any style on: every library palette on every style (stub meas
     test(`${style}, ${shelf}`, () => {
       const n = Math.max(100, pickerList(style, true, shelf).length);
       const r = runLibrary(stubMeasure, { style, shelf, n });
-      expect(r.count).toBe(n);
+      // (a shelf with no palette Tiles can draw offers it none, spec 8.12)
+      expect(r.count).toBe(pickerList(style, true, shelf).length ? n : 0);
       // every palette of the shelf was drawn at least once
       expect(r.palettes).toBe(pickerList(style, true, shelf).length);
       // review R29 M1: a fallback passes 9.2 by shortening the text, so none is allowed

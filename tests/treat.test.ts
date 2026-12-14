@@ -6,7 +6,12 @@ import { contains } from '../src/engine/geom';
 import { lowContrast } from '../src/engine/invariants';
 import { registerPhoto, testPhoto, testPicture } from '../src/engine/photo';
 import { runInvariants } from '../src/engine/proof';
-import { defaultSpec, migrate, STYLE_IDS, type Spec } from '../src/engine/spec';
+import { defaultSpec, migrate, STYLE_IDS as ALL_STYLES, type Spec } from '../src/engine/spec';
+/**
+ * The styles whose photo follows spec 8.9's roles and treatments in palette colours. Not Tiles (R38): it places its photo
+ * itself, edge to edge in its photo module, in its tile's two colours (spec 8.12); tests/tiles.test.ts covers it.
+ */
+const STYLE_IDS = ALL_STYLES.filter((s) => s !== 'tiles');
 import { FORMAT_LIST } from '../src/engine/formats';
 import { NO_LOCKS, shuffle, reroll, withStyle } from '../src/app/state';
 import { advancedOf } from '../src/engine/advanced';
@@ -243,7 +248,7 @@ describe('picked by the graphic stream from the style\'s list, or by hand (spec 
 
 describe('Advanced: the treatment and its parameters (spec 10.3 Photo)', () => {
   test('the drawn treatment\'s parameters are offered, each changes what is drawn, and they are Graphic\'s', () => {
-    const want: Record<Treatment, string[]> = { colour: [], mono: ['photo.contrast'], duotone: ['photo.duo'], halftone: ['photo.duo', 'photo.screen', 'photo.angle'], threshold: ['photo.duo', 'photo.level'], posterise: ['photo.levels'], dither: ['photo.duo', 'photo.dot'] };
+    const want: Record<Treatment, string[]> = { colour: [], mono: ['photo.contrast'], duotone: ['photo.duo'], halftone: ['photo.duo', 'photo.screen', 'photo.angle'], threshold: ['photo.duo', 'photo.level'], posterise: ['photo.levels'], dither: ['photo.duo', 'photo.dot'], tile: [] };
     const seen = new Set<string>();
     for (const style of STYLE_IDS) for (const t of TREATMENTS) {
       const s = withTreat({ ...defaultSpec({ colour: 11 }), style, mode: 'light' }, t), sc = solve(s, stubMeasure).scene;

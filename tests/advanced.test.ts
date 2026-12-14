@@ -62,9 +62,11 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       // review R10 S1: a control is shown only on a design it changes (not merely on some design of the style)
       expect(dead, `${style}: controls shown for a design they do not change`).toEqual([]);
       // the tabs spec 10.3 asks for, where the style has them
-      expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', 'layout.transform', 'layout.size', 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
+      // Tiles has no transform (spec 8.12, 10.3): its variety is the tiling
+      expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', ...(style === 'tiles' ? [] : ['layout.transform']), 'layout.size', 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
       expect([...seen]).toEqual(expect.arrayContaining(({
         swiss: ['layout.share', 'type.track', 'graphics.second', 'graphics.cutShape'], brutal: ['graphics.second', 'graphics.cutShape'], vapor: ['layout.horizon', 'vapor.second'], pomo: [],
+        tiles: ['modules.graphic', 'modules.photo', 'modules.colour', 'type.case'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }
@@ -93,6 +95,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       expect(wrong, `${style}: unset steppers that show another value than the one drawn`).toEqual([]);
       expect([...shown]).toEqual(expect.arrayContaining(({
         swiss: ['pick.palette', 'pick.pairing', 'graphics.second'], brutal: ['pick.palette', 'pick.pairing', 'graphics.second'], vapor: ['pick.palette', 'vapor.first', 'vapor.second'], pomo: ['pick.palette'],
+        tiles: ['pick.palette', 'pick.pairing'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }
@@ -105,7 +108,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   test('each control says the facet Shuffle clears it with, and that is the facet of its key', () => {
     const pickFacet: Record<string, Facet | null> = { layout: 'layout', motif: 'graphic', palette: 'colour', pairing: 'type', dialect: null };
     for (const style of STYLE_IDS) for (const s of base(style, 1)) for (const c of allControls(advancedOf(s, sceneOf(s)))) {
-      const want = c.where.at === 'params' ? facetOfParam(c.where.key) : c.where.at === 'pos' || c.where.at === 'layer' || c.where.at === 'photo' ? 'layout' : c.where.at === 'treatment' ? 'graphic' : c.where.at === 'element' ? null : pickFacet[c.where.key];
+      const want = c.where.at === 'params' ? facetOfParam(c.where.key) : c.where.at === 'pos' || c.where.at === 'layer' || c.where.at === 'photo' ? 'layout' : c.where.at === 'treatment' ? 'graphic' : c.where.at === 'element' || c.where.at === 'modules' ? null : pickFacet[c.where.key];
       expect(c.facet, `${style} ${c.id}`).toBe(want);
     }
     // the keys the engine reads, by facet (spec 10.3)

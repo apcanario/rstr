@@ -13,6 +13,7 @@ import type { Control, ControlQuery } from '../controls';
 import type { TreatList } from '../treat';
 import type { FormGeom } from '../graphics/form';
 import type { Seg } from '../graphics/rulings';
+import type { TilePlan } from './shared/tiles';
 
 /** What every part is called with for one candidate. */
 export interface PartCtx {
@@ -193,6 +194,8 @@ export interface Plan {
   titleRoom?: Rect;
   /** Where Neo's billboard ground is: the full-bleed accent field under the title (spec 8.3). */
   bill?: Rect;
+  /** Tiles (spec 8.12): the tiling, the module in each tile, the counts drawn; every part of the style reads it. */
+  tiles?: TilePlan;
 }
 
 /** A plan with every shared value at its neutral setting, for a layout to fill in. */
@@ -260,6 +263,11 @@ export interface GraphicsPart {
   treatments: TreatList;
   /** The same per dialect, where the style has more than one (spec 8.2). */
   treatmentsOf?: Partial<Record<Dialect, TreatList>>;
+  /**
+   * It places the design's photo itself (Tiles, spec 8.12: in its photo module, edge to edge, nothing over it), so the
+   * placement search of spec 8.9 is not run.
+   */
+  ownPhoto?: true;
 }
 /**
  * How a style sets a text layer of one level beyond the four slots (spec 8.6): face (a pairing role), case, start size
@@ -312,6 +320,11 @@ export interface TypePart {
   titleWeight?: boolean;
   /** The pairing roles beyond the drawn ones each dialect sets text in (spec 6: only the faces the drawn dialect uses are fetched). */
   rolesOf?: Partial<Record<Dialect, ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold')[]>>;
+  /**
+   * It sets every text layer itself, each its own module (Tiles, spec 8.12): no room is kept for layers beyond the slots
+   * and the shared placer is not run; its items carry their layer's id.
+   */
+  all?: true;
 }
 export interface PalettePart { id: string; list: Palette[]; }
 

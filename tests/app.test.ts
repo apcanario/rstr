@@ -210,7 +210,8 @@ describe('Layout lock holds the photo (spec 8.9, Carried R12 from R17)', () => {
     const photoOf = (s: Spec) => layout(s, stubMeasure).items.find((i) => i.kind === 'graphic' && i.name === 'photo') as { params: Record<string, unknown> } | undefined;
     let n = 0;
     const seq = [11, 23, 37, 41, 53, 67, 79, 83, 97];
-    for (const style of STYLE_IDS_ALL) for (let i = 0; i < 40; i++) {
+    // (not Tiles, R38: its photo has no role; its tile and scale are the layout seed's alone, spec 8.12)
+    for (const style of STYLE_IDS_ALL.filter((x) => x !== 'tiles')) for (let i = 0; i < 40; i++) {
       const s0 = defaultSpec(seedSet(i));
       const s: Spec = { ...s0, style, format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4], photo: { id: 'lock-photo', treatment: null, place: { crop: 5 } } };
       const g0 = photoOf(s)!;

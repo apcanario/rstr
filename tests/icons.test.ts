@@ -20,7 +20,7 @@ const SEG_MAX = 4;
 describe('icons of segmented options (spec 10.1, review R30 S4)', () => {
   test('no segmented option of an Advanced row shows the generic icon; a fixed vocabulary gives each option its own', () => {
     const generic: string[] = [], shared: string[] = [], missing: string[] = [], rows = new Set<string>();
-    for (const style of ['swiss', 'brutal', 'pomo', 'vapor'] as const) for (const d of [null, ...(STYLES[style].parts.layout.dialects ?? [])]) {
+    for (const style of ['swiss', 'brutal', 'pomo', 'vapor', 'tiles'] as const) for (const d of [null, ...(STYLES[style].parts.layout.dialects ?? [])]) {
       for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16', 'A'], n: 6, variants: 'cycle', pick: { dialect: d } })) {
         const a = advancedOf(s, solve(s, stubMeasure).scene);
         for (const c of [...Object.values(a.tabs).flat(), ...Object.values(a.positions), ...Object.values(a.layerPlaces)]) {

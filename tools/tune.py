@@ -15,6 +15,10 @@ with served() as url, browser() as b:
     # every graphic and layout drawn: designs, and how many of them flagged (R24: the R23 topography graphics counted)
     for k in ['byGraphic', 'byFrame']:
         print(f'  {k}: ' + ', '.join(f'{g} {v["flagged"]}/{v["designs"]}' for g, v in sorted(r[k].items())))
+    # R38: Tiles counted (spec 8.12): the modules of each kind drawn, tiles per design, text set at the least size, flags
+    if r.get('tiles'):
+        t = r['tiles']
+        print(f'  tiles: modules {json.dumps(t["modules"], sort_keys=True)}; {t["perDesign"][0]} to {t["perDesign"][1]} tiles a design; {t["atMin"]} text items at 24 px; {t["flagged"]} layers flagged')
     for f in r['flagged']:
         print(f'  {f["spec"]["format"]:4} {f["spec"]["mode"]:5} {f["frame"]:13} {f["transform"]:7} {"+".join(f["graphics"][:3]):24} {f["palette"]:8} {"; ".join(f["why"])}')
         print('    spec:', json.dumps({'format': f['spec']['format'], 'mode': f['spec']['mode'], 'seeds': f['spec']['seeds']}))

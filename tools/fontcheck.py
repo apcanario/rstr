@@ -21,6 +21,8 @@ import json, os, re, time, urllib.parse
 from common import ROOT, idle, open_app
 
 CSS_HOST = 'https://fonts.googleapis.com'
+# every style's pairings (R38: Tiles' too, measured with their real files as R21 measured the rest)
+ALL_STYLES = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles']
 FILE_HOST = 'https://fonts.gstatic.com'
 FONTS = os.path.join(ROOT, 'public', 'fonts')
 STUB_FILES = {400: 'inter-tight-latin-400-normal.woff2', 500: 'inter-tight-latin-500-normal.woff2',
@@ -96,7 +98,7 @@ def preload(pg, fail):
         fail(f'real fonts: the built app found no bundle at fonts/gf (make it with: {FETCH})')
         return False
     have, bad, missing, faces = set(bundled), [], [], 0
-    for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+    for style in ALL_STYLES:
         for pid in pg.evaluate('(s) => window.__rstr.fonts.pairings(s)', style):
             # every family named in every role, drawn or data, resolves in the bundle (R21)
             named = pg.evaluate('(id) => window.__rstr.fonts.named(id)', pid)
@@ -152,7 +154,7 @@ def never_fallback(pg, fail):
     """Layout never runs with a fallback face: every face a Scene measured or drew is loaded (by face, not family)."""
     r = pg.evaluate('''() => {
         const api = window.__rstr, out = {count: 0, bad: [], drawnAsked: 0, drawnDefault: 0};
-        for (const style of ['swiss', 'pomo', 'brutal', 'vapor']) {
+        for (const style of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles']) {
             const ids = api.fonts.pairings(style);
             for (const id of [null, ...ids]) for (const format of ['1:1', '3:4', '9:16']) for (let i = 0; i < 3; i++) {
                 const s = api.spec(); s.style = style; s.format = format; s.pick.pairing = id;
@@ -340,7 +342,7 @@ def defaults_offline(b, url, fail):
     # the design the app opened on (its own type seed) may have asked for its fonts: only what follows counts
     hits.clear()
     bad = []
-    for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+    for style in ALL_STYLES:
         dflt = pg.evaluate('(s) => window.__rstr.fonts.pairings(s)[0]', style)
         spec = pg.evaluate('([s, p]) => { const x = window.__rstr.spec(); x.style = s; x.pick.pairing = p; x.params = {}; return x; }', [style, dflt])
         pg.evaluate('(s) => window.__rstr.app.load(s)', spec)
@@ -390,8 +392,16 @@ def offline_preference(b, url, fail):
     ctx.set_offline(True)
     bad, taps = [], 0
     for rnd in range(3):
-        for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+        for style in ALL_STYLES:
             for act, sel in [('style', f'button[data-style="{style}"]'), ('shuffle', '[data-testid="shuffle"]')]:
+                # R38: the Style tab has two pages (Tiles on the second): show the one that holds the tile
+                for _ in range(3):
+                    if pg.query_selector(sel):
+                        break
+                    if pg.query_selector('[data-chip="1"]'):
+                        pg.click('[data-chip="1"]' if not pg.query_selector('[data-chip="1"].on') else '[data-chip="0"]')
+                    elif pg.query_selector('[data-step]'):
+                        pg.click('[data-step]')
                 pg.click(sel)
                 d = drawn(pg)
                 taps += 1
@@ -410,13 +420,13 @@ def offline_preference(b, url, fail):
 def online_pairings(pg, n, fail, where='Google Fonts'):
     """Every pairing's fonts load (from the bundle, or from Google Fonts), and every pairing passes 9.2 and 9.3 with them."""
     bad = []
-    for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+    for style in ALL_STYLES:
         for pid in pg.evaluate('(s) => window.__rstr.fonts.pairings(s)', style):
             if not pg.evaluate('(id) => window.__rstr.fonts.ensure(id, 30000)', pid):
                 bad.append(pid)
                 fail(f'fonts ({where}): {pid} did not load')
     print(f'fonts ({where}): every pairing loaded' if not bad else f'fonts ({where}): {len(bad)} pairings did not load: {bad}')
-    for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+    for style in ALL_STYLES:
         for fmt in ['1:1', '3:4', '9:16', 'A']:
             r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': n, 'pairings': True})
             print(f'9.2 {style:6} {fmt:4}  every pairing, real fonts: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing, pairings drawn {len(r["pairings"])}')
@@ -428,7 +438,7 @@ def online_pairings(pg, n, fail, where='Google Fonts'):
                 fail(f'9.2 pairing {style} {fmt}: only {r["pairings"]} drew with their own fonts')
     # 9.3 with the real fonts loaded: the type seed must change the pairing (and move text) somewhere,
     # else the independence run proved nothing about type (review R3 M5)
-    for style in ['swiss', 'pomo', 'brutal', 'vapor']:
+    for style in ALL_STYLES:
         r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': [style], 'n': max(20, n * 2), 'variants': 'cycle'})
         print(f'9.3 {style:6} real fonts: {r["count"]} designs, {len(r["failures"])} failing; the type seed moved text in {r["typeMoved"]}')
         for f in r['failures'][:5]:

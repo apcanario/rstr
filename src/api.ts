@@ -12,7 +12,7 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
+import { clumsyOf, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
 import { moodLayout, offersFor } from './engine/mood';
 import { HIDDEN_NAMES, RECIPES } from './data/moods';
 import { STYLES } from './engine/styles';
@@ -39,7 +39,7 @@ import { clearTints, tintCount } from './engine/logodraw';
 import { logoNeed } from './engine/export';
 import { exportDims, type Size } from './engine/formats';
 import { exportName, forgetFailures, makeExport, photoNeed, workingSizes, type FileKind, type Limits } from './engine/export';
-import { exportBench, exportPaths, scaleProof, stripsSame, zoomProof } from './engine/pixels';
+import { exportBench, exportPaths, scaleProof, stripsSame, tilePhotoLeak, zoomProof } from './engine/pixels';
 import { seedCode } from './engine/spec';
 import { finishStats } from './engine/finishstats';
 import { swissBefore22 } from './engine/parts/graphics/swiss';
@@ -100,6 +100,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     knock: (raw: unknown) => { const s = migrate(raw); return { layer: knockLeak(s, false, useOf(s)), noLayer: knockLeak(s, true, useOf(s)) }; },
     /** Graphic pixels inside text masks where the Scene says none, or of a colour it did not declare (9.2 at the pixel level). */
     graphicLeak: (raw: unknown) => { const s = migrate(raw); return graphicLeak(s, useOf(s)); },
+    /** R38 (spec 8.12): Tiles' photo read on pixels: whatever it paints lies inside its tile. */
+    tilePhotoLeak: (raw: unknown) => { const s = migrate(raw); return tilePhotoLeak(s, useOf(s)); },
     ghostShows: (raw: unknown) => { const s = migrate(raw); return ghostShows(s, useOf(s)); },
     /** R26: Brutalist's outlined lines against what is drawn under them, read on pixels (spec 8.3). */
     outline: (raw: unknown) => { const s = migrate(raw); return outlineProof(s, useOf(s)); },
@@ -289,6 +291,9 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     names: (style: StyleId) => ({ palettes: PALETTES[style].map((p) => ({ id: p.id, name: p.name })), pairings: PAIRINGS[style].map((p) => ({ id: p.id, name: p.name })) }),
     proof: {
       invariants: (o: Opts) => runInvariants(browserMeasure(), o, resolve),
+      /** R38: 9.2 and Tiles' own rules (spec 8.12) over a proof run. */
+      tiles: (o: Opts) => runTiles(browserMeasure(), o, resolve),
+      eightLayers: (o: Parameters<typeof runEightLayers>[1]) => runEightLayers(browserMeasure(), o, resolve),
       /** 9.2 over text layers (spec 8.6, R17): layer lists of 1 to 8 in every mix of levels. */
       layers: (o: Parameters<typeof runLayers>[1]) => runLayers(browserMeasure(), o, resolve),
       /** Row R10 (review R10 S3): every Advanced value and colour edit of each design through 9.2, real fonts. */

@@ -11,13 +11,14 @@ import type { FontRef, GraphicItem, Item, Scene, TextItem } from './scene';
 import { extrasOf, flagWeight, hasContent, pairsOf, slotsOf, stringOf, type Spec } from './spec';
 import { layerBans, roomFor } from './parts/shared/layers';
 import { STYLES } from './styles';
-import { textArea, type PartCtx } from './parts/types';
+import { textArea, type PartCtx, type Plan } from './parts/types';
 import { compose5, composeBase, composeFinish, photoPick, type Base } from './styles/compose';
 import { photoOf } from './photo';
 import { addMarks } from './marks';
 import { applyColourEdits, repairForm } from './recolour';
 import { editedForm, typeCap } from './controls';
 import { addLogo } from './logo';
+import { tileColours } from './parts/shared/tiles';
 
 /** A style's palettes: its palette part's list. */
 const palettesOf = (style: Spec['style']) => STYLES[style].parts.palette.list;
@@ -83,7 +84,7 @@ function drawnWith(spec: Spec, want: Pairing, use: Use): Pairing {
   return p ? withDraws(spec, p) : want;
 }
 
-interface Built { items: Item[]; frame: string; transform: string; inert?: string[]; }
+interface Built { items: Item[]; frame: string; transform: string; inert?: string[]; plan?: Plan; }
 /** What every part of the spec's style is called with for candidate k (-1: the fallback). */
 export function partCtx(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, margin = STYLES[spec.style].margin): PartCtx {
   const [W, H] = FORMATS[spec.format];
@@ -91,7 +92,7 @@ export function partCtx(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, 
   const area = textArea(story, H, margin);
   // room kept at the foot of the text area for the layers beyond the slots (spec 8.6); none for a v1 design's four
   const extras = extrasOf(spec.text);
-  const keep = extras.length ? roomFor(extras, STYLES[spec.style].parts.type.levels, W, W - 2 * margin, area.bot - area.top, k) : 0;
+  const keep = extras.length && !STYLES[spec.style].parts.type.all ? roomFor(extras, STYLES[spec.style].parts.type.levels, W, W - 2 * margin, area.bot - area.top, k) : 0;
   const top = area.top, bot = area.bot - keep;
   const rf = rng(spec.seeds.layout);
   const rc = k > 0 ? rng(mix(spec.seeds.layout, k)) : null;
@@ -108,10 +109,27 @@ export function partCtx(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, 
 
 function build(spec: Spec, m: Measure, P: Form, T: Pairing, k: number): Built | null {
   const r = compose5(STYLES[spec.style].parts, partCtx(spec, m, P, T, k));
-  return r ? { items: r.items, frame: r.plan.frame, transform: r.plan.transform, inert: r.plan.inert } : null;
+  return r ? { items: r.items, frame: r.plan.frame, transform: r.plan.transform, inert: r.plan.inert, plan: r.plan } : null;
 }
 
-function sceneOf(spec: Spec, items: Item[], P: Form, T: Pairing, layoutName: string, measured: Map<string, FontRef>, frame: string, transform: string, inert?: string[]): Scene {
+/**
+ * Tiles (spec 8.12): the Scene's tiles from the plan and the fields the ground drew, and the counts of the modules drawn
+ * (a photo module with no photo to draw counts as a graphic module, as it is drawn).
+ */
+function tilesOf(plan: Plan | undefined, items: Item[], P: Form, colourSeed: number): Pick<Scene, 'tiles' | 'modules'> {
+  const tp = plan?.tiles;
+  if (!tp) return {};
+  const photoDrawn = new Set(items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'photo' && i.tile !== undefined).map((i) => i.tile!));
+  const cols = tileColours(tp.tiles, P, colourSeed);
+  const tiles = tp.tiles.map((t, i) => {
+    const kind = t.mod.kind === 'photo' && !photoDrawn.has(i) ? 'graphic' : t.mod.kind;
+    return { r: t.r, kind, ...(t.mod.lid ? { lid: t.mod.lid } : {}), ...(t.mod.lead ? { lead: true } : {}), field: cols[i].field, text: cols[i].text };
+  });
+  // the counts as planned (spec 8.12: what the Modules control shows), a photo module with no photo still a photo module
+  return { tiles, modules: { text: tp.tiles.filter((t) => ['title', 'statement', 'list', 'figure'].includes(t.mod.kind)).length, ...tp.counts } };
+}
+
+function sceneOf(spec: Spec, items: Item[], P: Form, T: Pairing, layoutName: string, measured: Map<string, FontRef>, frame: string, transform: string, inert?: string[], plan?: Plan): Scene {
   const [W, H] = FORMATS[spec.format];
   const all = new Map(measured);
   for (const i of items) if (i.kind === 'text') all.set(faceKey((i as TextItem).font), (i as TextItem).font);
@@ -123,6 +141,7 @@ function sceneOf(spec: Spec, items: Item[], P: Form, T: Pairing, layoutName: str
   if (inert?.length) sc.inert = [...new Set(inert)].sort();
   const fl = flaggedOf(spec, items);
   if (fl.length) sc.flagged = fl;
+  Object.assign(sc, tilesOf(plan, items, P, spec.seeds.colour));
   return sc;
 }
 
@@ -220,7 +239,7 @@ function passesOnce(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, name
   // with a photo, its place is chosen once for every form (spec 9.3, review R12 E1): each form is set up to the
   // photo, the photo's role, placement and plates are picked over all of them, then each form is finished with it
   let built: (Built | null)[] | null = null;
-  if (photoOf(spec.photo?.id)) {
+  if (photoOf(spec.photo?.id) && !STYLES[spec.style].parts.graphics.ownPhoto) {
     const parts = STYLES[spec.style].parts, bases: Base[] = [];
     for (const Q of forms) {
       const b = composeBase(parts, partCtx(spec, m, Q, T, k));
@@ -233,12 +252,12 @@ function passesOnce(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, name
     const own = bases.filter((_, i) => !isForeign(spec, forms[i]));
     const pick = photoPick(own.length ? own : bases);
     if (!pick) return { first: null, failures: [{ rule: 4, part: 'photo', msg: 'text over the photo fails in some form' }] };
-    built = bases.map((b) => { const r = composeFinish(b, pick); return { items: r.items, frame: r.plan.frame, transform: r.plan.transform, inert: r.plan.inert }; });
+    built = bases.map((b) => { const r = composeFinish(b, pick); return { items: r.items, frame: r.plan.frame, transform: r.plan.transform, inert: r.plan.inert, plan: r.plan }; });
   }
   for (const [qi, Q] of forms.entries()) {
     const r = built ? built[qi] : build(spec, m, Q, T, k);
     if (!r) return unfit;
-    let sc = sceneOf(spec, r.items, Q, T, name, measured, r.frame, r.transform, r.inert);
+    let sc = sceneOf(spec, r.items, Q, T, name, measured, r.frame, r.transform, r.inert, r.plan);
     // a palette the style does not list (the library, spec 5.1), in either mode: text under contrast is repaired from
     // its own colours
     if (isForeign(spec, Q)) sc = repairForm(sc, Q).scene;
@@ -283,7 +302,9 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
   // with layers beyond the four slots (spec 8.6), a candidate that flags a layer is kept only as a stand-by: a later
   // one that draws every layer wins, else the one whose flags weigh least (a flagged caption weighs less than a flagged
   // headline: the lowest levels give way first, review R17 S1). A v1 design's four slots never flag here.
-  const many = extrasOf(spec.text).length > 0;
+  // (not where the type part sets every layer itself, Tiles: its plan chose the tiling from the words alone, spec 8.12,
+  // so a flag a pairing's faces cause never sends the solver to another tiling, and the type seed moves no tile, 9.3)
+  const many = extrasOf(spec.text).length > 0 && !STYLES[spec.style].parts.type.all;
   let best: { sc: Scene; k: number; n: number } | null = null;
   for (let k = 0; k < CANDIDATES; k++) {
     if (many && best) {
@@ -308,7 +329,7 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
     if (r.first) return { scene: done(r.first), tried: CANDIDATES + 1, failures: last };
   }
   const r = build(tries[tries.length - 1], m, P, T, -1);
-  let fb = sceneOf(spec, r?.items ?? [], P, T, 'fallback', measured, r?.frame ?? '', r?.transform ?? 'none', r?.inert);
+  let fb = sceneOf(spec, r?.items ?? [], P, T, 'fallback', measured, r?.frame ?? '', r?.transform ?? 'none', r?.inert, r?.plan);
   // a library palette (spec 5.1) is repaired here too, as in every candidate (review R29 M6); an own palette never is
   if (!palettesOf(spec.style).some((p) => p.id === P.id)) fb = repairForm(fb, P).scene;
   return { scene: done(fb), tried: CANDIDATES + 1, failures: last };

@@ -23,6 +23,8 @@ const NEEDS: Record<StyleId, (P: Form) => [string, number][]> = {
     ['title bar', Math.max(contrast(P.chrome!, P.gradient![1]), contrast(P.windowInk!, P.gradient![1]))],
     ['type on floor', Math.max(contrast(P.ink, P.ground), contrast(P.windowInk!, P.ground))],
   ],
+  // R38: Tiles sets type on every field in its text colour, ink or the paper (spec 5, 8.12)
+  tiles: (P) => [['ink on paper', contrast(P.ink, P.ground)], ...(P.fields ?? []).map((f, i): [string, number] => [`text on field ${i}`, Math.max(contrast(P.ink, f), contrast(P.ground, f))])],
 };
 
 describe('palettes (spec 5)', () => {

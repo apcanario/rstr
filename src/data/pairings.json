@@ -47,6 +47,15 @@
   "Anton": [
    400
   ],
+  "Antonio": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700
+  ],
   "Anybody": [
    100,
    200,
@@ -73,6 +82,17 @@
    400
   ],
   "Archivo Expanded": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
+  "Archivo ExtraCondensed": [
    100,
    200,
    300,
@@ -325,6 +345,9 @@
    900
   ],
   "Krona One": [
+   400
+  ],
+  "League Gothic": [
    400
   ],
   "Libre Franklin": [
@@ -2469,6 +2492,188 @@
      "weight": 400
     },
     "from": "Typewolf"
+   }
+  ],
+  "tiles": [
+   {
+    "id": "ti-anton",
+    "name": "Anton + Instrument Serif",
+    "display": {
+     "family": "Anton",
+     "weight": 400
+    },
+    "text": {
+     "family": "Instrument Serif",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "Spec 8.12 default",
+    "notes": "Default. Core fonts only."
+   },
+   {
+    "id": "ti-league",
+    "name": "League Gothic + Newsreader",
+    "display": {
+     "family": "League Gothic",
+     "weight": 400
+    },
+    "text": {
+     "family": "Newsreader",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": "The sketch's serif (refs/tiles-sketch.html)."
+   },
+   {
+    "id": "ti-bebas",
+    "name": "Bebas Neue + Source Serif 4",
+    "display": {
+     "family": "Bebas Neue",
+     "weight": 400
+    },
+    "text": {
+     "family": "Source Serif 4",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": ""
+   },
+   {
+    "id": "ti-oswald",
+    "name": "Oswald + Lora",
+    "display": {
+     "family": "Oswald",
+     "weight": 700
+    },
+    "text": {
+     "family": "Lora",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": ""
+   },
+   {
+    "id": "ti-antonio",
+    "name": "Antonio + Literata",
+    "display": {
+     "family": "Antonio",
+     "weight": 700
+    },
+    "text": {
+     "family": "Literata",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": ""
+   },
+   {
+    "id": "ti-barlow",
+    "name": "Barlow Condensed + Fraunces",
+    "display": {
+     "family": "Barlow Condensed",
+     "weight": 800
+    },
+    "text": {
+     "family": "Fraunces",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": ""
+   },
+   {
+    "id": "ti-sofia",
+    "name": "Sofia Sans Extra Condensed + EB Garamond",
+    "display": {
+     "family": "Sofia Sans Extra Condensed",
+     "weight": 900
+    },
+    "text": {
+     "family": "EB Garamond",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": ""
+   },
+   {
+    "id": "ti-fjalla",
+    "name": "Fjalla One + Libre Caslon Text",
+    "display": {
+     "family": "Fjalla One",
+     "weight": 400
+    },
+    "text": {
+     "family": "Libre Caslon Text",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": ""
+   },
+   {
+    "id": "ti-shoulders",
+    "name": "Big Shoulders Display + Newsreader",
+    "display": {
+     "family": "Big Shoulders Display",
+     "weight": 900
+    },
+    "text": {
+     "family": "Newsreader",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": ""
+   },
+   {
+    "id": "ti-archivo",
+    "name": "Archivo ExtraCondensed + Source Serif 4",
+    "display": {
+     "family": "Archivo ExtraCondensed",
+     "weight": 900
+    },
+    "text": {
+     "family": "Source Serif 4",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R38 (spec 8.12 candidates)",
+    "notes": "Archivo at its narrowest width (wdth 62, the alias of sources)."
    }
   ]
  }

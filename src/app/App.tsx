@@ -36,7 +36,8 @@ import { LogoRefused } from '../engine/svg';
 import { BLACK_ID, LOGO_BLACK, LOGO_WHITE, WHITE_ID } from '../data/palettes/system';
 import type { GraphicItem } from '../engine/scene';
 import { FAMILIES } from '../engine/elements';
-import { TREATMENT_LABEL, TREATMENTS, treatOffered, type Treatment } from '../engine/treat';
+import { TREATMENT_LABEL, treatmentsFor, treatOffered, type Treatment } from '../engine/treat';
+import { focusAt, photoThumb } from '../engine/photothumb';
 
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
 export interface Drawn { wanted: string; pairing: string; note: string; }
@@ -492,7 +493,8 @@ export function App({ ready }: { ready: Promise<void> }) {
     // design already left
     const t = setTimeout(next, 150);
     return () => { stop = true; clearTimeout(t); };
-  }, [spec, loaded, tab, sheet]);
+  // the page too (R38: Tiles' tile is on the Style tab's second page)
+  }, [spec, loaded, tab, sheet, pages.style]);
 
   // mood tiles (spec 10.2, R30): each a small live render of the design in hand with that mood's draw written in, as a
   // tap would make it; drawn Clean, one per frame after the stage, as the style tiles are
@@ -560,16 +562,18 @@ export function App({ ready }: { ready: Promise<void> }) {
     </div>
   );
 
-  const stylePages = [
+  // four style tiles to a page (R38: Tiles, the fifth, on a page of its own: three rows did not fit the panel at 360 x 640)
+  const stylePages = chunk([...STYLE_ORDER], 4).map((ids) => (
     <div class="tiles">
-      {STYLE_ORDER.map((id) => (
+      {ids.map((id) => (
         <button class={spec.style === id ? 'tile on' : 'tile'} aria-pressed={spec.style === id} data-style={id} onClick={() => pickStyle(id)}>
           <span class="thumb"><canvas ref={(c) => { tiles.current[id] = c; }} /></span>
           <span class="words"><L t={STYLES[id].name} c="name" /><L t={STYLES[id].blurb} c="blurb" /></span>
         </button>
       ))}
-    </div>,
-  ];
+    </div>
+  ));
+
   // a text layer's row (spec 8.6, 10.2, 10.3): its level (a tap steps to the next), its words and More, which turns
   // the row to its edit controls (in Advanced Up and Down, then on/off, Remove and Done) so the field keeps at least
   // 160 px at 360 (review R17 M2); a layer that is off shows its words dimmed; one the design cannot fit is flagged:
@@ -814,18 +818,31 @@ export function App({ ready }: { ready: Promise<void> }) {
     // Treatment tiles (spec 10.2): Auto (the graphic stream's) and the seven, four to a row (SEG_MAX), so the eight fill
     // two rows and no page holds a short row alone (review bundle 5 M7), each row at one label size (review R15 S5); a
     // treatment the palette cannot draw is disabled (S1); while Auto is on, the tile of the treatment drawn is marked (M7)
-    ...chunk([null, ...TREATMENTS] as (string | null)[], SEG_MAX).map((part, k) => (
+    ...chunk([null, ...treatmentsFor(spec.style)] as (string | null)[], SEG_MAX).map((part, k) => (
       <div class="seg" role="group" data-row={'photo-treat-' + k} data-fit-row="">
         {part.map((v) => {
           const on = (spec.photo?.treatment ?? null) === v, can = v === null || treatOffered(v as Treatment, form);
           const drawnHere = !on && v !== null && spec.photo?.treatment == null && drawnTreat === v;
-          return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} aria-pressed={on} data-drawn={drawnHere ? '' : undefined} disabled={!has || !can} data-treat={v ?? 'auto'} onClick={() => commit((s) => apply(s, treatmentControl(), v))}><Icon n={TREAT_ICON[v ?? 'auto'] ?? 'tune'} /><L t={v ? TREATMENT_LABEL[v as keyof typeof TREATMENT_LABEL] : 'Auto'} /></button>;
+          return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} aria-pressed={on} data-drawn={drawnHere ? '' : undefined} disabled={!has || !can} data-treat={v ?? 'auto'} onClick={() => commit((s) => apply(s, treatmentControl(undefined, undefined, s.style), v))}><Icon n={TREAT_ICON[v ?? 'auto'] ?? 'tune'} /><L t={v ? TREATMENT_LABEL[v as keyof typeof TREATMENT_LABEL] : 'Auto'} /></button>;
         })}
       </div>
     )),
   ];
   const photoPages = paged(photoRows);
-  const photoAdv = paged([...photoRows, ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]);
+  // Tiles (spec 8.12, 10.3): Focus, the point of the photo that must stay in view: a tap on the photo sets it
+  const focusRow = spec.style === 'tiles' && spec.photo && shown ? (
+    <div class="captioned" data-row="photo-focus"><L t="Focus" c="cap" />
+      <button class="focuspad" data-testid="photo-focus" aria-label="Focus: tap the point of the photo that must stay in view"
+        onClick={(e) => {
+          const b = (e.currentTarget as HTMLElement).getBoundingClientRect(), id = spec.photo!.id;
+          const f = focusAt(id, e.clientX - b.left, e.clientY - b.top, b.width, b.height);
+          if (f) commit((s) => (s.photo ? { ...s, photo: { ...s.photo, focus: f } } : s));
+        }}>
+        <canvas ref={(c) => { if (c && spec.photo) { const b = c.getBoundingClientRect(); photoThumb(c, spec.photo.id, spec.photo.focus, Math.max(1, b.width) * devicePixelRatio, Math.max(1, b.height) * devicePixelRatio); } }} />
+      </button>
+    </div>
+  ) : null;
+  const photoAdv = paged([...photoRows, ...(focusRow ? [focusRow] : []), ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]);
   photoAdvN.current = photoAdv.length;
 
   // Logo page (spec 8.10, 10.3, R31), Advanced's Photo tab only: add or replace, remove, Colour (Original, One colour, By
@@ -911,7 +928,12 @@ export function App({ ready }: { ready: Promise<void> }) {
       marksRow,
       ...switchRows(adv?.tabs.style.filter((c) => c.kind === 'switch') ?? [], 'Allow'),
     ])],
-    layout: paged([...tabRows('layout').map(ctlRow), newRow('layout')]),
+    // Tiles (spec 10.3): under the Modules steppers, how many modules the design has with its text layers, of 9
+    layout: paged([...tabRows('layout').flatMap((c) => (c.id === 'modules.colour' && scene?.modules ? [ctlRow(c), (
+      <div class="captioned" data-row="modules-count"><L t="Modules" c="cap" />
+        <L t={`${scene.modules.text + scene.modules.graphic + scene.modules.photo + scene.modules.colour} of 9, ${scene.modules.text} of them text`} c="hint" />
+      </div>
+    )] : [ctlRow(c)])), newRow('layout')]),
     // the Elements filter last (spec 8.0, 10.3): every graphic of the style by name, on or off
     graphic: paged([...gAll.filter((c) => !gLib.includes(c) && c.where.at !== 'element').map(ctlRow), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctlRow),
       ...switchRows(gAll.filter((c) => c.where.at === 'element'), 'Elements')]),

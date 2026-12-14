@@ -7,6 +7,10 @@ import type { Measure } from './measure';
 import { mix, rng } from './rng';
 import type { Item, Scene, TextItem } from './scene';
 import { coverOf } from './cover';
+import { contains, overlaps, rectQuad, type Rect } from './geom';
+import { contrast } from './colour';
+import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
+import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
 import { DEFAULT_SLOTS, defaultSpec, extrasOf, layersOf, LEVELS, slotsOf, SLOTS, type InfoPair, type Level, type TextLayer, STYLE_IDS, type Mode, type Spec, type StyleId } from './spec';
@@ -235,7 +239,12 @@ export function runIndependence(m: Measure, o: Opts = {}, resolve?: Resolve): { 
 }
 
 /** One shuffle as the variety tests of spec 8.0 see it. */
-export interface VarietyRow { frame: string; transform: string; graphics: string[]; palette: string; pairing: string; }
+export interface VarietyRow { frame: string; transform: string; graphics: string[]; palette: string; pairing: string;
+  /** Tiles (spec 8.12): its tile rectangles and the module in each, as `tilesSig` writes them. */
+  tiles?: string; }
+/** Tiles' part of the variety key (spec 8.12): the set of tile rectangles and the module in each. */
+export const tilesSig = (tiles: readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[]): string =>
+  tiles.map((t) => `${Math.round(t.r.x)},${Math.round(t.r.y)},${Math.round(t.r.w)},${Math.round(t.r.h)}:${t.kind}`).sort().join(';');
 export interface VarietyLists { layouts: string[]; graphics: string[]; palettes: string[]; pairings: string[]; }
 export interface Variety {
   count: number;
@@ -251,8 +260,9 @@ export interface Variety {
 }
 
 /** What the 60-shuffle test of spec 8.0 compares: layout, transform, first graphic, second graphic, palette. */
-export const varietyKey = (r: { frame: string; transform: string; graphics: string[]; palette: string }): string =>
-  [r.frame, r.transform, r.graphics[0] ?? '-', r.graphics[1] ?? '-', r.palette].join('|');
+export const varietyKey = (r: { frame: string; transform: string; graphics: string[]; palette: string; tiles?: string | readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[] }): string =>
+  // Tiles (spec 8.12) in place of 8.0's: the set of tile rectangles, the module in each, and the palette
+  r.tiles ? [r.frame, typeof r.tiles === 'string' ? r.tiles : tilesSig(r.tiles), r.palette].join('|') : [r.frame, r.transform, r.graphics[0] ?? '-', r.graphics[1] ?? '-', r.palette].join('|');
 
 /** How many shuffles the 60-shuffle test spans, and how many times Shuffle redraws a design that repeats one of them. */
 export const VARIETY_WINDOW = 60, VARIETY_TRIES = 8;
@@ -314,7 +324,7 @@ export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, 
     const s = defaultSpec(shuffleSeeds(c++, base));
     s.style = style; s.format = format; s.pick = { ...s.pick, ...pick };
     const sc = solve(s, m, resolve?.(s)).scene;
-    return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id };
+    return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : {}) };
   };
   for (let i = 0; i < n; i++) {
     const { value, key } = o.raw ? (() => { const v = draw(); return { value: v, key: varietyKey(v) }; })() : freshDraw(draw, varietyKey, recent);
@@ -346,6 +356,7 @@ export function varietyWindows(m: Measure, style: StyleId, format: Format, windo
  * - `fallback`: no candidate passed.
  */
 export function clumsyOf(sc: Scene, spec: Spec): string[] {
+  if (sc.tiles) return tilesClumsy(sc, spec);
   const out: string[] = [];
   const W = sc.w, H = sc.h;
   const title = sc.items.find((i) => i.kind === 'text' && i.slot === 'title');
@@ -391,14 +402,35 @@ export function clumsyOf(sc: Scene, spec: Spec): string[] {
   return out;
 }
 
+/**
+ * Tiles' tuning rules (R38; spec 8.12 reads every tile as one thing on a flat field, so 8.0's `empty` and `small
+ * graphic` do not apply): `tiny title` as above; `cramped` where a text module is set at the least size of 24 px at 1080
+ * (its words barely fit its tile); `flat` where colour and paper tiles with nothing on them are over half the tiles;
+ * `fallback`. Candidates for a person to look at, not verdicts.
+ */
+function tilesClumsy(sc: Scene, spec: Spec): string[] {
+  const out: string[] = [], W = sc.w, tiles = sc.tiles!;
+  const lead = tiles.find((t) => t.lead), title = lead && sc.items.find((i): i is TextItem => i.kind === 'text' && i.lid === lead.lid);
+  if (title && slotsOf(spec.text).title.v.trim().split(/\s+/).length <= 3 && title.px < W * 0.06) out.push(`tiny title ${Math.round(title.px)} px`);
+  const small = new Set(sc.items.filter((i): i is TextItem => i.kind === 'text' && i.px <= 24 * (W / 1080) + 0.5 && i.lid !== undefined).map((i) => i.lid));
+  if (small.size) out.push(`cramped ${small.size}`);
+  const bare = tiles.filter((t) => t.kind === 'colour').length;
+  if (bare > tiles.length / 2) out.push(`flat ${bare} of ${tiles.length}`);
+  if (sc.layout === 'fallback') out.push('fallback');
+  return out;
+}
+
 export interface Clumsy { spec: Spec; frame: string; transform: string; graphics: string[]; palette: string; why: string[]; }
 /** The tuning run: n shuffles of a style in each format (light and dark alternating), and the ones clumsyOf flags. */
-export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve): { count: number; flagged: Clumsy[]; byRule: Record<string, number>; byGraphic: Record<string, { designs: number; flagged: number }>; byFrame: Record<string, { designs: number; flagged: number }> } {
+export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve): { count: number; flagged: Clumsy[]; byRule: Record<string, number>; byGraphic: Record<string, { designs: number; flagged: number }>; byFrame: Record<string, { designs: number; flagged: number }>;
+  /** Tiles (R38): the modules of each kind drawn over the run, the tiles per design (least, most), and text set at 24 px. */
+  tiles?: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } } {
   const flagged: Clumsy[] = [], byRule: Record<string, number> = {};
   // every graphic drawn (first, cut in or second) and every layout: in how many designs, and how many of them flagged
   // (Carried Retouch from R23: the topography graphics counted in the tuning pass)
   const byGraphic: Record<string, { designs: number; flagged: number }> = {}, byFrame: Record<string, { designs: number; flagged: number }> = {};
   const count = (o: Record<string, { designs: number; flagged: number }>, k: string, f: boolean) => { const x = (o[k] ??= { designs: 0, flagged: 0 }); x.designs++; if (f) x.flagged++; };
+  let tl: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } | undefined;
   for (let i = 0; i < n; i++) {
     const s = defaultSpec(shuffleSeeds(1000 + i));
     s.style = style; s.format = FORMAT_LIST[i % 3]; s.mode = i % 2 ? 'dark' : 'light';
@@ -407,8 +439,15 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
     for (const g of new Set(sc.graphics)) count(byGraphic, g, why.length > 0);
     count(byFrame, sc.frame, why.length > 0);
     if (why.length) flagged.push({ spec: s, frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, why });
+    if (sc.tiles) {
+      tl ??= { modules: {}, perDesign: [Infinity, 0], atMin: 0, flagged: 0 };
+      for (const t of sc.tiles) tl.modules[t.kind] = (tl.modules[t.kind] ?? 0) + 1;
+      tl.perDesign = [Math.min(tl.perDesign[0], sc.tiles.length), Math.max(tl.perDesign[1], sc.tiles.length)];
+      tl.atMin += sc.items.filter((x) => x.kind === 'text' && x.px <= 24.5).length;
+      tl.flagged += sc.flagged?.length ?? 0;
+    }
   }
-  return { count: n, flagged, byRule, byGraphic, byFrame };
+  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}) };
 }
 
 /**
@@ -748,4 +787,104 @@ export function runMoodIndependence(m: Measure, o: MoodOpts = {}, resolve?: Reso
     if (boxes(base, laid, 'colour') !== boxes(go(md), laid, 'colour')) out.failures.push({ spec, facet: 'mode moved a box' });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tiles (spec 8.12, row R38)
+
+/** Every Done-when check on one Scene of Tiles, as failures. */
+const area = (r: Rect) => r.w * r.h;
+export function tileFailures(s: Spec, sc: Scene): string[] {
+  const out: string[] = [];
+  const tiles = sc.tiles ?? [];
+  if (!tiles.length) return ['no tiles'];
+  const [W, H] = FORMATS[s.format], G = gridRect(s, W, H), R = TILE_ROWS[s.format], cw = G.w / TILE_COLS, ch = G.h / R;
+  // cover the grid exactly, no overlap, each at least 2 by 2 cells
+  if (Math.abs(tiles.reduce((a, t) => a + area(t.r), 0) - area(G)) > 0.5) out.push('tiles do not cover the grid');
+  for (const [i, a] of tiles.entries()) {
+    if (a.r.w < 2 * cw - 1.5 || a.r.h < 2 * ch - 1.5) out.push(`tile ${i} under 2 by 2 cells`);
+    if (!contains(rectQuad(G), rectQuad(a.r))) out.push(`tile ${i} outside the grid`);
+    for (const b of tiles.slice(i + 1)) if (overlaps(rectQuad(a.r), rectQuad(b.r))) out.push(`tiles ${i} overlap`);
+  }
+  // fields: neighbours differ, paper at most a third
+  const shares = (a: Rect, b: Rect) => {
+    const ov = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0) > 0.5;
+    return ((Math.abs(a.x + a.w - b.x) < 0.5 || Math.abs(b.x + b.w - a.x) < 0.5) && ov(a.y, a.y + a.h, b.y, b.y + b.h)) || ((Math.abs(a.y + a.h - b.y) < 0.5 || Math.abs(b.y + b.h - a.y) < 0.5) && ov(a.x, a.x + a.w, b.x, b.x + b.w));
+  };
+  for (const [i, a] of tiles.entries()) for (const b of tiles.slice(i + 1)) if (shares(a.r, b.r) && a.field.toLowerCase() === b.field.toLowerCase()) out.push(`neighbour tiles share ${a.field}`);
+  if (tiles.filter((t) => t.field.toLowerCase() === sc.ground.toLowerCase()).length > Math.floor(tiles.length / 3)) out.push('paper takes over a third');
+  // the lead title's tile is at least as large as every other
+  const lead = tiles.find((t) => t.lead);
+  // (in cells: the rows of A round to whole px, so equal cells may differ by a px row)
+  const cells = (r: Rect) => Math.round(area(r) / (cw * ch));
+  if (lead && tiles.some((t) => cells(t.r) > cells(lead.r))) out.push('a tile larger than the lead title\'s');
+  // nothing a module draws lies outside its tile; everything on a field is in its text colour
+  for (const it of sc.items) {
+    if (it.kind === 'graphic' && it.layer === 'mark') continue;
+    if (it.kind === 'graphic' && it.name === 'logo') continue;
+    const ti = it.tile;
+    if (ti === undefined) { out.push(`${it.kind} drawn in no tile`); continue; }
+    const t = tiles[ti];
+    if (it.kind === 'rect' && it.part === 'field') { if (it.fill !== t.field) out.push('field rect not its tile\'s field'); continue; }
+    if (!contains(rectQuad(t.r), it.quad, 0.5)) out.push(`${it.kind} ${it.kind === 'graphic' ? it.name : ''} outside its tile ${ti}`);
+    if (it.kind === 'text') {
+      if (it.fill !== t.text || it.ink.some((c) => c !== t.text)) out.push(`text ${it.slot}.${it.part} not in its tile's text colour`);
+      if (contrast(String(it.fill), t.field) < 4.5) out.push(`text ${it.slot}.${it.part} under 4.5:1 on its field`);
+      if (it.px < 24 - 1e-6) out.push(`text ${it.slot}.${it.part} at ${it.px.toFixed(1)} px, under 24`);
+      if (it.runs.some((r) => (r.sx ?? 1) !== (r.sy ?? 1))) out.push(`text ${it.slot}.${it.part} stretched`);
+      if (s.format === '9:16') { const ys = it.quad.map((p) => p[1]); if (Math.min(...ys) < STORY_TEXT_TOP - 0.5 || Math.max(...ys) > STORY_TEXT_BOTTOM + 0.5) out.push('text in a story zone'); }
+    }
+    if (it.kind === 'rect' && it.fill !== t.text) out.push('a rule not in its tile\'s text colour');
+    if (it.kind === 'graphic' && it.name === 'photo') {
+      if (Math.abs(it.box.x - t.r.x) + Math.abs(it.box.y - t.r.y) + Math.abs(it.box.w - t.r.w) + Math.abs(it.box.h - t.r.h) > 0.01) out.push('the photo does not fill its tile');
+      const cols = Object.entries(it.colours).filter(([k]) => /^t\d/.test(k)).map(([, v]) => v);
+      if (['tile', 'halftone', 'threshold', 'dither'].includes(String(it.params.treat)) && !cols.every((c) => c === t.text || c === t.field)) out.push('the photo in colours not its tile\'s');
+    } else if (it.kind === 'graphic') {
+      const ok = (c: string) => c === t.text || c === t.field;
+      if (!ok(it.colours.a) || !ok(it.colours.ink) || !it.fills.every(ok)) out.push(`graphic ${it.name} in colours not its tile's`);
+      if (it.cut || it.plate) out.push(`graphic ${it.name} cut in or on a plate`);
+    }
+  }
+  return out;
+}
+
+
+/**
+ * Tiles' rules over a proof run (R38): 9.2 rules 1 to 5 and every tile rule of `tileFailures` on each spec of `specs(o)`
+ * (with a photo, marks, picks as `o` gives them), the fallbacks counted. For the smoke run with the real fonts.
+ */
+export function runTiles(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; photos: number; failures: { spec: Spec; failures: string[] }[] } {
+  const r = { count: 0, fallbacks: 0, photos: 0, failures: [] as { spec: Spec; failures: string[] }[] };
+  for (const s of specs({ ...o, styles: ['tiles'] })) {
+    r.count++;
+    const sc = solve(s, m, resolve?.(s)).scene;
+    if (sc.layout === 'fallback') r.fallbacks++;
+    if (sc.items.some((i) => i.kind === 'graphic' && i.name === 'photo')) r.photos++;
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...tileFailures(s, sc)];
+    if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
+  }
+  return r;
+}
+
+/**
+ * R38 (spec 8.12): eight layers of one level, every level, n designs per level in one format (light and dark in turn),
+ * the words short, typical and long in turn. Each layer drawn or flagged, 9.2 and the tile rules held; the flagged share
+ * and the smallest text size are reported (the smoke run holds the share under the ceiling it measured with real fonts).
+ */
+export function runEightLayers(m: Measure, o: { format: Format; n?: number; start?: number }, resolve?: Resolve): { designs: number; layers: number; flagged: number; minPx: number; neither: number; failures: { spec: Spec; failures: string[] }[] } {
+  const r = { designs: 0, layers: 0, flagged: 0, minPx: Infinity, neither: 0, failures: [] as { spec: Spec; failures: string[] }[] };
+  const n = o.n ?? 25, start = o.start ?? 0;
+  for (const level of LEVELS) for (let i = start; i < start + n; i++) {
+    const s = defaultSpec(seedSet(i));
+    s.style = 'tiles'; s.format = o.format; s.mode = i % 2 ? 'dark' : 'light';
+    s.text = Array.from({ length: 8 }, (_, j) => ({ id: 't' + (j + 1), level, v: level === 'data' ? structuredClone(PAIRS[(i + j) % 3]) : WORDS[level][(i + j) % 3], on: true, pos: null }));
+    const sc = solve(s, m, resolve?.(s)).scene;
+    r.designs++; r.layers += 8; r.flagged += sc.flagged?.length ?? 0;
+    const drawn = new Set(sc.items.filter((x): x is TextItem => x.kind === 'text').map((x) => x.lid));
+    r.neither += s.text.filter((L) => !drawn.has(L.id) && !sc.flagged?.includes(L.id)).length;
+    for (const it of sc.items) if (it.kind === 'text') r.minPx = Math.min(r.minPx, it.px);
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...tileFailures(s, sc)];
+    if (f.length && r.failures.length < 20) r.failures.push({ spec: s, failures: f });
+  }
+  return r;
 }

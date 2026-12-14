@@ -55,10 +55,14 @@ import { hazard } from './hazard';
 import { cells } from './cells';
 import { placeholder } from './placeholder';
 import { burst } from './burst';
+import { network } from './network';
+import { loop } from './loop';
+import { nest } from './nest';
+import { plot } from './plot';
 import type { Graphic } from './types';
 
 export const GRAPHICS: Record<string, Graphic> = Object.fromEntries(
-  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst].map((g) => [g.name, g]),
+  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst, network, loop, nest, plot].map((g) => [g.name, g]),
 );
 export type { Graphic, Range } from './types';
 /** The ten constructed graphics of spec 8.0 (R22), in the spec's order. */
@@ -68,5 +72,7 @@ export { prepare } from './construct';
 export const BRUTAL_OWN = ['hazard', 'cells', 'placeholder', 'burst'];
 /** The four graphics R23 adds to the topo family (spec 8.0 Topography); with topo they read one height field. */
 export const TOPOGRAPHY = ['ridges', 'flow', 'relief', 'sections'];
+/** The four diagrams R38 adds for Tiles (spec 8.12): a network, a loop, a nest, a plot. */
+export const TILES_OWN = ['network', 'loop', 'nest', 'plot'];
 export { TOPO_FAMILY, LANDFORMS } from './field';
 export { RENDERS } from './topo';

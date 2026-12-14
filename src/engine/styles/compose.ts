@@ -31,8 +31,10 @@ export interface PhotoPick { role: PhotoRole; k: number; plated: number[]; share
 export function compose5(parts: Parts, c: PartCtx): { items: Item[]; plan: Plan } | null {
   const b = composeBase(parts, c);
   if (!b) return null;
-  const pick = photoOf(c.spec.photo?.id) ? photoPick([b]) : null;
-  if (photoOf(c.spec.photo?.id) && !pick) return null;
+  // a style that places the photo itself (Tiles) runs no placement search
+  const own = !!parts.graphics.ownPhoto;
+  const pick = photoOf(c.spec.photo?.id) && !own ? photoPick([b]) : null;
+  if (photoOf(c.spec.photo?.id) && !own && !pick) return null;
   return composeFinish(b, pick);
 }
 
@@ -44,6 +46,12 @@ export function composeBase(parts: Parts, c: PartCtx): Base | null {
   const below = [...ground, ...parts.graphics.place(c, plan).map((i) => place(i, plan.xf))];
   let text = parts.type.set(c, plan, below);
   if (!text) return null;
+  // a type part that sets every layer itself (Tiles, spec 8.12) has set them all, each with its layer's id
+  if (parts.type.all) {
+    const items = [...below, ...text.map((i) => place(i, plan.xf))];
+    parts.graphics.after?.(c, plan, items);
+    return { parts, c, plan, items, below, nGround: ground.length };
+  }
   // text layers (spec 8.6): each slot's items draw the lead layer of its level; every other layer is set by the shared
   // placer in the room left (parts/shared/layers.ts)
   const leads = leadsOf(c.spec.text);

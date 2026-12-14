@@ -7,6 +7,8 @@ import { BRUTAL } from '../brutal';
 import { POMO } from '../pomo';
 import { SWISS } from '../swiss';
 import { VAPOR } from '../vapor';
+import { TILES } from '../tiles';
+import { servesTiles } from '../fields';
 import type { Palette } from '../types';
 import { CHROMOTOME } from './chromotome';
 import { complete, roleColours, tagsOf } from './complete';
@@ -22,6 +24,13 @@ export { complete, tagsOf, oklch, chroma, TAG_RULE } from './complete';
 /** The styles' own lists, by style id (as PALETTES; kept here so the library needs nothing from the engine). */
 export const HOUSE_LISTS: Record<string, Palette[]> = { swiss: SWISS, pomo: POMO, brutal: BRUTAL, vapor: VAPOR };
 const STYLE_NAME: Record<string, string> = { swiss: 'Swiss', pomo: 'Postmodern', brutal: 'Brutalist', vapor: 'Vaporwave' };
+/**
+ * Every style's own list, Tiles' too (R38). Tiles' palettes are not in the library's House shelf yet: they would join the
+ * pools the moods draw from and move the palette offers of every Simple design; they join with Tiles' recipes (R39).
+ */
+export const OWN_LISTS: Record<string, Palette[]> = { ...HOUSE_LISTS, tiles: TILES };
+/** A library palette a style can draw (spec 8.12: Tiles takes one whose completed roles give four fields or more). */
+const serves = (style: string, p: Palette) => style !== 'tiles' || servesTiles(p);
 
 /** A hand-written palette in the library: each form completed from its own role colours. */
 function handWritten(p: Palette, shelf: Shelf, source: string, extra: Partial<LibraryPalette> = {}): LibraryPalette {
@@ -59,15 +68,15 @@ export interface PickerEntry { id: string; name: string; shelf: Shelf; }
  * so a pick of one is the same pick as before. `shelf` narrows either list to one shelf (null: every shelf).
  */
 export function pickerList(style: string, any: boolean, shelf: Shelf | null = null): PickerEntry[] {
-  const own: PickerEntry[] = (HOUSE_LISTS[style] ?? []).map((p) => ({ id: p.id, name: p.name, shelf: 'house' }));
-  const rest: PickerEntry[] = any ? LIBRARY.filter((p) => p.style !== style).map((p) => ({ id: p.id, name: p.name, shelf: p.shelf })) : [];
+  const own: PickerEntry[] = (OWN_LISTS[style] ?? []).map((p) => ({ id: p.id, name: p.name, shelf: 'house' }));
+  const rest: PickerEntry[] = any ? LIBRARY.filter((p) => p.style !== style && serves(style, p)).map((p) => ({ id: p.id, name: p.name, shelf: p.shelf })) : [];
   return [...own, ...rest].filter((e) => shelf === null || e.shelf === shelf);
 }
 /** The shelves a list holds, in shelf order. */
 export const shelvesIn = (list: PickerEntry[]): Shelf[] => SHELVES.filter((s) => list.some((e) => e.shelf === s));
 /** The name of a palette id for a style: its own list first, then the library. */
 export const paletteName = (style: string, id: string | null | undefined): string | undefined =>
-  (HOUSE_LISTS[style] ?? []).find((p) => p.id === id)?.name ?? libraryPalette(id)?.name;
+  (OWN_LISTS[style] ?? []).find((p) => p.id === id)?.name ?? libraryPalette(id)?.name;
 
 /**
  * A palette's name as Simple shows it (spec 10.2: no style, dialect or movement name in Simple, R30): a House palette
@@ -75,7 +84,7 @@ export const paletteName = (style: string, id: string | null | undefined): strin
  */
 export function plainName(id: string | null | undefined, style?: string): string {
   const p = libraryPalette(id);
-  if (!p) { const own = style ? (HOUSE_LISTS[style] ?? []).find((x) => x.id === id) : undefined; return own?.name ?? ''; }
+  if (!p) { const own = style ? (OWN_LISTS[style] ?? []).find((x) => x.id === id) : undefined; return own?.name ?? ''; }
   let n = p.name;
   if (p.shelf === 'house') n = n.replace(/\s*\([^)]*\)\s*$/, '');
   if (p.shelf === 'movement') n = n.replace(/^Flat\s+/, '');

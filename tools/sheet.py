@@ -5,6 +5,7 @@ from common import ROOT, browser, idle, open_app, served
 from refs import ref_specs
 from sheet_lib import blocks, img, strip
 import appcheck, fontcheck, graphicsheet
+from tiles_sheet import tiles_sheets
 
 OUT = os.path.join(ROOT, 'shots')
 os.makedirs(OUT, exist_ok=True)
@@ -159,6 +160,9 @@ with served() as url, browser() as b:
     fontcheck.preload(pg, lambda m: print('WARN', m))
     # row R22: a sheet per constructed graphic, twelve cells across its parameter extremes
     graphicsheet.sheets(pg, OUT)
+    # row R38: Tiles (spec 8.12): 12 designs per mode, every palette with its fields, one module list shuffled 12
+    # times, and the text sheet (1, 3 and 8 title words; 1 to 8 layers)
+    tiles_sheets(pg, OUT)
     # per style: 12 designs across the three formats, in light and in dark (the same seeds in both)
     for style in STYLES:
         for mode in ['light', 'dark']:
@@ -556,11 +560,21 @@ with served() as url, browser() as b:
         # the style tiles are on Advanced's Style tab since R30
         appcheck.to_mode(pg, True)
         pg.click('[data-tab="style"]')
-        for style in STYLES:
+        for style in STYLES + ['tiles']:
+            appcheck.find(pg, 'style', f'button[data-style="{style}"]')
             pg.click(f'button[data-style="{style}"]')
             idle(pg)
             pg.wait_for_timeout(150)
             pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-style-{style}.png'))
+        # R38: Tiles' Layout tab (Modules and the count line), every page
+        pg.click('[data-tab="layout"]')
+        for i in range(appcheck.npages(pg)):
+            appcheck.goto(pg, i)
+            pg.wait_for_timeout(150)
+            pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-tiles-layout-{i + 1}.png'))
+        appcheck.goto(pg, 0)
+        pg.click('[data-tab="style"]')
+        appcheck.goto(pg, 0)
         appcheck.to_mode(pg, False)
         appcheck.find(pg, 'colour', 'button[data-mode="dark"]')
         pg.click('button[data-mode="dark"]')

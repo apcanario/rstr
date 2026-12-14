@@ -5,7 +5,7 @@ import { PHOTO_ROLES, type PhotoPlace, type PhotoSpec } from './photo';
 import { isTreatment } from './treat';
 import { logoRef, type LogoSpec } from './logospec';
 
-export type StyleId = 'swiss' | 'pomo' | 'brutal' | 'vapor';
+export type StyleId = 'swiss' | 'pomo' | 'brutal' | 'vapor' | 'tiles';
 export type Mode = 'light' | 'dark';
 export type Finish = 'clean' | 'grain' | 'grunge' | 'vhs' | 'glitch';
 export type Marks = 'off' | 'light' | 'full';
@@ -18,7 +18,7 @@ export type Dialect = 'icecream' | 'photocopy' | 'zurich' | 'basel' | 'programme
 /** Postmodern's two dialects (spec 8.2). */
 export const DIALECTS: Dialect[] = ['icecream', 'photocopy'];
 /** The dialects each style names (spec 3). Built so far: Postmodern's two, Swiss's Zurich, Brutalist's Heavy. */
-export const DIALECTS_OF: Record<StyleId, Dialect[]> = { pomo: DIALECTS, swiss: ['zurich', 'basel', 'programme', 'now'], brutal: ['heavy', 'raw', 'neo'], vapor: [] };
+export const DIALECTS_OF: Record<StyleId, Dialect[]> = { pomo: DIALECTS, swiss: ['zurich', 'basel', 'programme', 'now'], brutal: ['heavy', 'raw', 'neo'], vapor: [], tiles: [] };
 /** The one manner Swiss and Brutalist had before v3: a v2 design of either migrates into it (spec 3). */
 export const FIRST_DIALECT: Partial<Record<StyleId, Dialect>> = { swiss: 'zurich', brutal: 'heavy' };
 /** The spec version this build writes (spec 3: v3 from R24, v4 from R30). */
@@ -30,13 +30,27 @@ export type Mood = (typeof MOODS)[number];
 export const ENERGIES = ['soft', 'bold', 'wild'] as const;
 export type Energy = (typeof ENERGIES)[number];
 export const SLOTS: Slot[] = ['title', 'subtitle', 'info', 'caption'];
-export const STYLE_IDS: StyleId[] = ['swiss', 'pomo', 'brutal', 'vapor'];
-/** The Style tab's order (spec 8, 10.2: the prime styles first): Swiss, Brutalist, Postmodern, Vaporwave. */
-export const STYLE_ORDER: StyleId[] = ['swiss', 'brutal', 'pomo', 'vapor'];
+export const STYLE_IDS: StyleId[] = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles'];
+/** The Style tab's order (spec 8, 10.2: the prime styles first): Swiss, Brutalist, Postmodern, Vaporwave; Tiles the fifth (8.12, R38). */
+export const STYLE_ORDER: StyleId[] = ['swiss', 'brutal', 'pomo', 'vapor', 'tiles'];
 export const FACETS = ['layout', 'colour', 'graphic', 'type'] as const;
 export type Facet = (typeof FACETS)[number];
 
 export interface InfoPair { k: string; v: string; }
+/** Tiles' module counts (spec 8.12): graphic 0 to 4, photo 0 to 4, colour 0 to 3. */
+export interface Modules { graphic: number; photo: number; colour: number; }
+export const MODULE_MAX: Modules = { graphic: 4, photo: 4, colour: 3 };
+/** `pick.modules` as stored: each count a whole number in its range; anything else null. */
+export function modulesIn(raw: unknown): Modules | null {
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>, out = {} as Modules;
+  for (const k of ['graphic', 'photo', 'colour'] as const) {
+    const v = r[k];
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    out[k] = Math.max(0, Math.min(MODULE_MAX[k], Math.round(v)));
+  }
+  return out;
+}
 /** The palette roles a design's colours can be edited by (spec 5, Advanced): every role but the gradient. */
 export const COLOUR_ROLES = ['ground', 'ink', 'accent', 'accent2', 'accent3', 'paper', 'toner', 'spot', 'window', 'windowInk', 'chrome'] as const;
 export type ColourRole = (typeof COLOUR_ROLES)[number];
@@ -85,7 +99,12 @@ export interface Spec {
    * `elements` (spec 8.0 Elements, v3): null, or the graphic ids the first, second and third graphic are drawn from. A
    * setting like the dialect: Shuffle keeps it, a style change clears it.
    */
-  pick: { palette: string | null; colours: ColourEdits | null; pairing: string | null; motif: string | null; layout: string | null; dialect: Dialect | null; elements: string[] | null; mood: Mood | null; energy: Energy | null };
+  pick: { palette: string | null; colours: ColourEdits | null; pairing: string | null; motif: string | null; layout: string | null; dialect: Dialect | null; elements: string[] | null; mood: Mood | null; energy: Energy | null;
+    /**
+     * Tiles (spec 3, 8.12, R38): the counts of the modules that are not text, a setting like the dialect: Shuffle keeps
+     * it, a style change clears it. Absent or null: the layout stream picks them. No version step: an older build ignores it.
+     */
+    modules?: Modules | null };
   /** The design's photo (spec 8.9): its id on the phone, its treatment (R15) and where Advanced or New crop pinned it. */
   photo: PhotoSpec | null;
   params: Record<string, number | string | boolean>;
@@ -208,7 +227,13 @@ export function photoRef(raw: unknown): PhotoSpec | null {
     if (typeof r.place.crop === 'number' && Number.isFinite(r.place.crop)) p.crop = Math.floor(Math.abs(r.place.crop)) >>> 0;
     if (Object.keys(p).length) place = p;
   }
-  return { id: r.id, treatment: isTreatment(r.treatment) ? r.treatment : null, place };
+  const out: PhotoSpec = { id: r.id, treatment: isTreatment(r.treatment) ? r.treatment : null, place };
+  // the point that must stay in view (spec 3, 8.12, R38): read by Tiles; 0 to 1 each way
+  if (r.focus && typeof r.focus === 'object' && !Array.isArray(r.focus)) {
+    const fx = unit(r.focus.x, 0, 1), fy = unit(r.focus.y, 0, 1);
+    if (fx !== undefined && fy !== undefined) out.focus = { x: fx, y: fy };
+  }
+  return out;
 }
 
 const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
@@ -290,7 +315,7 @@ export function migrate(raw: unknown): Spec {
   const seeds = r.seeds && typeof r.seeds === 'object' ? r.seeds : {};
   const legacy = r.v == null;
   const pickRaw = r.pick && typeof r.pick === 'object' ? r.pick : {};
-  const style = oneOf(r.style, ['swiss', 'pomo', 'brutal', 'vapor'] as const, d.style);
+  const style = oneOf(r.style, STYLE_IDS, d.style);
   const own = DIALECTS_OF[style].includes(pickRaw.dialect) ? (pickRaw.dialect as Dialect) : null;
   const old = !(typeof r.v === 'number' && r.v >= 3);
   const spec: Spec = {
@@ -328,6 +353,9 @@ export function migrate(raw: unknown): Spec {
   };
   const logo = logoRef(r.logo);
   if (logo) spec.logo = logo;
+  // Tiles' module counts (spec 3, R38): only on a Tiles design, as a style change clears them
+  const mods = style === 'tiles' ? modulesIn(pickRaw.modules) : null;
+  if (mods) spec.pick.modules = mods;
   if (r.params && typeof r.params === 'object' && !Array.isArray(r.params)) {
     for (const [k, v] of Object.entries(r.params)) {
       if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') spec.params[k] = v;
@@ -342,7 +370,7 @@ export function validate(raw: unknown): string[] {
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return ['not an object'];
   const r = raw as any;
   if (r.v !== 4) out.push(r.v === 1 ? 'v is 1: its text slots become layers' : r.v === 2 ? 'v is 2: Swiss and Brutalist take their first dialect' : r.v === 3 ? 'v is 3: it takes no mood' : 'v is not 4');
-  if (!['swiss', 'pomo', 'brutal', 'vapor'].includes(r.style)) out.push('unknown style');
+  if (!(STYLE_IDS as string[]).includes(r.style)) out.push('unknown style');
   if (!(r.format in FORMATS)) out.push('unknown format');
   for (const f of ['layout', 'colour', 'graphic', 'type']) if (typeof r.seeds?.[f] !== 'number') out.push('seed ' + f + ' missing');
   if (!Array.isArray(r.text)) out.push('text is not a layer list');

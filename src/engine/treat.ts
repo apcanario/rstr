@@ -17,12 +17,21 @@ import type { Spec } from './spec';
 import { PHOTO_ANY } from '../data/palettes/system';
 
 export const TREATMENTS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither'] as const;
-export type Treatment = (typeof TREATMENTS)[number];
-export const TREATMENT_LABEL: Record<Treatment, string> = { colour: 'Colour', mono: 'Mono', duotone: 'Duotone', halftone: 'Halftone', threshold: 'Threshold', posterise: 'Posterise', dither: 'Dither' };
-export const isTreatment = (v: unknown): v is Treatment => typeof v === 'string' && (TREATMENTS as readonly string[]).includes(v);
+/**
+ * Tiles' own treatment (spec 8.9, 8.12, R38), offered in Tiles only: the photo made grey with its contrast raised, its
+ * tones run from the darker of the tile's text colour and field (at black) to the lighter (at white).
+ */
+export const TILE = 'tile' as const;
+export type Treatment = (typeof TREATMENTS)[number] | typeof TILE;
+/** The treatments a style offers by hand: the seven, and in Tiles the eighth (spec 8.9). */
+export const treatmentsFor = (style: string): Treatment[] => (style === 'tiles' ? [...TREATMENTS, TILE] : [...TREATMENTS]);
+export const TREATMENT_LABEL: Record<Treatment, string> = { colour: 'Colour', mono: 'Mono', duotone: 'Duotone', halftone: 'Halftone', threshold: 'Threshold', posterise: 'Posterise', dither: 'Dither', tile: 'Tile' };
+export const isTreatment = (v: unknown): v is Treatment => typeof v === 'string' && ((TREATMENTS as readonly string[]).includes(v) || v === TILE);
+/** The tile treatment's contrast about mid-grey (spec 8.12: a first figure). */
+export const TILE_CONTRAST = 1.35;
 
-/** A style's treatments (spec 8.9): the ones the graphic stream draws from, and its favourite (drawn FAV_WEIGHT times as often). */
-export interface TreatList { allow: Treatment[]; favourite: Treatment; }
+/** A style's treatments (spec 8.9): the ones the graphic stream draws from, and its favourite (drawn FAV_WEIGHT times as often, or `fav`). */
+export interface TreatList { allow: Treatment[]; favourite: Treatment; /** The favourite's weight against 1 for each other (Tiles: six rolls in ten, spec 8.12). */ fav?: number; }
 export const FAV_WEIGHT = 3;
 /** Where a style lists none: every treatment, colour the favourite. */
 export const ALL_TREATMENTS: TreatList = { allow: [...TREATMENTS], favourite: 'colour' };
@@ -42,7 +51,7 @@ export const treatKey = (k: string) => 'photo.' + k;
 export const TWO_COLOUR: Treatment[] = ['duotone', 'halftone', 'threshold', 'dither'];
 /** What each treatment reads from Advanced, besides the roles of the two-colour ones. */
 export const TREAT_PARAMS: Record<Treatment, (keyof typeof TREAT_RANGE)[]> = {
-  colour: [], mono: ['contrast'], duotone: [], halftone: ['screen', 'angle'], threshold: ['level'], posterise: ['levels'], dither: ['dot'],
+  colour: [], mono: ['contrast'], duotone: [], halftone: ['screen', 'angle'], threshold: ['level'], posterise: ['levels'], dither: ['dot'], tile: [],
 };
 
 const ROLES = ['ground', 'ink', 'accent', 'accent2', 'accent3', 'paper', 'toner', 'spot', 'window', 'windowInk', 'chrome'] as const;
@@ -114,12 +123,13 @@ export function treatOf(spec: Spec, P: Form, list: TreatList = ALL_TREATMENTS): 
   const r = rng(mix(spec.seeds.graphic, 0x9410));
   const u = Array.from({ length: 8 }, () => r());
   const allow = list.allow.length ? list.allow : [...TREATMENTS];
-  const weight = (t: Treatment) => (t === list.favourite ? FAV_WEIGHT : 1);
+  const weight = (t: Treatment) => (t === list.favourite ? list.fav ?? FAV_WEIGHT : 1);
   let name: Treatment = allow[allow.length - 1];
   const sum = allow.reduce((a, t) => a + weight(t), 0);
   let x = u[0] * sum;
   for (const t of allow) if ((x -= weight(t)) < 0) { name = t; break; }
-  if (isTreatment(spec.photo?.treatment)) name = spec.photo!.treatment as Treatment;
+  // the tile treatment is Tiles' own (spec 8.9): picked by hand in another style, it reads as unpicked
+  if (isTreatment(spec.photo?.treatment) && (spec.photo!.treatment !== TILE || allow.includes(TILE))) name = spec.photo!.treatment as Treatment;
   // a palette with fewer than three colours cannot posterise (review R15 S1): the style's favourite, else threshold
   if (!treatOffered(name, P)) name = treatOffered(list.favourite, P) ? list.favourite : 'threshold';
   const p = spec.params, R = TREAT_RANGE, lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -150,6 +160,9 @@ export function treatOf(spec: Spec, P: Form, list: TreatList = ALL_TREATMENTS): 
     out.colours = Array.from({ length: n }, (_, i) => cs[Math.round((i * (cs.length - 1)) / (n - 1))]);
   }
   if (name === 'dither') out.dot = num(p['photo.dot'], R.dot.min, R.dot.max) ?? lerp(1.5, 5, u[7]);
+  // its two colours are set by the style that draws it (Tiles: the tile's text colour and field); the palette's ink and
+  // ground until then
+  if (name === TILE) { out.contrast = TILE_CONTRAST; out.colours = [P.ink, P.ground].sort(byLum); }
   return out;
 }
 
@@ -175,7 +188,7 @@ export const treatColours = (g: { colours: Record<string, string> }): string[] =
   return out;
 };
 
-/** Whether a treatment draws only palette colours (and blends of them): every one but colour and monochrome. */
+/** Whether a treatment draws only palette colours (and blends of them): every one but colour and monochrome. The tile treatment is one. */
 export const paletteTreat = (name: unknown) => isTreatment(name) && name !== 'colour' && name !== 'mono';
 
 /**
@@ -184,7 +197,7 @@ export const paletteTreat = (name: unknown) => isTreatment(name) && name !== 'co
  */
 export function treatFills(name: unknown, cols: string[]): string[] {
   if (!paletteTreat(name) || cols.length < 2) return [...PHOTO_ANY];
-  if (name === 'duotone') return [cols[0], mixHex(cols[0], cols[1], 0.25), mixHex(cols[0], cols[1], 0.5), mixHex(cols[0], cols[1], 0.75), cols[1]];
+  if (name === 'duotone' || name === TILE) return [cols[0], mixHex(cols[0], cols[1], 0.25), mixHex(cols[0], cols[1], 0.5), mixHex(cols[0], cols[1], 0.75), cols[1]];
   return [...cols];
 }
 
@@ -210,6 +223,11 @@ export function treatedRange(g: Pick<GraphicItem, 'params' | 'colours'>, lo: str
     return { lo: grey(sl), hi: grey(sh) };
   }
   if (!paletteTreat(name) || cols.length < 2) return { lo, hi };
+  if (name === TILE) {
+    const k = Number(g.params.contrast) || TILE_CONTRAST, t = (x: number) => Math.max(0, Math.min(1, (x - 0.5) * k + 0.5));
+    const a = mixHex(cols[0], cols[1], t(sl)), z = mixHex(cols[0], cols[1], t(sh));
+    return luminance(a) <= luminance(z) ? { lo: a, hi: z } : { lo: z, hi: a };
+  }
   const sorted = (a: string, b: string) => (luminance(a) <= luminance(b) ? { lo: a, hi: b } : { lo: b, hi: a });
   if (name === 'duotone') return sorted(mixHex(cols[0], cols[1], sl), mixHex(cols[0], cols[1], sh));
   if (name === 'halftone' || name === 'dither') return sorted(cols[0], cols[cols.length - 1]);
@@ -275,6 +293,15 @@ export function treatPixels(d: Uint8ClampedArray, w: number, h: number, params: 
     return;
   }
   if (C.length < 2) return;
+  if (name === TILE) {
+    // grey, its contrast raised about mid-grey, then from the darker colour at black to the lighter at white (spec 8.12)
+    const k = Number(params.contrast) || TILE_CONTRAST, [A, B] = [C[0], C[C.length - 1]];
+    for (let i = 0; i < n * 4; i += 4) {
+      const t = Math.max(0, Math.min(1, (lum8(d[i], d[i + 1], d[i + 2]) - 0.5) * k + 0.5));
+      d[i] = A[0] + (B[0] - A[0]) * t; d[i + 1] = A[1] + (B[1] - A[1]) * t; d[i + 2] = A[2] + (B[2] - A[2]) * t;
+    }
+    return;
+  }
   const put = (i: number, c: number[]) => { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; };
   const [A, B] = [C[0], C[C.length - 1]];
   if (name === 'duotone') {

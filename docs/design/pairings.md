@@ -142,3 +142,22 @@ A wide or retro display, a clean tracked sans for the subtitle, a pixel face for
 | vp-monoton | Monoton 400 | Michroma 400 | Silkscreen 400 | Plan |
 | vp-playfair | Playfair Display 900 italic | Cormorant Garamond 500 | DotGothic16 400 | Plan (the serif vapor look) |
 | vp-cormorant-proza | Cormorant Garamond 700 italic | Proza Libre 400 | VT323 400 | Typewolf |
+
+## Tiles (row R38)
+
+Spec 8.12: a condensed heavy grotesque for the display (the title, upper case, scaled one way only, to fit its tile) with a text serif for the text (statements, lists, figures). Default Anton with Instrument Serif, both core, so the default draws offline. The candidates of 8.12 (from memory of Google Fonts) were each taken from npm as `@fontsource/<family>` (metadata type `google`, 14 Dec 2026) by `tools/fetch_fonts.py --from npm`: every one resolved, with the weights below. Archivo at its narrowest is the alias `Archivo ExtraCondensed` (width 62) the Swiss pairings already use. The mono is DM Mono 400 (core), a role every pairing has; Tiles sets nothing in it.
+
+| Id | Display | Text | Mono or labels | From |
+|---|---|---|---|---|
+| ti-anton | Anton 400 | Instrument Serif 400 | DM Mono 400 | Spec 8.12 default |
+| ti-league | League Gothic 400 | Newsreader 400 | DM Mono 400 | 8.12; the sketch's serif |
+| ti-bebas | Bebas Neue 400 | Source Serif 4 400 | DM Mono 400 | 8.12 |
+| ti-oswald | Oswald 700 | Lora 400 | DM Mono 400 | 8.12 |
+| ti-antonio | Antonio 700 | Literata 400 | DM Mono 400 | 8.12 |
+| ti-barlow | Barlow Condensed 800 | Fraunces 400 | DM Mono 400 | 8.12 |
+| ti-sofia | Sofia Sans Extra Condensed 900 | EB Garamond 400 | DM Mono 400 | 8.12 |
+| ti-fjalla | Fjalla One 400 | Libre Caslon Text 400 | DM Mono 400 | 8.12 |
+| ti-shoulders | Big Shoulders Display 900 | Newsreader 400 | DM Mono 400 | 8.12 |
+| ti-archivo | Archivo ExtraCondensed 900 | Source Serif 4 400 | DM Mono 400 | 8.12 (Archivo at its narrowest) |
+
+R38 measures every pairing as R21 measured Brutalist's: 9.2 and Tiles' tile rules with its real files, every text variant, light and dark, in every format (the smoke run, part `tiles`, "each pairing, real fonts"). League Gothic and Antonio, dropped from Brutalist by R21 because they cannot fill a full-width line, are kept here: Tiles scales the title to fit its tile and never stretches it, so that failure cannot arise. None was dropped or swapped (the R38 changelog entry has the run's figures).

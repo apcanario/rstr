@@ -4,7 +4,7 @@
  */
 import type { IconName } from './icons';
 
-export const TREAT_ICON: Record<string, IconName> = { auto: 'auto', colour: 'colour', mono: 'mono', duotone: 'duotone', halftone: 'halftone', threshold: 'threshold', posterise: 'posterise', dither: 'dither', tile: 'tune' };
+export const TREAT_ICON: Record<string, IconName> = { auto: 'auto', colour: 'colour', mono: 'mono', duotone: 'duotone', halftone: 'halftone', threshold: 'threshold', posterise: 'posterise', dither: 'dither', tile: 'famShapes' };
 export const FAMILY_ICON: Record<string, IconName> = { lines: 'famLines', dots: 'famDots', topo: 'famTopo', circles: 'famCircles', shapes: 'famShapes', signs: 'famSigns', more: 'famMore' };
 /** By value, where the value names a kind. */
 const VALUE_ICON: Record<string, IconName> = { none: 'off', off: 'off', tilt: 'tilt', quarter: 'quarter', small: 'small', normal: 'normal', oversize: 'oversize', typed: 'typed', upper: 'upper', lower: 'lower', on: 'underline' };

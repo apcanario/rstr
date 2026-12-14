@@ -26,6 +26,8 @@ from sheet_lib import strip
 CONSTRUCTED = ['gradgrid', 'shade', 'arcs', 'rays', 'quarter', 'tri', 'steps', 'squares', 'moire', 'overprint']
 # row R23: the four topography graphics (each has its own sheet) and topo's renders and landforms (topo-variety.jpg)
 TOPOGRAPHY = ['ridges', 'flow', 'relief', 'sections']
+# R38: the four diagrams of Tiles (spec 8.12)
+TILES_OWN = ['network', 'loop', 'nest', 'plot']
 RENDERS = ['hairline', 'index', 'bands', 'layers', 'dashed', 'dotted', 'hachure']
 LANDFORMS = ['summit', 'twin', 'ridge', 'basin', 'saddle', 'coast', 'islands']
 # Swiss Paper, Cobalt and Night (light and dark), Brutalist-like black on white and a yellow ground: ground, ink, accent
@@ -99,7 +101,7 @@ def topo_sheet(pg, out_dir):
 
 def sheets(pg, out_dir):
     topo_sheet(pg, out_dir)
-    for name in CONSTRUCTED + TOPOGRAPHY:
+    for name in CONSTRUCTED + TOPOGRAPHY + TILES_OWN:
         ranges = pg.evaluate('(n) => window.__rstr.graphic.params(n)', name)
         row = []
         for i, (p, head, rest) in enumerate(cells(name, ranges)):

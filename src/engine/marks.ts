@@ -27,6 +27,8 @@ export const MARKS_OF: Record<StyleId, MarkKind[]> = {
   brutal: ['barcode', 'status', 'slashes'],
   pomo: MARK_KINDS,
   vapor: MARK_KINDS,
+  // Tiles (spec 8.12): the marks that fit the strip round the tiling (80 px at 1080), never on a tile
+  tiles: ['ruler', 'label', 'status'],
 };
 
 /** The params key that takes one free mark out of the design (spec 10.3, Advanced: which marks are allowed). */
@@ -83,6 +85,8 @@ function hits(q: Quad, b: Rect, g = 0): boolean {
 /** Free: inside the canvas, no text item within `gap` px, no mark already there, off every rule and text plate. */
 function free(c: Ctx, b: Rect, gap = 18, except: TextItem[] = []): boolean {
   if (!inside(c, b)) return false;
+  // Tiles (spec 8.12): marks keep to the strip round the tiling; nothing is drawn on a tile but its module
+  if (c.sc.tiles?.some((t) => overlaps(rectQuad(t.r), rectQuad(b)))) return false;
   if (c.texts.some((t) => !except.includes(t) && hits(t.quad, b, gap))) return false;
   // nor across a rule (a thin rect: Brutalist's table, Swiss's rules), where a mark reads as a mistake
   if (c.rules.some((it) => hits(it.quad, b, 6))) return false;
@@ -396,7 +400,8 @@ export function addMarks(sc: Scene, spec: Spec, m: Measure, P: Form): Scene {
   const out: GraphicItem[] = [];
   let card: GraphicItem | null = null;
   // the containers first at full: they have one place each, the free marks have many
-  if (spec.marks === 'full') { const k = containers(c); card = k.card; out.push(...k.rest); }
+  // (not in Tiles, spec 8.12: a tile holds one thing, so no card or bar is drawn round its text)
+  if (spec.marks === 'full' && !sc.tiles) { const k = containers(c); card = k.card; out.push(...k.rest); }
   // first round: bare spots only; second, only to reach three, the least inked spots (review bundle 3 M1: a mark
   // on a shape reads as debris, and light allows three)
   const done = new Set<MarkKind>();

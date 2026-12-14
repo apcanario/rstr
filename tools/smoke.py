@@ -4,7 +4,7 @@ import base64, io, json, os, sys, time
 from PIL import Image
 from common import ROOT, browser, idle, open_app, served
 from finishcases import FINISHES, r7_cases, r19_specs
-import appcheck, exportcheck, fontcheck, keptpixels
+import appcheck, exportcheck, fontcheck, keptpixels, tilescheck
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 200
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -20,7 +20,9 @@ fails = []
 # the Colour tab's switch and filter), moods (R30: 9.2 and 9.3 for every mood and energy, and the Mood and Colour tabs),
 # logo (R31: 9.2 with a test SVG and PNG over 300 seeds per style and format, the cleaned SVG, One colour and By colour
 # on pixels, 3:1 on pixels or a plate, the A3 edge, determinism, the Logo page and Simple),
-# export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# tiles (R38: Tiles' 9.2 and tile rules over N seeds per format and mode, with a photo, picked, per palette, with marks;
+# eight layers of every level under its flag ceiling; 9.3; the photo on pixels; variety; the Modules, layout and Focus
+# controls in the app), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -63,6 +65,10 @@ LOGO_PX = 6
 # table-first, whose type fills the page by design), none in the other styles; the ceiling is 3% per style and format
 LOGO_NONE_MAX = 0.03
 LOGO_LOW_SHARE = 0.01
+# R38 (spec 8.12): the most of Tiles' layers the eight-layer run may flag with the real fonts, per format, and the least
+# text size. Measured with the real fonts on 14 Dec 2026: 0, 0, 2 and 0 of 1200 layers flagged in 1:1, 3:4, 9:16 and A
+# (0.2% at most); the ceiling is that plus a margin, so it cannot grow unseen.
+TILES_FLAG_CEILING = 0.02
 
 
 def fail(msg, spec=None):
@@ -846,8 +852,16 @@ with served() as url, browser() as b:
     # row R29 (spec 5.1, 10.3): every Kept fixture draws the pixels it drew before the row; with the Any style switch
     # every library palette can be picked for every style, 9.2 over 100 seeds per shelf and style with the real fonts
     if part_on('library'):
-        keptpixels.compare(pg, fail)
-        keptpixels.compare_own(pg, fail)
+        # in a page of its own, as tools/keptpixels.py recorded the fixture (R38): 101 of the 672 Kept designs name the
+        # photo id `test-portrait`, unregistered when they were hashed (drawn as with no photo); this page's photo parts
+        # register a test photo under that id, after which those designs draw it, so read in this page they all differ
+        kpg, kerrors = open_app(b, url)
+        fontcheck.preload(kpg, fail)
+        keptpixels.compare(kpg, fail)
+        keptpixels.compare_own(kpg, fail)
+        if kerrors:
+            fail('kept pixels: page errors ' + '; '.join(kerrors[:3]))
+        kpg.close()
         for style in STYLES:
             for shelf in pg.evaluate('() => window.__rstr.library.shelves()'):
                 n = max(N // 2, len(pg.evaluate('([s, sh]) => window.__rstr.library.picker(s, true, sh)', [style, shelf])))
@@ -1019,6 +1033,82 @@ with served() as url, browser() as b:
                 fail(f'logo determinism {kind}: the same spec and logo drew different pixels', sp)
             print(f'logo determinism {kind}: two draws, the tint cache cleared between them ({made} tinted copies made by the first), same pixels')
         print(f'logo engine checks took {time.time() - tl:.0f} s')
+    if part_on('tiles'):
+        t9 = time.time()
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-landscape', 4000, 2600, 11])
+        def tiles_run(label, o):
+            r = pg.evaluate('(o) => window.__rstr.proof.tiles(o)', o)
+            print(f'tiles {label}: {r["count"]} designs, {r["photos"]} with the photo drawn, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+            if r['fallbacks']:
+                fail(f'tiles {label}: {r["fallbacks"]} fallbacks')
+            for f in r['failures'][:5]:
+                fail(f'tiles {label}: ' + '; '.join(f['failures'][:4]), f['spec'])
+            return r
+        for fmt in FORMATS:
+            # 9.2 and every tile rule over N seed sets, light and dark, every text variant (1, 3, 8 title words; every
+            # slot on and each alone); with each test photo; each layout and graphic picked; each palette; marks
+            tiles_run(f'{fmt}', {'formats': [fmt], 'n': N})
+            for pid in ['test-portrait', 'test-landscape']:
+                r = tiles_run(f'{fmt} photo {pid}', {'formats': [fmt], 'n': N, 'variants': 'cycle', 'photo': {'id': pid, 'treatment': None, 'place': None}})
+                if r['photos'] < r['count'] * 0.9:
+                    fail(f'tiles {fmt} photo {pid}: the photo drawn in only {r["photos"]} of {r["count"]}')
+            tiles_run(f'{fmt} picked', {'formats': [fmt], 'n': max(10, N // 10), 'picks': 'each', 'variants': 'cycle'})
+            tiles_run(f'{fmt} each palette', {'formats': [fmt], 'n': max(10, N // 10), 'palettes': True, 'variants': 'cycle'})
+            # every pairing with its real files, as R21 measured Brutalist's (spec 8.12: a face that does not fit is
+            # swapped or dropped): N/10 seed sets x every text variant x light and dark, per pairing
+            r = tiles_run(f'{fmt} each pairing, real fonts', {'formats': [fmt], 'n': max(4, N // 10), 'pairings': True})
+            if r['count'] and pg.evaluate('(o) => window.__rstr.proof.invariants(o).pairings.length', {'styles': ['tiles'], 'formats': [fmt], 'n': 1, 'pairings': True, 'variants': 'cycle'}) != len(pg.evaluate('() => window.__rstr.fonts.pairings("tiles")')):
+                fail(f'tiles {fmt}: not every pairing drew with its own fonts')
+            for level in ['light', 'full']:
+                tiles_run(f'{fmt} marks {level}', {'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'marks': level, 'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}})
+            # eight layers of every level: drawn or flagged, nothing under 24 px, the flagged share under its ceiling
+            r = pg.evaluate('(o) => window.__rstr.proof.eightLayers(o)', {'format': fmt, 'n': max(12, N // 8)})
+            share = r['flagged'] / max(1, r['layers'])
+            print(f'tiles {fmt} eight layers of every level: {r["designs"]} designs, {r["layers"]} layers, {r["flagged"]} flagged ({100 * share:.1f}%, ceiling {100 * TILES_FLAG_CEILING:.0f}%), smallest text {r["minPx"]:.1f} px, {r["neither"]} neither drawn nor flagged, {len(r["failures"])} failing')
+            if share > TILES_FLAG_CEILING:
+                fail(f'tiles {fmt}: eight layers flag {100 * share:.1f}%, over the ceiling of {100 * TILES_FLAG_CEILING:.0f}%')
+            if r['minPx'] < 24 - 1e-6:
+                fail(f'tiles {fmt}: text set at {r["minPx"]:.1f} px, under 24')
+            if r['neither']:
+                fail(f'tiles {fmt}: {r["neither"]} layers neither drawn nor flagged')
+            for f in r['failures'][:5]:
+                fail(f'tiles {fmt} eight layers: ' + '; '.join(f['failures'][:4]), f['spec'])
+            # the photo on pixels: whatever it paints lies inside its tile
+            leaks = n_ph = 0
+            for i in range(max(6, N // 20)):
+                spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "tiles"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.marks = i % 3 ? "off" : "light"; x.finish = "clean"; x.params = {}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: null, place: null, focus: {x: (i % 5) / 4, y: (i % 3) / 2}}; x.seeds = {layout: 9100 + i * 7919, colour: 9200 + i, graphic: 9300 + i * 31, type: 9400 + i}; return x; }', [fmt, i])
+                r = pg.evaluate('(s) => window.__rstr.tilePhotoLeak(s)', spec)
+                n_ph += r['photos']
+                if r['outside']:
+                    leaks += 1
+                    fail(f'tiles {fmt}: the photo changed {r["outside"]} pixels outside its tile', spec)
+                if r['photos'] and not r['inside']:
+                    fail(f'tiles {fmt}: the photo drew nothing in its tile', spec)
+                a = pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec)
+                if a != pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec):
+                    fail(f'tiles {fmt}: the same spec drew different pixels', spec)
+            print(f'tiles {fmt} photo on pixels: {n_ph} designs, {leaks} with pixels outside the tile; same spec, same pixels')
+            # the variety tests of 8.12, through Shuffle's guard
+            v = pg.evaluate('([f]) => window.__rstr.proof.variety("tiles", f, 300)', [fmt])
+            print(f'tiles {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
+            if not all(v['pass'].values()):
+                fail(f'tiles {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
+        # 9.3: the streams apart, light and dark (the type seed moves no tile edge: tile rects are boxes of the Scene)
+        r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['tiles'], 'n': max(20, N // 4), 'variants': 'cycle'})
+        print(f'9.3 tiles  streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed moved text in {r["typeMoved"]}')
+        for f in r['failures'][:5]:
+            fail(f'9.3 tiles: {f["facet"]}', f['spec'])
+        # text far too long for any tiling still draws a legal design
+        long = ' '.join(['Antidisestablishmentarianism'] * 14)
+        for fmt in FORMATS:
+            for i in range(6):
+                spec = pg.evaluate('([f, i, L]) => { const x = window.__rstr.spec(); x.style = "tiles"; x.format = f; x.seeds = {layout: 100 + i, colour: 200 + i, graphic: 300 + i, type: 400 + i}; const by = (lv) => x.text.find((l) => l.level === lv); by("headline").v = L; by("subhead").v = L; by("caption").v = L; by("data").v = [{k: L, v: L}, {k: "When", v: L}, {k: "X", v: "Y"}]; return x; }', [fmt, i, long])
+                f = pg.evaluate('(s) => window.__rstr.check(s)', spec)
+                if f:
+                    fail(f'tiles over-long {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f[:4]), spec)
+        tilescheck.run(b, url, fail)
+        print(f'tiles: {time.time() - t9:.0f} s')
     if part_on('export'):
         exportcheck.run(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face

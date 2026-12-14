@@ -22,3 +22,5 @@ export const LOGO_TEST: readonly [string, string] = ['#E4002B', '#1F3FBF'];
 /** The two names `logo.colour` gives the fixed colours (spec 8.10): written here, as they name colours. */
 export const WHITE_ID = 'white' as const;
 export const BLACK_ID = 'black' as const;
+/** The Focus pad's mark on the photo (R38, spec 8.12): a dark ring under a light one, so it shows on any picture. */
+export const FOCUS_MARK: readonly [string, string] = ['#000000', '#FFFFFF'];

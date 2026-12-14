@@ -60,6 +60,9 @@ header { display: flex; align-items: center; gap: 6px; height: 48px; flex: none;
 .rerolls svg { width: 18px; height: 18px; }
 
 .tiles { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; }
+/* R38: Tiles' Focus pad, the photo whole with the focus marked: a tap sets it */
+button.focuspad { flex: 1; min-height: 48px; height: 100%; padding: 0; background: #0e0e10; }
+button.focuspad canvas { width: 100%; height: 100%; display: block; }
 .tile { justify-content: flex-start; gap: 8px; padding: 4px 8px 4px 4px; background: #0e0e10; min-width: 0; color: #f1efe9a0; }
 .tile.on { background: #2a2a30; color: #f1efe9; box-shadow: inset 0 0 0 1.5px #f1efe990; }
 .thumb { align-self: stretch; width: 30%; max-width: 64px; flex: none; display: flex; align-items: center; justify-content: center; }

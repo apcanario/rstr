@@ -29,7 +29,9 @@ export type PhotoRole = (typeof PHOTO_ROLES)[number];
  * Auto, with what the design draws, while it is set (review R12 M3).
  */
 export interface PhotoPlace { role?: PhotoRole; held?: boolean; scale?: number; x?: number; y?: number; crop?: number; }
-export interface PhotoSpec { id: string; treatment: string | null; place: PhotoPlace | null; }
+export interface PhotoSpec { id: string; treatment: string | null; place: PhotoPlace | null;
+  /** The point of the photo that must stay in view (spec 3, 8.12): 0 to 1 each way; absent, the centre. Read by Tiles. */
+  focus?: { x: number; y: number }; }
 
 /** The scale range of spec 8.9: from fitting the box to 2.5 times. */
 export const SCALE_MIN = 1, SCALE_MAX = 2.5;

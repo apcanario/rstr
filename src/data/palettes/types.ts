@@ -18,6 +18,8 @@ export interface Roles {
   paper?: string;
   toner?: string;
   spot?: string;
+  /** Tiles (spec 5, 8.12): five to eight flat colours, one per tile; `ground` is one more. accent, accent2, accent3 are the first three. */
+  fields?: string[];
 }
 export type Mode = 'light' | 'dark';
 export interface Palette {

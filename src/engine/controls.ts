@@ -24,7 +24,7 @@ import { TRI_FORMS } from './graphics/tri';
 import type { Scene } from './scene';
 import { allowedOf, toggleElement } from './elements';
 import { COLOUR_ROLES, type ColourRole, type Facet, type Slot, type Spec } from './spec';
-import { isTreatment, paletteColours, TREAT_PARAMS, TREAT_RANGE, TREATMENT_LABEL, treatOffered, TREATMENTS, treatPairs, TWO_COLOUR, type Treatment } from './treat';
+import { isTreatment, paletteColours, TREAT_PARAMS, TREAT_RANGE, TREATMENT_LABEL, treatmentsFor, treatOffered, treatPairs, TWO_COLOUR, type Treatment } from './treat';
 
 const paletteCount = (P: Form) => paletteColours(P).length;
 
@@ -44,7 +44,9 @@ export type Where =
   /** The photo's treatment (spec 8.9, R15): `photo.treatment`, the graphic stream's while unset. */
   | { at: 'treatment' }
   /** One graphic of the Elements filter (spec 8.0, 10.3): on (null) where `pick.elements` draws it; `list` is the style's. */
-  | { at: 'element'; id: string; list: readonly string[] };
+  | { at: 'element'; id: string; list: readonly string[] }
+  /** One count of Tiles' modules (spec 3, 8.12, 10.3): `pick.modules`, the layout stream's while unset. */
+  | { at: 'modules'; key: 'graphic' | 'photo' | 'colour' };
 /** A control's value: null is unset (the seed decides). */
 export type Value = string | number | boolean | null;
 
@@ -87,6 +89,7 @@ export function read(s: Spec, w: Where): Value {
   if (w.at === 'treatment') return s.photo?.treatment ?? null;
   if (w.at === 'layer') return s.text.find((l) => l.id === w.id)?.pos ?? null;
   if (w.at === 'element') return allowedOf(s.pick.elements, w.list).includes(w.id) ? null : 'off';
+  if (w.at === 'modules') return s.pick.modules ? s.pick.modules[w.key] : null;
   return leadsOf(s.text)[w.slot]?.pos ?? null;
 }
 
@@ -111,6 +114,12 @@ export function write(s: Spec, w: Where, v: Value): Spec {
   if (w.at === 'element') {
     const on = allowedOf(s.pick.elements, w.list).includes(w.id);
     return on === (v === null) ? s : { ...s, pick: { ...s.pick, elements: toggleElement(s.pick.elements, w.id, w.list) } };
+  }
+  // a count alone (the controls' own `set` fills in the other two from what the design draws)
+  if (w.at === 'modules') {
+    if (v === null) return { ...s, pick: { ...s.pick, modules: null } };
+    const base = s.pick.modules ?? { graphic: 0, photo: 0, colour: 0 };
+    return { ...s, pick: { ...s.pick, modules: { ...base, [w.key]: Number(v) } } };
   }
   // a position belongs to the lead layer of the slot's level (spec 8.6)
   const lead = leadsOf(s.text)[w.slot];
@@ -295,8 +304,9 @@ export function fieldControls(q: ControlQuery): Ranged[] {
  * `form`: the palette form drawn; a treatment it cannot draw (posterise with fewer than three colours, review R15 S1)
  * is not offered.
  */
-export function treatmentControl(drawn?: string, form?: Form): Choice {
-  const list = form ? TREATMENTS.filter((t) => treatOffered(t, form)) : TREATMENTS;
+export function treatmentControl(drawn?: string, form?: Form, style = ''): Choice {
+  // the tile treatment is offered in Tiles only (spec 8.9, 8.12)
+  const all = treatmentsFor(style), list = form ? all.filter((t) => treatOffered(t, form)) : all;
   return withDrawn(choice('photo.treatment', 'Treatment', { at: 'treatment' }, 'graphic', list, (v) => TREATMENT_LABEL[v as Treatment] ?? String(v)), drawn);
 }
 
@@ -344,12 +354,15 @@ export function photoControls(q: ControlQuery, form?: Form): Control[] {
     return size - d > 0.5 ? (at - Number(P[axis])) / (size - d) : 0.5;
   };
   const sx = room('x'), sy = room('y');
+  // Tiles places its photo itself (spec 8.12: edge to edge in its tile, the crop about the focus): no role, scale or
+  // offset; the treatment and its parameters (its colours are the tile's, so no colour pair)
+  if (q.spec.style === 'tiles') return [treatmentControl(String(P.treat), form, 'tiles'), ...(form ? treatControls(g, form).filter((c) => c.id !== 'photo.duo') : [])];
   const role = withDrawn(choice('photo.role', 'Role', { at: 'photo', key: 'role' }, 'layout', ['ground', 'box', 'disc', 'column', 'band'],
     (v) => ({ ground: 'Ground', box: 'In box', disc: 'Disc', column: 'Column', band: 'Band' })[String(v)] ?? String(v)), String(P.role));
   const range = (key: 'scale' | 'x' | 'y', label: string, min: number, max: number, shown: number | undefined, log = false): Ranged =>
     ({ kind: 'range', id: 'photo.' + key, label, where: { at: 'photo', key }, facet: 'layout', min, max, step: (max - min) / 100, ...(shown !== undefined && Number.isFinite(shown) ? { shown: Math.max(min, Math.min(max, shown)) } : {}), ...(log ? { log: true } : {}) });
   return [role, range('scale', 'Scale', 1, 2.5, Number(P.scale), true), range('x', 'Across', 0, 1, sx), range('y', 'Down', 0, 1, sy),
-    treatmentControl(String(P.treat), form), ...(form ? treatControls(g, form) : [])];
+    treatmentControl(String(P.treat), form, q.spec.style), ...(form ? treatControls(g, form) : [])];
 }
 
 /** The style's pairings by full name (spec 6; the Type lock shows only the display family, review R4 M6). */

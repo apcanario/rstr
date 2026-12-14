@@ -72,9 +72,12 @@ describe('parts (spec 8.7)', () => {
     // parts/shared/ is neutral ground for the import rule, so a style must not grow a private channel there
     // (review R13 M2). The one exception: shared/brutal.ts holds the Brutalist title lines and stretched block,
     // which its layout needs to size the band from the bundled faces (so the type seed never moves it, 9.3)
-    // and its type needs to set the title. It is pure and reads nothing of either part.
+    // and its type needs to set the title. It is pure and reads nothing of either part. R38 adds the second:
+    // shared/tiles.ts holds Tiles' tiling and the field of each tile (spec 8.12), which its layout plans, its ground
+    // fills, and its type and graphics read for each tile's text colour, so the colour stream gives all four the same
+    // fields. It is pure and reads nothing of any part.
     const owned = readdirSync(join(PARTS, 'shared')).filter((f) => (STYLE_IDS as readonly string[]).includes(f.replace(/\.tsx?$/, '')));
-    expect(owned).toEqual(['brutal.ts']);
+    expect(owned.sort()).toEqual(['brutal.ts', 'tiles.ts']);
   });
   test('every layout composes with every type, ground and graphics part (spec 8.8)', () => {
     // parts meet only through the Plan's shared vocabulary and the Scene (review R13 S1): any mix runs, and
@@ -96,7 +99,7 @@ describe('parts (spec 8.7)', () => {
         if (on) expect(items.some((i) => i.kind === 'text'), label + ': all text dropped').toBe(true);
       }
     }
-    expect(ran).toBe(4 ** 4 * 2 * FORMAT_LIST.length * 2);
+    expect(ran).toBe(STYLE_IDS.length ** 4 * 2 * FORMAT_LIST.length * 2);
     console.log(`mixed parts: ${ran} compositions, ${set} set text, the rest returned null`);
     expect(set, 'mixes that set text').toBeGreaterThan(ran / 4);
   });

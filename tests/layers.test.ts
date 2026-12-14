@@ -97,7 +97,8 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
 });
 
 /** Flagged share of the 200-list run per style, measured at the R17 fixes (stub measure), plus a margin. */
-const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09 };
+// R38: Tiles flagged 0 of 900 layers on the stub (each layer its own module, set smaller where it must, spec 8.12)
+const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.05 };
 const texts = (sc: Scene, id: string) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.lid === id);
 const maxPx = (ts: TextItem[]) => Math.max(0, ...ts.map((t) => t.px));
 
@@ -153,10 +154,11 @@ describe('a layer that cannot fit is flagged, never dropped (spec 8.6)', () => {
       const sc = solve(s, stubMeasure).scene;
       expect(JSON.stringify(s.text)).toBe(before);
       const drawn = new Set(sc.items.filter((i): i is TextItem => i.kind === 'text').map((i) => i.lid));
-      expect(sc.flagged?.length ?? 0).toBeGreaterThan(0);
+      // Tiles sets each headline in a tile of its own, smaller where it must (spec 8.12), so it may flag none
+      if (style !== 'tiles') expect(sc.flagged?.length ?? 0).toBeGreaterThan(0);
       for (const L of s.text) expect(drawn.has(L.id) !== !!sc.flagged?.includes(L.id), L.id).toBe(true);
       // the lead headline is never what gives way
-      expect(sc.flagged).not.toContain('t1');
+      expect(sc.flagged ?? []).not.toContain('t1');
       expect(check(sc)).toEqual([]);
     });
   }
@@ -268,7 +270,8 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
   ] as const;
   // Brutalist in each of its dialects (R27): Heavy's second headline at the full width; Raw's and Neo's set free (their
   // own title rules), every other level held to 0.8 to 1.25 of the lead
-  for (const [style, dialect] of [...STYLE_IDS.filter((x) => x !== 'brutal').map((x) => [x, null] as const), ['brutal', 'heavy'], ['brutal', 'raw'], ['brutal', 'neo']] as const) {
+  // not Tiles: it sets each layer as a module of its own (spec 8.12), with no slot lead to set a second layer like
+  for (const [style, dialect] of [...STYLE_IDS.filter((x) => x !== 'brutal' && x !== 'tiles').map((x) => [x, null] as const), ['brutal', 'heavy'], ['brutal', 'raw'], ['brutal', 'neo']] as const) {
     test(`${style}${dialect ? ' ' + dialect : ''}: lead and second layer of one level: same faces, same case, size 0.8 to 1.25 of the lead (Brutalist Heavy: every line at the full width), 9.2 holds`, () => {
       let n = 0;
       for (const p of pairs) for (let i = 0; i < 24; i++) {

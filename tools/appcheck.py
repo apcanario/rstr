@@ -152,8 +152,8 @@ def tap_style(pg, style):
     """A style tile tapped: they are on Advanced's Style tab since R30 (spec 10.2); back to the mode it was in."""
     was = pg.get_attribute('[data-testid="advanced"]', 'aria-pressed') == 'true'
     to_mode(pg, True)
-    pg.click('[data-tab="style"]')
-    goto(pg, 0)
+    # the page that holds the tile (R38: Tiles is on the Style tab's second page)
+    find(pg, 'style', f'button[data-style="{style}"]')
     ok = tap(pg, f'button[data-style="{style}"]') if spec(pg)['style'] != style else True
     to_mode(pg, was)
     return ok

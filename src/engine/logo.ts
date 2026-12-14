@@ -196,6 +196,32 @@ function candidates(place: LogoPlace | null, safe: Rect, bw: number, bh: number,
   return auto;
 }
 
+/**
+ * Tiles (spec 8.12): candidates inside one tile, never across an edge: colour tiles first, then the tiles that hold text
+ * (the logo keeps off the text itself), then graphic and photo tiles; in each, the corners of the tile's padded room and
+ * its centre. Each carries the tile's room as its safe area. Paper tiles are not preferred: which tile is paper is the
+ * colour seed's, and the colour seed moves no logo (9.3).
+ */
+function tileCandidates(sc: Scene, place: LogoPlace | null, bw: number, bh: number, seed: number): { x: number; y: number; at: string; safe: Rect }[] {
+  const tiles = sc.tiles ?? [], r = rng(mix(seed, 0x1061)), pad = sc.w / 24, story = sc.format === '9:16';
+  const rank = (t: (typeof tiles)[number]) => (t.kind === 'colour' ? 0 : t.kind === 'graphic' || t.kind === 'photo' ? 2 : 1);
+  const groups = [0, 1, 2].map((k) => shuffle(r, tiles.filter((t) => rank(t) === k)));
+
+  const out: { x: number; y: number; at: string; safe: Rect }[] = [];
+  for (const g of groups) for (const t of g) {
+    let y0 = t.r.y + pad, y1 = t.r.y + t.r.h - pad;
+    if (story) { y0 = Math.max(y0, STORY_TEXT_TOP); y1 = Math.min(y1, STORY_TEXT_BOTTOM); }
+    const safe = { x: t.r.x + pad, y: y0, w: t.r.w - 2 * pad, h: y1 - y0 };
+    const x0 = safe.x, x1 = safe.x + safe.w - bw, ya = safe.y, yb = safe.y + safe.h - bh;
+    if (x1 < x0 - 1e-6 || yb < ya - 1e-6) continue;
+    // a tile at the foot of the page gives the footer its foot corners (spec 8.10: Footer keeps to the foot)
+    const foot = t.r.y + t.r.h >= sc.h - 1 || (story && t.r.y + t.r.h >= STORY_TEXT_BOTTOM);
+    const corners = shuffle(r, [{ x: x0, y: ya }, { x: x1, y: ya }, { x: x0, y: yb }, { x: x1, y: yb }]).map((c) => ({ ...c, at: foot && c.y === yb ? 'footer' : 'corner', safe }));
+    out.push(...corners, { x: (x0 + x1) / 2, y: (ya + yb) / 2, at: 'free', safe });
+  }
+  return out;
+}
+
 /** What the Scene says of its logo (the Logo page): where it went, at what share, on a plate or not, and why if moved. */
 export interface LogoNote { drawn: boolean; at: string; share: number; plate: boolean; note?: string; }
 
@@ -234,7 +260,8 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   const shares = [want, ...SMALLER.filter((s) => s < want - 1e-9)];
   for (const share of shares) {
     const g = boxAt(d, share, W);
-    const list = candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, b: { x: c.x, y: c.y, w: g.bw, h: g.bh } }));
+    const list = (sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
+      .map((c) => ({ ...c, b: { x: c.x, y: c.y, w: g.bw, h: g.bh } }));
     const ok = list.filter((c) => free(c.b) && shows(c.b));
     if (!ok.length) continue;
     // a pinned place keeps to its own spots first; in each group, a clear spot before one over shapes
@@ -256,7 +283,7 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
     const moved = (L.place && pick.at !== L.place) ? `No room in the ${L.place}` : share < want - 1e-9 ? 'Smaller: no room at this size' : undefined;
     const item: GraphicItem = {
       kind: 'graphic', name: 'logo', box: b, seed: 0, skip: 0, colours: col.colours,
-      params: { id: d.id, kind: d.kind, mode: col.mode, x: inner.x, y: inner.y, w: inner.w, h: inner.h, share, at: pick.at, sx: safe.x, sy: safe.y, sw: safe.w, sh: safe.h },
+      params: { id: d.id, kind: d.kind, mode: col.mode, x: inner.x, y: inner.y, w: inner.w, h: inner.h, share, at: pick.at, sx: pick.safe.x, sy: pick.safe.y, sw: pick.safe.w, sh: pick.safe.h },
       fills: col.fills, quad: q, layer: 'front', tag: 'logo', ...(plate ? { plate } : {}),
     };
     const items = [...sc.items.slice(0, at), item, ...sc.items.slice(at)];

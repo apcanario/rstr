@@ -773,3 +773,29 @@ export function logoSharp(spec: Spec, use: Use = {}, wrong = false): { logo: num
   big.width = 0;
   return { logo: L.width, title: T.width, logoEdges: L.edges, titleEdges: T.edges, w: D.trimW, h: D.trimH };
 }
+
+/**
+ * Tiles (spec 8.12, R38): nothing the photo draws lies outside its tile, read on pixels. The design is painted with its
+ * photo and again with the photo item taken out; every pixel that differs must lie inside the photo's tile (a pixel's
+ * width of edge allowed for antialiasing). Also reports the photo tile's pixels that are not one of the treatment's
+ * colours or a blend of them, for a two-colour treatment (it is drawn in the tile's text colour on its field).
+ */
+export function tilePhotoLeak(spec: Spec, use: Use = {}): { photos: number; outside: number; inside: number } {
+  const sc0: Scene = sceneOf(spec, browserMeasure(), use);
+  const sc: Scene = { ...sc0, items: sc0.items.filter((i) => !(i.kind === 'graphic' && i.layer === 'mark')) };
+  const at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'photo');
+  if (at < 0) return { photos: 0, outside: 0, inside: 0 };
+  const g = sc.items[at] as import('./scene').GraphicItem, W = sc.w, H = sc.h;
+  const a = canvas(W, H), b = canvas(W, H);
+  paint(a, sc, null);
+  paint(b, { ...sc, items: sc.items.filter((_, i) => i !== at) }, null);
+  const da = a.getImageData(0, 0, W, H).data, db = b.getImageData(0, 0, W, H).data, r = g.box;
+  let outside = 0, inside = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (da[i] === db[i] && da[i + 1] === db[i + 1] && da[i + 2] === db[i + 2]) continue;
+    const inBox = x >= Math.floor(r.x) - 1 && x < Math.ceil(r.x + r.w) + 1 && y >= Math.floor(r.y) - 1 && y < Math.ceil(r.y + r.h) + 1;
+    if (inBox) inside++; else outside++;
+  }
+  return { photos: 1, outside, inside };
+}
