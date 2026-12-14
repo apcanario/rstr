@@ -99,13 +99,28 @@ export function carryPalette(from: StyleId, id: string | null): string | null {
 
 /** One proposed palette as the Colour tab shows it (spec 10.2): its id, which `pick.palette` takes, and its form's colours. */
 export interface Offer { id: string; colours: string[]; }
+
+/**
+ * The chips Simple's Colour tab shows (bundle 12 M2; spec 10.2 is silent on this case): the five offers, except where
+ * `pick.palette` is a palette the offers do not hold (picked in Advanced, which leaves the mood set). Then the picked
+ * palette comes first, so the palette on screen is always a chip, followed by the first four offers.
+ */
+export function chipsFor(spec: Spec, n = OFFERS): Offer[] {
+  const offers = offersFor(spec, n), id = spec.pick.palette;
+  if (!id || offers.some((o) => o.id === id)) return offers;
+  // a style's own id (a v3 design, or picked with Any style off) is its own palette; any other a library id
+  const p = STYLES[spec.style].parts.palette.list.find((q) => q.id === id) ?? libraryPalette(id);
+  return p ? [{ id, colours: offerColours(p[spec.mode]) }, ...offers.slice(0, n - 1)] : offers;
+}
 /**
  * The five palettes Simple proposes for a design (spec 10.2): with a mood, the colour seed's draw from the energy's
  * pool (`paletteOffers`); with none (a v3 design opened in Simple), the palette the colour seed draws from the style's
  * own list, then the next four of the same stream. Each with the colours of its form in the design's mode.
  */
+const offerColours = (f: { ground: string; ink: string; accent: string; accent2?: string; accent3?: string }) => [...new Set([f.ground, f.accent, f.accent2, f.ink].filter((c): c is string => !!c).map((c) => c.toLowerCase()))];
+
 export function offersFor(spec: Spec, n = OFFERS): Offer[] {
-  const colours = (f: { ground: string; ink: string; accent: string; accent2?: string; accent3?: string }) => [...new Set([f.ground, f.accent, f.accent2, f.ink].filter((c): c is string => !!c).map((c) => c.toLowerCase()))];
+  const colours = offerColours;
   if (spec.pick.mood) return paletteOffers(spec.seeds.colour, spec.pick.energy, n).map((p) => ({ id: p.id, colours: colours(p[spec.mode]) }));
   const list = STYLES[spec.style].parts.palette.list, r = rng(spec.seeds.colour), out: Offer[] = [];
   for (let k = 0; out.length < Math.min(n, list.length) && k < 400; k++) {

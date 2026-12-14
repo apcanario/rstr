@@ -483,6 +483,17 @@ EIGHT = [
 ]
 
 
+def load_with_faces(pg, x, at, fail):
+    """Load a design once the faces of the pairing it asks for are loaded (bundle 12 S1), so the scene read after it is
+    the one drawn with those faces and not with the bundled default a slow font load leaves in their place."""
+    want = pg.evaluate('(x) => window.__rstr.fonts.wanted(x)', x)
+    if want and not pg.evaluate('(id) => window.__rstr.fonts.ensure(id, 30000)', want):
+        fail(f'{at}: the faces of {want} did not load in 30 s')
+    pg.evaluate('(x) => window.__rstr.app.load(x)', x)
+    idle(pg)
+
+
+CROWD_SEEDS = {'layout': 1001, 'colour': 2001, 'graphic': 3001, 'type': 4001}
 CROWD = [{'id': f't{i + 1}', 'level': 'headline', 'v': 'Eight plain words make a long poster title and six more words of it', 'on': True, 'pos': None} for i in range(8)]
 
 
@@ -497,8 +508,7 @@ def run_layers(pg, at, fail):
             pg.click('[data-testid="advanced"]')
             idle(pg)
         for style in STYLES:
-            pg.evaluate('([x, st, t]) => window.__rstr.app.load({ ...x, style: st, text: t })', [s0, style, EIGHT])
-            idle(pg)
+            load_with_faces(pg, {**s0, 'style': style, 'text': EIGHT}, at, fail)
             pg.click('[data-tab="text"]')
             pages = npages(pg)
             if pages < 2:
@@ -527,11 +537,19 @@ def run_layers(pg, at, fail):
             # level button says so (its dot)
             # review R30 E2: the check is about the Text tab's marks, not a dialect: the design left by the checks before
             # (Dialect, Elements, a picked layout, a mood) does not ride along; Swiss in Zurich, the others as drawn
-            pg.evaluate('([x, st, t]) => window.__rstr.app.load({ ...x, style: st, format: "1:1", text: t, pick: { ...x.pick, dialect: st === "swiss" ? "zurich" : null, elements: null, mood: null, layout: null } })', [s0, style, CROWD])
-            idle(pg)
-            flagged = pg.evaluate('(x) => window.__rstr.scene(x).flagged || []', spec(pg))
+            # bundle 12 S1: the real cause of the random FAIL here. On a slow run the pairing's faces were not loaded
+            # when the scene was read, so the engine drew the bundled default (Swiss: Inter Tight), at whose measure
+            # the eight headlines fit at 40 px and nothing is flagged (probe: 6 of 200 seeds read before the faces
+            # load). Even with the faces loaded, 2 of 200 random seeds (sw-rethink, sw-inter-alegreya) fit all eight at
+            # 41 to 43 px, a legal design with nothing to flag; the seeds came from the shuffles before, so the check
+            # failed at random. The faces are now loaded before the design is, the seeds and picks are pinned to a crowd
+            # that flags in every style (probe 13 Dec 2026: 3 to 7 rows flagged), and a FAIL names the pairing and seeds
+            crowd = {**s0, 'style': style, 'format': '1:1', 'text': CROWD, 'seeds': CROWD_SEEDS, 'pick': {**s0['pick'], 'palette': None, 'colours': None, 'pairing': None, 'motif': None, 'dialect': 'zurich' if style == 'swiss' else None, 'elements': None, 'mood': None, 'energy': None, 'layout': None}}
+            load_with_faces(pg, crowd, at, fail)
+            sc = pg.evaluate('(x) => window.__rstr.scene(x)', spec(pg))
+            flagged = sc.get('flagged') or []
             if not flagged:
-                fail(f'{at}: {style}: eight long headlines on 1:1 flagged nothing')
+                fail(f'{at}: {style}: eight long headlines on 1:1 flagged nothing (pairing {sc.get("pairing")}, seeds {spec(pg)["seeds"]})')
             marked, bangs = set(), set()
             for i in range(npages(pg)):
                 goto(pg, i)
@@ -565,6 +583,13 @@ def run_layers(pg, at, fail):
         idle(pg)
         if layer(spec(pg), new)['v'] != 'Added words':
             fail(f'{at}: typing in an added layer did not reach the design')
+        # bundle 12 S1: the other flake of this check (Carried R20 (from R26) item 2) was a 30 s click timeout here on
+        # `[data-more="t5"]`, the row not on the page shown; not reproduced in 40 probe runs alone, so the cause is
+        # not proved. The row's page is now found before the tap, and a row on no page is a FAIL that says what is shown
+        if not find(pg, 'text', f'[data-more="{new}"]'):
+            shown = pg.evaluate('() => [...document.querySelectorAll("[data-layer]")].map((e) => e.dataset.layer + (e.classList.contains("editing") ? " (editing)" : ""))')
+            fail(f'{at}: the added layer {new} has no More on any page of the Text tab; rows shown {shown}, layers {[l["id"] for l in spec(pg)["text"]]}')
+            return
         pg.click(f'[data-more="{new}"]')
         idle(pg)
         pg.evaluate(FRAME_JS)
@@ -1989,6 +2014,18 @@ def run_moods(b, url, fail):
         find(pg, 'colour', 'button[data-offer]')
         if pg.evaluate('() => [...document.querySelectorAll("button[data-offer]")].map((b) => b.dataset.offer)') != shown or spec(pg)['pick'].get('palette') != shown[3]:
             fail(f'{at}: Back did not return the earlier offers and the chip picked')
+        # bundle 12 M2: a palette picked in Advanced that the offers lack is the first chip, pressed, then four offers
+        lib = pg.evaluate('() => { const L = window.__rstr.library; return L.shelves().flatMap((s) => L.shelf(s).map((p) => p.id)); }')
+        other = next((p for p in lib if p not in shown), None)
+        if other:
+            pg.evaluate('(id) => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, palette: id, colours: null } }); }', other)
+            idle(pg)
+            find(pg, 'colour', 'button[data-offer]')
+            chips = pg.evaluate('() => [...document.querySelectorAll("button[data-offer]")].map((b) => [b.dataset.offer, b.getAttribute("aria-pressed")])')
+            if [c[0] for c in chips] != [other] + shown[:4] or [c[1] for c in chips] != ['true'] + ['false'] * 4:
+                fail(f'{at}: with {other} picked outside the offers the chips are {chips}, not it pressed then {shown[:4]}')
+        else:
+            fail(f'{at}: no library palette outside the offers to pick')
         # Advanced: an icon on every tab, action and segmented option, for a design of each style
         to_mode(pg, True)
         nadv = 0

@@ -33,22 +33,68 @@ def brutal_dialect_sheets(pg, out=None):
         print('wrote', f'shots/sheet-brutal-{d}.jpg')
 
 
+def mood_quotas(lines, n=12):
+    """How many of a row's n cells each recipe line takes: its weight's share, at least one, by largest remainder."""
+    tot = sum(l['w'] for l in lines)
+    q = [max(1, int(n * l['w'] / tot)) for l in lines]
+    rest = sorted(range(len(lines)), key=lambda i: -(n * lines[i]['w'] / tot - int(n * lines[i]['w'] / tot)))
+    i = 0
+    while sum(q) < n:
+        q[rest[i % len(rest)]] += 1
+        i += 1
+    while sum(q) > n:
+        j = max(range(len(q)), key=lambda k: q[k])
+        q[j] -= 1
+    return q
+
+
+# the draws of one row: layout seeds stepped from the row's own base until each recipe line has its quota of cells
+# (bundle 12 S2: the same four seeds in every row showed only part of each recipe)
+MOOD_ROW_JS = '''([m, e, base, quotas, lines]) => {
+  const out = [], left = quotas.slice(), fmts = ["1:1", "3:4", "9:16"];
+  for (let t = 0; out.length < quotas.reduce((a, b) => a + b, 0) && t < 4000; t++) {
+    const k = out.length, x = window.__rstr.spec();
+    x.format = fmts[k % 3]; x.mode = Math.floor(k / 3) % 2 ? "dark" : "light";
+    x.seeds = {layout: base + t * 7919, colour: base + 100 + t * 104729, graphic: base + 200 + t * 1299709, type: base + 300 + t * 31};
+    x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: m, energy: e};
+    x.params = {}; x.finish = "clean"; x.marks = "off"; x.photo = null;
+    const d = window.__rstr.moods.layout(x);
+    const i = lines.findIndex((l) => l.style === d.style && (l.dialect ?? null) === (d.pick.dialect ?? null));
+    if (i >= 0 && left[i] > 0) { left[i]--; out.push([i, d]); }
+  }
+  return out;
+}'''
+
+
 def mood_sheets(pg, out=None):
-    """`shots/mood-<name>.jpg` (R30, spec 10.4): one row per energy (Soft, Bold, Wild), four designs each in 1:1, 3:4 and
-    9:16, light and dark alternating; each design as Simple makes it, the mood's draw written in from its layout seed.
+    """`shots/mood-<name>.jpg` (R30, spec 10.4): one row per energy (Soft, Bold, Wild), twelve designs each in 1:1, 3:4
+    and 9:16, light and dark in threes as drawn (then set in recipe order); each design as Simple makes it, the mood's draw written in from its layout seed.
+    Bundle 12 S2: each row has its own seeds (base per mood and energy), stepped until every line of the recipe (style
+    and dialect) has cells in proportion to its weight, at least one, in recipe order; a header gives the counts.
     Labelled with what it drew. Whether a mood draws what its name says is Pedro's call (H10)."""
-    for m in [r['id'] for r in pg.evaluate('() => window.__rstr.moods.recipes()')]:
-        rows = []
-        for e in ['soft', 'bold', 'wild']:
+    for mi, r in enumerate(pg.evaluate('() => window.__rstr.moods.recipes()')):
+        m, lines = r['id'], r['lines']
+        quotas = mood_quotas(lines)
+        rows, counts = [], []
+        for ei, e in enumerate(['soft', 'bold', 'wild']):
+            base = 91000 + mi * 1000003 + ei * 70001
+            drawn = sorted(pg.evaluate(MOOD_ROW_JS, [m, e, base, quotas, lines]), key=lambda c: c[0])
+            got = [sum(1 for i, _ in drawn if i == j) for j in range(len(lines))]
+            if got != quotas:
+                print(f'PROBLEM mood {m} {e}: recipe lines drawn {got}, wanted {quotas}')
             cells = []
-            for k in range(4):
-                for f in ['1:1', '3:4', '9:16']:
-                    spec = pg.evaluate('([m, e, k, f]) => { const x = window.__rstr.spec(); x.format = f; x.mode = k % 2 ? "dark" : "light"; x.seeds = {layout: 9100 + k * 7919, colour: 9200 + k * 104729, graphic: 9300 + k * 1299709, type: 9400 + k * 31}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: m, energy: e}; x.params = {}; x.finish = "clean"; x.marks = "off"; x.photo = null; return window.__rstr.moods.layout(x); }', [m, e, k, f])
-                    lab = pg.evaluate('(s) => { const c = window.__rstr.scene(s); return [s.pick.energy, s.style, s.pick.dialect || "", c.transform, c.palette].join(" "); }', spec)
-                    cells.append((img(pg, spec), lab))
+            for i, spec in drawn:
+                lab = pg.evaluate('(s) => { const c = window.__rstr.scene(s); return [s.pick.energy, s.style, s.pick.dialect || "", c.layout || "", c.transform, c.palette].join(" "); }', spec)
+                cells.append((img(pg, spec), lab))
             rows.append(cells)
-        strip(rows, h=420).save(os.path.join(out or OUT, f'mood-{m}.jpg'), quality=85)
-        print('wrote', f'shots/mood-{m}.jpg')
+            counts.append(f"{e}: " + ', '.join(f"{l['style']} {l['dialect'] or ''} {g}".replace('  ', ' ') for l, g in zip(lines, got)))
+        sheet = strip(rows, h=420)
+        head = 'recipe: ' + ', '.join(f"{l['style']} {l['dialect'] or ''} {l['w']}".replace('  ', ' ') for l in lines) + '   cells per row: ' + ' | '.join(counts)
+        full = Image.new('RGB', (sheet.width, sheet.height + 28), (34, 34, 38))
+        ImageDraw.Draw(full).text((12, 8), head, fill=(230, 230, 230))
+        full.paste(sheet, (0, 28))
+        full.save(os.path.join(out or OUT, f'mood-{m}.jpg'), quality=85)
+        print('wrote', f'shots/mood-{m}.jpg', head)
 
 
 def logo_sheet(pg, out=None):

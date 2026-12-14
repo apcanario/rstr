@@ -8,7 +8,7 @@ import { stubMeasure } from '../src/engine/measure';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { moodSpecs, runMoodIndependence, runMoods, seedSet } from '../src/engine/proof';
 import { defaultSpec, ENERGIES, FACETS, migrate, MOODS, validate, type Mood, type Spec } from '../src/engine/spec';
-import { linesOf, moodDraw, moodLayout, paletteOffers, poolOf } from '../src/engine/mood';
+import { chipsFor, linesOf, moodDraw, moodLayout, offersFor, paletteOffers, poolOf } from '../src/engine/mood';
 import { turnOdds, turnPick } from '../src/engine/energy';
 import { ENERGY_LIST, HIDDEN_NAMES, RECIPES, recipeOf } from '../src/data/moods';
 import { LIBRARY, plainName } from '../src/data/palettes/library';
@@ -344,6 +344,21 @@ describe('proposed palettes (spec 10.2)', () => {
     doc = stepBack(doc);
     expect(paletteOffers(doc.spec.seeds.colour, doc.spec.pick.energy).map((p) => p.id)).toEqual(offers.map((p) => p.id));
     expect(doc.spec.pick.palette).toBe(offers[3].id);
+  });
+  test('bundle 12 M2: a picked palette the offers lack is the first chip, then four offers; else the chips are the offers', () => {
+    const s = moodSpec('geometric', 4, 'wild');
+    const offers = offersFor(s).map((o) => o.id);
+    expect(chipsFor(s).map((o) => o.id)).toEqual(offers);
+    expect(chipsFor({ ...s, pick: { ...s.pick, palette: offers[2] } }).map((o) => o.id)).toEqual(offers);
+    const other = LIBRARY.find((p) => !offers.includes(p.id))!;
+    const chips = chipsFor({ ...s, pick: { ...s.pick, palette: other.id } });
+    expect(chips.map((o) => o.id)).toEqual([other.id, ...offers.slice(0, 4)]);
+    expect(chips[0].colours.length).toBeGreaterThan(1);
+    // a style's own id (the sheet's Swiss design picks 'cobalt')
+    const own = STYLES[s.style].parts.palette.list.find((p) => !offers.includes(p.id))!;
+    const mine = chipsFor({ ...s, pick: { ...s.pick, palette: own.id } });
+    expect(mine.map((o) => o.id)).toEqual([own.id, ...offers.slice(0, 4)]);
+    expect(mine[0].colours.length).toBeGreaterThan(1);
   });
   test('names Simple shows carry no style, dialect or movement name', () => {
     const words = HIDDEN_NAMES.map((w) => new RegExp(`\\b${w}\\b`, 'i'));

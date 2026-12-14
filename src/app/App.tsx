@@ -12,7 +12,7 @@ import { pixelHash } from '../engine/pixels';
 import { defaultPairing } from '../data/pairings';
 import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
 import { ENERGY_LIST, RECIPES } from '../data/moods';
-import { offersFor } from '../engine/mood';
+import { chipsFor } from '../engine/mood';
 import { available, coreFailures, ensure, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
 import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeed, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
@@ -639,7 +639,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const moodPages = tall ? [<div class="rows mood-page">{moodTileRow}{energyRow}</div>] : [moodTileRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{energyRow}</div>];
   // Colour: five proposed palettes as chips (a tap sets pick.palette), then Light/Dark and New palettes (a new colour
   // seed: five new offers, nothing else moves; Back steps through earlier offers)
-  const offers = offersFor(spec), chosen = spec.pick.palette ?? offers[0]?.id;
+  // a palette picked elsewhere that the offers lack is shown first and pressed (bundle 12 M2)
+  const offers = chipsFor(spec), chosen = spec.pick.palette ?? offers[0]?.id;
   const offerRow = (
     <div class="offers" data-row="offers">
       {offers.map((o) => (
