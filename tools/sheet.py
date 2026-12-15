@@ -617,9 +617,10 @@ with served() as url, browser() as b:
                     pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-adv-logo-{mode_v}-{i - start + 1}.png'))
             pg.evaluate('() => { const x = window.__rstr.spec(); delete x.logo; window.__rstr.app.load(x); }')
             idle(pg)
-            # review bundle 5 S3: the Photo tab and the photo under every style, as the app reaches each design
+            # review bundle 5 S3: the Photo tab and the photo under every style, as the app reaches each design; review
+            # R38 M4: Tiles too, whose Photo tab holds the Focus pad
             withp = pg.evaluate('() => JSON.stringify(window.__rstr.spec())')
-            for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}')]:
+            for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}'), ('tiles', '{}')]:
                 pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...JSON.parse(pk) }; for (const k of Object.keys(x.text)) x.text[k].pos = null; x.photo = { ...x.photo, treatment: null, place: null }; window.__rstr.app.load(x); }', [withp, name, pk])
                 idle(pg)
                 pg.wait_for_function('() => !!window.__rstr.spec().photo', timeout=15000)

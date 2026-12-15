@@ -22,7 +22,9 @@ export const rings: Graphic = {
     if (fl < 1) { ctx.save(); ctx.translate(0, R.y); ctx.scale(1, fl); ctx.translate(0, -R.y); }
     const n = val(g, G, 'count'), wt = val(g, G, 'weight'), prog = val(g, G, 'prog'), every = val(g, G, 'inkEvery');
     const cx = R.x + R.w * val(g, G, 'cx'), cy = R.y + R.h * val(g, G, 'cy');
-    const far = Math.max(Math.hypot(cx - R.x, cy - R.y), Math.hypot(cx - R.x - R.w, cy - R.y), Math.hypot(cx - R.x, cy - R.y - R.h), Math.hypot(cx - R.x - R.w, cy - R.y - R.h));
+    // inside (not a ranged parameter; Tiles, review R38 S4): every ring whole inside the box, out to its nearest side
+    const far = Number(g.params.inside) > 0 ? Math.min(cx - R.x, R.x + R.w - cx, cy - R.y, R.y + R.h - cy)
+      : Math.max(Math.hypot(cx - R.x, cy - R.y), Math.hypot(cx - R.x - R.w, cy - R.y), Math.hypot(cx - R.x, cy - R.y - R.h), Math.hypot(cx - R.x - R.w, cy - R.y - R.h));
     const pitch = far / n;
     for (let i = 0; i < n; i++) {
       const k = (i + 1) / n, lw = Math.max(1, pitch * wt * (1 - prog + prog * k)), rad = (i + 0.5) * pitch * T.rev(0);

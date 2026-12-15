@@ -97,8 +97,10 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
 });
 
 /** Flagged share of the 200-list run per style, measured at the R17 fixes (stub measure), plus a margin. */
-// R38: Tiles flagged 0 of 900 layers on the stub (each layer its own module, set smaller where it must, spec 8.12)
-const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.05 };
+// R38: Tiles flagged 0 of 900 layers on the stub when a statement could fall to 24 px; review R38 S1 sets none under its
+// level's least size and flags what does not fit there: 20 of 900 (2.2%, 14 Dec 2026). Review R38 M9: the ceiling sits
+// near the measurement, so growth shows
+const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.03 };
 const texts = (sc: Scene, id: string) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.lid === id);
 const maxPx = (ts: TextItem[]) => Math.max(0, ...ts.map((t) => t.px));
 

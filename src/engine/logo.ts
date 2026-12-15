@@ -197,15 +197,16 @@ function candidates(place: LogoPlace | null, safe: Rect, bw: number, bh: number,
 }
 
 /**
- * Tiles (spec 8.12): candidates inside one tile, never across an edge: colour tiles first, then the tiles that hold text
+ * Tiles (spec 8.12): candidates inside one tile, never across an edge: colour tiles first (with `colourOnly`, only
+ * them: `addLogo` tries them at every size before any other tile), then the tiles that hold text
  * (the logo keeps off the text itself), then graphic and photo tiles; in each, the corners of the tile's padded room and
  * its centre. Each carries the tile's room as its safe area. Paper tiles are not preferred: which tile is paper is the
  * colour seed's, and the colour seed moves no logo (9.3).
  */
-function tileCandidates(sc: Scene, place: LogoPlace | null, bw: number, bh: number, seed: number): { x: number; y: number; at: string; safe: Rect }[] {
+function tileCandidates(sc: Scene, place: LogoPlace | null, bw: number, bh: number, seed: number, colourOnly = false): { x: number; y: number; at: string; safe: Rect }[] {
   const tiles = sc.tiles ?? [], r = rng(mix(seed, 0x1061)), pad = sc.w / 24, story = sc.format === '9:16';
   const rank = (t: (typeof tiles)[number]) => (t.kind === 'colour' ? 0 : t.kind === 'graphic' || t.kind === 'photo' ? 2 : 1);
-  const groups = [0, 1, 2].map((k) => shuffle(r, tiles.filter((t) => rank(t) === k)));
+  const groups = [0, 1, 2].map((k) => shuffle(r, tiles.filter((t) => rank(t) === k))).slice(0, colourOnly ? 1 : 3);
 
   const out: { x: number; y: number; at: string; safe: Rect }[] = [];
   for (const g of groups) for (const t of g) {
@@ -258,9 +259,11 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   };
   const want = LOGO_SIZES[L.size];
   const shares = [want, ...SMALLER.filter((s) => s < want - 1e-9)];
-  for (const share of shares) {
+  // Tiles (spec 8.12, review R38 S2): a colour tile at any of the sizes before a tile that holds something
+  const passes = sc.tiles?.some((t) => t.kind === 'colour') ? [true, false] : [false];
+  for (const colourOnly of passes) for (const share of shares) {
     const g = boxAt(d, share, W);
-    const list = (sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
+    const list = (sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout, colourOnly) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
       .map((c) => ({ ...c, b: { x: c.x, y: c.y, w: g.bw, h: g.bh } }));
     const ok = list.filter((c) => free(c.b) && shows(c.b));
     if (!ok.length) continue;

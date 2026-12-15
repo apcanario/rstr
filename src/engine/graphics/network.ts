@@ -1,7 +1,7 @@
 /**
  * A network (spec 8.12, R38, after the references' line diagrams): 5 to 14 nodes of two or three sizes joined by
  * straight or arced links, some dashed, inside a dotted ring or none. Every node, link and ring dot stays inside the
- * box. Colour: ink.
+ * box; nodes keep apart by their radii and a link's weight where the stream finds room. Colour: ink.
  */
 import { arcPts, dashed, dot, inset, polyline, weightPx, type P2 } from './diagram';
 import { val } from './params';
@@ -32,9 +32,15 @@ export const network: Graphic = {
     const pts: { p: P2; s: number }[] = [];
     for (let i = 0; i < n; i++) {
       const s = [1, 1.8, 3][Math.min(k - 1, Math.floor(r() * k))] * r0;
-      let p: P2;
-      if (ring) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * Math.max(0, R - big - s); p = [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; }
-      else p = [I.x + r() * I.w, I.y + r() * I.h];
+      // nodes keep apart (review R38 M6: they clumped into blobs): a spot within the two radii and a link's weight of
+      // another node is drawn again from the stream, up to 12 times, then the last spot is kept
+      const at = (): P2 => {
+        if (ring) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * Math.max(0, R - big - s); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; }
+        return [I.x + r() * I.w, I.y + r() * I.h];
+      };
+      const near = (q: P2) => pts.some((o) => Math.hypot(o.p[0] - q[0], o.p[1] - q[1]) < o.s + s + lw);
+      let p = at();
+      for (let t = 0; t < 12 && near(p); t++) p = at();
       pts.push({ p, s });
     }
     // each node joined to one or two others

@@ -815,10 +815,11 @@ export function App({ ready }: { ready: Promise<void> }) {
       <L t={photoHint} c={photoState === 'failed' || photoGone ? 'hint warn' : 'hint'} />
       <div class="seg rerolls one" role="group"><button data-testid="photo-crop" disabled={!has} aria-label="New crop" onClick={() => commit((s) => newCrop(s))}><Icon n="reroll" /><L t="New crop" /></button></div>
     </div>,
+    // (review R38 M10: Simple is untouched by Tiles until R39, so it offers the seven, never Tile)
     // Treatment tiles (spec 10.2): Auto (the graphic stream's) and the seven, four to a row (SEG_MAX), so the eight fill
     // two rows and no page holds a short row alone (review bundle 5 M7), each row at one label size (review R15 S5); a
     // treatment the palette cannot draw is disabled (S1); while Auto is on, the tile of the treatment drawn is marked (M7)
-    ...chunk([null, ...treatmentsFor(spec.style)] as (string | null)[], SEG_MAX).map((part, k) => (
+    ...chunk([null, ...treatmentsFor(advanced ? spec.style : '')] as (string | null)[], SEG_MAX).map((part, k) => (
       <div class="seg" role="group" data-row={'photo-treat-' + k} data-fit-row="">
         {part.map((v) => {
           const on = (spec.photo?.treatment ?? null) === v, can = v === null || treatOffered(v as Treatment, form);
@@ -928,8 +929,9 @@ export function App({ ready }: { ready: Promise<void> }) {
       marksRow,
       ...switchRows(adv?.tabs.style.filter((c) => c.kind === 'switch') ?? [], 'Allow'),
     ])],
-    // Tiles (spec 10.3): under the Modules steppers, how many modules the design has with its text layers, of 9
-    layout: paged([...tabRows('layout').flatMap((c) => (c.id === 'modules.colour' && scene?.modules ? [ctlRow(c), (
+    // Tiles (spec 10.3): under the Modules steppers, how many modules the design has with its text layers, of 9. The
+    // steppers and the line come first (review R38 S3), so the line shares a page with the Colour stepper at both sizes
+    layout: paged([...[...tabRows('layout').filter((c) => c.id.startsWith('modules.')), ...tabRows('layout').filter((c) => !c.id.startsWith('modules.'))].flatMap((c) => (c.id === 'modules.colour' && scene?.modules ? [ctlRow(c), (
       <div class="captioned" data-row="modules-count"><L t="Modules" c="cap" />
         <L t={`${scene.modules.text + scene.modules.graphic + scene.modules.photo + scene.modules.colour} of 9, ${scene.modules.text} of them text`} c="hint" />
       </div>

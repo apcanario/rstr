@@ -27,8 +27,42 @@ export const TILES_TREATMENTS: TreatList = { allow: ['tile', 'halftone', 'thresh
 /** Topo's renders Tiles allows (spec 8.12): hairline, index and dashed; the others move to the nearest of them. */
 export const TILES_TOPO = [0, 1, 4];
 const topoRender = (v: number) => (v <= 0 ? 0 : v === 1 || v === 2 ? 1 : v === 3 ? 4 : 4);
-/** Library ranges Tiles draws less of: gradgrid without its tint grade (a tint is a second colour, 8.12), topo's renders. */
-export const TILES_RANGES: Record<string, Record<string, [number, number]>> = { gradgrid: { what: [0, 1] }, topo: { render: [0, 4] } };
+/**
+ * Library ranges Tiles draws less of: gradgrid without its tint grade (a tint is a second colour, 8.12), topo's renders;
+ * tri as a row with no lean (review R38 S4: a wedge, chevrons and a tessellation run past their box, and a leaning
+ * apex past its side, so the box cut them mid-shape); rings centred (they run to the box's farthest corner, so an
+ * off-centre target was cut). A range of one value shows no control.
+ */
+export const TILES_RANGES: Record<string, Record<string, [number, number]>> = { gradgrid: { what: [0, 1] }, topo: { render: [0, 4] }, tri: { form: [1, 1], dir: [0, 0] }, rings: { cx: [0.5, 0.5], cy: [0.5, 0.5] } };
+
+/**
+ * A library graphic's box in its tile as Tiles draws it (spec 8.12: centred in its tile inside the padding; nothing
+ * crosses a tile's edge, so no element is cut by the box either, review R38 S4): quarter's box is a whole number of its
+ * square cells, dots' a whole number of its screen steps (the step no larger than the room), rings' a centred square,
+ * each centred in the room. Every graphic is drawn with `inside`: rings out to the box's nearest side, crosshairs' arms
+ * ending at its sides.
+ * The parameters as drawn: the stream's, with a dot step that fits. Pure.
+ */
+export function wholeBox(name: string, room: Rect, ps: Record<string, number>, W: number): { box: Rect; ps: Record<string, number> } {
+  const centred = (w: number, h: number): Rect => ({ x: room.x + (room.w - w) / 2, y: room.y + (room.h - h) / 2, w, h });
+  if (name === 'quarter') {
+    const cols = Math.max(1, Math.round(ps.cols ?? GRAPHICS.quarter.params.cols.def)), c = Math.min(room.w / cols, room.h);
+    const rows = Math.max(1, Math.floor(room.h / c + 1e-9));
+    return { box: centred(cols * c, rows * c), ps };
+  }
+  if (name === 'rings') {
+    // centred in a square of the room's short side, drawn inside it (`inside`): the outermost ring stays whole
+    const side = Math.min(room.w, room.h);
+    return { box: centred(side, side), ps: { ...ps, cx: 0.5, cy: 0.5 } };
+  }
+  if (name === 'dots') {
+    const step = Math.min(W * (ps.pitch ?? GRAPHICS.dots.params.pitch.def), room.w, room.h);
+    const nx = Math.max(1, Math.floor(room.w / step + 1e-9)), ny = Math.max(1, Math.floor(room.h / step + 1e-9));
+    // a hair under whole steps, so the screen's loop stops at the last whole dot whatever the rounding
+    return { box: centred(nx * step - step * 1e-6, ny * step - step * 1e-6), ps: { ...ps, pitch: step / W } };
+  }
+  return { box: room, ps };
+}
 
 /**
  * The crop of a photo in its tile (spec 8.12): covering it at `scale`, the focus put at the tile's centre as far as the
@@ -64,7 +98,7 @@ export const tilesGraphics: GraphicsPart = {
   // a picked graphic is drawn in the first graphic module (the tests force each graphic this way)
   pickFor: (name) => ({ motif: name }),
   // spec 10.3 Tiles: the first graphic module's graphic and the parameters of each graphic drawn; no second, no cut-in
-  controls: (q) => [motifPicker(TILES_GRAPHICS, 'Graphic'), ...libraryControls(q, TILES_GRAPHICS, TILES_RANGES)],
+  controls: (q) => [motifPicker(TILES_GRAPHICS, 'Graphic'), ...libraryControls(q, TILES_GRAPHICS, TILES_RANGES).filter((c) => c.max > c.min)],
   place(c, plan) {
     const tp = plan.tiles;
     if (!tp) return [];
@@ -93,9 +127,11 @@ export const tilesGraphics: GraphicsPart = {
       }
       if (name === 'flow') { ps.interval ??= 6 + Math.floor(ui * 30); ps.landform ??= Math.floor(ul * 7); }
       if (name === 'gradgrid' && ps.what === 2) ps.what = 0;
-      const pad = tp.pad, box = { x: t.r.x + pad, y: t.r.y + pad, w: Math.max(1, t.r.w - 2 * pad), h: Math.max(1, t.r.h - 2 * pad) };
+      if (name === 'tri') { ps.form = 1; ps.dir = 0; }
+      const pad = tp.pad, room = { x: t.r.x + pad, y: t.r.y + pad, w: Math.max(1, t.r.w - 2 * pad), h: Math.max(1, t.r.h - 2 * pad) };
+      const { box, ps: drawn } = wholeBox(name, room, ps, W);
       const colours = { a: text, ink: text, bg: field };
-      const g = prepare(mkGraphic(name, box, mix(spec.seeds.graphic, 0x6100 + j), 0, colours, [text], { W, mod: tp.grid.w / 6, oneInk: true, ...ps }), G);
+      const g = prepare(mkGraphic(name, box, mix(spec.seeds.graphic, 0x6100 + j), 0, colours, [text], { W, mod: tp.grid.w / 6, oneInk: true, inside: 1, ...drawn }), G);
       out.push({ ...g, layer: 'back', tile: i, ...(j === 0 ? { lead: true } : {}) });
       j++;
     });

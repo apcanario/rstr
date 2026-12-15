@@ -15,6 +15,7 @@ import { mix, rng, shuffle, type Rng } from '../../rng';
 import type { FontRef } from '../../scene';
 import { hasContent, MODULE_MAX, pairsOf, stringOf, type Level, type Modules, type Spec, type TextLayer } from '../../spec';
 import { wrap, inkW } from '../../text';
+import { logoOf } from '../../logo';
 
 export const TILE_COLS = 6;
 /** Rows of the grid (spec 8.12): 6 in 1:1, 8 in 3:4 and A, 10 in 9:16. */
@@ -60,7 +61,8 @@ export const MODULES_MAX = 9, MODULES_MIN = 3;
 
 /**
  * The counts of the other three kinds (spec 8.12): `pick.modules` where set, else the layout stream's (five to eight
- * modules: one photo module with a photo and none without, one to three graphic, the rest colour). Over nine with the
+ * modules: one photo module with a photo and none without, one to three graphic, the rest colour; with a logo, at
+ * least one colour module). Over nine with the
  * text, colour modules are left out first, then graphic, then photo; under three, colour modules are added. `r` is
  * drawn twice whatever is set, so a pick moves nothing else.
  */
@@ -76,7 +78,15 @@ export function moduleCounts(spec: Spec, nText: number, r: Rng): Modules {
     const short = 5 - (nText + m.photo + m.graphic + m.colour);
     if (short > 0) m.graphic = Math.min(MODULE_MAX.graphic, m.graphic + short);
   }
-  return fitCounts(m, nText);
+  const out = fitCounts(m, nText);
+  // a logo sits in a colour tile (spec 8.12, review R38 S2): with a logo and the stream's counts, a design with no colour
+  // module gets one, within nine (a graphic module gives way where it would make ten). Counts picked by hand stand. Only a
+  // logo on this phone counts: one that is not draws as if the design had none (8.10)
+  if (!set && logoOf(spec.logo?.id) && out.colour === 0) {
+    if (nText + out.graphic + out.photo < MODULES_MAX) out.colour = 1;
+    else if (out.graphic > 0) { out.graphic--; out.colour = 1; }
+  }
+  return out;
 }
 
 /** The spec 8.12 rule on totals: over nine drop colour, then graphic, then photo; under three add colour. Pure. */
@@ -300,9 +310,23 @@ export function fits(mod: Mod, L: TextLayer | undefined, I: Rect, k: number, o: 
     const rows = pairs.map((p) => (inkW(stubMeasure(p.k, STUB_TEXT, px)) + px + inkW(stubMeasure(p.v, STUB_TEXT, px)) <= I.w ? 1 : 2));
     return pairs.every((p) => inkW(stubMeasure(p.v, STUB_TEXT, px)) <= I.w && inkW(stubMeasure(p.k, STUB_TEXT, px)) <= I.w) && rows.reduce((a, b) => a + b, 0) * px * 1.3 + (pairs.length - 1) * px * 0.9 <= I.h;
   }
-  // figure: values side by side, each in its half, the keys under them
-  const px = FIGURE_SIZE[0] * k, col = pairs.length > 1 ? (I.w - px * 0.4) / 2 : I.w;
-  return pairs.every((p) => inkW(stubMeasure(p.v, STUB_TEXT, px)) <= col && inkW(stubMeasure(p.k, STUB_TEXT, KEY_SIZE[0] * k)) <= col) && px * 0.8 + KEY_SIZE[0] * k * 1.8 <= I.h;
+  // figure: values side by side, each in its column, the keys under them, read with the type part's own geometry
+  // (review R38 S1: the need used to underestimate it, and the setter then fell far under 120 px)
+  const g = figureGeometry(I.w, k, pairs.length > 1);
+  const vm = pairs.map((p) => stubMeasure(p.v.trim() || ' ', STUB_TEXT, g.px)), km = pairs.map((p) => stubMeasure(p.k.trim() || ' ', STUB_TEXT, g.kp));
+  if (vm.some((x) => inkW(x) > g.col) || km.some((x) => inkW(x) > g.col)) return false;
+  const keys = pairs.some((p) => p.k.trim());
+  const h = Math.max(...vm.map((x) => x.ascent)) + Math.max(...vm.map((x) => x.descent)) + (keys ? g.gapY + Math.max(...km.map((x) => x.ascent)) + Math.max(...km.map((x) => x.descent)) : 0);
+  return h <= I.h;
+}
+
+/**
+ * A figure's geometry at a value size (px at the canvas, default the least, 120 at 1080): the key size, the gap
+ * between the two columns, a column's width, the gap above the keys. One function for the need and the type part.
+ */
+export function figureGeometry(w: number, k: number, two: boolean, px = FIGURE_SIZE[0] * k): { px: number; kp: number; gapX: number; col: number; gapY: number } {
+  const kp = Math.max(TILE_MIN * k, Math.min(KEY_SIZE[1] * k, px * 0.2)), gapX = Math.max(8, w * 0.06);
+  return { px, kp, gapX, col: two ? (w - gapX) / 2 : w, gapY: Math.max(kp * 0.6, px * 0.12) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -332,7 +356,7 @@ const memo = new Map<string, TilePlan | null>();
  * form of every palette asks for the same plan.
  */
 export function tilePlan(spec: Spec, W: number, H: number, k: number): TilePlan | null {
-  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.modules ?? null, spec.pick.layout, spec.params['layout.size'] ?? null, spec.params['type.case'] ?? null, !!spec.photo]);
+  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.modules ?? null, spec.pick.layout, spec.params['layout.size'] ?? null, spec.params['type.case'] ?? null, !!spec.photo, !!logoOf(spec.logo?.id)]);
   if (memo.has(key)) return memo.get(key)!;
   const p = makePlan(spec, W, H, k);
   if (memo.size > 4000) memo.clear();
@@ -467,7 +491,10 @@ const fieldMemo = new Map<string, number[]>();
  */
 export function fieldIndex(tiles: PlanTile[], P: Form, colourSeed: number): number[] {
   const pal = paletteOfForm(P), light = pal ? pal.light : P;
-  const fl = fieldsOfForm(light), key = JSON.stringify([P.id, colourSeed, tiles.map((t) => [t.r, t.mod.kind])]);
+  // the fields both forms have (review R38 E1): a library palette may complete four fields in one form and three in the
+  // other, and an index past the shorter list would give two neighbours one colour in that form
+  const fl = fieldsOfForm(light).slice(0, pal ? Math.min(fieldsOfForm(pal.light).length, fieldsOfForm(pal.dark).length) : undefined);
+  const key = JSON.stringify([P.id, colourSeed, tiles.map((t) => [t.r, t.mod.kind])]);
   const hit = fieldMemo.get(key);
   if (hit) return hit;
   const r = rng(mix(colourSeed, 0x71e1d)), n = tiles.length, maxPaper = Math.floor(n / 3);
@@ -481,19 +508,27 @@ export function fieldIndex(tiles: PlanTile[], P: Form, colourSeed: number): numb
   const out: number[] = Array(n).fill(-1);
   const nb = tiles.map((a, i) => tiles.map((b, j) => (i !== j && adjacent(a.r, b.r) ? j : -1)).filter((j) => j >= 0));
   let steps = 0;
-  const go = (i: number, paper: number): boolean => {
+  const go = (i: number, paper: number, cap: number, limit: number): boolean => {
     if (i === n) return true;
-    if (++steps > 20000) return false;
+    if (++steps > limit) return false;
     for (const f of prefs[i]) {
-      if (f === 0 && paper >= maxPaper) continue;
+      if (f === 0 && paper >= cap) continue;
       if (nb[i].some((j) => out[j] === f)) continue;
       out[i] = f;
-      if (go(i + 1, paper + (f === 0 ? 1 : 0))) return true;
+      if (go(i + 1, paper + (f === 0 ? 1 : 0), cap, limit)) return true;
       out[i] = -1;
     }
     return false;
   };
-  if (!go(0, 0)) for (let i = 0; i < n; i++) out[i] = 1 + (i % Math.max(1, fl.length));
+  // Three fields and the paper always colour a tiling with paper at most a third (spec 8.12): the tiles that share an
+  // edge form a planar graph, four colours colour it, and the smallest of the four classes holds at most a quarter of
+  // the tiles, so it can be the paper. The search in the stream's order finds one; where it runs out of steps it is run
+  // again to the end, and only a palette under three fields (never offered, `servesTiles`) lets the paper pass its third.
+  // Never two neighbours on one field (review R38 E1: the fallback here used to ignore them).
+  if (!go(0, 0, maxPaper, 20000)) {
+    out.fill(-1); steps = 0;
+    if (!go(0, 0, maxPaper, Infinity)) { out.fill(-1); steps = 0; go(0, 0, n, Infinity); }
+  }
   if (fieldMemo.size > 4000) fieldMemo.clear();
   fieldMemo.set(key, out);
   return out;

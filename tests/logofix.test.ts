@@ -31,10 +31,11 @@ const show = (f: { spec: Spec; facet: string }[]) => f.slice(0, 4).map((x) => `$
  * logo keeps off the set text, whose quads the pairing changes, so a new type seed can block the spot it took or free an
  * earlier one. Measured on the stub at the fix (13 Dec 2026): swiss 4, pomo 16, brutal 2, vapor 12 (34 of 1152); the
  * ceiling holds the count so it cannot grow unseen. Before the fix the graphic seed moved it too (50 of 320 on this
- * probe's first form); that is now 0, tested below. R38: Tiles 22 of 288 on the stub (14 Dec 2026): the logo goes in a
- * colour tile first, and where the design has none it keeps off the text of a text tile, whose quads the pairing moves.
+ * probe's first form); that is now 0, tested below. R38: Tiles 22 of 288 on the stub (14 Dec 2026), the logo in a text
+ * tile where the design had no colour tile; review R38 S2: with a logo the stream's counts always hold a colour module
+ * and the logo tries every colour tile at every size first, so 0 of 288 (14 Dec 2026).
  */
-const LOGO_TYPE_MOVES: Record<StyleId, number> = { swiss: 4, pomo: 16, brutal: 2, vapor: 12, tiles: 22 };
+const LOGO_TYPE_MOVES: Record<StyleId, number> = { swiss: 4, pomo: 16, brutal: 2, vapor: 12, tiles: 0 };
 
 describe('9.3 with a logo (review R31 E1)', () => {
   for (const style of STYLE_IDS) {

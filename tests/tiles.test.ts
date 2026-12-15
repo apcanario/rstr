@@ -18,8 +18,13 @@ import { mix, rng, skip } from '../src/engine/rng';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { defaultSpec, LEVELS, migrate, type Level, type Spec, type TextLayer } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
-import { treatPixels } from '../src/engine/treat';
-import { fitCounts, tile, validTiling, TILE_LAYOUTS, TILE_ROWS, TILES_GRAPHICS, tilePlan, fieldsOfForm, textOn } from '../src/engine/parts/shared/tiles';
+import { treatOf, treatPixels, treatmentsFor, TREATMENTS } from '../src/engine/treat';
+import { registerLogo } from '../src/engine/logo';
+import { svgLogo, testSvg } from '../src/engine/logoload';
+import { cleanSvg } from '../src/engine/svg';
+import { LOGO_TEST } from '../src/data/palettes/system';
+import { wholeBox } from '../src/engine/parts/graphics/tiles';
+import { fitCounts, tile, validTiling, TILE_LAYOUTS, TILE_ROWS, TILES_GRAPHICS, tilePlan, fieldsOfForm, textOn, FIGURE_SIZE, LIST_SIZE, STATEMENT_SIZE } from '../src/engine/parts/shared/tiles';
 import { focusCrop } from '../src/engine/parts/graphics/tiles';
 import { TILES } from '../src/data/palettes/tiles';
 import { oklch } from '../src/data/palettes/library';
@@ -381,7 +386,8 @@ describe('Tiles: text layers (spec 8.6, 8.12)', () => {
       const sc = sceneOf(T({ text }, seedSet(i)));
       const vals = sc.items.filter((x): x is TextItem => x.kind === 'text' && x.lid === 'd' && x.part.startsWith('value'));
       const keys = sc.items.filter((x): x is TextItem => x.kind === 'text' && x.lid === 'd' && x.part.startsWith('label'));
-      if (vals.length !== 2) continue;
+      // (review R38 S1: values that cannot be set at 120 px are set as a list, keys and values alike)
+      if (vals.length !== 2 || vals.some((v) => v.px < FIGURE_SIZE[0] - 1e-6)) continue;
       seen++;
       expect(Math.min(...vals.map((v) => v.px))).toBeGreaterThan(Math.max(...keys.map((k) => k.px)));
       expect(sc.items.some((x) => x.kind === 'rect' && x.part === 'rule' && x.tile === vals[0].tile)).toBe(true);
@@ -411,6 +417,118 @@ describe('Tiles: Advanced (spec 10.3)', () => {
       // where it can: some attempt of the layout makes n tiles
       const can = Array.from({ length: 300 }, (_, a) => tile(layout, n, R, rng(a + 1))).some((t) => t && validTiling(t, n, R));
       if (can) expect(p.layout, `${layout} ${f} ${i}`).toBe(layout);
+    }
+  });
+});
+
+describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
+  test('S1: every figure value at 120 px or more, or the figure set as a list; every statement at its level\'s least size or more; else the layer is flagged', () => {
+    let figs = 0, asList = 0, sts = 0;
+    const bad: string[] = [];
+    for (const s of specs({ styles: ['tiles'], n: 60, variants: 'cycle', layers: true })) {
+      const sc = sceneOf(s);
+      for (const [ti, t] of (sc.tiles ?? []).entries()) {
+        const L = s.text.find((l) => l.id === t.lid);
+        if (!L || sc.flagged?.includes(L.id)) continue;
+        const its = sc.items.filter((i): i is TextItem => i.kind === 'text' && i.tile === ti);
+        if (t.kind === 'figure') {
+          figs++;
+          const vals = its.filter((i) => i.part.startsWith('value'));
+          const big = vals.every((i) => i.px >= FIGURE_SIZE[0] - 1e-6), list = its.every((i) => i.px >= LIST_SIZE[0] - 1e-6 && i.px <= LIST_SIZE[1] + 1e-6);
+          if (!big && list) asList++;
+          if (!big && !list) bad.push(`${show(s)} figure ${vals.map((i) => i.px).join()}`);
+        }
+        if (t.kind === 'statement') for (const i of its) {
+          sts++;
+          const lo = STATEMENT_SIZE[L.level as keyof typeof STATEMENT_SIZE][0];
+          if (i.px < lo - 1e-6) bad.push(`${show(s)} ${L.level} at ${i.px}`);
+        }
+      }
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(figs).toBeGreaterThan(50);
+    expect(sts).toBeGreaterThan(300);
+    process.stdout.write(`R38 S1: ${figs} figures (${asList} set as a list), ${sts} statement items\n`);
+  }, 600000);
+
+  test('S2: the logo lies inside one tile, in a colour tile where the design has one with room; with the stream\'s counts a logo design always has a colour tile', () => {
+    registerLogo(svgLogo('tiles-logo', cleanSvg(testSvg(LOGO_TEST[0], LOGO_TEST[1])).svg));
+    let drawn = 0, inColour = 0, n = 0;
+    const fails: string[] = [];
+    for (const s0 of specs({ styles: ['tiles'], n: 40, variants: 'cycle', logo: { id: 'tiles-logo', colour: null, place: null, size: 'm' } })) {
+      const s = n++ % 2 ? withPhoto(s0) : s0, sc = sceneOf(s);
+      expect(sc.tiles!.some((t) => t.kind === 'colour'), show(s)).toBe(true);
+      for (const f of [...check(sc).map((x) => `${x.rule} ${x.part} ${x.msg}`), ...tileFailures(s, sc)]) fails.push(`${show(s)}: ${f}`);
+      const L = sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'logo');
+      if (!L) continue;
+      drawn++;
+      if (sc.tiles!.some((t) => t.kind === 'colour' && L.box.x >= t.r.x - 0.5 && L.box.x + L.box.w <= t.r.x + t.r.w + 0.5 && L.box.y >= t.r.y - 0.5 && L.box.y + L.box.h <= t.r.y + t.r.h + 0.5)) inColour++;
+    }
+    expect(fails.slice(0, 5)).toEqual([]);
+    expect(n).toBe(320);
+    expect(drawn).toBeGreaterThan(300);
+    // the rest found no colour tile with room (in 9:16 a colour tile may lie in a story zone): tileFailures holds that
+    expect(inColour / drawn).toBeGreaterThan(0.9);
+    process.stdout.write(`R38 S2: ${n} designs with a logo, ${drawn} drew it, ${inColour} in a colour tile\n`);
+    // counts picked with no colour module: the logo still lies inside one tile and keeps off the text
+    for (let i = 0; i < 40; i++) {
+      const s = T({ format: FORMAT_LIST[i % 4], logo: { id: 'tiles-logo', colour: null, place: null, size: 'm' }, pick: { ...defaultSpec().pick, modules: { graphic: 1, photo: 0, colour: 0 } } }, seedSet(i)), sc = sceneOf(s);
+      expect(sc.tiles!.some((t) => t.kind === 'colour')).toBe(false);
+      expect([...check(sc).map((x) => `${x.rule} ${x.part} ${x.msg}`), ...tileFailures(s, sc)], show(s)).toEqual([]);
+    }
+  }, 600000);
+
+  test('S4: the 16 library graphics as Tiles draws them stay whole inside their box, drawn with no clip', () => {
+    const lib = TILES_GRAPHICS.filter((n) => !TILES_OWN.includes(n));
+    expect(lib.length).toBe(16);
+    for (const name of lib) for (const f of ['1:1', '9:16'] as const) for (let i = 0; i < 4; i++) {
+      const s = T({ format: f, pick: { ...defaultSpec().pick, motif: name, modules: { graphic: 1, photo: 0, colour: 1 } } }, seedSet(i * 5 + 2)), sc = sceneOf(s);
+      const g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && x.name === name);
+      expect(g, `${name} ${f} ${i}: not drawn`).toBeDefined();
+      const [W, H] = FORMATS[f], R = new Raster(W, H, '#FFFFFF'), B = g!.box;
+      GRAPHICS[name].draw(R as unknown as CanvasRenderingContext2D, g!, skip(rng(g!.seed), g!.skip), clock(null));
+      let out = 0, inn = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const k = (y * W + x) * 3;
+        if (R.px[k] === 255 && R.px[k + 1] === 255 && R.px[k + 2] === 255) continue;
+        if (x >= B.x - 1 && x < B.x + B.w + 1 && y >= B.y - 1 && y < B.y + B.h + 1) inn++; else out++;
+      }
+      expect(out, `${name} ${f} ${i}: pixels outside its box`).toBe(0);
+      expect(inn, `${name} ${f} ${i}: nothing drawn`).toBeGreaterThan(0);
+    }
+  }, 600000);
+
+  test('S4: wholeBox rounds quarter to whole cells and dots to whole steps, inside the room', () => {
+    const room = { x: 100, y: 50, w: 270, h: 410 };
+    const q = wholeBox('quarter', room, { cols: 4 }, 1080), c = q.box.w / 4;
+    expect(q.box.h / c).toBeCloseTo(Math.round(q.box.h / c), 6);
+    const d = wholeBox('dots', room, { pitch: 0.22 }, 1080), st = d.ps.pitch * 1080;
+    expect(st).toBeLessThanOrEqual(270);
+    for (const b of [q.box, d.box]) { expect(b.x).toBeGreaterThanOrEqual(room.x - 1e-6); expect(b.y).toBeGreaterThanOrEqual(room.y - 1e-6); expect(b.x + b.w).toBeLessThanOrEqual(room.x + room.w + 1e-6); expect(b.y + b.h).toBeLessThanOrEqual(room.y + room.h + 1e-6); }
+  });
+
+  test('S5: every treatment picked by hand, with a test photo: 9.2 and every tile rule; the picked treatment is drawn', () => {
+    const all = treatmentsFor('tiles');
+    expect(all).toEqual([...TREATMENTS, 'tile']);
+    for (const tr of all) {
+      const fails: string[] = [];
+      let drew = 0;
+      for (const s0 of specs({ styles: ['tiles'], n: 15, variants: 'cycle' })) {
+        const s = { ...s0, photo: { id: PHOTO, treatment: tr, place: null } }, sc = sceneOf(s);
+        for (const f of [...check(sc).map((x) => `${x.rule} ${x.part} ${x.msg}`), ...tileFailures(s, sc)]) fails.push(`${tr} ${show(s)}: ${f}`);
+        const g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && x.name === 'photo');
+        if (g && g.params.treat === tr) drew++;
+      }
+      expect(fails.slice(0, 5)).toEqual([]);
+      // posterise needs three colours (review R15 S1): a palette with fewer gives the favourite; every other is drawn as picked
+      expect(drew, tr).toBeGreaterThan(tr === 'posterise' ? 0 : 110);
+    }
+  }, 600000);
+
+  test('S5: Tile picked in another style reads as unpicked (spec 8.9)', () => {
+    for (let i = 0; i < 20; i++) {
+      const s = { ...defaultSpec(seedSet(i)), style: 'swiss' as const, photo: { id: PHOTO, treatment: 'tile', place: null } }, P = choosePalette(s);
+      expect(treatOf(s, P).name).toBe(treatOf({ ...s, photo: { ...s.photo, treatment: null } }, P).name);
     }
   });
 });

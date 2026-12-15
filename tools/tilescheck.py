@@ -1,6 +1,6 @@
 """Tiles in the app (spec 8.12, 10.3, row R38), for npm run smoke (part `tiles`): the Modules steppers, the layout
 picker and Focus are at least 48 px and write `pick.modules`, `pick.layout` and `photo.focus`; the count line shows how
-many modules the design has; Shuffle keeps `pick.modules` and a style change clears it; every screen of a Tiles design
+many modules the design has, on the page of the Colour stepper; Shuffle keeps `pick.modules` and a style change clears it; every screen of a Tiles design
 in Advanced has no scroll, nothing cut, every control at least 48 px (appcheck's LAYOUT_JS), at both phone sizes."""
 import tempfile
 from common import idle, open_app
@@ -62,6 +62,9 @@ def run(b, url, fail):
             total = sum(drawn[x] for x in ['text', 'graphic', 'photo', 'colour'])
             if not line or not line.startswith(f'{total} of 9'):
                 fail(f'{at}: the count line says {line!r}, the design has {total} modules')
+        # review R38 S3: the count line is on the page of the Colour stepper (spec 10.3: the line under the steppers)
+        if find(pg, 'layout', '[data-ctl-next="modules.colour"]') and not pg.query_selector('[data-row="modules-count"]'):
+            fail(f'{at}: the count line is not on the page of the Colour stepper')
         # the layout picker writes pick.layout and the design draws it
         if find(pg, 'layout', '[data-ctl-next="pick.layout"]'):
             big(pg, '[data-ctl-next="pick.layout"]', 'the layout picker', at, fail)

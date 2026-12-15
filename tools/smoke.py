@@ -69,6 +69,8 @@ LOGO_LOW_SHARE = 0.01
 # text size. Measured with the real fonts on 14 Dec 2026: 0, 0, 2 and 0 of 1200 layers flagged in 1:1, 3:4, 9:16 and A
 # (0.2% at most); the ceiling is that plus a margin, so it cannot grow unseen.
 TILES_FLAG_CEILING = 0.02
+# The treatments a photo can be given by hand (spec 8.9, 8.12): the smoke run draws Tiles in each (review R38 S5)
+TREATMENTS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither', 'tile']
 
 
 def fail(msg, spec=None):
@@ -862,7 +864,8 @@ with served() as url, browser() as b:
         if kerrors:
             fail('kept pixels: page errors ' + '; '.join(kerrors[:3]))
         kpg.close()
-        for style in STYLES:
+        # Tiles too (review R38 E1): its run adds every tile rule, the fields of a library palette among them
+        for style in STYLES + ['tiles']:
             for shelf in pg.evaluate('() => window.__rstr.library.shelves()'):
                 n = max(N // 2, len(pg.evaluate('([s, sh]) => window.__rstr.library.picker(s, true, sh)', [style, shelf])))
                 r = pg.evaluate('(o) => window.__rstr.proof.library(o)', {'style': style, 'shelf': shelf, 'n': n})
@@ -1049,10 +1052,17 @@ with served() as url, browser() as b:
             # 9.2 and every tile rule over N seed sets, light and dark, every text variant (1, 3, 8 title words; every
             # slot on and each alone); with each test photo; each layout and graphic picked; each palette; marks
             tiles_run(f'{fmt}', {'formats': [fmt], 'n': N})
+            # review R38 M1: with the photo, every text variant crossed with N/7 seed sets (was each variant on a
+            # seventh of N, in turn)
             for pid in ['test-portrait', 'test-landscape']:
-                r = tiles_run(f'{fmt} photo {pid}', {'formats': [fmt], 'n': N, 'variants': 'cycle', 'photo': {'id': pid, 'treatment': None, 'place': None}})
+                r = tiles_run(f'{fmt} photo {pid}', {'formats': [fmt], 'n': max(1, N // 7), 'photo': {'id': pid, 'treatment': None, 'place': None}})
                 if r['photos'] < r['count'] * 0.9:
                     fail(f'tiles {fmt} photo {pid}: the photo drawn in only {r["photos"]} of {r["count"]}')
+            # review R38 S5 (spec 9.4: 9.2 in every treatment): each treatment picked by hand, the tile rules too
+            for tr in TREATMENTS:
+                r = tiles_run(f'{fmt} photo treatment {tr}', {'formats': [fmt], 'n': max(10, N // 10), 'variants': 'cycle', 'photo': {'id': 'test-portrait', 'treatment': tr, 'place': None}})
+                if r['photos'] < r['count'] * 0.9:
+                    fail(f'tiles {fmt} photo treatment {tr}: the photo drawn in only {r["photos"]} of {r["count"]}')
             tiles_run(f'{fmt} picked', {'formats': [fmt], 'n': max(10, N // 10), 'picks': 'each', 'variants': 'cycle'})
             tiles_run(f'{fmt} each palette', {'formats': [fmt], 'n': max(10, N // 10), 'palettes': True, 'variants': 'cycle'})
             # every pairing with its real files, as R21 measured Brutalist's (spec 8.12: a face that does not fit is
@@ -1062,6 +1072,11 @@ with served() as url, browser() as b:
                 fail(f'tiles {fmt}: not every pairing drew with its own fonts')
             for level in ['light', 'full']:
                 tiles_run(f'{fmt} marks {level}', {'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'marks': level, 'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}})
+            # review R38 S2: with a logo (the test SVG and PNG), the logo inside one tile, in a colour tile where one has
+            # room, and 9.2 (the logo's own rules among them)
+            for kind in ['svg', 'png']:
+                pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [kind, 'test-logo-' + kind])
+                tiles_run(f'{fmt} logo {kind}', {'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'm'}, **({'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}} if kind == 'png' else {})})
             # eight layers of every level: drawn or flagged, nothing under 24 px, the flagged share under its ceiling
             r = pg.evaluate('(o) => window.__rstr.proof.eightLayers(o)', {'format': fmt, 'n': max(12, N // 8)})
             share = r['flagged'] / max(1, r['layers'])
@@ -1076,7 +1091,8 @@ with served() as url, browser() as b:
                 fail(f'tiles {fmt} eight layers: ' + '; '.join(f['failures'][:4]), f['spec'])
             # the photo on pixels: whatever it paints lies inside its tile
             leaks = n_ph = 0
-            for i in range(max(6, N // 20)):
+            # review R38 M1: 50 designs per format at N = 200 (was 10)
+            for i in range(max(6, N // 4)):
                 spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "tiles"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.marks = i % 3 ? "off" : "light"; x.finish = "clean"; x.params = {}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: null, place: null, focus: {x: (i % 5) / 4, y: (i % 3) / 2}}; x.seeds = {layout: 9100 + i * 7919, colour: 9200 + i, graphic: 9300 + i * 31, type: 9400 + i}; return x; }', [fmt, i])
                 r = pg.evaluate('(s) => window.__rstr.tilePhotoLeak(s)', spec)
                 n_ph += r['photos']

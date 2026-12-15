@@ -6,13 +6,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { contrast, luminance } from '../src/engine/colour';
-import { choosePalette } from '../src/engine/layout';
+import { choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
-import { runLibrary, seedSet } from '../src/engine/proof';
+import { runLibrary, seedSet, tileFailures, textVariants } from '../src/engine/proof';
 import { defaultSpec, STYLE_IDS } from '../src/engine/spec';
 import { PALETTES } from '../src/data/palettes';
 import { chroma, complete, OWN_LISTS, LIBRARY, libraryPalette, pickerList, SHELVES, shelfOf, shelvesIn, TAGS, tagsOf } from '../src/data/palettes/library';
-import { servesTiles } from '../src/data/palettes/fields';
+import { fieldsOfForm, servesTiles } from '../src/data/palettes/fields';
+import { FORMAT_LIST } from '../src/engine/formats';
 import { RISO } from '../src/data/palettes/library/riso';
 import { FLAT } from '../src/data/palettes/library/movement';
 import { WADA } from '../src/data/palettes/library/wada';
@@ -217,4 +218,25 @@ describe('9.2 with Any style on: every library palette on every style (stub meas
       expect(r.failures.map((f) => `${f.spec.pick.palette} ${f.spec.format} ${f.spec.mode}: ${f.failures.map((x) => `${x.rule} ${x.part} ${x.msg}`).join('; ')}`)).toEqual([]);
     }, 600000);
   }
+});
+
+describe('Tiles on a library palette: the tile rules (review R38 E1, spec 8.12)', () => {
+  // 33 of the 54 palettes Tiles is offered complete four fields in one form and three in the other; before the fix the
+  // fourth field's tiles took the first field's colour in the shorter form, beside a tile of that colour (42 of 216)
+  test('every palette Tiles is offered, nine modules, both modes, every format: no two neighbours share a field, paper at most a third', () => {
+    const pals = LIBRARY.filter(servesTiles), V = textVariants(), fails: string[] = [];
+    expect(pals.some((p) => fieldsOfForm(p.light).length !== fieldsOfForm(p.dark).length)).toBe(true);
+    let n = 0;
+    for (const p of pals) for (let i = 0; i < 8; i++) {
+      const s = defaultSpec(seedSet(i * 13 + 1));
+      s.style = 'tiles'; s.format = FORMAT_LIST[i % 4]; s.mode = Math.floor(i / 4) % 2 ? 'dark' : 'light';
+      s.text = structuredClone(V[i % 3].text);
+      s.pick = { ...s.pick, palette: p.id, modules: { graphic: 2, photo: 0, colour: 3 } };
+      const sc = solve(s, stubMeasure).scene;
+      n++;
+      for (const f of tileFailures(s, sc)) fails.push(`${p.id} ${s.format} ${s.mode}: ${f}`);
+    }
+    expect(n).toBe(pals.length * 8);
+    expect(fails.slice(0, 10)).toEqual([]);
+  }, 600000);
 });

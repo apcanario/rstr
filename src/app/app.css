@@ -60,6 +60,8 @@ header { display: flex; align-items: center; gap: 6px; height: 48px; flex: none;
 .rerolls svg { width: 18px; height: 18px; }
 
 .tiles { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; }
+/* review R38 M8: a style tile alone on its page (Tiles, the fifth) spans the row, so its blurb is not cut */
+.tiles > .tile:only-child { grid-column: 1 / -1; }
 /* R38: Tiles' Focus pad, the photo whole with the focus marked: a tap sets it */
 button.focuspad { flex: 1; min-height: 48px; height: 100%; padding: 0; background: #0e0e10; }
 button.focuspad canvas { width: 100%; height: 100%; display: block; }

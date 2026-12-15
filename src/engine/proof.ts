@@ -5,7 +5,7 @@ import { choosePairing, partCtx, solve, type Use } from './layout';
 import { PAIRINGS, weightsOffered } from '../data/pairings';
 import type { Measure } from './measure';
 import { mix, rng } from './rng';
-import type { Item, Scene, TextItem } from './scene';
+import type { GraphicItem, Item, Scene, TextItem } from './scene';
 import { coverOf } from './cover';
 import { contains, overlaps, rectQuad, type Rect } from './geom';
 import { contrast } from './colour';
@@ -170,6 +170,8 @@ export function runLibrary(m: Measure, o: { style: StyleId; shelf: Shelf; n?: nu
     s.marks = i % 3 === 0 ? 'full' : 'off';
     s.pick = { ...s.pick, palette: list[Math.floor(((i - start) * list.length) / n) % list.length].id };
     used.add(s.pick.palette!);
+    // Tiles: every third design at the most modules nine allows, where a tiling needs the most fields (review R38 E1)
+    if (o.style === 'tiles' && i % 3 === 1) s.pick.modules = { graphic: 4, photo: 0, colour: 3 };
     const { scene } = solve(s, m, resolve?.(s));
     r.count++;
     if (scene.layout === 'fallback' && r.fallbacks++ < 20) r.fallbackSpecs.push(s);
@@ -179,6 +181,8 @@ export function runLibrary(m: Measure, o: { style: StyleId; shelf: Shelf; n?: nu
       for (const l of labelsOf(scene, s)) if (!l.ok) f.push({ rule: 0, part: 'mark', msg: `label "${l.label}" from ${l.src}` });
     }
     if (scene.palette !== s.pick.palette) f.push({ rule: 0, part: 'palette', msg: `drew ${scene.palette}, picked ${s.pick.palette}` });
+    // Tiles (review R38 E1): every tile rule too, the fields of a library palette among them
+    if (o.style === 'tiles') for (const x of tileFailures(s, scene)) f.push({ rule: 0, part: 'tile', msg: x });
     if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
   }
   r.palettes = used.size;
@@ -821,7 +825,7 @@ export function tileFailures(s: Spec, sc: Scene): string[] {
   // nothing a module draws lies outside its tile; everything on a field is in its text colour
   for (const it of sc.items) {
     if (it.kind === 'graphic' && it.layer === 'mark') continue;
-    if (it.kind === 'graphic' && it.name === 'logo') continue;
+    if (it.kind === 'graphic' && it.name === 'logo') { out.push(...logoTile(sc, it)); continue; }
     const ti = it.tile;
     if (ti === undefined) { out.push(`${it.kind} drawn in no tile`); continue; }
     const t = tiles[ti];
@@ -848,6 +852,23 @@ export function tileFailures(s: Spec, sc: Scene): string[] {
   return out;
 }
 
+/**
+ * The logo in Tiles (spec 8.12, review R38 S2): inside one tile, never across an edge, and in a colour tile where the
+ * design has one with room for it at the size drawn (the logo tries every colour tile at every size first).
+ */
+function logoTile(sc: Scene, it: Item): string[] {
+  const tiles = sc.tiles ?? [], i = tiles.findIndex((t) => contains(rectQuad(t.r), it.quad, 0.5));
+  if (i < 0) return ['the logo lies across a tile edge'];
+  if (tiles[i].kind === 'colour') return [];
+  const b = (it as GraphicItem).box, pad = sc.w / 24, story = sc.format === '9:16';
+  const room = tiles.findIndex((t) => {
+    if (t.kind !== 'colour') return false;
+    let y0 = t.r.y + pad, y1 = t.r.y + t.r.h - pad;
+    if (story) { y0 = Math.max(y0, STORY_TEXT_TOP); y1 = Math.min(y1, STORY_TEXT_BOTTOM); }
+    return t.r.w - 2 * pad >= b.w - 1e-6 && y1 - y0 >= b.h - 1e-6;
+  });
+  return room >= 0 ? [`the logo in a ${tiles[i].kind} tile, colour tile ${room} has room`] : [];
+}
 
 /**
  * Tiles' rules over a proof run (R38): 9.2 rules 1 to 5 and every tile rule of `tileFailures` on each spec of `specs(o)`

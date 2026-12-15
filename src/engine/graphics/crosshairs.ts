@@ -45,7 +45,8 @@ export const crosshairs: Graphic = {
         for (; k < 8 && hits(x, y); k++) { x = R.x + at(cols, r()) * R.w; y = R.y + at(rows, r()) * R.h; }
         if (hits(x, y) && n > 1) continue;
       }
-      const e = L * T.rev(i * 0.15);
+      // inside (not a ranged parameter; Tiles, review R38 S4): the arms end at the box's sides, where the clip would end them
+      const e0 = L * T.rev(i * 0.15), e = Number(g.params.inside) > 0 ? Math.min(e0, x - R.x, R.x + R.w - x, y - R.y, R.y + R.h - y) : e0;
       ctx.fillStyle = C.a;
       ctx.fillRect(x - e, y - lw / 2, 2 * e, lw);
       ctx.fillRect(x - lw / 2, y - e, lw, 2 * e);

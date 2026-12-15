@@ -5,8 +5,9 @@
  * leading from the layout stream, scaled to the largest size at which every line fits (normal) or 0.7 of it (small),
  * never stretched. Statements in the text serif at their level's size, with a short rule under the first block where a
  * typed line break makes two. A list: rows of key and value, a hairline between rows. A figure: one or two values set
- * very large, a hairline between two, the keys small beneath. Nothing under 24 px at 1080; what cannot fit at 24 px is
- * shortened with an ellipsis, and the layer is flagged on its row (8.6).
+ * very large, a hairline between two, the keys small beneath; where the values cannot be set at 120 px, a list. Nothing
+ * under its level's least size (24 px at 1080 for the title); what cannot fit there is shortened with an ellipsis, and the
+ * layer is flagged on its row (8.6).
  */
 import { mkRect, mkText } from '../../items';
 import type { Measure, Metrics } from '../../measure';
@@ -14,7 +15,7 @@ import type { FontRef, Item, Run } from '../../scene';
 import { LEVEL_SLOT, pairsOf, stringOf, type InfoPair, type TextLayer } from '../../spec';
 import { inkW, wrap } from '../../text';
 import { choice, withDrawn } from '../../controls';
-import { FIGURE_SIZE, KEY_SIZE, LIST_SIZE, STATEMENT_SIZE, TILE_MIN, tileColours, titleText } from '../shared/tiles';
+import { figureGeometry, FIGURE_SIZE, LIST_SIZE, STATEMENT_SIZE, TILE_MIN, tileColours, titleText } from '../shared/tiles';
 import type { LevelSet, LevelSets, TypePart } from '../types';
 import type { Rect } from '../../geom';
 
@@ -105,16 +106,19 @@ export const tilesType: TypePart = {
         if (b) text('line0', display, b.px, runsOf(b, I.x, I.y, lh));
       }
       function setStatement(L: TextLayer, I: Rect) {
-        const s = stringOf(L).trim(), hi = (STATEMENT_SIZE[L.level as keyof typeof STATEMENT_SIZE] ?? [24, 28])[1], lh = 1.22;
+        // never under its level's least size (review R38 S1): where the words do not fit there, they are shortened at
+        // it with an ellipsis and the layer is flagged on its row (8.6)
+        const [lo0, hi] = STATEMENT_SIZE[L.level as keyof typeof STATEMENT_SIZE] ?? [24, 28], lo = Math.max(min, lo0 * k);
+        const s = stringOf(L).trim(), lh = 1.22;
         const nl = s.indexOf('\n'), two = nl > 0 && s.slice(nl + 1).trim() ? [s.slice(0, nl).trim(), s.slice(nl + 1).trim()] : null;
         if (!two) {
-          let b = largestFit(m, s, serif, hi * k, min, I.w, I.h, lh, 99);
-          if (!b && force) b = shortFit(m, s, serif, min, I.w, I.h, lh, 99);
+          let b = largestFit(m, s, serif, hi * k, lo, I.w, I.h, lh, 99);
+          if (!b && force) b = shortFit(m, s, serif, Math.ceil(lo), I.w, I.h, lh, 99);
           if (b) text('line0', serif, b.px, runsOf(b, I.x, I.y, lh));
           return;
         }
         // two blocks at one size, a short rule between them
-        for (let px = Math.floor(hi * k); px >= Math.ceil(min); px--) {
+        for (let px = Math.floor(hi * k); px >= Math.ceil(lo); px--) {
           const a = block(m, wrap(m, two[0], serif, px, 0, I.w), serif, px, lh), z = block(m, wrap(m, two[1], serif, px, 0, I.w), serif, px, lh);
           const gap = px * 0.55, rule = Math.max(2, px * 0.07);
           if (a.w > I.w || z.w > I.w || a.h + 2 * gap + rule + z.h > I.h) continue;
@@ -124,8 +128,8 @@ export const tilesType: TypePart = {
           return;
         }
         // no size holds both: the words as one block
-        let b = largestFit(m, s.replace(/\s*\n\s*/g, ' '), serif, hi * k, min, I.w, I.h, lh, 99);
-        if (!b) b = shortFit(m, s.replace(/\s*\n\s*/g, ' '), serif, min, I.w, I.h, lh, 99);
+        let b = largestFit(m, s.replace(/\s*\n\s*/g, ' '), serif, hi * k, lo, I.w, I.h, lh, 99);
+        if (!b) b = shortFit(m, s.replace(/\s*\n\s*/g, ' '), serif, Math.ceil(lo), I.w, I.h, lh, 99);
         if (b) text('line0', serif, b.px, runsOf(b, I.x, I.y, lh));
       }
       function setList(pairs: InfoPair[], I: Rect) {
@@ -161,20 +165,23 @@ export const tilesType: TypePart = {
           }
           return true;
         };
-        for (let px = Math.floor(hi * k); px >= Math.ceil(min); px--) if (tryAt(px, false)) return;
-        tryAt(Math.ceil(min), true);
+        // never under the list's least size (review R38 S1): there the words are shortened and the layer flagged
+        const lo = Math.max(min, LIST_SIZE[0] * k);
+        for (let px = Math.floor(hi * k); px >= Math.ceil(lo); px--) if (tryAt(px, false)) return;
+        tryAt(Math.ceil(lo), true);
       }
       function setFigure(pairs: InfoPair[], I: Rect) {
-        const [, hi] = FIGURE_SIZE, two = pairs.length > 1, gapX = Math.max(8, I.w * 0.06), colW = two ? (I.w - gapX) / 2 : I.w;
-        for (let px = Math.floor(hi * k); px >= Math.ceil(min); px = px > 60 ? Math.floor(px * 0.96) : px - 1) {
-          const kp = Math.max(min, Math.min(KEY_SIZE[1] * k, px * 0.2)), last = px <= Math.ceil(min);
-          // the keys are small and shortened to their column where they must be; a value only at the least size
-          const vals = pairs.map((p) => (last ? cut(p.v.trim(), serif, px, colW) : p.v.trim())), ks = pairs.map((p) => cut(p.k.trim(), keys, kp, colW));
-          if (vals.some((v, j) => !v && pairs[j].v.trim())) continue;
+        // values 120 to 220 px at 1080 (spec 8.12); where they cannot be set at 120 in this tile, the pairs are set as a
+        // list (review R38 S1: they used to fall to 24 px)
+        const [lo, hi] = FIGURE_SIZE, two = pairs.length > 1, least = Math.ceil(lo * k);
+        for (let px = Math.floor(hi * k); px >= least; px = px > least ? Math.max(least, Math.min(px - 1, Math.floor(px * 0.96))) : least - 1) {
+          const { kp, gapX, col: colW, gapY } = figureGeometry(I.w, k, two, px);
+          // the keys are small and shortened to their column where they must be
+          const vals = pairs.map((p) => p.v.trim()), ks = pairs.map((p) => cut(p.k.trim(), keys, kp, colW));
           const vm = vals.map((v) => m(v || ' ', serif, px)), km = ks.map((s) => m(s || ' ', keys, kp));
           if (vm.some((x, j) => vals[j] && inkW(x) > colW) || km.some((x, j) => ks[j] && inkW(x) > colW)) continue;
           const asc = Math.max(...vm.map((x) => x.ascent)), desc = Math.max(...vm.map((x) => x.descent)), kasc = Math.max(...km.map((x) => x.ascent)), kdesc = Math.max(...km.map((x) => x.descent));
-          const gapY = Math.max(kp * 0.6, px * 0.12), h = asc + desc + (ks.some(Boolean) ? gapY + kasc + kdesc : 0);
+          const h = asc + desc + (ks.some(Boolean) ? gapY + kasc + kdesc : 0);
           if (h > I.h) continue;
           pairs.forEach((_, j) => {
             const x0 = I.x + (two ? j * (colW + gapX) : 0);
@@ -184,6 +191,7 @@ export const tilesType: TypePart = {
           if (two) hair({ x: I.x + colW + gapX / 2 - Math.max(0.75, k), y: I.y, w: Math.max(1.5, 2 * k), h });
           return;
         }
+        setList(pairs, I);
       }
       function cut(s: string, f: FontRef, px: number, w: number): string {
         if (!s || inkW(m(s, f, px)) <= w) return s;
