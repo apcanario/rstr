@@ -1040,6 +1040,10 @@ with served() as url, browser() as b:
         t9 = time.time()
         pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
         pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-landscape', 4000, 2600, 11])
+        # R39: two more test photos, so a design holds four
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-square', 3000, 3000, 13])
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-tall', 2400, 4000, 17])
+        FOUR_PHOTOS = {'id': 'test-portrait', 'treatment': None, 'place': None, 'more': [{'id': 'test-landscape', 'treatment': 'threshold'}, {'id': 'test-square', 'treatment': None, 'focus': {'x': 0.2, 'y': 0.8}}, {'id': 'test-tall', 'treatment': 'tile'}]}
         def tiles_run(label, o):
             r = pg.evaluate('(o) => window.__rstr.proof.tiles(o)', o)
             print(f'tiles {label}: {r["count"]} designs, {r["photos"]} with the photo drawn, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
@@ -1058,6 +1062,12 @@ with served() as url, browser() as b:
                 r = tiles_run(f'{fmt} photo {pid}', {'formats': [fmt], 'n': max(1, N // 7), 'photo': {'id': pid, 'treatment': None, 'place': None}})
                 if r['photos'] < r['count'] * 0.9:
                     fail(f'tiles {fmt} photo {pid}: the photo drawn in only {r["photos"]} of {r["count"]}')
+            # R39: four test photos, one per photo module (the stream's counts: one module per photo), 9.2 and every tile
+            # rule (each photo in its own module, in list order, none twice) over N seed sets in light and dark
+            r = tiles_run(f'{fmt} four photos', {'formats': [fmt], 'n': N, 'variants': 'cycle', 'photo': FOUR_PHOTOS})
+            print(f'tiles {fmt} four photos: {r["photoItems"]} photos drawn in {r["count"]} designs')
+            if r['photoItems'] != 4 * r['count']:
+                fail(f'tiles {fmt} four photos: {r["photoItems"]} photos drawn in {r["count"]} designs, want four in each')
             # review R38 S5 (spec 9.4: 9.2 in every treatment): each treatment picked by hand, the tile rules too
             for tr in TREATMENTS:
                 r = tiles_run(f'{fmt} photo treatment {tr}', {'formats': [fmt], 'n': max(10, N // 10), 'variants': 'cycle', 'photo': {'id': 'test-portrait', 'treatment': tr, 'place': None}})
@@ -1090,12 +1100,13 @@ with served() as url, browser() as b:
             for f in r['failures'][:5]:
                 fail(f'tiles {fmt} eight layers: ' + '; '.join(f['failures'][:4]), f['spec'])
             # the photo on pixels: whatever it paints lies inside its tile
-            leaks = n_ph = 0
+            leaks = n_ph = n_items = 0
             # review R38 M1: 50 designs per format at N = 200 (was 10)
             for i in range(max(6, N // 4)):
-                spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "tiles"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.marks = i % 3 ? "off" : "light"; x.finish = "clean"; x.params = {}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: null, place: null, focus: {x: (i % 5) / 4, y: (i % 3) / 2}}; x.seeds = {layout: 9100 + i * 7919, colour: 9200 + i, graphic: 9300 + i * 31, type: 9400 + i}; return x; }', [fmt, i])
+                spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "tiles"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.marks = i % 3 ? "off" : "light"; x.finish = "clean"; x.params = {}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: null, place: null, focus: {x: (i % 5) / 4, y: (i % 3) / 2}, ...(i % 3 === 2 ? {more: [{id: i % 2 ? "test-portrait" : "test-landscape", treatment: null}, {id: "test-square", treatment: null, focus: {x: 0.9, y: 0.1}}, {id: "test-tall", treatment: null}]} : {})}; x.seeds = {layout: 9100 + i * 7919, colour: 9200 + i, graphic: 9300 + i * 31, type: 9400 + i}; return x; }', [fmt, i])
                 r = pg.evaluate('(s) => window.__rstr.tilePhotoLeak(s)', spec)
-                n_ph += r['photos']
+                n_ph += 1 if r["photos"] else 0
+                n_items += r["photos"]
                 if r['outside']:
                     leaks += 1
                     fail(f'tiles {fmt}: the photo changed {r["outside"]} pixels outside its tile', spec)
@@ -1104,7 +1115,7 @@ with served() as url, browser() as b:
                 a = pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec)
                 if a != pg.evaluate('(s) => window.__rstr.pixels(s, true)', spec):
                     fail(f'tiles {fmt}: the same spec drew different pixels', spec)
-            print(f'tiles {fmt} photo on pixels: {n_ph} designs, {leaks} with pixels outside the tile; same spec, same pixels')
+            print(f'tiles {fmt} photo on pixels: {n_ph} designs ({n_items} photos; every third with four), {leaks} with pixels outside the tile; same spec, same pixels')
             # the variety tests of 8.12, through Shuffle's guard
             v = pg.evaluate('([f]) => window.__rstr.proof.variety("tiles", f, 300)', [fmt])
             print(f'tiles {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')

@@ -783,19 +783,26 @@ export function logoSharp(spec: Spec, use: Use = {}, wrong = false): { logo: num
 export function tilePhotoLeak(spec: Spec, use: Use = {}): { photos: number; outside: number; inside: number } {
   const sc0: Scene = sceneOf(spec, browserMeasure(), use);
   const sc: Scene = { ...sc0, items: sc0.items.filter((i) => !(i.kind === 'graphic' && i.layer === 'mark')) };
-  const at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'photo');
-  if (at < 0) return { photos: 0, outside: 0, inside: 0 };
-  const g = sc.items[at] as import('./scene').GraphicItem, W = sc.w, H = sc.h;
-  const a = canvas(W, H), b = canvas(W, H);
+  // every photo drawn (R39: up to four in Tiles), each painted alone against the Scene without it; `inside` is the
+  // fewest pixels any one photo changed in its tile
+  const ats = sc.items.flatMap((i, k) => (i.kind === 'graphic' && i.name === 'photo' ? [k] : []));
+  if (!ats.length) return { photos: 0, outside: 0, inside: 0 };
+  const W = sc.w, H = sc.h, a = canvas(W, H);
   paint(a, sc, null);
-  paint(b, { ...sc, items: sc.items.filter((_, i) => i !== at) }, null);
-  const da = a.getImageData(0, 0, W, H).data, db = b.getImageData(0, 0, W, H).data, r = g.box;
-  let outside = 0, inside = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4;
-    if (da[i] === db[i] && da[i + 1] === db[i + 1] && da[i + 2] === db[i + 2]) continue;
-    const inBox = x >= Math.floor(r.x) - 1 && x < Math.ceil(r.x + r.w) + 1 && y >= Math.floor(r.y) - 1 && y < Math.ceil(r.y + r.h) + 1;
-    if (inBox) inside++; else outside++;
+  const da = a.getImageData(0, 0, W, H).data;
+  let outside = 0, inside = Infinity;
+  for (const at of ats) {
+    const g = sc.items[at] as import('./scene').GraphicItem, b = canvas(W, H), r = g.box;
+    paint(b, { ...sc, items: sc.items.filter((_, i) => i !== at) }, null);
+    const db = b.getImageData(0, 0, W, H).data;
+    let n = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (da[i] === db[i] && da[i + 1] === db[i + 1] && da[i + 2] === db[i + 2]) continue;
+      const inBox = x >= Math.floor(r.x) - 1 && x < Math.ceil(r.x + r.w) + 1 && y >= Math.floor(r.y) - 1 && y < Math.ceil(r.y + r.h) + 1;
+      if (inBox) n++; else outside++;
+    }
+    inside = Math.min(inside, n);
   }
-  return { photos: 1, outside, inside };
+  return { photos: ats.length, outside, inside };
 }

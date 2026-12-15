@@ -16,6 +16,7 @@ import type { FontRef } from '../../scene';
 import { hasContent, MODULE_MAX, pairsOf, stringOf, type Level, type Modules, type Spec, type TextLayer } from '../../spec';
 import { wrap, inkW } from '../../text';
 import { logoOf } from '../../logo';
+import { photosOf } from '../../photo';
 
 export const TILE_COLS = 6;
 /** Rows of the grid (spec 8.12): 6 in 1:1, 8 in 3:4 and A, 10 in 9:16. */
@@ -61,7 +62,7 @@ export const MODULES_MAX = 9, MODULES_MIN = 3;
 
 /**
  * The counts of the other three kinds (spec 8.12): `pick.modules` where set, else the layout stream's (five to eight
- * modules: one photo module with a photo and none without, one to three graphic, the rest colour; with a logo, at
+ * modules: one photo module per photo (R39: up to four; none without), one to three graphic, the rest colour; with a logo, at
  * least one colour module). Over nine with the
  * text, colour modules are left out first, then graphic, then photo; under three, colour modules are added. `r` is
  * drawn twice whatever is set, so a pick moves nothing else.
@@ -72,7 +73,7 @@ export function moduleCounts(spec: Spec, nText: number, r: Rng): Modules {
   const set = spec.pick.modules;
   if (set) m = { ...set };
   else {
-    const photo = spec.photo ? 1 : 0, graphic = 1 + Math.floor(ug * 3), target = 5 + Math.floor(ut * 4);
+    const photo = photosOf(spec).length, graphic = 1 + Math.floor(ug * 3), target = 5 + Math.floor(ut * 4);
     m = { graphic, photo, colour: Math.max(0, Math.min(MODULE_MAX.colour, target - nText - photo - graphic)) };
     // a design with little text still reaches five where the graphic modules can make it up
     const short = 5 - (nText + m.photo + m.graphic + m.colour);
@@ -356,7 +357,7 @@ const memo = new Map<string, TilePlan | null>();
  * form of every palette asks for the same plan.
  */
 export function tilePlan(spec: Spec, W: number, H: number, k: number): TilePlan | null {
-  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.modules ?? null, spec.pick.layout, spec.params['layout.size'] ?? null, spec.params['type.case'] ?? null, !!spec.photo, !!logoOf(spec.logo?.id)]);
+  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.modules ?? null, spec.pick.layout, spec.params['layout.size'] ?? null, spec.params['type.case'] ?? null, photosOf(spec).length, !!logoOf(spec.logo?.id)]);
   if (memo.has(key)) return memo.get(key)!;
   const p = makePlan(spec, W, H, k);
   if (memo.size > 4000) memo.clear();

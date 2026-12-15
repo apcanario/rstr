@@ -4,10 +4,10 @@
  */
 import { freshDraw, pushRecent } from '../engine/proof';
 import { facetOfParam } from '../engine/controls';
-import { PHOTO_ROLES, type PhotoRole } from '../engine/photo';
+import { PHOTO_MAX, PHOTO_ROLES, photoIdsOf, photosOf, type PhotoEntry, type PhotoPlace, type PhotoRole } from '../engine/photo';
 import type { LogoSpec } from '../engine/logospec';
 import type { Scene } from '../engine/scene';
-import { defaultSpec, FACETS, MAX_LAYERS, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
+import { defaultSpec, FACETS, MAX_LAYERS, MODULE_MAX, type Modules, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
 import { moodLayout } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
@@ -43,6 +43,8 @@ function dropFacet(s: Spec, f: Facet): Spec {
   if (f === 'layout' && s.photo?.place) out = { ...out, photo: { ...s.photo, place: null } };
   // its treatment is the graphic stream's (spec 3, 8.9, R15); its parameters are photo.* params (above)
   if (f === 'graphic' && out.photo?.treatment) out = { ...out, photo: { ...out.photo, treatment: null } };
+  // and so is each further photo's (Tiles, R39)
+  if (f === 'graphic' && out.photo?.more?.some((m) => m.treatment)) out = { ...out, photo: { ...out.photo, more: out.photo.more.map((m) => ({ ...m, treatment: null })) } };
   if (f === 'colour' && s.pick.colours) out = { ...out, pick: { ...out.pick, colours: null } };
   return out;
 }
@@ -151,8 +153,61 @@ export function setLogo(s: Spec, p: Partial<Pick<LogoSpec, 'colour' | 'place' | 
   return s.logo ? { ...s, logo: { ...s.logo, ...p } } : s;
 }
 
-/** A photo chosen from the phone (spec 8.9): its id in, its treatment and anything pinned about where it sat gone. */
-export const withPhoto = (s: Spec, id: string | null): Spec => ({ ...s, photo: id ? { id, treatment: null, place: null } : null });
+/**
+ * A photo chosen from the phone (spec 8.9): its id in, its treatment, its focus and anything pinned about where it sat
+ * gone; a Tiles design's further photos stay (R39). Null removes the first photo: the next of the list takes its place.
+ */
+export const withPhoto = (s: Spec, id: string | null): Spec => (id ? setPhotoAt(s, 0, id) : removePhotoAt(s, 0));
+
+/** The design with its photos as a list (the first, then `more`), each kept as given. */
+function withPhotos(s: Spec, list: PhotoEntry[], place: PhotoPlace | null): Spec {
+  if (!list.length) return { ...s, photo: null };
+  const [a, ...rest] = list.slice(0, PHOTO_MAX);
+  return { ...s, photo: { id: a.id, treatment: a.treatment, place, ...(a.focus ? { focus: a.focus } : {}), ...(rest.length ? { more: rest } : {}) } };
+}
+/**
+ * Photo k of the design set to a photo from the phone (spec 8.12, R39: one per photo module, in list order): an id in
+ * place k with its own treatment and focus unset, or added at the end where k is past the list. Never a fifth.
+ */
+export function setPhotoAt(s: Spec, k: number, id: string): Spec {
+  const list = photosOf(s);
+  if (k >= list.length && list.length >= PHOTO_MAX) return s;
+  const next = k < list.length ? list.map((p, i) => (i === k ? { id, treatment: null } : p)) : [...list, { id, treatment: null }];
+  return withPhotos(s, next.filter((p, i) => next.findIndex((q) => q.id === p.id) === i), k === 0 ? null : s.photo?.place ?? null);
+}
+/** Photo k taken out of the design (R39): the photos after it move up a place; the first's pinned place goes with it. */
+export function removePhotoAt(s: Spec, k: number): Spec {
+  const list = photosOf(s);
+  if (k >= list.length) return s;
+  return withPhotos(s, list.filter((_, i) => i !== k), k === 0 ? null : s.photo?.place ?? null);
+}
+/** Photo k's own treatment (null: the graphic stream's) or focus (spec 8.12, 10.3, R39). */
+export function setPhotoOf(s: Spec, k: number, p: { treatment?: string | null; focus?: { x: number; y: number } }): Spec {
+  const list = photosOf(s);
+  if (k >= list.length) return s;
+  return withPhotos(s, list.map((e, i) => (i === k ? { ...e, ...p } : e)), s.photo?.place ?? null);
+}
+
+/**
+ * The Photo tab of Tiles (spec 10.3, R39): one slot per photo module, and the Photo stepper of Modules in step with the
+ * slots. A photo added past the slots the design has adds a photo module (where `pick.modules` is set; with it unset the
+ * layout stream gives one photo module per photo), and a slot removed takes its module with it. `drawn`: the counts the
+ * design draws (the Modules control's).
+ */
+export function addPhotoSlot(s: Spec, id: string, drawn: Modules | null): Spec {
+  const n = photosOf(s).length;
+  if (n >= PHOTO_MAX) return s;
+  const out = setPhotoAt(s, n, id), m = s.pick.modules;
+  const slots = m ? m.photo : drawn?.photo ?? n;
+  if (!m || n < slots) return out;
+  return { ...out, pick: { ...out.pick, modules: { ...m, photo: Math.min(MODULE_MAX.photo, m.photo + 1) } } };
+}
+export function removePhotoSlot(s: Spec, k: number): Spec {
+  const out = removePhotoAt(s, k), m = s.pick.modules;
+  return m && m.photo > 0 ? { ...out, pick: { ...out.pick, modules: { ...m, photo: m.photo - 1 } } } : out;
+}
+/** Every photo id the designs name (spec 8.9): what the phone keeps; Kept's prune deletes the rest (R39: every photo). */
+export const usedPhotoIds = (specs: readonly Spec[]): Set<string> => new Set(specs.flatMap((x) => photoIdsOf(x)));
 
 /**
  * New crop (spec 10.2 Photo): a new crop seed for the photo alone; its role stays, and a scale or offset set by hand

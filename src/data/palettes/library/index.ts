@@ -21,14 +21,15 @@ import { HIDDEN_NAMES } from '../../moods';
 export { SHELVES, SHELF_LABEL, TAGS, type LibraryPalette, type Shelf, type Tag } from './types';
 export { complete, tagsOf, oklch, chroma, TAG_RULE } from './complete';
 
-/** The styles' own lists, by style id (as PALETTES; kept here so the library needs nothing from the engine). */
-export const HOUSE_LISTS: Record<string, Palette[]> = { swiss: SWISS, pomo: POMO, brutal: BRUTAL, vapor: VAPOR };
-const STYLE_NAME: Record<string, string> = { swiss: 'Swiss', pomo: 'Postmodern', brutal: 'Brutalist', vapor: 'Vaporwave' };
 /**
- * Every style's own list, Tiles' too (R38). Tiles' palettes are not in the library's House shelf yet: they would join the
- * pools the moods draw from and move the palette offers of every Simple design; they join with Tiles' recipes (R39).
+ * The styles' own lists, by style id (as PALETTES; kept here so the library needs nothing from the engine). Tiles'
+ * joined the House shelf at R39 with Tiles' recipes (spec 10.4): until then they were kept out so the pools the moods
+ * draw from, and so the palette offers of every Simple design, did not move.
  */
-export const OWN_LISTS: Record<string, Palette[]> = { ...HOUSE_LISTS, tiles: TILES };
+export const HOUSE_LISTS: Record<string, Palette[]> = { swiss: SWISS, pomo: POMO, brutal: BRUTAL, vapor: VAPOR, tiles: TILES };
+const STYLE_NAME: Record<string, string> = { swiss: 'Swiss', pomo: 'Postmodern', brutal: 'Brutalist', vapor: 'Vaporwave', tiles: 'Tiles' };
+/** Every style's own list (the House shelf's, by style). */
+export const OWN_LISTS: Record<string, Palette[]> = HOUSE_LISTS;
 /** A library palette a style can draw (spec 8.12: Tiles takes one whose completed roles give four fields or more). */
 const serves = (style: string, p: Palette) => style !== 'tiles' || servesTiles(p);
 

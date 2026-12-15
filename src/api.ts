@@ -38,7 +38,7 @@ import { logoPixels, logoSharp } from './engine/pixels';
 import { clearTints, tintCount } from './engine/logodraw';
 import { logoNeed } from './engine/export';
 import { exportDims, type Size } from './engine/formats';
-import { exportName, forgetFailures, makeExport, photoNeed, workingSizes, type FileKind, type Limits } from './engine/export';
+import { exportName, forgetFailures, makeExport, photoNeed, photoNeeds, workingSizes, type FileKind, type Limits } from './engine/export';
 import { exportBench, exportPaths, scaleProof, stripsSame, tilePhotoLeak, zoomProof } from './engine/pixels';
 import { seedCode } from './engine/spec';
 import { finishStats } from './engine/finishstats';
@@ -249,6 +249,7 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       scale: (raw: unknown, size: Size, wrong = false) => { const s = migrate(raw); return scaleProof(s, useOf(s), size, wrong); },
       bench: (raw: unknown, size: Size, bleed: boolean, k: FileKind, force?: 'strips' | 'strips-png') => { const s = migrate(raw); return exportBench(s, useOf(s), size, bleed, k, force); },
       photoNeed: (raw: unknown, size: Size) => { const s = migrate(raw); return photoNeed(s, useOf(s), size); },
+      photoNeeds: (raw: unknown, size: Size) => { const s = migrate(raw); return photoNeeds(s, useOf(s), size); },
       /** The pixel hash of a file as made and decoded (review R16 M3: the 1x PNG against the stage's own hash). */
       async hash(raw: unknown, size: Size, k: FileKind = 'png') {
         const s = migrate(raw), m = await makeExport(s, useOf(s), size, false, k);

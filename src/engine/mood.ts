@@ -8,6 +8,7 @@
  */
 import { energyOf, recipeOf, STYLES_OFF, type RecipeLine } from '../data/moods';
 import { HOUSE_LISTS, LIBRARY, libraryPalette, type LibraryPalette } from '../data/palettes/library';
+import { servesTiles } from '../data/palettes/fields';
 import { FAMILIES, filterable } from './elements';
 import { mix, rng } from './rng';
 import { STYLES } from './styles';
@@ -49,19 +50,24 @@ export function moodDraw(m: Mood, layoutSeed: number): MoodDraw {
   return { style: line.style, dialect: line.dialect, elements: elementsFor(m, line.style) };
 }
 
-/** The palettes a mood's colour seed may draw from at an energy: every library palette carrying one of its tags. */
-export function poolOf(e: Energy | null | undefined): LibraryPalette[] {
+/**
+ * The palettes a mood's colour seed may draw from at an energy: every library palette carrying one of its tags. In
+ * Tiles (R39), only those that serve it (spec 8.12: three fields besides the paper in both forms), since a palette with
+ * fewer cannot keep two neighbouring tiles apart; every other style draws from the whole pool.
+ */
+export function poolOf(e: Energy | null | undefined, style?: StyleId): LibraryPalette[] {
   const tags = energyOf(e).tags;
-  return LIBRARY.filter((p) => p.tags.some((t) => tags.includes(t)));
+  return LIBRARY.filter((p) => p.tags.some((t) => tags.includes(t)) && (style !== 'tiles' || servesTiles(p)));
 }
 
 /**
  * Simple's proposed palettes (spec 10.2): the first five of the colour seed's draw from the energy's pool, without
- * repeats; the first is the palette a design with no `pick.palette` draws. Reads no style, so the layout seed (which
- * draws the style under a mood) changes no palette (9.3).
+ * repeats; the first is the palette a design with no `pick.palette` draws. Reads no style but Tiles, so the layout seed
+ * (which draws the style under a mood) changes no palette (9.3), except where it draws Tiles or leaves it and the other
+ * style's palette does not serve Tiles (R39, spec 10.4).
  */
-export function paletteOffers(colourSeed: number, e: Energy | null | undefined, n = OFFERS): LibraryPalette[] {
-  const pool = poolOf(e).slice(), r = rng(mix(colourSeed, OFFER_SALT)), out: LibraryPalette[] = [];
+export function paletteOffers(colourSeed: number, e: Energy | null | undefined, n = OFFERS, style?: StyleId): LibraryPalette[] {
+  const pool = poolOf(e, style).slice(), r = rng(mix(colourSeed, OFFER_SALT)), out: LibraryPalette[] = [];
   for (let i = 0; i < Math.min(n, pool.length); i++) {
     const j = i + Math.floor(r() * (pool.length - i));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -121,7 +127,7 @@ const offerColours = (f: { ground: string; ink: string; accent: string; accent2?
 
 export function offersFor(spec: Spec, n = OFFERS): Offer[] {
   const colours = offerColours;
-  if (spec.pick.mood) return paletteOffers(spec.seeds.colour, spec.pick.energy, n).map((p) => ({ id: p.id, colours: colours(p[spec.mode]) }));
+  if (spec.pick.mood) return paletteOffers(spec.seeds.colour, spec.pick.energy, n, spec.style).map((p) => ({ id: p.id, colours: colours(p[spec.mode]) }));
   const list = STYLES[spec.style].parts.palette.list, r = rng(spec.seeds.colour), out: Offer[] = [];
   for (let k = 0; out.length < Math.min(n, list.length) && k < 400; k++) {
     const p = list[Math.floor(r() * list.length)];

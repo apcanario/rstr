@@ -15,22 +15,22 @@ import { ENERGY_LIST, RECIPES } from '../data/moods';
 import { chipsFor } from '../engine/mood';
 import { available, coreFailures, ensure, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
-import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeed, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
+import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeeds, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
 import { STYLES } from '../engine/styles';
 import type { Scene } from '../engine/scene';
-import { FACETS, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Energy, type Facet, type Finish, type Level, type Marks, type Mood, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
+import { FACETS, MODULE_MAX, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Energy, type Facet, type Finish, type Level, type Marks, type Mood, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
 import { fitAll } from './fit';
 import { Icon, type IconName } from './icons';
 import { FAMILY_ICON, optionIcon, TREAT_ICON } from './optionIcon';
 import { Preview, type PreviewHooks } from './Preview';
 import { isTap } from './gesture';
-import { addKept, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { addKept, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { addLogo, ensureLogo, pruneLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
-import { photoOf, releasePhotos } from '../engine/photo';
+import { PHOTO_MAX, photoIdsOf, photoOf, photosOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
-import { apply, editedForm, human, read, setColour, stepChoice, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
+import { apply, editedForm, human, read, setColour, stepChoice, treatControls, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
 import { logoThumb, releaseLogos } from '../engine/logodraw';
 import { LogoRefused } from '../engine/svg';
 import { BLACK_ID, LOGO_BLACK, LOGO_WHITE, WHITE_ID } from '../data/palettes/system';
@@ -231,9 +231,13 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [scene, setScene] = useState<Scene | null>(null);
   /** Photo tab: '' idle, 'reading' while a photo is imported, 'failed' when the file could not be read. */
   const [photoState, setPhotoState] = useState<'' | 'reading' | 'failed'>('');
-  /** The design names a photo that is not on this phone (deleted, or a design from elsewhere). */
-  const [photoGone, setPhotoGone] = useState(false);
+  /** The design's photos that are not on this phone (deleted, or a design from elsewhere), by id. */
+  const [goneIds, setPhotoGone] = useState<string[]>([]);
   const fileIn = useRef<HTMLInputElement>(null);
+  /** Which photo the file chooser fills (Tiles, R39): k, or -1 to add one in a new slot. */
+  const fileSlot = useRef(0);
+  /** Tiles' Photo tab (spec 10.3, R39): the slot shown, one per photo module. */
+  const [slot, setSlot] = useState(0);
   /** Logo page (spec 8.10, 10.3): the same states for the logo's file, and the logo colour By colour is mapping now. */
   const [logoState, setLogoState] = useState<'' | 'reading' | 'failed' | 'large' | 'deep'>('');
   const [logoGone, setLogoGone] = useState(false);
@@ -265,7 +269,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   // review R14 S4: decoded photos stay in memory only for the current design and the Kept page shown; the rest are
   // released after each draw and read from the phone again when a design needs them
   const keptShown = useRef<(string | undefined)[]>([]);
-  keptShown.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).map((k) => k.photo?.id) : [];
+  // every photo of each (a Tiles design holds up to four, R39)
+  keptShown.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).flatMap((k) => photoIdsOf(k)) : [];
   // the logos of the Kept page shown (review R31 S6): kept decoded with the current design's, every other one released
   const keptLogos = useRef<(string | undefined)[]>([]);
   keptLogos.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).map((k) => k.logo?.id) : [];
@@ -274,12 +279,13 @@ export function App({ ready }: { ready: Promise<void> }) {
     const my = ++token.current;
     // the design's photo is read from the phone before the design is drawn (spec 8.9); one not on this phone is drawn without
     // and so is its logo (spec 8.10): in Simple too, which has no logo control
-    const job = Promise.all([fontsFor(ready, s), ensurePhoto(s.photo?.id), ensureLogo(s.logo?.id)]).then(([{ use, drawn: d }, has, hasLogo]) => {
+    // every photo of a Tiles design (R39) is read first too; the hint speaks of the slot's own
+    const job = Promise.all([fontsFor(ready, s), Promise.all(photoIdsOf(s).map((id) => ensurePhoto(id))), ensureLogo(s.logo?.id)]).then(([{ use, drawn: d }, has, hasLogo]) => {
       if (my !== token.current || !cv.current) return;
-      setPhotoGone(!!s.photo && !has);
+      setPhotoGone(photoIdsOf(s).filter((_, i) => !has[i]));
       setLogoGone(!!s.logo && !hasLogo);
       const sc = render(cv.current, s, null, use);
-      releasePhotos([s.photo?.id, ...keptShown.current]);
+      releasePhotos([...photoIdsOf(s), ...keptShown.current]);
       releaseLogos([s.logo?.id, ...keptLogos.current]);
       drawn.current = d;
       drawnSpec.current = s;
@@ -367,7 +373,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     for (const f of FORMAT_LIST.filter((x) => sizes.includes(x))) {
       const one = { ...s, format: f }, z: Size = size === 'print' && f !== 'A' ? '3x' : size, b = bleed && z === 'print';
       const { use } = await fontsFor(ready, one);
-      await ensurePhoto(one.photo?.id);
+      for (const id of photoIdsOf(one)) await ensurePhoto(id);
       await ensureLogo(one.logo?.id);
       try {
         const m = await makeExport(one, use, z, b, kind, LIMITS, undefined, (i, n) => setMaking([i, n]));
@@ -453,8 +459,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   useEffect(() => {
     if (!loaded) return;
     const t = setTimeout(() => {
-      const used = new Set([doc.spec, ...doc.back, ...kept].map((s) => s.photo?.id).filter((x): x is string => !!x));
-      prune(used).catch(() => undefined);
+      // every photo of each (R39: a Tiles design's further photos too, kept through a style change)
+      prune(usedPhotoIds([doc.spec, ...doc.back, ...kept])).catch(() => undefined);
       // and logos (spec 8.10), the same way
       pruneLogos(new Set([doc.spec, ...doc.back, ...kept].map((s) => s.logo?.id).filter((x): x is string => !!x))).catch(() => undefined);
     }, 3000);
@@ -526,11 +532,11 @@ export function App({ ready }: { ready: Promise<void> }) {
       const s = kept[keptPage * KEPT_PAGE + i];
       if (!c || !s) return;
       // a kept design's photo is read from the phone first (spec 8.9)
-      Promise.all([ensurePhoto(s.photo?.id), ensureLogo(s.logo?.id)]).then(() => {
+      Promise.all([...photoIdsOf(s).map((id) => ensurePhoto(id)), ensureLogo(s.logo?.id)]).then(() => {
         if (stop || !c.parentElement) return;
         const box = c.parentElement.getBoundingClientRect(), [W, H] = FORMATS[s.format];
         thumb(c, s, Math.min(box.width - 8, ((box.height - 8) * W) / H) * devicePixelRatio, resolvePairing(s, available));
-        releasePhotos([docRef.current.spec.photo?.id, ...keptShown.current]);
+        releasePhotos([...photoIdsOf(docRef.current.spec), ...keptShown.current]);
         releaseLogos([docRef.current.spec.logo?.id, ...keptLogos.current]);
       });
     });
@@ -785,7 +791,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
 
   // Photo tab (spec 10.2, 10.3, 8.9): add or change, remove, New crop, the Treatment tiles (R15); Advanced adds role,
-  // scale, offset and the treatment's parameters
+  // scale, offset and the treatment's parameters. Tiles in Advanced (R39): one slot per photo module, up to four
   const onFile = async (e: Event) => {
     const input = e.target as HTMLInputElement, f = input.files?.[0];
     input.value = '';
@@ -794,56 +800,92 @@ export function App({ ready }: { ready: Promise<void> }) {
     try {
       const id = await addPhoto(f);
       setPhotoState('');
-      commit((s) => withPhoto(s, id));
+      const k = fileSlot.current;
+      fileSlot.current = 0;
+      commit((s) => (k < 0 ? addPhotoSlot(s, id, drawnScene.current?.modules ?? null) : k === 0 ? withPhoto(s, id) : setPhotoAt(s, k, id)));
     } catch { setPhotoState('failed'); }
   };
-  const has = !!spec.photo;
-  const shown = photoOf(spec.photo?.id);
-  const photoHint = photoState === 'reading' ? 'Reading photo' : photoState === 'failed' ? 'Could not read that photo'
-    : !has ? 'Kept on this phone only' : photoGone ? 'Photo not on this phone' : shown ? `${shown.w} × ${shown.h} px` : '';
-  // the palette form drawn (which treatments it can take) and the treatment the design draws (review R15 S1, M7)
+  const photos = photosOf(spec);
+  // the form drawn (which treatments it can take)
   const form = choosePalette(spec);
-  const drawnTreat = (scene?.items.find((i) => i.kind === 'graphic' && i.name === 'photo') as { params?: Record<string, unknown> } | undefined)?.params?.treat;
-  const photoRows = [
-    <div class="seg" role="group" data-row="photo-file">
-      <button data-testid="photo-add" disabled={photoState === 'reading'} onClick={() => fileIn.current?.click()}><Icon n="photo" /><L t={has ? 'Change' : 'Add photo'} /></button>
-      <button data-testid="photo-remove" disabled={!has} onClick={() => commit((s) => withPhoto(s, null))}><Icon n="close" /><L t="Remove" /></button>
-      {/* Advanced only (spec 10.3, R31): the Logo page of the Photo tab */}
-      {advanced && <button data-testid="to-logo" aria-label="Logo page" onClick={() => setPage(photoAdvN.current)}><Icon n="logo" /><L t="Logo" /></button>}
-    </div>,
-    <div class="captioned" data-row="photo-crop">
-      <L t={photoHint} c={photoState === 'failed' || photoGone ? 'hint warn' : 'hint'} />
-      <div class="seg rerolls one" role="group"><button data-testid="photo-crop" disabled={!has} aria-label="New crop" onClick={() => commit((s) => newCrop(s))}><Icon n="reroll" /><L t="New crop" /></button></div>
-    </div>,
-    // (review R38 M10: Simple is untouched by Tiles until R39, so it offers the seven, never Tile)
-    // Treatment tiles (spec 10.2): Auto (the graphic stream's) and the seven, four to a row (SEG_MAX), so the eight fill
-    // two rows and no page holds a short row alone (review bundle 5 M7), each row at one label size (review R15 S5); a
-    // treatment the palette cannot draw is disabled (S1); while Auto is on, the tile of the treatment drawn is marked (M7)
-    ...chunk([null, ...treatmentsFor(advanced ? spec.style : '')] as (string | null)[], SEG_MAX).map((part, k) => (
-      <div class="seg" role="group" data-row={'photo-treat-' + k} data-fit-row="">
-        {part.map((v) => {
-          const on = (spec.photo?.treatment ?? null) === v, can = v === null || treatOffered(v as Treatment, form);
-          const drawnHere = !on && v !== null && spec.photo?.treatment == null && drawnTreat === v;
-          return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} aria-pressed={on} data-drawn={drawnHere ? '' : undefined} disabled={!has || !can} data-treat={v ?? 'auto'} onClick={() => commit((s) => apply(s, treatmentControl(undefined, undefined, s.style), v))}><Icon n={TREAT_ICON[v ?? 'auto'] ?? 'tune'} /><L t={v ? TREATMENT_LABEL[v as keyof typeof TREATMENT_LABEL] : 'Auto'} /></button>;
-        })}
-      </div>
-    )),
-  ];
+  const photoItemOf = (id: string | undefined) => (id ? scene?.items.find((i) => i.kind === 'graphic' && i.name === 'photo' && i.params.id === id) as GraphicItem | undefined : undefined);
+  const tilesPhotos = advanced && spec.style === 'tiles';
+  const mods = scene?.modules;
+  const nSlots = tilesPhotos ? Math.min(PHOTO_MAX, mods?.photo ?? photos.length) : 0;
+  const cur = Math.max(0, Math.min(slot, nSlots - 1));
+  const roomFor = !!mods && (photos.length < nSlots || (nSlots < MODULE_MAX.photo && mods.text + nSlots + 1 <= 9));
+  const canAdd = tilesPhotos && photos.length < PHOTO_MAX && photos.length <= nSlots && roomFor;
+  /** The rows of photo k: add or change, remove, its hint, its Treatment tiles (spec 10.2, 8.9). */
+  const photoRowsOf = (k: number, tiles: boolean): ComponentChildren[] => {
+    // in Tiles a photo past the slots (the Photo stepper set under the photos held) is kept, not shown: its slot is new
+    const e = tiles && k >= nSlots ? undefined : photos[k], has = !!e, shown = photoOf(e?.id), gone = !!e && goneIds.includes(e.id);
+    const hint = photoState === 'reading' ? 'Reading photo' : photoState === 'failed' ? 'Could not read that photo'
+      : !has ? 'Kept on this phone only' : gone ? 'Photo not on this phone' : shown ? `${shown.w} × ${shown.h} px` : '';
+    // the treatment the design draws (review R15 S1, M7)
+    const drawnTreat = photoItemOf(e?.id)?.params?.treat;
+    const treatNow = e?.treatment ?? null;
+    const setTreat = (v: string | null) => commit((s) => (k === 0 ? apply(s, treatmentControl(undefined, undefined, s.style), v) : setPhotoOf(s, k, { treatment: v })));
+    return [
+      <div class="seg" role="group" data-row="photo-file">
+        <button data-testid="photo-add" disabled={photoState === 'reading' || (tiles && !has && k >= nSlots && !canAdd)} onClick={() => { fileSlot.current = tiles && k >= nSlots ? -1 : Math.min(k, photos.length); fileIn.current?.click(); }}><Icon n="photo" /><L t={has ? 'Change' : 'Add photo'} /></button>
+        <button data-testid="photo-remove" disabled={tiles ? !(has || (spec.pick.modules?.photo ?? 0) > k) : !has} onClick={() => commit((s) => (tiles ? removePhotoSlot(s, k) : withPhoto(s, null)))}><Icon n="close" /><L t="Remove" /></button>
+        {/* Advanced only (spec 10.3, R31): the Logo page of the Photo tab */}
+        {advanced && <button data-testid="to-logo" aria-label="Logo page" onClick={() => setPage(photoAdvN.current)}><Icon n="logo" /><L t="Logo" /></button>}
+      </div>,
+      // Tiles crops each photo about its focus at the layout stream's scale (spec 8.12): no New crop there
+      <div class="captioned" data-row="photo-crop">
+        <L t={hint} c={photoState === 'failed' || gone ? 'hint warn' : 'hint'} />
+        {!tiles && <div class="seg rerolls one" role="group"><button data-testid="photo-crop" disabled={!has} aria-label="New crop" onClick={() => commit((s) => newCrop(s))}><Icon n="reroll" /><L t="New crop" /></button></div>}
+      </div>,
+      // Treatment tiles (spec 10.2): Auto (the graphic stream's) and the treatments, four to a row (SEG_MAX), so the eight
+      // fill two rows and no page holds a short row alone (review bundle 5 M7), each row at one label size (review R15
+      // S5); a treatment the palette cannot draw is disabled (S1); while Auto is on, the tile of the treatment drawn is
+      // marked (M7). Tile is offered on a Tiles design in Simple too from R39 (spec 8.12; review R38 M10)
+      ...chunk([null, ...treatmentsFor(spec.style)] as (string | null)[], SEG_MAX).map((part, j) => (
+        <div class="seg" role="group" data-row={'photo-treat-' + j} data-fit-row="">
+          {part.map((v) => {
+            const on = treatNow === v, can = v === null || treatOffered(v as Treatment, form);
+            const drawnHere = !on && v !== null && treatNow == null && drawnTreat === v;
+            return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} aria-pressed={on} data-drawn={drawnHere ? '' : undefined} disabled={!has || !can} data-treat={v ?? 'auto'} onClick={() => setTreat(v)}><Icon n={TREAT_ICON[v ?? 'auto'] ?? 'tune'} /><L t={v ? TREATMENT_LABEL[v as keyof typeof TREATMENT_LABEL] : 'Auto'} /></button>;
+          })}
+        </div>
+      )),
+    ];
+  };
+  const photoRows = photoRowsOf(0, false);
   const photoPages = paged(photoRows);
-  // Tiles (spec 8.12, 10.3): Focus, the point of the photo that must stay in view: a tap on the photo sets it
-  const focusRow = spec.style === 'tiles' && spec.photo && shown ? (
-    <div class="captioned" data-row="photo-focus"><L t="Focus" c="cap" />
-      <button class="focuspad" data-testid="photo-focus" aria-label="Focus: tap the point of the photo that must stay in view"
-        onClick={(e) => {
-          const b = (e.currentTarget as HTMLElement).getBoundingClientRect(), id = spec.photo!.id;
-          const f = focusAt(id, e.clientX - b.left, e.clientY - b.top, b.width, b.height);
-          if (f) commit((s) => (s.photo ? { ...s, photo: { ...s.photo, focus: f } } : s));
-        }}>
-        <canvas ref={(c) => { if (c && spec.photo) { const b = c.getBoundingClientRect(); photoThumb(c, spec.photo.id, spec.photo.focus, Math.max(1, b.width) * devicePixelRatio, Math.max(1, b.height) * devicePixelRatio); } }} />
-      </button>
+  // Tiles (spec 8.12, 10.3): Focus, the point of photo k that must stay in view: a tap on the photo sets it
+  const focusRowOf = (k: number) => {
+    const e = photos[k];
+    if (spec.style !== 'tiles' || !e || !photoOf(e.id)) return null;
+    return (
+      <div class="captioned" data-row="photo-focus"><L t="Focus" c="cap" />
+        <button class="focuspad" data-testid="photo-focus" aria-label="Focus: tap the point of the photo that must stay in view"
+          onClick={(ev) => {
+            const b = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+            const f = focusAt(e.id, ev.clientX - b.left, ev.clientY - b.top, b.width, b.height);
+            if (f) commit((s) => setPhotoOf(s, k, { focus: f }));
+          }}>
+          <canvas ref={(c) => { if (c) { const b = c.getBoundingClientRect(); photoThumb(c, e.id, e.focus, Math.max(1, b.width) * devicePixelRatio, Math.max(1, b.height) * devicePixelRatio); } }} />
+        </button>
+      </div>
+    );
+  };
+  // Tiles in Advanced (spec 10.3, R39): one slot per photo module, as the Photo stepper of Modules counts them (a module
+  // with no photo to draw too, review R38 M2), and an add button while a fifth photo module could not be asked for and
+  // a module can be added (nine at most, 8.12); then the slot's rows, its Focus and its treatment's parameters
+  const slotsRow = tilesPhotos ? (
+    <div class="seg" role="group" data-row="photo-slots" data-slots={nSlots}>
+      {Array.from({ length: nSlots }, (_, i) => (
+        <button class={i === cur ? 'on' : ''} aria-pressed={i === cur} data-slot={i} aria-label={`Photo ${i + 1}${photos[i] ? '' : ', empty'}`} onClick={() => setSlot(i)}><Icon n={photos[i] ? 'photo' : 'add'} /><L t={String(i + 1)} /></button>
+      ))}
+      {nSlots < PHOTO_MAX && <button data-testid="photo-slot-add" aria-label="Add a photo" disabled={!canAdd || photoState === 'reading'} onClick={() => { fileSlot.current = photos.length < nSlots ? photos.length : -1; if (photos.length < nSlots) setSlot(photos.length); else setSlot(nSlots); fileIn.current?.click(); }}><Icon n="add" /><L t="Add" /></button>}
     </div>
   ) : null;
-  const photoAdv = paged([...photoRows, ...(focusRow ? [focusRow] : []), ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]);
+  const slotItem = tilesPhotos ? photoItemOf(photos[cur]?.id) : undefined;
+  const photoAdv = tilesPhotos
+    ? paged([slotsRow, ...photoRowsOf(cur, true), ...(cur < nSlots && focusRowOf(cur) ? [focusRowOf(cur)] : []), ...(slotItem ? treatControls(slotItem, form).filter((c) => c.id !== 'photo.duo') : []).map(ctlRow)])
+    : paged([...photoRows, ...(focusRowOf(0) ? [focusRowOf(0)] : []), ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]);
   photoAdvN.current = photoAdv.length;
 
   // Logo page (spec 8.10, 10.3, R31), Advanced's Photo tab only: add or replace, remove, Colour (Original, One colour, By
@@ -1002,17 +1044,22 @@ export function App({ ready }: { ready: Promise<void> }) {
     // WebP carries no density, so its Print file does not open at A3 by itself (review R16 S1)
     out.push(size === 'print' ? `A3${kind === 'webp' ? ' (WebP holds no dpi)' : ' at 300 dpi'}, ${px(D.w, D.h)} px${b ? ', 3 mm bleed' : ''}` : sizes.length > 1 ? `${sizes.length} files, ${D.w} px wide` : `${px(D.w, D.h)} px`);
     if (size === 'print') out.push('sRGB: saturated colours print duller');
+    const more: string[] = [];
     if (spec.photo) {
-      const n = photoNeed({ ...spec, format: first }, { pairing: drawn.current?.pairing }, size === 'print' && first !== 'A' ? '3x' : size);
-      if (n) out.push(`Photo ${px(...n.has)}, wants ${px(...n.wants)}${photoShort(n) ? ': drawn anyway' : ''}`);
+      // one line per photo drawn (R39: a Tiles design draws up to four), numbered where there are several
+      const ns = photoNeeds({ ...spec, format: first }, { pairing: drawn.current?.pairing }, size === 'print' && first !== 'A' ? '3x' : size);
+      for (const { k, need: n } of ns) more.push(`Photo${ns.length > 1 ? ' ' + (k + 1) : ''} ${px(...n.has)}, wants ${px(...n.wants)}${photoShort(n) ? ': drawn anyway' : ''}`);
     }
+    // at most four lines (review R16 S4): where more are said the photos share lines two by two
+    if (out.length + more.length > 4 && more.length > 1) for (let i = 0; i + 1 < more.length; i++) more.splice(i, 2, more.slice(i, i + 2).join(' · '));
+    out.push(...more);
     if (spec.logo) {
       // a PNG logo, like the photo (spec 8.10); an SVG is drawn as vector at every size and needs no line
       const n = logoNeed({ ...spec, format: first }, { pairing: drawn.current?.pairing }, size === 'print' && first !== 'A' ? '3x' : size);
       if (n) out.push(`Logo ${px(...n.has)}, wants ${px(...n.wants)}${photoShort(n) ? ': drawn anyway' : ''}`);
     }
-    // at most four lines (review R16 S4): the photo's and the logo's share one where both are said
-    if (out.length > 4) out.splice(out.length - 2, 2, out.slice(-2).join(' · '));
+    // at most four lines (review R16 S4): the last two share one where more are said
+    while (out.length > 4) out.splice(out.length - 2, 2, out.slice(-2).join(' · '));
     return out;
   }, [sheet, sizes, size, bleed, kind, expOk, expNote, spec]);
 

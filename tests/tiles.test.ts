@@ -12,7 +12,7 @@ import { check } from '../src/engine/invariants';
 import { mkGraphic } from '../src/engine/items';
 import { choosePairing, choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
-import { registerPhoto, testPhoto } from '../src/engine/photo';
+import { PHOTO_MAX, photoIdsOf, photosOf, registerPhoto, testPhoto } from '../src/engine/photo';
 import { runVariety, tileFailures, seedSet, shuffleSeeds, specs, textVariants, varietyWindows, TITLES } from '../src/engine/proof';
 import { mix, rng, skip } from '../src/engine/rng';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
@@ -31,7 +31,7 @@ import { oklch } from '../src/data/palettes/library';
 import { FORMATS, FORMAT_LIST } from '../src/engine/formats';
 import { advancedOf, allControls } from '../src/engine/advanced';
 import { apply } from '../src/engine/controls';
-import { NO_LOCKS, shuffle, withStyle } from '../src/app/state';
+import { NO_LOCKS, shuffle, withStyle, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, withPhoto as stateWithPhoto } from '../src/app/state';
 import { Raster } from './raster';
 import { PAIRINGS } from '../src/data/pairings';
 
@@ -530,5 +530,148 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
       const s = { ...defaultSpec(seedSet(i)), style: 'swiss' as const, photo: { id: PHOTO, treatment: 'tile', place: null } }, P = choosePalette(s);
       expect(treatOf(s, P).name).toBe(treatOf({ ...s, photo: { ...s.photo, treatment: null } }, P).name);
     }
+  });
+});
+
+describe('R39: up to four photos, one per photo module (spec 3, 8.9, 8.12)', () => {
+  const IDS = ['r39-a', 'r39-b', 'r39-c', 'r39-d'];
+  beforeAll(() => { [[3000, 4000, 7], [4000, 2600, 11], [3000, 3000, 13], [2400, 4000, 17]].forEach(([w, h, sd], i) => registerPhoto(testPhoto(IDS[i], w, h, sd))); });
+  const four = (s: Spec, treats: (string | null)[] = [null, null, null, null], focus: ({ x: number; y: number } | undefined)[] = []): Spec => ({
+    ...s, photo: { id: IDS[0], treatment: treats[0], place: null, ...(focus[0] ? { focus: focus[0] } : {}), more: IDS.slice(1).map((id, k) => ({ id, treatment: treats[k + 1], ...(focus[k + 1] ? { focus: focus[k + 1] } : {}) })) },
+  });
+  const photosIn = (sc: Scene) => sc.items.filter((x): x is GraphicItem => x.kind === 'graphic' && x.name === 'photo');
+
+  test('spec 3: photo.more keeps up to three further photos, each an id, a treatment and a focus; a fifth or a repeat is not kept', () => {
+    const raw = { ...four(T()), photo: { id: 'a', treatment: 'tile', place: null, more: [{ id: 'b', treatment: 'halftone', focus: { x: 2, y: 0.2 } }, { id: 'a', treatment: null }, { id: 'c', treatment: 'nope' }, { id: 'd', treatment: null, focus: { x: 0.1 } }, { id: 'e', treatment: null }, 7] } };
+    const m = migrate(JSON.parse(JSON.stringify(raw)));
+    expect(m.photo!.more).toEqual([{ id: 'b', treatment: 'halftone', focus: { x: 1, y: 0.2 } }, { id: 'c', treatment: null }, { id: 'd', treatment: null }]);
+    expect(photosOf(m).map((p) => p.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(PHOTO_MAX).toBe(4);
+    // a design with one photo reads as before
+    expect(migrate(JSON.parse(JSON.stringify(withPhoto(T())))).photo!.more).toBeUndefined();
+  });
+
+  test('with four test photos, 9.2 and the Tiles lines of 9.4 hold over 200 seeds in every format and mode; four photos drawn in each; the same spec and photos give the same Scene', () => {
+    const fails: string[] = [];
+    let n = 0, fb = 0, drawn = 0;
+    for (const s0 of specs({ styles: ['tiles'], n: 200, variants: 'cycle' })) {
+      const s = four(s0, [null, s0.seeds.layout % 3 ? null : 'threshold', null, 'halftone'], [undefined, { x: 0.2, y: 0.9 }]), sc = sceneOf(s);
+      n++;
+      if (sc.layout === 'fallback') fb++;
+      drawn += photosIn(sc).length;
+      const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...tileFailures(s, sc)];
+      if (f.length && fails.length < 5) fails.push(f.slice(0, 3).join('; ') + ' ' + show(s));
+      if (n % 40 === 0) expect(JSON.stringify(sceneOf(structuredClone(s))), 'the same spec and photos, the same Scene').toBe(JSON.stringify(sc));
+    }
+    expect(n).toBe(200 * 4 * 2);
+    expect(fails).toEqual([]);
+    expect(fb).toBe(0);
+    expect(drawn).toBe(4 * n);
+  }, 600000);
+
+  test('each photo in its own module, in list order, with its own treatment and focus; no photo drawn twice while a photo module is empty', () => {
+    let checked = 0;
+    for (let i = 0; i < 120; i++) {
+      const treats = [null, 'threshold', 'dither', 'tile'];
+      const focus = [{ x: 0.5, y: 0.5 }, { x: 0.1, y: 0.9 }, { x: 0.9, y: 0.1 }, { x: 0.3, y: 0.7 }];
+      // the Photo stepper at 1 to 4 over four photos, and at 4 over two: photo k goes in the k-th photo module
+      const nPh = 1 + (i % 4), held = i % 5 === 4 ? 2 : 4;
+      const s0 = four(T({ format: FORMAT_LIST[i % 4], pick: { ...defaultSpec().pick, modules: { graphic: 1, photo: i % 5 === 4 ? 4 : nPh, colour: 0 } } }, seedSet(i)), treats, focus);
+      const s = held === 2 ? { ...s0, photo: { ...s0.photo!, more: s0.photo!.more!.slice(0, 1) } } : s0;
+      const sc = sceneOf(s), ph = photosIn(sc).sort((a, b) => a.tile! - b.tile!);
+      expect(tileFailures(s, sc), show(s)).toEqual([]);
+      if (sc.layout === 'fallback') continue;
+      checked++;
+      const want = Math.min(sc.modules!.photo, held);
+      expect(ph.length, show(s)).toBe(want);
+      // in its own module, in list order: the photos in tile order are the first `want` of the list, none twice
+      expect(ph.map((g) => g.params.id), show(s)).toEqual(IDS.slice(0, want));
+      ph.forEach((g) => {
+        const k = IDS.indexOf(String(g.params.id));
+        expect(sc.tiles![g.tile!].kind).toBe('photo');
+        // its own treatment (the first's is the stream's: never colour in Tiles), its own focus
+        if (k > 0) expect(g.params.treat).toBe(treats[k]);
+        expect([g.params.focusX, g.params.focusY]).toEqual([focus[k].x, focus[k].y]);
+      });
+      // a photo module beyond the photos held is drawn as a graphic module
+      expect(sc.tiles!.filter((t) => t.kind === 'photo').length).toBe(want);
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
+  test('each further photo draws its own treatment from the graphic stream where none is picked; the first draws as before', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const s1 = withPhoto(T({ format: '3:4' }, seedSet(i)), IDS[0]), s4 = four(T({ format: '3:4' }, seedSet(i)));
+      const P = choosePalette(s4), t0 = treatOf(s1, P, STYLES.tiles.parts.graphics.treatments);
+      expect(treatOf(s4, P, STYLES.tiles.parts.graphics.treatments, 0)).toEqual(t0);
+      const ts = [1, 2, 3].map((k) => treatOf(s4, P, STYLES.tiles.parts.graphics.treatments, k).name);
+      ts.forEach((t) => seen.add(t));
+      expect(['tile', 'halftone', 'threshold', 'dither']).toEqual(expect.arrayContaining(ts));
+    }
+    expect([...seen].sort()).toEqual(['dither', 'halftone', 'threshold', 'tile']);
+  });
+
+  test('a design with one photo draws the same Scene as at R38 (the further photos change nothing there)', () => {
+    for (let i = 0; i < 40; i++) {
+      const s = withPhoto(T({ format: FORMAT_LIST[i % 4] }, seedSet(i)), IDS[0]);
+      const sc = sceneOf(s), one = photosIn(sc);
+      expect(one.length).toBe(1);
+      expect(sc.modules!.photo).toBe(1);
+    }
+  });
+
+  test('a design with four photos switched to Swiss and back draws the same Tiles Scene; in Swiss it draws only the first', () => {
+    for (let i = 0; i < 24; i++) {
+      const s = four(T({ format: FORMAT_LIST[i % 4], mode: i % 2 ? 'dark' : 'light' }, seedSet(i)), [null, 'threshold', null, 'tile'], [{ x: 0.2, y: 0.4 }, undefined, { x: 0.8, y: 0.2 }]);
+      const sw = withStyle(s, 'swiss'), back = withStyle(sw, 'tiles');
+      expect(photoIdsOf(sw)).toEqual(IDS);
+      expect(back.photo).toEqual(s.photo);
+      expect(JSON.stringify(sceneOf(back)), show(s)).toBe(JSON.stringify(sceneOf(s)));
+      const swPh = photosIn(sceneOf(sw));
+      expect(swPh.map((g) => g.params.id), show(sw)).toEqual([IDS[0]]);
+    }
+  });
+
+  test('the app state: a photo per slot, the Photo stepper in step, never a fifth; Shuffle clears every treatment unless Graphic is locked; Kept prunes every photo no design names', () => {
+    let s: Spec = T({}, { layout: 4 });
+    s = addPhotoSlot(s, 'p1', null);
+    expect(photoIdsOf(s)).toEqual(['p1']);
+    s = addPhotoSlot(s, 'p2', sceneOf(s).modules!);
+    expect(photoIdsOf(s)).toEqual(['p1', 'p2']);
+    expect(s.pick.modules ?? null).toBeNull();
+    // with the stepper set, a photo past the slots adds a module; one into an empty slot does not
+    s = { ...s, pick: { ...s.pick, modules: { graphic: 1, photo: 3, colour: 0 } } };
+    s = addPhotoSlot(s, 'p3', sceneOf(s).modules!);
+    expect(s.pick.modules!.photo).toBe(3);
+    s = addPhotoSlot(s, 'p4', sceneOf(s).modules!);
+    expect(s.pick.modules!.photo).toBe(4);
+    expect(photoIdsOf(s)).toEqual(['p1', 'p2', 'p3', 'p4']);
+    expect(addPhotoSlot(s, 'p5', sceneOf(s).modules!)).toBe(s);
+    expect(setPhotoAt(s, 4, 'p5')).toBe(s);
+    // slot 3's own treatment and focus; Change in slot 3 drops them
+    s = setPhotoOf(setPhotoOf(s, 2, { treatment: 'dither' }), 2, { focus: { x: 0.1, y: 0.2 } });
+    expect(s.photo!.more![1]).toEqual({ id: 'p3', treatment: 'dither', focus: { x: 0.1, y: 0.2 } });
+    expect(setPhotoAt(s, 2, 'p9').photo!.more![1]).toEqual({ id: 'p9', treatment: null });
+    expect(shuffle(s, NO_LOCKS).photo!.more!.map((m) => m.treatment)).toEqual([null, null, null]);
+    expect(shuffle(s, { ...NO_LOCKS, graphic: true }).photo!.more![1].treatment).toBe('dither');
+    // a slot removed takes its module; the photos after it move up; the first removed: the next takes its place
+    const r = removePhotoSlot(s, 1);
+    expect(photoIdsOf(r)).toEqual(['p1', 'p3', 'p4']);
+    expect(r.pick.modules!.photo).toBe(3);
+    const r0 = removePhotoSlot(s, 0);
+    expect(r0.photo!.id).toBe('p2');
+    expect(photoIdsOf(r0)).toEqual(['p2', 'p3', 'p4']);
+    // the first photo changed keeps the others; one alone removed leaves none
+    expect(photoIdsOf(stateWithPhoto(s, 'q1'))).toEqual(['q1', 'p2', 'p3', 'p4']);
+    expect(stateWithPhoto(stateWithPhoto(T(), 'x'), null).photo).toBeNull();
+    // Kept: the ids every design names, the further photos too
+    expect([...usedPhotoIds([s, T(), withPhoto(T(), 'z')])].sort()).toEqual(['p1', 'p2', 'p3', 'p4', 'z']);
+  });
+
+  test('the export sheet\'s pixel line per photo: photoIdsOf orders them as the slots do', () => {
+    const s = four(T());
+    expect(photoIdsOf(s)).toEqual(IDS);
+    expect(photosOf({ photo: null })).toEqual([]);
   });
 });

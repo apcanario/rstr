@@ -27,7 +27,8 @@ const TEXT_ONLY_ZURICH = ['type-only', 'vertical', 'centred-low', 'centre', 'cor
 
 export const RECIPES: Recipe[] = [
   { id: 'clean', name: 'Clean', lines: [{ style: 'swiss', dialect: 'zurich', w: 50 }, { style: 'swiss', dialect: 'programme', w: 30 }, { style: 'swiss', dialect: 'basel', w: 20 }], elements: 'own', draws: 'Grid, air, one graphic or none' },
-  { id: 'geometric', name: 'Geometric', lines: [{ style: 'swiss', dialect: 'zurich', w: 40 }, { style: 'swiss', dialect: 'now', w: 20 }, { style: 'swiss', dialect: 'basel', w: 20 }, { style: 'brutal', dialect: 'heavy', w: 20 }], elements: ['lines', 'dots', 'circles', 'shapes'], draws: 'Shapes carry the design' },
+  // Tiles joins Geometric and Quirky at 20 each (spec 10.4, R39), the other lines scaled down in proportion (by 0.8)
+  { id: 'geometric', name: 'Geometric', lines: [{ style: 'swiss', dialect: 'zurich', w: 32 }, { style: 'swiss', dialect: 'now', w: 16 }, { style: 'swiss', dialect: 'basel', w: 16 }, { style: 'brutal', dialect: 'heavy', w: 16 }, { style: 'tiles', dialect: null, w: 20 }], elements: ['lines', 'dots', 'circles', 'shapes'], draws: 'Shapes carry the design' },
   // Text only draws no layout built round a graphic box, which would stay empty (review R30 S3): Heavy without
   // `screen`; Zurich without graphic-above, graphic-below, full-bleed, column and diagonal; Programme, whose manner is
   // the cell series, left out and its weight given to Zurich
@@ -36,7 +37,7 @@ export const RECIPES: Recipe[] = [
     { style: 'swiss', dialect: 'zurich', w: 40, layouts: TEXT_ONLY_ZURICH },
     { style: 'brutal', dialect: 'raw', w: 15 },
   ], elements: 'none', draws: 'Type and colour' },
-  { id: 'quirky', name: 'Quirky', lines: [{ style: 'pomo', dialect: 'icecream', w: 60 }, { style: 'brutal', dialect: 'neo', w: 40 }], elements: 'own', draws: 'Scattered shapes, odd colour' },
+  { id: 'quirky', name: 'Quirky', lines: [{ style: 'pomo', dialect: 'icecream', w: 48 }, { style: 'brutal', dialect: 'neo', w: 32 }, { style: 'tiles', dialect: null, w: 20 }], elements: 'own', draws: 'Scattered shapes, odd colour' },
   { id: 'raw', name: 'Raw', lines: [{ style: 'pomo', dialect: 'photocopy', w: 60 }, { style: 'brutal', dialect: 'raw', w: 25 }, { style: 'brutal', dialect: 'heavy', w: 15 }], elements: 'own', draws: 'Photocopy, tape, rough edges' },
   { id: 'dreamy', name: 'Dreamy', lines: [{ style: 'vapor', dialect: null, w: 60 }, { style: 'swiss', dialect: 'now', w: 40 }], elements: 'own', draws: 'Gradients, glow, a soft horizon' },
 ];

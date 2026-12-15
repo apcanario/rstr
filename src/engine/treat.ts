@@ -117,9 +117,17 @@ export interface Treat {
 /**
  * The treatment of a design's photo (spec 8.9): `photo.treatment` if it names one, else the graphic stream's draw
  * from the style's list. Every value is drawn from the stream in a fixed order whatever is picked, so setting one
- * never moves another. Sizes are returned at 1080 wide (the caller scales them). Pure.
+ * never moves another. Sizes are returned at 1080 wide (the caller scales them). `k`: which photo of a Tiles design
+ * (0 the first, k the k-th of `photo.more`), each with its own draws; the treatment's parameters are the design's
+ * (`photo.*` params), the same for every photo. Pure.
  */
-export function treatOf(spec: Spec, P: Form, list: TreatList = ALL_TREATMENTS): Treat {
+export function treatOf(spec: Spec, P: Form, list: TreatList = ALL_TREATMENTS, k = 0): Treat {
+  // photo k of a Tiles design (spec 8.12, R39): its own treatment and its own draws from the graphic stream; the
+  // first photo's draws are as they were
+  if (k > 0) {
+    const m = spec.photo?.more?.[k - 1];
+    spec = { ...spec, seeds: { ...spec.seeds, graphic: mix(spec.seeds.graphic, 0x9420 + k) }, photo: spec.photo ? { ...spec.photo, treatment: m?.treatment ?? null } : null };
+  }
   const r = rng(mix(spec.seeds.graphic, 0x9410));
   const u = Array.from({ length: 8 }, () => r());
   const allow = list.allow.length ? list.allow : [...TREATMENTS];

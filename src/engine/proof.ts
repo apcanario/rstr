@@ -11,6 +11,7 @@ import { contains, overlaps, rectQuad, type Rect } from './geom';
 import { contrast } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
+import { photoIdsOf, photoOf } from './photo';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
 import { DEFAULT_SLOTS, defaultSpec, extrasOf, layersOf, LEVELS, slotsOf, SLOTS, type InfoPair, type Level, type TextLayer, STYLE_IDS, type Mode, type Spec, type StyleId } from './spec';
@@ -18,7 +19,8 @@ import { advancedOf, allControls, valuesOf } from './advanced';
 import { apply, designColours, setColour } from './controls';
 import { choosePalette } from './layout';
 import { EDIT_GREY } from '../data/palettes/system';
-import { pickerList, type Shelf } from '../data/palettes/library';
+import { libraryPalette, pickerList, type Shelf } from '../data/palettes/library';
+import { servesTiles } from '../data/palettes/fields';
 import { moodLayout } from './mood';
 import { ENERGIES, MOODS, type Energy, type Mood } from './spec';
 
@@ -763,7 +765,8 @@ export function runMoods(m: Measure, o: MoodOpts = {}, resolve?: Resolve): Repor
       if (solve(plain, m, resolve?.(plain)).scene.layout === 'fallback') r.inherited++;
       else if (r.fallbacks++ < 20) r.fallbackSpecs.push(spec);
     }
-    const f = check(scene);
+    // Tiles drawn by a mood (R39) holds its own rules too (spec 8.12): tiles, fields, one ink, nothing past a tile
+    const f = [...check(scene), ...(spec.style === 'tiles' ? tileFailures(spec, scene).map((msg) => ({ rule: 0, part: 'tiles', msg }) as Failure) : [])];
     if (f.length && r.failures.length < 50) r.failures.push({ spec, failures: f });
   }
   return r;
@@ -785,7 +788,11 @@ export function runMoodIndependence(m: Measure, o: MoodOpts = {}, resolve?: Reso
     if (boxes(base, laid, 'colour') !== boxes(go(vary('colour')), laid, 'colour')) out.failures.push({ spec, facet: 'colour moved a box' });
     const gr = (i: Item) => i.kind === 'graphic' && notMark(i);
     if (boxes(base, gr, 'type') !== boxes(go(vary('type')), gr, 'type')) out.failures.push({ spec, facet: 'type moved a graphic' });
-    if (go(vary('layout')).palette !== base.palette) out.failures.push({ spec, facet: 'layout changed the palette' });
+    // the one exception (spec 10.4, R39): a new layout seed that draws Tiles, or leaves it, where the palette of the
+    // design that is not Tiles cannot serve Tiles (8.12): Tiles draws from the pool's palettes that serve it
+    const vl = vary('layout'), vs = go(vl), lib = (id: string) => libraryPalette(id);
+    const tilesSwap = (spec.style === 'tiles') !== (vl.style === 'tiles') && (() => { const other = spec.style === 'tiles' ? vs.palette : base.palette, p = lib(other); return !p || !servesTiles(p); })();
+    if (vs.palette !== base.palette && !tilesSwap) out.failures.push({ spec, facet: 'layout changed the palette' });
     const md = structuredClone(spec);
     md.mode = spec.mode === 'light' ? 'dark' : 'light';
     if (boxes(base, laid, 'colour') !== boxes(go(md), laid, 'colour')) out.failures.push({ spec, facet: 'mode moved a box' });
@@ -822,6 +829,15 @@ export function tileFailures(s: Spec, sc: Scene): string[] {
   // (in cells: the rows of A round to whole px, so equal cells may differ by a px row)
   const cells = (r: Rect) => Math.round(area(r) / (cw * ch));
   if (lead && tiles.some((t) => cells(t.r) > cells(lead.r))) out.push('a tile larger than the lead title\'s');
+  // the photos (R39): one per photo module in list order, each in its own module, none twice; every photo on this phone
+  // within the photo modules is drawn (a photo module is empty only where its photo is not on this phone)
+  const drawnPh = sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'photo').sort((a, b) => (a.tile ?? 0) - (b.tile ?? 0)).map((i) => String(i.params.id));
+  const listed = photoIdsOf(s), slots = sc.modules?.photo ?? 0;
+  if (new Set(drawnPh).size !== drawnPh.length) out.push(`a photo drawn twice: ${drawnPh.join(', ')}`);
+  const order = drawnPh.map((id) => listed.indexOf(id));
+  if (order.some((k, i) => k < 0 || (i > 0 && k <= order[i - 1]))) out.push(`photos not in list order: ${drawnPh.join(', ')}`);
+  listed.slice(0, slots).forEach((id, k) => { if (photoOf(id) && !drawnPh.includes(id)) out.push(`photo ${k + 1} not drawn while its photo module is there`); });
+  if (drawnPh.length > slots) out.push(`${drawnPh.length} photos drawn in ${slots} photo modules`);
   // nothing a module draws lies outside its tile; everything on a field is in its text colour
   for (const it of sc.items) {
     if (it.kind === 'graphic' && it.layer === 'mark') continue;
@@ -874,13 +890,14 @@ function logoTile(sc: Scene, it: Item): string[] {
  * Tiles' rules over a proof run (R38): 9.2 rules 1 to 5 and every tile rule of `tileFailures` on each spec of `specs(o)`
  * (with a photo, marks, picks as `o` gives them), the fallbacks counted. For the smoke run with the real fonts.
  */
-export function runTiles(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; photos: number; failures: { spec: Spec; failures: string[] }[] } {
-  const r = { count: 0, fallbacks: 0, photos: 0, failures: [] as { spec: Spec; failures: string[] }[] };
+export function runTiles(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; photos: number; photoItems: number; failures: { spec: Spec; failures: string[] }[] } {
+  const r = { count: 0, fallbacks: 0, photos: 0, photoItems: 0, failures: [] as { spec: Spec; failures: string[] }[] };
   for (const s of specs({ ...o, styles: ['tiles'] })) {
     r.count++;
     const sc = solve(s, m, resolve?.(s)).scene;
     if (sc.layout === 'fallback') r.fallbacks++;
     if (sc.items.some((i) => i.kind === 'graphic' && i.name === 'photo')) r.photos++;
+    r.photoItems += sc.items.filter((i) => i.kind === 'graphic' && i.name === 'photo').length;
     const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...tileFailures(s, sc)];
     if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
   }

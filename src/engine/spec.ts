@@ -1,7 +1,7 @@
 /** The design is data (spec 3). Schema v1, validation and migration. */
 import type { Format } from './formats';
 import { FORMATS } from './formats';
-import { PHOTO_ROLES, type PhotoPlace, type PhotoSpec } from './photo';
+import { MORE_MAX, PHOTO_ROLES, type MorePhoto, type PhotoPlace, type PhotoSpec } from './photo';
 import { isTreatment } from './treat';
 import { logoRef, type LogoSpec } from './logospec';
 
@@ -233,7 +233,28 @@ export function photoRef(raw: unknown): PhotoSpec | null {
     const fx = unit(r.focus.x, 0, 1), fy = unit(r.focus.y, 0, 1);
     if (fx !== undefined && fy !== undefined) out.focus = { x: fx, y: fy };
   }
+  // up to three further photos (spec 3, 8.12, R39), read by Tiles: each an id, a known treatment or null, a focus; an id
+  // already in the list is left out (no photo is drawn twice), and a fifth photo or later is never kept
+  if (Array.isArray(r.more)) {
+    const more: MorePhoto[] = [], seen = new Set([out.id]);
+    for (const m of r.more) {
+      if (more.length >= MORE_MAX) break;
+      if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !m.id || m.id.length > 80 || seen.has(m.id)) continue;
+      seen.add(m.id);
+      const one: MorePhoto = { id: m.id, treatment: isTreatment(m.treatment) ? m.treatment : null };
+      const f = focusOf(m.focus);
+      if (f) one.focus = f;
+      more.push(one);
+    }
+    if (more.length) out.more = more;
+  }
   return out;
+}
+/** A focus as stored (spec 8.12): 0 to 1 each way, both given; anything else: none. */
+function focusOf(raw: unknown): { x: number; y: number } | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const fx = unit((raw as any).x, 0, 1), fy = unit((raw as any).y, 0, 1);
+  return fx !== undefined && fy !== undefined ? { x: fx, y: fy } : undefined;
 }
 
 const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);

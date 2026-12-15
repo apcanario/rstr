@@ -31,7 +31,27 @@ export type PhotoRole = (typeof PHOTO_ROLES)[number];
 export interface PhotoPlace { role?: PhotoRole; held?: boolean; scale?: number; x?: number; y?: number; crop?: number; }
 export interface PhotoSpec { id: string; treatment: string | null; place: PhotoPlace | null;
   /** The point of the photo that must stay in view (spec 3, 8.12): 0 to 1 each way; absent, the centre. Read by Tiles. */
-  focus?: { x: number; y: number }; }
+  focus?: { x: number; y: number };
+  /**
+   * Up to three further photos (spec 3, 8.12, R39), read by Tiles only, one per photo module in list order. Every other
+   * style draws the first photo alone and keeps these, so they come back in Tiles.
+   */
+  more?: MorePhoto[]; }
+/** One further photo of a Tiles design (spec 3, R39): its id on the phone, its own treatment and its own focus. */
+export interface MorePhoto { id: string; treatment: string | null; focus?: { x: number; y: number }; }
+/** A design's photos in list order (spec 8.12, R39): the first, then `more`. */
+export interface PhotoEntry { id: string; treatment: string | null; focus?: { x: number; y: number }; }
+
+/** The most photos a design holds (spec 8.12: up to four in Tiles, one per photo module); `more` holds the rest. */
+export const PHOTO_MAX = 4, MORE_MAX = PHOTO_MAX - 1;
+/** Every photo of a design in list order: the first, then `more` (spec 8.12). Empty without a photo. */
+export function photosOf(s: { photo: PhotoSpec | null }): PhotoEntry[] {
+  if (!s.photo) return [];
+  const { id, treatment, focus } = s.photo;
+  return [{ id, treatment, ...(focus ? { focus } : {}) }, ...(s.photo.more ?? [])].slice(0, PHOTO_MAX);
+}
+/** The ids of every photo a design names, in list order (the phone keeps each, spec 8.9; Kept prunes the rest). */
+export const photoIdsOf = (s: { photo: PhotoSpec | null }): string[] => photosOf(s).map((p) => p.id);
 
 /** The scale range of spec 8.9: from fitting the box to 2.5 times. */
 export const SCALE_MIN = 1, SCALE_MAX = 2.5;

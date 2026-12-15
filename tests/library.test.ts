@@ -28,8 +28,9 @@ describe('the library (spec 5.1)', () => {
     for (const s of SHELVES) expect(shelfOf(s).length, s).toBeGreaterThan(0);
     for (const p of LIBRARY) expect(p.source.length, p.id).toBeGreaterThan(8);
     // House is every palette the styles list, each once
-    // (Tiles' own palettes join the House shelf with its mood recipes, R39: they are not in it at R38)
-    expect(shelfOf('house').length).toBe(STYLE_IDS.filter((s) => s !== 'tiles').reduce((n, s) => n + PALETTES[s].length, 0));
+    // (Tiles' own palettes joined the House shelf with its mood recipes at R39: 44 at R38, 52 at R39)
+    expect(shelfOf('house').length).toBe(STYLE_IDS.reduce((n, s) => n + PALETTES[s].length, 0));
+    expect(shelfOf('house').filter((p) => p.style === 'tiles').map((p) => p.ownId)).toEqual(PALETTES.tiles.map((p) => p.id));
   });
 
   test('every palette of every shelf passes the contrast rule of 5 in both forms, with its roles completed', () => {
@@ -78,15 +79,21 @@ describe('the library (spec 5.1)', () => {
   test('a palette\'s colours are the same under every style: the completion rule reads no style', () => {
     expect(complete.length).toBe(2);
     for (const p of LIBRARY.filter((_, i) => i % 3 === 0)) for (const mode of ['light', 'dark'] as const) {
-      const forms = STYLE_IDS.map((style) => {
+      // Tiles reads a palette that cannot serve it as unpicked (spec 8.12, 10.4, R39): it is left out of the comparison
+      const styles = STYLE_IDS.filter((style) => style !== 'tiles' || p.style === 'tiles' || servesTiles(p));
+      if (!styles.includes('tiles')) {
+        const s = defaultSpec(); s.style = 'tiles'; s.mode = mode; s.pick = { ...s.pick, palette: p.id };
+        expect(choosePalette(s).id, `${p.id} under Tiles`).not.toBe(p.id);
+      }
+      const forms = styles.map((style) => {
         const s = defaultSpec(); s.style = style; s.mode = mode; s.pick = { ...s.pick, palette: p.style === style ? p.ownId! : p.id };
         const F = choosePalette(s);
         return Object.fromEntries(ROLES.map((r) => [r, F[r]]));
       });
       // a House palette under its own style is its own list's form, which may lack a role the completion adds: every
       // role it has is the library's
-      for (const [i, f] of forms.entries()) for (const r of ROLES) if (f[r] !== undefined) expect(f[r], `${p.id} ${STYLE_IDS[i]} ${mode} ${r}`).toEqual(p[mode][r]);
-      const foreign = forms.filter((_, i) => p.style !== STYLE_IDS[i]);
+      for (const [i, f] of forms.entries()) for (const r of ROLES) if (f[r] !== undefined) expect(f[r], `${p.id} ${styles[i]} ${mode} ${r}`).toEqual(p[mode][r]);
+      const foreign = forms.filter((_, i) => p.style !== styles[i]);
       for (const f of foreign) expect(f).toEqual(foreign[0]);
     }
   });
@@ -179,7 +186,8 @@ describe('the picker and the colour seed (spec 10.3, 5.1)', () => {
       expect(pickerList(style, false).map((e) => e.id)).toEqual(PALETTES[style].map((p) => p.id));
       const all = pickerList(style, true);
       // Tiles offers a library palette only where its completed roles give four fields (spec 8.12)
-      expect(all).toHaveLength(style === 'tiles' ? PALETTES.tiles.length + LIBRARY.filter((p) => servesTiles(p)).length : LIBRARY.length);
+      // (Tiles' own are in the House shelf from R39, listed once, under their own ids)
+      expect(all).toHaveLength(style === 'tiles' ? PALETTES.tiles.length + LIBRARY.filter((p) => p.style !== 'tiles' && servesTiles(p)).length : LIBRARY.length);
       expect(new Set(all.map((e) => e.id)).size).toBe(all.length);
       for (const e of all) expect(choosePalette({ ...defaultSpec(), style, pick: { ...defaultSpec().pick, palette: e.id } }).id, `${style} ${e.id}`).toBe(e.id);
       for (const shelf of SHELVES) expect(pickerList(style, true, shelf).every((e) => e.shelf === shelf)).toBe(true);

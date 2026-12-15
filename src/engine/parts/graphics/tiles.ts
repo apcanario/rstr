@@ -1,8 +1,9 @@
 /**
  * Tiles graphics (spec 8.12, R38): one graphic per graphic module, centred in its tile inside the padding, drawn in the
  * tile's text colour alone (no plate, no cut-in, no tint, no word or number); two graphic modules draw different
- * graphics where the list allows; the Elements filter applies. The design's one photo goes in the first photo module,
- * edge to edge, cropped to cover its tile about `photo.focus` at the layout stream's scale (1 to 1.6), in its treatment:
+ * graphics where the list allows; the Elements filter applies. The design's photos (up to four from R39) go one per photo
+ * module in list order, each edge to edge, cropped to cover its tile about its own focus at the layout stream's scale
+ * (1 to 1.6), in its own treatment:
  * `tile` six rolls in ten, else halftone, threshold or dither, each in the tile's text colour on its field. A photo
  * module with no photo to draw is drawn as a graphic module. Everything here is the graphic stream's or the plan's, so
  * it never moves text.
@@ -11,7 +12,7 @@ import { luminance } from '../../colour';
 import { GRAPHICS, prepare } from '../../graphics';
 import { chooseParams, paramKey } from '../../graphics/params';
 import { mkGraphic } from '../../items';
-import { coverRect, photoItem, photoOf, type PhotoData } from '../../photo';
+import { coverRect, photoItem, photoOf, photosOf, type PhotoData } from '../../photo';
 import { mix } from '../../rng';
 import type { GraphicItem, Item } from '../../scene';
 import { libraryControls, motifPicker } from '../../controls';
@@ -75,9 +76,9 @@ export function focusCrop(b: Rect, iw: number, ih: number, scale: number, focus?
   return { x, y, d: coverRect(b, iw, ih, scale, x, y) };
 }
 
-function photoAt(c: Parameters<GraphicsPart['place']>[0], p: PhotoData, t: PlanTile, i: number, field: string, text: string): GraphicItem {
+function photoAt(c: Parameters<GraphicsPart['place']>[0], p: PhotoData, t: PlanTile, i: number, field: string, text: string, k: number, focus: { x: number; y: number } | undefined): GraphicItem {
   const { spec, P, W } = c;
-  const tr = treatOf(spec, P, TILES_TREATMENTS);
+  const tr = treatOf(spec, P, TILES_TREATMENTS, k);
   // its two colours are the tile's (spec 8.12): the text colour and the field, darkest first; a halftone's dots are the
   // text colour on the field, light dots on a deep field
   if (tr.name !== 'colour' && tr.name !== 'mono' && tr.name !== 'posterise') {
@@ -85,9 +86,9 @@ function photoAt(c: Parameters<GraphicsPart['place']>[0], p: PhotoData, t: PlanT
     if (tr.name === 'halftone') tr.inv = luminance(field) < luminance(text);
     delete tr.duo;
   }
-  const { x, y } = focusCrop(t.r, p.w, p.h, t.scale ?? 1, spec.photo?.focus);
+  const { x, y } = focusCrop(t.r, p.w, p.h, t.scale ?? 1, focus);
   const g = photoItem(p, { role: 'box', box: t.r, layer: 'back', at: 0, cut: 'rect' }, t.scale ?? 1, x, y, P.ground, tr, W / 1080);
-  return { ...g, tile: i, params: { ...g.params, focusX: spec.photo?.focus?.x ?? 0.5, focusY: spec.photo?.focus?.y ?? 0.5 } };
+  return { ...g, tile: i, params: { ...g.params, focusX: focus?.x ?? 0.5, focusY: focus?.y ?? 0.5 } };
 }
 
 export const tilesGraphics: GraphicsPart = {
@@ -105,12 +106,17 @@ export const tilesGraphics: GraphicsPart = {
     const { spec, rg, W } = c, cols = tileColours(tp.tiles, c.P, spec.seeds.colour);
     const allowed = allowedOf(spec.pick.elements, TILES_GRAPHICS);
     const motif = spec.pick.motif && allowed.includes(spec.pick.motif) ? spec.pick.motif : null;
-    const photo = photoOf(spec.photo?.id);
+    // the photos in list order, one per photo module in the plan's order (R39); photo k goes in the k-th photo module,
+    // and a module whose photo is not on this phone (or that has none) is drawn as a graphic module
+    const photos = photosOf(spec);
     const out: Item[] = [], used: string[] = [];
-    let photoDone = false, j = 0;
+    let pk = 0, j = 0;
     tp.tiles.forEach((t, i) => {
       const { field, text } = cols[i];
-      if (t.mod.kind === 'photo' && photo && !photoDone) { photoDone = true; out.push(photoAt(c, photo, t, i, field, text)); return; }
+      if (t.mod.kind === 'photo') {
+        const k = pk++, e = photos[k], photo = e && photoOf(e.id);
+        if (photo) { out.push(photoAt(c, photo, t, i, field, text, k, e.focus)); return; }
+      }
       if (t.mod.kind !== 'graphic' && t.mod.kind !== 'photo') return;
       // every graphic module takes the same draws whatever is picked, so a pick moves nothing else
       const u = rg(), pool = allowed.filter((n) => !used.includes(n)), from = pool.length ? pool : allowed;

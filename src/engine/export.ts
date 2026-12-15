@@ -20,7 +20,7 @@ import { bounds } from './geom';
 import { scene as sceneOf, browserMeasure } from './index';
 import type { Use } from './layout';
 import { logoOf } from './logo';
-import { photoOf } from './photo';
+import { photoIdsOf, photoOf } from './photo';
 import type { GraphicItem, Scene, TextItem } from './scene';
 import type { Spec } from './spec';
 import { exportView, setView, surfaceLike, type View } from './view';
@@ -427,12 +427,22 @@ export function workingSizes(f: Format, k: FileKind, sizes: Size[], bleed: boole
  * the export (its cover rect at the export's scale). Null when the design draws no photo.
  */
 export function photoNeed(spec: Spec, use: Use, size: Size): { has: [number, number]; wants: [number, number] } | null {
-  const sc = sceneOf(spec, browserMeasure(), use);
-  const g = sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'photo');
-  const p = g && photoOf(String(g.params.id));
-  if (!g || !p) return null;
-  const D = exportDims(spec.format, size), [W, H] = FORMATS[spec.format], P = g.params as Record<string, number>;
-  return { has: [p.w, p.h], wants: [Math.round((P.w * D.trimW) / W), Math.round((P.h * D.trimH) / H)] };
+  return photoNeeds(spec, use, size)[0]?.need ?? null;
+}
+/**
+ * Every drawn photo's pixels against what the size wants (spec 8.9 Print, R39: in Tiles one line per photo), in list
+ * order of the design's photos (`k`: 0 the first, k the k-th of `photo.more`). Empty when the design draws none.
+ */
+export function photoNeeds(spec: Spec, use: Use, size: Size): { k: number; need: { has: [number, number]; wants: [number, number] } }[] {
+  const sc = sceneOf(spec, browserMeasure(), use), ids = photoIdsOf(spec);
+  const D = exportDims(spec.format, size), [W, H] = FORMATS[spec.format], out: { k: number; need: { has: [number, number]; wants: [number, number] } }[] = [];
+  for (const g of sc.items) {
+    if (g.kind !== 'graphic' || g.name !== 'photo') continue;
+    const p = photoOf(String(g.params.id)), P = g.params as Record<string, number>;
+    if (!p) continue;
+    out.push({ k: Math.max(0, ids.indexOf(p.id)), need: { has: [p.w, p.h], wants: [Math.round((P.w * D.trimW) / W), Math.round((P.h * D.trimH) / H)] } });
+  }
+  return out.sort((a, b) => a.k - b.k);
 }
 /**
  * A PNG logo's pixels against what the size wants (spec 8.10: "a PNG is drawn like a photo and the export sheet says

@@ -1985,6 +1985,29 @@ def run_moods(b, url, fail):
                 for wd in pg.evaluate(WORDS_JS):
                     for hit in rx.findall(wd):
                         fail(f'{at}: after Shuffle {i + 1}, {hit!r} in {wd[:40]!r} on the {t} tab ({spec(pg)["style"]})')
+        # R39: Tiles joins Geometric and Quirky (spec 10.4): a design whose mood draws Tiles, every Simple screen, and
+        # Simple still names no style; then the design before, for the checks after
+        was = spec(pg)
+        for m in ['geometric', 'quirky']:
+            t = pg.evaluate('(m) => { const x = window.__rstr.spec(); for (let k = 1; k < 400; k++) { const y = window.__rstr.moods.layout({ ...x, seeds: { ...x.seeds, layout: 5000 + k * 7919 }, pick: { ...x.pick, mood: m, energy: "bold" } }); if (y.style === "tiles") return y; } return null; }', m)
+            if not t:
+                fail(f'{at}: no layout seed of 400 draws Tiles under {m}')
+                continue
+            pg.evaluate('(x) => window.__rstr.app.load(x)', t)
+            idle(pg)
+            if spec(pg)['style'] != 'tiles':
+                fail(f'{at}: the {m} design that draws Tiles opened as {spec(pg)["style"]}')
+            for v in views(pg):
+                if 'sheet' in v:
+                    continue
+                screens += 1
+                for wd in pg.evaluate(WORDS_JS):
+                    for hit in rx.findall(wd):
+                        fail(f'{at}: {hit!r} in {wd[:40]!r} on a Tiles design under {m} ({v})')
+                for p_ in pg.evaluate(LAYOUT_JS)[:4]:
+                    fail(f'{at} Tiles under {m}, {v}: {p_}')
+        pg.evaluate('(x) => window.__rstr.app.load(x)', was)
+        idle(pg)
         # the Colour tab: five chips, the drawn palette first; a chip sets pick.palette; New palettes; Back
         find(pg, 'colour', 'button[data-offer]')
         offers = [o['id'] for o in pg.evaluate('(x) => window.__rstr.moods.offers(x)', spec(pg))]

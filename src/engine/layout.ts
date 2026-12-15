@@ -2,6 +2,7 @@
 import { defaultPairing, faceKey, facesOf, PAIRINGS, ROLES, weightsOffered, withWeight, type Pairing } from '../data/pairings';
 import { formOf, type Form, type Mode } from '../data/palettes';
 import { libraryPalette } from '../data/palettes/library';
+import { servesTiles } from '../data/palettes/fields';
 import { paletteOffers } from './mood';
 import { FORMATS } from './formats';
 import { check, type Failure } from './invariants';
@@ -35,8 +36,11 @@ const capFor = (k: number) => (k <= 0 ? 1 : [1, 0.85, 0.72, 0.6][Math.floor(k / 
  */
 export function choosePalette(spec: Spec): Form {
   const list = palettesOf(spec.style), id = spec.pick.palette;
-  const drawn = () => (spec.pick.mood ? paletteOffers(spec.seeds.colour, spec.pick.energy, 1)[0] : undefined) ?? pick(rng(spec.seeds.colour), list);
-  return formOf(list.find((p) => p.id === id) ?? libraryPalette(id) ?? drawn(), spec.mode);
+  const drawn = () => (spec.pick.mood ? paletteOffers(spec.seeds.colour, spec.pick.energy, 1, spec.style)[0] : undefined) ?? pick(rng(spec.seeds.colour), list);
+  // a library palette picked that cannot serve Tiles (spec 8.12; one carried from another style under a mood, R39) reads
+  // as unpicked there
+  const lib = libraryPalette(id), usable = lib && (spec.style !== 'tiles' || servesTiles(lib)) ? lib : undefined;
+  return formOf(list.find((p) => p.id === id) ?? usable ?? drawn(), spec.mode);
 }
 /**
  * The pairing the spec asks for: pick.pairing, else the type seed over the style's allowed list; in a style whose

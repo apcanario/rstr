@@ -297,6 +297,31 @@ def bench(b, url, fail, open_app):
         print(f'bench {label}: {r["w"]} x {r["h"]}, {r["ms"]:.0f} ms to make and encode ({r["how"]}, {r["strips"]} strips), file {r["bytes"] / 1e6:.1f} MB; renderer peak {peak["renderer"]:.0f} MB resident (from {base_r:.0f} MB at reset{"" if ok else ", peak NOT reset: since the process started"}), GPU process peak {peak["gpu"]:.0f} MB; JS heap after {(r["heap"] or 0) / 1e6:.0f} MB')
         if r['ms'] > 120000:
             fail(f'bench {label}: {r["ms"]:.0f} ms')
+    # R39: the A3 print of a Tiles design with four photos, one per photo module, each a full-size picture decoded as the
+    # app decodes a kept photo: it completes, draws the four, and its time and peak memory are recorded
+    for i, (w, h) in enumerate([(4000, 3000), (3000, 4000), (4000, 2600), (3000, 3000)]):
+        pg.evaluate('([i, w, h]) => window.__rstr.photo.full("bench-tiles-" + i, w, h, 5 + i)', [i, w, h])
+    t4 = spec(pg, 'tiles', 'A', 'grunge', 'light', 41, {'id': 'bench-tiles-0', 'treatment': None, 'place': None,
+                                                        'more': [{'id': f'bench-tiles-{i}', 'treatment': None} for i in (1, 2, 3)]})
+    t4['pick']['modules'] = {'graphic': 1, 'photo': 4, 'colour': 0}
+    drawn = [i['params']['id'] for i in pg.evaluate('(s) => window.__rstr.scene(s)', t4)['items'] if i['kind'] == 'graphic' and i['name'] == 'photo']
+    if sorted(drawn) != [f'bench-tiles-{i}' for i in range(4)]:
+        fail(f'bench Tiles four photos: drew {drawn}', t4)
+    needs = pg.evaluate('(s) => window.__rstr.export.photoNeeds(s, "print")', t4)
+    if [n['k'] for n in needs] != [0, 1, 2, 3]:
+        fail(f'bench Tiles four photos: the export sheet has a pixel line for {[n["k"] for n in needs]}, want 0 to 3', t4)
+    procs = renderers()
+    ok = all(reset_hwm(p) for p, _ in procs)
+    base_r = max([hwm(p) or 0 for p, kk in procs if kk == 'renderer'] or [0])
+    t = time.time()
+    r = pg.evaluate('([s, z, b, k]) => window.__rstr.export.bench(s, z, b, k)', [t4, 'print', False, 'jpeg'])
+    wall = time.time() - t
+    peak = {kind: max([hwm(p) or 0 for p, kk in procs if kk == kind] or [0]) for kind in ('renderer', 'gpu')}
+    label = 'A3 print JPEG, Tiles with four photos'
+    rows.append((label, r, peak, base_r, ok, wall))
+    print(f'bench {label}: {r["w"]} x {r["h"]}, {r["ms"]:.0f} ms to make and encode ({r["how"]}, {r["strips"]} strips), file {r["bytes"] / 1e6:.1f} MB; renderer peak {peak["renderer"]:.0f} MB resident (from {base_r:.0f} MB at reset{"" if ok else ", peak NOT reset: since the process started"}), GPU process peak {peak["gpu"]:.0f} MB; JS heap after {(r["heap"] or 0) / 1e6:.0f} MB; pixel lines {"; ".join(f"photo {n["k"] + 1} has {n["need"]["has"]} wants {n["need"]["wants"]}" for n in needs)}')
+    if r.get('error') or r['ms'] > 120000:
+        fail(f'bench {label}: {r.get("error") or str(round(r["ms"])) + " ms"}', t4)
     if errors:
         fail('bench page errors: ' + '; '.join(errors[:3]))
     pg.close()

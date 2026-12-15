@@ -4,7 +4,8 @@
 
 writes shots/sheet-tiles-light.jpg and sheet-tiles-dark.jpg (12 designs across the formats per mode), palettes-tiles.jpg
 (every palette, light above dark, with its fields as swatches), modules-tiles.jpg (one module list shuffled 12 times,
-light and dark) and text-tiles.jpg (1, 3 and 8 title words; 1 to 8 layers). Whether it looks like what Pedro asked for
+light and dark), photos-tiles.jpg (R39: four test photos, one module list shuffled 12 times, light and dark) and
+text-tiles.jpg (1, 3 and 8 title words; 1 to 8 layers). Whether it looks like what Pedro asked for
 is his call (H13); the scripts only prove it legal.
 """
 import os
@@ -67,6 +68,20 @@ def tiles_sheets(pg, out):
         rows += [cells[:6], cells[6:]]
     strip(rows, h=420).save(os.path.join(out, 'modules-tiles.jpg'), quality=85)
     print('wrote shots/modules-tiles.jpg')
+    # R39: four test photos, one per photo module, one module list (the default text, four photo modules, one graphic)
+    # shuffled 12 times, light and dark; each photo with its own treatment (the stream's) and focus
+    for i, (w, h, sd) in enumerate([(3000, 4000, 7), (4000, 2600, 11), (3000, 3000, 13), (2400, 4000, 17)]):
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [f'sheet-photo-{i}', w, h, sd])
+    rows = []
+    for mode in ['light', 'dark']:
+        cells = []
+        for n in range(12):
+            spec = pg.evaluate('([n, md]) => { const x = window.__rstr.spec(); x.style = "tiles"; x.format = "3:4"; x.mode = md; ' + BASE + ' x.pick.modules = {graphic: 1, photo: 4, colour: 0}; x.photo = {id: "sheet-photo-0", treatment: null, place: null, more: [{id: "sheet-photo-1", treatment: null}, {id: "sheet-photo-2", treatment: null, focus: {x: 0.3, y: 0.3}}, {id: "sheet-photo-3", treatment: null}]}; x.seeds = {layout: 8100 + n * 7919, colour: 8200 + n * 104729, graphic: 8300 + n * 1299709, type: 8400}; return x; }', [n, mode])
+            treats = pg.evaluate('(s) => window.__rstr.scene(s).items.filter((i) => i.kind === "graphic" && i.name === "photo").map((i) => i.params.treat).join(",")', spec)
+            cells.append((img(pg, spec), f'shuffle {n + 1} {mode} ' + label(pg, spec) + f' photos {treats}'))
+        rows += [cells[:6], cells[6:]]
+    strip(rows, h=420).save(os.path.join(out, 'photos-tiles.jpg'), quality=85)
+    print('wrote shots/photos-tiles.jpg')
     # text: 1, 3 and 8 title words in each format; then 1 to 8 layers of mixed levels
     rows = []
     for k, title in enumerate(['Signal', 'Signal and noise', 'Eight plain words make a long poster title']):

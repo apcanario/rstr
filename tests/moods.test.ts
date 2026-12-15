@@ -18,6 +18,7 @@ import { NO_LOCKS, newDesign, pushBack, reroll, shuffle, stepBack, withEnergy, w
 import { mix } from '../src/engine/rng';
 import type { Item, Scene } from '../src/engine/scene';
 import { readFileSync } from 'node:fs';
+import { servesTiles } from '../src/data/palettes/fields';
 
 const PHOTO = 'mood-photo';
 const V3_PHOTO = 'v3-library-photo';
@@ -313,7 +314,8 @@ describe('proposed palettes (spec 10.2)', () => {
   test('five offers, the first drawn; New palettes changes the palette and no box, graphic or pairing', () => {
     for (let i = 0; i < 40; i++) {
       const s = { ...moodSpec(MOODS[i % 6], i, ENERGIES[i % 3]), format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4] };
-      const offers = paletteOffers(s.seeds.colour, s.pick.energy);
+      // (Tiles draws from the pool's palettes that serve it, R39)
+      const offers = paletteOffers(s.seeds.colour, s.pick.energy, 5, s.style);
       expect(offers).toHaveLength(5);
       expect(new Set(offers.map((p) => p.id)).size).toBe(5);
       const a = solve(s, stubMeasure).scene;
@@ -322,7 +324,7 @@ describe('proposed palettes (spec 10.2)', () => {
       expect(n.seeds.colour).not.toBe(s.seeds.colour);
       for (const f of FACETS) if (f !== 'colour') expect(n.seeds[f]).toBe(s.seeds[f]);
       const b = solve(n, stubMeasure).scene;
-      expect(b.palette).toBe(paletteOffers(n.seeds.colour, n.pick.energy)[0].id);
+      expect(b.palette).toBe(paletteOffers(n.seeds.colour, n.pick.energy, 1, n.style)[0].id);
       const box = (sc: Scene) => JSON.stringify(sc.items.filter((x) => !(x.kind === 'rect' && x.repair)).map((x) => [x.kind, x.kind === 'graphic' ? [x.name, x.box, x.params.seed] : 0, x.quad.map((p) => p.map((v) => Math.round(v)))]));
       expect(box(b), `seed set ${i}`).toBe(box(a));
       expect(b.graphics).toEqual(a.graphics);
@@ -373,6 +375,61 @@ describe('proposed palettes (spec 10.2)', () => {
     for (const s of moodSpecs({ n: 4 })) {
       const id = solve(s, stubMeasure).scene.palette;
       expect(poolOf(s.pick.energy).some((p) => p.id === id), `${s.pick.energy} ${id}`).toBe(true);
+    }
+  });
+});
+
+describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
+  test('Geometric and Quirky each give Tiles 20, the other lines scaled down by 0.8', () => {
+    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 32], ['swiss', 'now', 16], ['swiss', 'basel', 16], ['brutal', 'heavy', 16], ['tiles', null, 20]]);
+    expect(recipeOf('quirky').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['pomo', 'icecream', 48], ['brutal', 'neo', 32], ['tiles', null, 20]]);
+    for (const m of MOODS.filter((x) => x !== 'geometric' && x !== 'quirky')) expect(recipeOf(m).lines.some((l) => l.style === 'tiles'), m).toBe(false);
+  });
+  test('with a mood of Geometric or Quirky, Tiles is drawn within 6 points of 20 in 100 over 600 shuffles', () => {
+    for (const m of ['geometric', 'quirky'] as Mood[]) {
+      let s = moodSpec(m, 3), t = 0;
+      for (let i = 0; i < 600; i++) {
+        s = shuffle(s, NO_LOCKS, counter(i * 10 + 11));
+        if (s.style === 'tiles') t++;
+      }
+      const pct = (t / 600) * 100;
+      expect(Math.abs(pct - 20), `${m}: Tiles in ${pct.toFixed(1)} of 100`).toBeLessThanOrEqual(6);
+    }
+  });
+  test('a Tiles design under a mood draws a palette of its energy\'s pool that serves Tiles; its offers are those; 9.2 and the tile rules hold (runMoods)', () => {
+    let n = 0;
+    for (const e of ENERGIES) for (let i = 0; i < 400 && n < 60 * (ENERGIES.indexOf(e) + 1); i++) {
+      const s = moodSpec('geometric', 7000 + i, e);
+      if (s.style !== 'tiles') continue;
+      n++;
+      const sc = solve(s, stubMeasure).scene, p = LIBRARY.find((x) => x.id === sc.palette)!;
+      expect(p, sc.palette).toBeDefined();
+      expect(servesTiles(p), `${sc.palette} ${e}`).toBe(true);
+      expect(poolOf(e).some((x) => x.id === p.id)).toBe(true);
+      expect(offersFor(s)[0].id).toBe(sc.palette);
+      for (const o of offersFor(s)) expect(servesTiles(LIBRARY.find((x) => x.id === o.id)!), o.id).toBe(true);
+    }
+    expect(n).toBe(180);
+    // the other styles draw from the whole pool, as before
+    expect(poolOf('bold', 'swiss').length).toBe(poolOf('bold').length);
+    expect(poolOf('bold', 'tiles').length).toBeLessThan(poolOf('bold').length);
+  });
+  test('a library palette picked that cannot serve Tiles reads as unpicked there', () => {
+    const bad = LIBRARY.find((p) => !servesTiles(p))!;
+    const s = moodSpec('quirky', 11);
+    const t: Spec = { ...s, style: 'tiles', pick: { ...s.pick, dialect: null, palette: bad.id } };
+    expect(choosePalette(t).id).not.toBe(bad.id);
+    expect(choosePalette({ ...t, style: 'swiss', pick: { ...t.pick, dialect: 'zurich' } }).id).toBe(bad.id);
+  });
+  test('Tiles\' eight palettes are in the library\'s House shelf (spec 5.1), named without the style in Simple', () => {
+    const own = LIBRARY.filter((p) => p.shelf === 'house' && p.style === 'tiles');
+    expect(own.length).toBe(STYLES.tiles.parts.palette.list.length);
+    expect(own.length).toBeGreaterThanOrEqual(8);
+    for (const p of own) {
+      expect(p.id.startsWith('tiles-')).toBe(true);
+      expect(p.light.fields!.length).toBeGreaterThanOrEqual(5);
+      expect(plainName(p.id)).not.toMatch(/Tiles/);
+      expect(p.tags.length).toBeGreaterThan(0);
     }
   });
 });
