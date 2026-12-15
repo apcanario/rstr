@@ -414,6 +414,51 @@ describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
     expect(poolOf('bold', 'swiss').length).toBe(poolOf('bold').length);
     expect(poolOf('bold', 'tiles').length).toBeLessThan(poolOf('bold').length);
   });
+  test('review R39 S3: Tiles\' offers are the palettes of the whole pool\'s draw that serve Tiles, in its order; the other styles\' offers are unchanged', () => {
+    for (const e of ENERGIES) for (let i = 0; i < 60; i++) {
+      const seed = 900 + i * 7919, all = paletteOffers(seed, e, poolOf(e).length).map((p) => p.id);
+      expect(paletteOffers(seed, e, 5, 'tiles').map((p) => p.id)).toEqual(all.filter((id) => servesTiles(LIBRARY.find((p) => p.id === id)!)).slice(0, 5));
+      expect(paletteOffers(seed, e, 5, 'swiss').map((p) => p.id)).toEqual(all.slice(0, 5));
+      // a first offer that serves Tiles is Tiles' first offer too
+      if (servesTiles(LIBRARY.find((p) => p.id === all[0])!)) expect(paletteOffers(seed, e, 1, 'tiles')[0].id).toBe(all[0]);
+    }
+  });
+  test('review R39 S3: with Colour locked under Geometric or Quirky the palette never moves over 600 shuffles; Tiles is drawn only where it serves the held palette', () => {
+    for (const m of ['geometric', 'quirky'] as Mood[]) for (const e of ENERGIES) {
+      let s = moodSpec(m, 5, e), t = 0, moved = 0, tilesBad = 0;
+      // a few starts, each a palette of its own
+      for (let start = 0; start < 6; start++) {
+        s = shuffle(moodSpec(m, 40 + start, e), NO_LOCKS, counter(start * 9000));
+        const pal = choosePalette(s).id;
+        for (let i = 0; i < 100; i++) {
+          s = shuffle(s, { ...NO_LOCKS, colour: true }, counter(start * 9000 + i * 10 + 11));
+          if (choosePalette(s).id !== pal) moved++;
+          if (s.style === 'tiles') { t++; if (!servesTiles(LIBRARY.find((p) => p.id === pal)!)) tilesBad++; }
+        }
+      }
+      expect(moved, `${m} ${e}`).toBe(0);
+      expect(tilesBad, `${m} ${e}`).toBe(0);
+      // New layout holds it too
+      const r = reroll(s, 'layout', counter(4242));
+      expect(choosePalette(r).id).toBe(choosePalette(s).id);
+    }
+    // a held palette that serves Tiles still lets the mood draw Tiles
+    const good = LIBRARY.find((p) => servesTiles(p) && p.tags.some((x) => ['vibrant', 'mono'].includes(x)))!;
+    let s: Spec = { ...moodSpec('geometric', 3), pick: { ...moodSpec('geometric', 3).pick, palette: good.id } }, t = 0;
+    for (let i = 0; i < 300; i++) { s = shuffle(s, { ...NO_LOCKS, colour: true }, counter(i * 10 + 3)); if (s.style === 'tiles') t++; expect(choosePalette(s).id).toBe(good.id); }
+    expect(t).toBeGreaterThan(30);
+    // a held palette that does not serve Tiles: every other draw is the one the unpinned design makes
+    const bad = LIBRARY.find((p) => !servesTiles(p))!;
+    for (let i = 0; i < 400; i++) {
+      const seed = 1000 + i * 31, a = moodDraw('quirky', seed), b = moodDraw('quirky', seed, true);
+      if (a.style !== 'tiles') expect(b).toEqual(a);
+      else expect(b.style).not.toBe('tiles');
+    }
+    expect(moodLayout({ ...moodSpec('quirky', 1), pick: { ...moodSpec('quirky', 1).pick, palette: bad.id } }).style).not.toBe('tiles');
+    // no mood: Shuffle with Colour locked pins nothing
+    const v3: Spec = { ...defaultSpec(seedSet(2)), style: 'tiles' };
+    expect(shuffle(v3, { ...NO_LOCKS, colour: true }, counter(5)).pick.palette).toBeNull();
+  });
   test('a library palette picked that cannot serve Tiles reads as unpicked there', () => {
     const bad = LIBRARY.find((p) => !servesTiles(p))!;
     const s = moodSpec('quirky', 11);

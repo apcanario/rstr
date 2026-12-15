@@ -434,7 +434,11 @@ export function photoNeed(spec: Spec, use: Use, size: Size): { has: [number, num
  * order of the design's photos (`k`: 0 the first, k the k-th of `photo.more`). Empty when the design draws none.
  */
 export function photoNeeds(spec: Spec, use: Use, size: Size): { k: number; need: { has: [number, number]; wants: [number, number] } }[] {
-  const sc = sceneOf(spec, browserMeasure(), use), ids = photoIdsOf(spec);
+  return photoNeedsOf(spec, sceneOf(spec, browserMeasure(), use), size);
+}
+/** photoNeeds from a Scene already drawn (review R39 M6: unit-tested on it). Pure but for the photo registry. */
+export function photoNeedsOf(spec: Spec, sc: Scene, size: Size): { k: number; need: { has: [number, number]; wants: [number, number] } }[] {
+  const ids = photoIdsOf(spec);
   const D = exportDims(spec.format, size), [W, H] = FORMATS[spec.format], out: { k: number; need: { has: [number, number]; wants: [number, number] } }[] = [];
   for (const g of sc.items) {
     if (g.kind !== 'graphic' || g.name !== 'photo') continue;

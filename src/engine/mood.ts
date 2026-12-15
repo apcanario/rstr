@@ -42,12 +42,44 @@ export function elementsFor(m: Mood, style: StyleId): string[] | null {
 }
 
 export interface MoodDraw { style: StyleId; dialect: Dialect | null; elements: string[] | null; }
-/** What the layout seed draws from a mood's recipe (spec 3, 10.4): the style, its dialect and the Elements list. */
-export function moodDraw(m: Mood, layoutSeed: number): MoodDraw {
-  const lines = linesOf(m), total = lines.reduce((a, l) => a + l.w, 0);
-  let u = rng(mix(layoutSeed, MOOD_SALT))() * total, line = lines[lines.length - 1];
-  for (const l of lines) { if (u < l.w) { line = l; break; } u -= l.w; }
+/** One weighted pick over recipe lines by a draw u in [0, 1). */
+function lineAt(lines: RecipeLine[], u: number): RecipeLine {
+  let x = u * lines.reduce((a, l) => a + l.w, 0);
+  for (const l of lines) { if (x < l.w) return l; x -= l.w; }
+  return lines[lines.length - 1];
+}
+/**
+ * What the layout seed draws from a mood's recipe (spec 3, 10.4): the style, its dialect and the Elements list.
+ * `noTiles` (review R39 S3, spec 10.4): the design holds a palette that does not serve Tiles; a draw of Tiles is then
+ * drawn again from the other lines by the next number of the same stream, so every other draw is the one it was.
+ */
+export function moodDraw(m: Mood, layoutSeed: number, noTiles = false): MoodDraw {
+  const lines = linesOf(m), r = rng(mix(layoutSeed, MOOD_SALT));
+  let line = lineAt(lines, r());
+  if (noTiles && line.style === 'tiles') {
+    const rest = lines.filter((l) => l.style !== 'tiles');
+    if (rest.length) line = lineAt(rest, r());
+  }
   return { style: line.style, dialect: line.dialect, elements: elementsFor(m, line.style) };
+}
+
+/** Whether a picked palette id (a library id, or a style's own id carried as one, 5.1) serves Tiles (8.12). */
+export function idServesTiles(id: string | null): boolean {
+  const p = id ? libraryPalette(id) : undefined;
+  return !!p && servesTiles(p);
+}
+
+/**
+ * A Shuffle or New layout that holds the colour facet under a mood (review R39 S3, spec 9.3, 10.4): the palette the
+ * design draws is pinned in `pick.palette` first, as Layout locked pins the photo's role (8.9). The pinned palette is a
+ * library palette, which every style draws, so a new style keeps it; Tiles is drawn only where it serves Tiles
+ * (`moodLayout`). Without a mood, with a palette picked, or where Tiles is not in play, the design as it is.
+ */
+export function pinPalette(s: Spec): Spec {
+  // only where Tiles is in play (a mood whose recipe draws it, or a Tiles design): elsewhere every style draws the same palette
+  if (!s.pick.mood || s.pick.palette || !(s.style === 'tiles' || linesOf(s.pick.mood).some((l) => l.style === 'tiles'))) return s;
+  const p = paletteOffers(s.seeds.colour, s.pick.energy, 1, s.style)[0];
+  return p ? { ...s, pick: { ...s.pick, palette: p.id } } : s;
 }
 
 /**
@@ -63,15 +95,19 @@ export function poolOf(e: Energy | null | undefined, style?: StyleId): LibraryPa
 /**
  * Simple's proposed palettes (spec 10.2): the first five of the colour seed's draw from the energy's pool, without
  * repeats; the first is the palette a design with no `pick.palette` draws. Reads no style but Tiles, so the layout seed
- * (which draws the style under a mood) changes no palette (9.3), except where it draws Tiles or leaves it and the other
- * style's palette does not serve Tiles (R39, spec 10.4).
+ * (which draws the style under a mood) changes no palette (9.3), except where it draws Tiles or leaves it and the
+ * palette the other styles draw does not serve Tiles (R39, spec 9.3, 10.4); a Shuffle or New layout that holds the
+ * colour facet pins the palette first (`pinPalette`), so a held palette never moves.
  */
 export function paletteOffers(colourSeed: number, e: Energy | null | undefined, n = OFFERS, style?: StyleId): LibraryPalette[] {
-  const pool = poolOf(e, style).slice(), r = rng(mix(colourSeed, OFFER_SALT)), out: LibraryPalette[] = [];
-  for (let i = 0; i < Math.min(n, pool.length); i++) {
+  // review R39 S3: one draw over the whole pool for every style; Tiles keeps, in that order, the palettes that serve it,
+  // so a palette that serves Tiles and is drawn first elsewhere is drawn first in Tiles too (each step of the draw is the
+  // same whatever n is, so the other styles' offers are those of R30)
+  const pool = poolOf(e).slice(), r = rng(mix(colourSeed, OFFER_SALT)), out: LibraryPalette[] = [];
+  for (let i = 0; i < pool.length && out.length < n; i++) {
     const j = i + Math.floor(r() * (pool.length - i));
     [pool[i], pool[j]] = [pool[j], pool[i]];
-    out.push(pool[i]);
+    if (style !== 'tiles' || servesTiles(pool[i])) out.push(pool[i]);
   }
   return out;
 }
@@ -86,7 +122,9 @@ export function paletteOffers(colourSeed: number, e: Energy | null | undefined, 
  */
 export function moodLayout(s: Spec): Spec {
   if (!s.pick.mood) return s;
-  const d = moodDraw(s.pick.mood, s.seeds.layout), same = d.style === s.style;
+  // a palette held that does not serve Tiles keeps the mood off Tiles (review R39 S3: Tiles would not draw it, 8.12)
+  const held = s.pick.palette ? carryPalette(s.style, s.pick.palette) : null;
+  const d = moodDraw(s.pick.mood, s.seeds.layout, !!held && !idServesTiles(held)), same = d.style === s.style;
   const params = same ? s.params : Object.fromEntries(Object.entries(s.params).filter(([k]) => facetOfParam(k) === null));
   const pick: Spec['pick'] = same ? { ...s.pick } : { ...s.pick, pairing: null, motif: null, layout: null, palette: carryPalette(s.style, s.pick.palette) };
   return { ...s, style: d.style, params, pick: { ...pick, dialect: d.dialect, elements: d.elements, layout: s.pick.dialect === d.dialect ? pick.layout : null } };

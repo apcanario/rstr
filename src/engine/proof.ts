@@ -21,7 +21,7 @@ import { choosePalette } from './layout';
 import { EDIT_GREY } from '../data/palettes/system';
 import { libraryPalette, pickerList, type Shelf } from '../data/palettes/library';
 import { servesTiles } from '../data/palettes/fields';
-import { moodLayout } from './mood';
+import { idServesTiles, moodLayout, pinPalette } from './mood';
 import { ENERGIES, MOODS, type Energy, type Mood } from './spec';
 
 export { coverOf };
@@ -777,8 +777,8 @@ export function runMoods(m: Measure, o: MoodOpts = {}, resolve?: Resolve): Repor
  * puts under text is not a box of the layout: it is left out, as the photo's palette values are); the type seed moves no
  * graphic; the layout seed, with the mood's draw written in again, changes no palette; Light/Dark moves no box.
  */
-export function runMoodIndependence(m: Measure, o: MoodOpts = {}, resolve?: Resolve): { count: number; failures: { spec: Spec; facet: string }[] } {
-  const out = { count: 0, failures: [] as { spec: Spec; facet: string }[] };
+export function runMoodIndependence(m: Measure, o: MoodOpts = {}, resolve?: Resolve): { count: number; failures: { spec: Spec; facet: string }[]; tilesSwaps: number; held: number } {
+  const out = { count: 0, failures: [] as { spec: Spec; facet: string }[], tilesSwaps: 0, held: 0 };
   const go = (s: Spec) => solve(s, m, resolve?.(s)).scene;
   const laid = (i: Item) => !(i.kind === 'rect' && i.repair);
   for (const spec of moodSpecs(o)) {
@@ -793,6 +793,18 @@ export function runMoodIndependence(m: Measure, o: MoodOpts = {}, resolve?: Reso
     const vl = vary('layout'), vs = go(vl), lib = (id: string) => libraryPalette(id);
     const tilesSwap = (spec.style === 'tiles') !== (vl.style === 'tiles') && (() => { const other = spec.style === 'tiles' ? vs.palette : base.palette, p = lib(other); return !p || !servesTiles(p); })();
     if (vs.palette !== base.palette && !tilesSwap) out.failures.push({ spec, facet: 'layout changed the palette' });
+    if (vs.palette !== base.palette && tilesSwap) out.tilesSwaps++;
+    // review R39 S3: a held palette (Colour locked, or New layout, which pin it first: pinPalette) never moves, with
+    // no exception; where the pin changes nothing (no Tiles in play) the check above already covers it
+    const pinned = pinPalette(spec);
+    if (pinned !== spec) {
+      out.held++;
+      const vp = structuredClone(pinned);
+      vp.seeds.layout = mix(vp.seeds.layout, 77);
+      const hs = go(moodLayout(vp)), hb = go(pinned);
+      if (hb.palette !== base.palette || hs.palette !== base.palette) out.failures.push({ spec, facet: 'layout changed a held palette' });
+      if (!idServesTiles(base.palette) && moodLayout(vp).style === 'tiles') out.failures.push({ spec, facet: 'a held palette that does not serve Tiles drew Tiles' });
+    }
     const md = structuredClone(spec);
     md.mode = spec.mode === 'light' ? 'dark' : 'light';
     if (boxes(base, laid, 'colour') !== boxes(go(md), laid, 'colour')) out.failures.push({ spec, facet: 'mode moved a box' });

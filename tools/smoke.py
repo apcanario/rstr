@@ -892,7 +892,7 @@ with served() as url, browser() as b:
             q = pg.evaluate('(o) => window.__rstr.proof.moodIndependence(o)', {'moods': [mood], 'n': max(1, N // 50)})
             for f in q['failures'][:5]:
                 fail(f'moods {mood} 9.3: {f["facet"]}', f['spec'])
-            print(f'moods {mood} 9.3: {q["count"]} designs, {len(q["failures"])} moved')
+            print(f'moods {mood} 9.3: {q["count"]} designs, {len(q["failures"])} moved; the layout seed alone drew Tiles or left it with a palette the others draw that does not serve Tiles in {q["tilesSwaps"]} (the 9.3 exception, unpinned); {q["held"]} with the palette pinned as a Colour-locked Shuffle pins it (a move is a failure above)')
         print(f'moods took {time.time() - tm:.0f} s')
     print(f'engine checks took {time.time() - t0:.0f} s')
     # row R16 (spec 10.1, 9.4): export sizes, files, strips, the bleed, the honest failure, the export size of marks,

@@ -3,7 +3,7 @@
  * the app hands it a file and stores the blob it gets back. Nothing here leaves the phone.
  */
 import type { Ctx } from './graphics/types';
-import { PHOTO_FLAT } from '../data/palettes/system';
+import { PHOTO_FLAT, TEST_MARK } from '../data/palettes/system';
 import { gridOf, gridSize, keptSize, type PhotoData } from './photo';
 
 function surface(w: number, h: number): { c: HTMLCanvasElement | OffscreenCanvas; ctx: Ctx } {
@@ -41,8 +41,25 @@ export async function decodePhoto(id: string, blob: Blob): Promise<PhotoData> {
 }
 
 /** A test photo with its picture (the tools' "test photo", spec 9.4): drawn from testPicture, as a JPEG blob. */
-export async function testBlob(w: number, h: number, pixels: Uint8ClampedArray): Promise<Blob> {
+export async function testBlob(w: number, h: number, pixels: Uint8ClampedArray, mark?: { n: number }): Promise<Blob> {
   const { c, ctx } = surface(w, h);
   ctx.putImageData(new ImageData(new Uint8ClampedArray(pixels), w, h), 0, 0);
+  // a mark of its own (review R39 M5, the contact sheets only): a tint over the picture and its numeral (n + 1), so four
+  // test photos read apart on a sheet
+  if (mark) {
+    const k = Math.min(w, h);
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = TEST_MARK.tints[mark.n % TEST_MARK.tints.length];
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+    ctx.font = `bold ${Math.round(k * 0.6)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(2, k * 0.03);
+    ctx.strokeStyle = TEST_MARK.edge;
+    ctx.strokeText(String(mark.n + 1), w / 2, h / 2);
+    ctx.fillStyle = TEST_MARK.fill;
+    ctx.fillText(String(mark.n + 1), w / 2, h / 2);
+  }
   return blobOf(c, 'image/jpeg', 0.92);
 }

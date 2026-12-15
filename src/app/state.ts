@@ -8,7 +8,7 @@ import { PHOTO_MAX, PHOTO_ROLES, photoIdsOf, photosOf, type PhotoEntry, type Pho
 import type { LogoSpec } from '../engine/logospec';
 import type { Scene } from '../engine/scene';
 import { defaultSpec, FACETS, MAX_LAYERS, MODULE_MAX, type Modules, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
-import { moodLayout } from '../engine/mood';
+import { moodLayout, pinPalette } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
 
@@ -54,7 +54,9 @@ function dropFacet(s: Spec, f: Facet): Spec {
  * With a mood set (spec 3 v4, 10.4) the new layout seed also draws style, dialect and Elements from the mood's recipe and
  * writes them into the spec (`moodLayout`); Layout locked holds all three.
  */
-export function shuffle(s: Spec, locks: Locks, seed: () => number = newSeed): Spec {
+export function shuffle(s0: Spec, locks: Locks, seed: () => number = newSeed): Spec {
+  // Colour locked under a mood: the palette drawn is pinned, so a new style keeps it (review R39 S3, spec 9.3, 10.4)
+  const s = locks.colour && !locks.layout ? pinPalette(s0) : s0;
   const seeds = { ...s.seeds }, pick = { ...s.pick };
   let out: Spec = s;
   for (const f of FACETS) {
@@ -125,7 +127,8 @@ export function shuffleFresh(s: Spec, locks: Locks, recent: readonly string[], k
 export function reroll(s: Spec, f: Facet, seed: () => number = newSeed): Spec {
   const d = dropFacet(s, f);
   const out = { ...d, seeds: { ...s.seeds, [f]: seed() }, pick: { ...d.pick, [PICK_OF[f]]: null } };
-  return f === 'layout' ? moodLayout(out) : out;
+  // New layout under a mood holds the palette (review R39 S3): pinned before the style is drawn again
+  return f === 'layout' ? moodLayout(pinPalette(out)) : out;
 }
 
 /**

@@ -24,3 +24,9 @@ export const WHITE_ID = 'white' as const;
 export const BLACK_ID = 'black' as const;
 /** The Focus pad's mark on the photo (R38, spec 8.12): a dark ring under a light one, so it shows on any picture. */
 export const FOCUS_MARK: readonly [string, string] = ['#000000', '#FFFFFF'];
+
+/**
+ * The marks on the contact sheets' test photos (review R39 M5): a tint per photo, laid over it at 45%, and the numeral's
+ * fill and edge, so four test photos read apart on a sheet. Never drawn in a design the app makes.
+ */
+export const TEST_MARK = { tints: ['#E0301E', '#1FAE4B', '#1F6FE0', '#E0A81E'] as readonly string[], fill: '#FFFFFF', edge: '#000000' };

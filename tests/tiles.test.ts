@@ -12,7 +12,8 @@ import { check } from '../src/engine/invariants';
 import { mkGraphic } from '../src/engine/items';
 import { choosePairing, choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
-import { PHOTO_MAX, photoIdsOf, photosOf, registerPhoto, testPhoto } from '../src/engine/photo';
+import { drawnPhotoIdsOf, PHOTO_MAX, photoIdsOf, photoOf, photosOf, registerPhoto, testPhoto } from '../src/engine/photo';
+import { photoNeedsOf } from '../src/engine/export';
 import { runVariety, tileFailures, seedSet, shuffleSeeds, specs, textVariants, varietyWindows, TITLES } from '../src/engine/proof';
 import { mix, rng, skip } from '../src/engine/rng';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
@@ -28,7 +29,7 @@ import { fitCounts, tile, validTiling, TILE_LAYOUTS, TILE_ROWS, TILES_GRAPHICS, 
 import { focusCrop } from '../src/engine/parts/graphics/tiles';
 import { TILES } from '../src/data/palettes/tiles';
 import { oklch } from '../src/data/palettes/library';
-import { FORMATS, FORMAT_LIST } from '../src/engine/formats';
+import { exportDims, FORMATS, FORMAT_LIST, type Size } from '../src/engine/formats';
 import { advancedOf, allControls } from '../src/engine/advanced';
 import { apply } from '../src/engine/controls';
 import { NO_LOCKS, shuffle, withStyle, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, withPhoto as stateWithPhoto } from '../src/app/state';
@@ -669,9 +670,40 @@ describe('R39: up to four photos, one per photo module (spec 3, 8.9, 8.12)', () 
     expect([...usedPhotoIds([s, T(), withPhoto(T(), 'z')])].sort()).toEqual(['p1', 'p2', 'p3', 'p4', 'z']);
   });
 
-  test('the export sheet\'s pixel line per photo: photoIdsOf orders them as the slots do', () => {
+  test('the export sheet\'s pixel line per photo (review R39 M6): photoNeedsOf gives four lines, k 0 to 3 in slot order, each photo\'s pixels against its tile at the size', () => {
     const s = four(T());
     expect(photoIdsOf(s)).toEqual(IDS);
     expect(photosOf({ photo: null })).toEqual([]);
+    let seen = 0;
+    for (let i = 0; i < 24; i++) {
+      const x: Spec = { ...four(T({ format: FORMAT_LIST[i % 4] }, seedSet(i))), pick: { ...defaultSpec().pick, modules: { graphic: 1, photo: 4, colour: 0 } } };
+      const sc = sceneOf(x), drawn = photosIn(sc);
+      if (drawn.length !== 4) continue;
+      seen++;
+      for (const size of (x.format === 'A' ? ['1x', 'print'] : ['1x', '3x']) as Size[]) {
+        const needs = photoNeedsOf(x, sc, size), D = exportDims(x.format, size), [W, H] = FORMATS[x.format];
+        expect(needs.map((n) => n.k), show(x)).toEqual([0, 1, 2, 3]);
+        for (const n of needs) {
+          const g = drawn.find((d) => d.params.id === IDS[n.k])!, P = g.params as Record<string, number>, p = photoOf(IDS[n.k])!;
+          expect(n.need.has).toEqual([p.w, p.h]);
+          expect(n.need.wants).toEqual([Math.round((P.w * D.trimW) / W), Math.round((P.h * D.trimH) / H)]);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(12);
+    // a design with no photo has no line
+    expect(photoNeedsOf(T(), sceneOf(T()), '1x')).toEqual([]);
+  });
+
+  test('only the photos a design draws are decoded (review R39 S1): every one in Tiles, the first in every other style', () => {
+    const s = four(T());
+    expect(drawnPhotoIdsOf(s)).toEqual(IDS);
+    for (const st of Object.keys(STYLES).filter((k) => k !== 'tiles')) {
+      const o = withStyle(s, st as Spec['style']);
+      expect(photoIdsOf(o)).toEqual(IDS);
+      expect(drawnPhotoIdsOf(o), st).toEqual([IDS[0]]);
+    }
+    expect(drawnPhotoIdsOf(T())).toEqual([]);
+    expect(drawnPhotoIdsOf({ ...T(), style: 'swiss' })).toEqual([]);
   });
 });

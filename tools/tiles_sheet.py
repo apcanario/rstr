@@ -71,7 +71,8 @@ def tiles_sheets(pg, out):
     # R39: four test photos, one per photo module, one module list (the default text, four photo modules, one graphic)
     # shuffled 12 times, light and dark; each photo with its own treatment (the stream's) and focus
     for i, (w, h, sd) in enumerate([(3000, 4000, 7), (4000, 2600, 11), (3000, 3000, 13), (2400, 4000, 17)]):
-        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [f'sheet-photo-{i}', w, h, sd])
+        # each with a numeral and a hue of its own, so the sheet shows which module holds which photo (review R39 M5)
+        pg.evaluate('([i, w, h, s, m]) => window.__rstr.photo.test(i, w, h, s, m)', [f'sheet-photo-{i}', w, h, sd, {'n': i}])
     rows = []
     for mode in ['light', 'dark']:
         cells = []
@@ -80,7 +81,7 @@ def tiles_sheets(pg, out):
             treats = pg.evaluate('(s) => window.__rstr.scene(s).items.filter((i) => i.kind === "graphic" && i.name === "photo").map((i) => i.params.treat).join(",")', spec)
             cells.append((img(pg, spec), f'shuffle {n + 1} {mode} ' + label(pg, spec) + f' photos {treats}'))
         rows += [cells[:6], cells[6:]]
-    strip(rows, h=420).save(os.path.join(out, 'photos-tiles.jpg'), quality=85)
+    strip(rows, h=420, wrap=True).save(os.path.join(out, 'photos-tiles.jpg'), quality=85)
     print('wrote shots/photos-tiles.jpg')
     # text: 1, 3 and 8 title words in each format; then 1 to 8 layers of mixed levels
     rows = []

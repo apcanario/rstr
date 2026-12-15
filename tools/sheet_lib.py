@@ -8,21 +8,39 @@ def img(pg, spec):
     return Image.open(io.BytesIO(base64.b64decode(r['url'].split(',')[1]))).convert('RGB')
 
 
-def strip(rows, h=560, gap=12, label_h=0):
-    """rows: list of lists of (image, label)."""
+def wrapped(d, lab, width):
+    """A label broken into lines no wider than width (review R39 M4: captions ran into the next cell)."""
+    lines, cur = [], ''
+    for word in lab.split(' '):
+        nxt = (cur + ' ' + word).strip()
+        if cur and d.textlength(nxt) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = nxt
+    return lines + ([cur] if cur else [])
+
+
+def strip(rows, h=560, gap=12, label_h=0, wrap=False):
+    """rows: list of lists of (image, label). wrap: each label broken into lines as wide as its cell, the row's label
+    band as tall as its longest label."""
     rows = [[(im.resize((int(im.width * h / im.height), h)), lab) for im, lab in row] for row in rows]
     W = max(sum(i.width + gap for i, _ in row) + gap for row in rows)
-    H = len(rows) * (h + gap + 22) + gap
+    probe = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+    labs = [[wrapped(probe, lab, im.width) if wrap else [lab] for im, lab in row] for row in rows]
+    bands = [max(12 * len(ls) for ls in row) + 10 if wrap else 22 for row in labs]
+    H = sum(h + gap + b for b in bands) + gap
     sh = Image.new('RGB', (W, H), (34, 34, 38))
     d = ImageDraw.Draw(sh)
     y = gap
-    for row in rows:
+    for row, ls_row, band in zip(rows, labs, bands):
         x = gap
-        for im, lab in row:
+        for (im, _), ls in zip(row, ls_row):
             sh.paste(im, (x, y))
-            d.text((x, y + h + 4), lab, fill=(200, 200, 200))
+            for j, line in enumerate(ls):
+                d.text((x, y + h + 4 + 12 * j), line, fill=(200, 200, 200))
             x += im.width + gap
-        y += h + gap + 22
+        y += h + gap + band
     return sh
 
 

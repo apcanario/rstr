@@ -52,6 +52,12 @@ export function photosOf(s: { photo: PhotoSpec | null }): PhotoEntry[] {
 }
 /** The ids of every photo a design names, in list order (the phone keeps each, spec 8.9; Kept prunes the rest). */
 export const photoIdsOf = (s: { photo: PhotoSpec | null }): string[] => photosOf(s).map((p) => p.id);
+/**
+ * The ids of the photos a design draws, the only ones the app decodes (review R39 S1: a full-size bitmap is up to
+ * 5000 x 5000): every photo in Tiles (one per photo module), the first in every other style, which keeps the rest
+ * undecoded until the design is back in Tiles. Pure.
+ */
+export const drawnPhotoIdsOf = (s: { style: string; photo: PhotoSpec | null }): string[] => (s.style === 'tiles' ? photoIdsOf(s) : photoIdsOf(s).slice(0, 1));
 
 /** The scale range of spec 8.9: from fitting the box to 2.5 times. */
 export const SCALE_MIN = 1, SCALE_MAX = 2.5;

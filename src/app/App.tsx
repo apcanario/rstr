@@ -28,7 +28,7 @@ import { addKept, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, m
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { addLogo, ensureLogo, pruneLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
-import { PHOTO_MAX, photoIdsOf, photoOf, photosOf, releasePhotos } from '../engine/photo';
+import { drawnPhotoIdsOf, PHOTO_MAX, photoOf, photosOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
 import { apply, editedForm, human, read, setColour, stepChoice, treatControls, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
 import { logoThumb, releaseLogos } from '../engine/logodraw';
@@ -252,6 +252,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   /** The Mood tab's six live tiles (spec 10.2, R30). */
   const moodTiles = useRef<Partial<Record<Mood, HTMLCanvasElement | null>>>({});
   const keptCv = useRef<(HTMLCanvasElement | null)[]>([]);
+  /** Passes of the Kept page drawn to the end (the smoke run waits on it, review R39 S1). */
+  const [keptDrawn, setKeptDrawn] = useState(0);
   const docRef = useRef(doc);
   docRef.current = doc;
   const keptRef = useRef(kept);
@@ -266,11 +268,11 @@ export function App({ ready }: { ready: Promise<void> }) {
   const token = useRef(0);
   const lastKey = useRef<string | null>(null);
   const hold = useRef<{ t: number; fired: boolean }>({ t: 0, fired: false });
-  // review R14 S4: decoded photos stay in memory only for the current design and the Kept page shown; the rest are
-  // released after each draw and read from the phone again when a design needs them
-  const keptShown = useRef<(string | undefined)[]>([]);
-  // every photo of each (a Tiles design holds up to four, R39)
-  keptShown.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).flatMap((k) => photoIdsOf(k)) : [];
+  // review R14 S4: decoded photos stay in memory only for the current design; the rest are released after each draw
+  // and read from the phone again when a design needs them. Review R39 S1: only the photos a design draws are decoded
+  // (drawnPhotoIdsOf: every one in Tiles, the first elsewhere), and a Kept thumbnail's photos are released once it is
+  // drawn; the thumbnails are drawn one at a time, and `keptShown` holds the photos of the one being drawn
+  const keptShown = useRef<string[]>([]);
   // the logos of the Kept page shown (review R31 S6): kept decoded with the current design's, every other one released
   const keptLogos = useRef<(string | undefined)[]>([]);
   keptLogos.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).map((k) => k.logo?.id) : [];
@@ -280,12 +282,13 @@ export function App({ ready }: { ready: Promise<void> }) {
     // the design's photo is read from the phone before the design is drawn (spec 8.9); one not on this phone is drawn without
     // and so is its logo (spec 8.10): in Simple too, which has no logo control
     // every photo of a Tiles design (R39) is read first too; the hint speaks of the slot's own
-    const job = Promise.all([fontsFor(ready, s), Promise.all(photoIdsOf(s).map((id) => ensurePhoto(id))), ensureLogo(s.logo?.id)]).then(([{ use, drawn: d }, has, hasLogo]) => {
+    const ids = drawnPhotoIdsOf(s);
+    const job = Promise.all([fontsFor(ready, s), Promise.all(ids.map((id) => ensurePhoto(id))), ensureLogo(s.logo?.id)]).then(([{ use, drawn: d }, has, hasLogo]) => {
       if (my !== token.current || !cv.current) return;
-      setPhotoGone(photoIdsOf(s).filter((_, i) => !has[i]));
+      setPhotoGone(ids.filter((_, i) => !has[i]));
       setLogoGone(!!s.logo && !hasLogo);
       const sc = render(cv.current, s, null, use);
-      releasePhotos([...photoIdsOf(s), ...keptShown.current]);
+      releasePhotos([...ids, ...keptShown.current]);
       releaseLogos([s.logo?.id, ...keptLogos.current]);
       drawn.current = d;
       drawnSpec.current = s;
@@ -373,7 +376,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     for (const f of FORMAT_LIST.filter((x) => sizes.includes(x))) {
       const one = { ...s, format: f }, z: Size = size === 'print' && f !== 'A' ? '3x' : size, b = bleed && z === 'print';
       const { use } = await fontsFor(ready, one);
-      for (const id of photoIdsOf(one)) await ensurePhoto(id);
+      for (const id of drawnPhotoIdsOf(one)) await ensurePhoto(id);
       await ensureLogo(one.logo?.id);
       try {
         const m = await makeExport(one, use, z, b, kind, LIMITS, undefined, (i, n) => setMaking([i, n]));
@@ -528,18 +531,26 @@ export function App({ ready }: { ready: Promise<void> }) {
   useEffect(() => {
     if (sheet !== 'kept' || !loaded) return;
     let stop = false;
-    keptCv.current.forEach((c, i) => {
-      const s = kept[keptPage * KEPT_PAGE + i];
-      if (!c || !s) return;
-      // a kept design's photo is read from the phone first (spec 8.9)
-      Promise.all([...photoIdsOf(s).map((id) => ensurePhoto(id)), ensureLogo(s.logo?.id)]).then(() => {
-        if (stop || !c.parentElement) return;
-        const box = c.parentElement.getBoundingClientRect(), [W, H] = FORMATS[s.format];
-        thumb(c, s, Math.min(box.width - 8, ((box.height - 8) * W) / H) * devicePixelRatio, resolvePairing(s, available));
-        releasePhotos([...photoIdsOf(docRef.current.spec), ...keptShown.current]);
+    // one thumbnail at a time (review R39 S1): its photos are read from the phone (spec 8.9), it is drawn, and its photos
+    // are released before the next, so at most one kept design's photos are decoded beside the current design's
+    (async () => {
+      for (let i = 0; i < KEPT_PAGE; i++) {
+        const c = keptCv.current[i], s = kept[keptPage * KEPT_PAGE + i];
+        if (stop) break;
+        if (!c || !s) continue;
+        const ids = drawnPhotoIdsOf(s);
+        keptShown.current = ids;
+        await Promise.all([...ids.map((id) => ensurePhoto(id)), ensureLogo(s.logo?.id)]);
+        if (!stop && c.parentElement) {
+          const box = c.parentElement.getBoundingClientRect(), [W, H] = FORMATS[s.format];
+          thumb(c, s, Math.min(box.width - 8, ((box.height - 8) * W) / H) * devicePixelRatio, resolvePairing(s, available));
+        }
+        if (keptShown.current === ids) keptShown.current = [];
+        releasePhotos([...drawnPhotoIdsOf(docRef.current.spec), ...keptShown.current]);
         releaseLogos([docRef.current.spec.logo?.id, ...keptLogos.current]);
-      });
-    });
+      }
+      if (!stop) setKeptDrawn((n) => n + 1);
+    })();
     return () => { stop = true; };
   }, [sheet, kept, keptPage, loaded]);
 
@@ -820,7 +831,9 @@ export function App({ ready }: { ready: Promise<void> }) {
     // in Tiles a photo past the slots (the Photo stepper set under the photos held) is kept, not shown: its slot is new
     const e = tiles && k >= nSlots ? undefined : photos[k], has = !!e, shown = photoOf(e?.id), gone = !!e && goneIds.includes(e.id);
     const hint = photoState === 'reading' ? 'Reading photo' : photoState === 'failed' ? 'Could not read that photo'
-      : !has ? 'Kept on this phone only' : gone ? 'Photo not on this phone' : shown ? `${shown.w} × ${shown.h} px` : '';
+      : !has ? 'Kept on this phone only' : gone ? 'Photo not on this phone' : shown ? `${shown.w} × ${shown.h} px${!tiles && photos.length > 1 ? ` · 1 of ${photos.length}` : ''}` : '';
+    // where one photo is shown and the design holds more (Simple, or a style that is not Tiles), the hint says how many:
+    // Remove then brings the next into view (spec 8.12; review R39 M2, Pedro's call at H13)
     // the treatment the design draws (review R15 S1, M7)
     const drawnTreat = photoItemOf(e?.id)?.params?.treat;
     const treatNow = e?.treatment ?? null;
@@ -840,8 +853,9 @@ export function App({ ready }: { ready: Promise<void> }) {
       // Treatment tiles (spec 10.2): Auto (the graphic stream's) and the treatments, four to a row (SEG_MAX), so the eight
       // fill two rows and no page holds a short row alone (review bundle 5 M7), each row at one label size (review R15
       // S5); a treatment the palette cannot draw is disabled (S1); while Auto is on, the tile of the treatment drawn is
-      // marked (M7). Tile is offered on a Tiles design in Simple too from R39 (spec 8.12; review R38 M10)
-      ...chunk([null, ...treatmentsFor(spec.style)] as (string | null)[], SEG_MAX).map((part, j) => (
+      // marked (M7). Tile is offered on a Tiles design in Simple too from R39 (spec 8.12; review R38 M10): the nine
+      // tiles then go three to a row (PER_ROW), so Tile is not alone on a row (review R39 M3)
+      ...((all: (string | null)[]) => chunk(all, all.length > SEG_MAX && all.length % SEG_MAX !== 0 && all.length % PER_ROW === 0 ? PER_ROW : SEG_MAX))([null, ...treatmentsFor(spec.style)]).map((part, j) => (
         <div class="seg" role="group" data-row={'photo-treat-' + j} data-fit-row="">
           {part.map((v) => {
             const on = treatNow === v, can = v === null || treatOffered(v as Treatment, form);
@@ -883,8 +897,12 @@ export function App({ ready }: { ready: Promise<void> }) {
     </div>
   ) : null;
   const slotItem = tilesPhotos ? photoItemOf(photos[cur]?.id) : undefined;
+  // a treatment's parameters are the design's, shared by every photo in that treatment (spec 8.12, R39): with more than
+  // one photo the caption says so (review R39 M8, Pedro's call at H13)
+  const slotTreat = slotItem?.params?.treat as keyof typeof TREATMENT_LABEL | undefined;
+  const sharedLabel = (c: Control): Control => (photos.length > 1 && slotTreat && TREATMENT_LABEL[slotTreat] ? { ...c, label: `${c.label} · every ${TREATMENT_LABEL[slotTreat].toLowerCase()}` } : c);
   const photoAdv = tilesPhotos
-    ? paged([slotsRow, ...photoRowsOf(cur, true), ...(cur < nSlots && focusRowOf(cur) ? [focusRowOf(cur)] : []), ...(slotItem ? treatControls(slotItem, form).filter((c) => c.id !== 'photo.duo') : []).map(ctlRow)])
+    ? paged([slotsRow, ...photoRowsOf(cur, true), ...(cur < nSlots && focusRowOf(cur) ? [focusRowOf(cur)] : []), ...(slotItem ? treatControls(slotItem, form).filter((c) => c.id !== 'photo.duo') : []).map((c) => ctlRow(sharedLabel(c)))])
     : paged([...photoRows, ...(focusRowOf(0) ? [focusRowOf(0)] : []), ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]);
   photoAdvN.current = photoAdv.length;
 
@@ -1157,7 +1175,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         </div>
       )}
       {sheet === 'kept' && (
-        <div class="sheet" data-testid="kept-sheet" role="dialog" aria-label="Kept">
+        <div class="sheet" data-testid="kept-sheet" data-drawn={keptDrawn} role="dialog" aria-label="Kept">
           <div class="sheethead"><L t={`Kept · ${kept.length}`} c="title" /><button class="act" data-testid="close" aria-label="Close" onClick={() => setSheet(null)}><Icon n="close" /></button></div>
           {kept.length ? (
             <div class="keptgrid">

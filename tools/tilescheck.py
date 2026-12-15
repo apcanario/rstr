@@ -2,7 +2,7 @@
 picker and Focus are at least 48 px and write `pick.modules`, `pick.layout` and `photo.focus`; the count line shows how
 many modules the design has, on the page of the Colour stepper; Shuffle keeps `pick.modules` and a style change clears it; every screen of a Tiles design
 in Advanced has no scroll, nothing cut, every control at least 48 px (appcheck's LAYOUT_JS), at both phone sizes."""
-import tempfile
+import tempfile, time
 from common import idle, open_app
 import appcheck
 from appcheck import LAYOUT_JS, find, spec, tap, to_mode
@@ -72,6 +72,13 @@ def four_photos(pg, at, fail):
         m = spec(pg)['photo']['more']
         if m[1].get('treatment') != 'threshold' or spec(pg)['photo'].get('treatment') == 'threshold':
             fail(f'{at}: the treatment of slot 3 wrote {spec(pg)["photo"]}')
+        # review R39 M8: a treatment's parameters are the design's; with more than one photo the caption says so
+        if find(pg, 'photo', '[data-row="photo.level"]'):
+            cap = pg.evaluate('() => { const e = document.querySelector("[data-row=\'photo.level\'] .cap"); return e ? e.dataset.fit : null; }')
+            if not cap or 'every threshold' not in cap:
+                fail(f'{at}: the Level caption of slot 3 says {cap!r}, want it to say the value is every threshold photo\'s')
+        else:
+            fail(f'{at}: no Level control for slot 3 in threshold')
         if find(pg, 'photo', '[data-testid="photo-focus"]'):
             box = pg.evaluate('() => { const r = document.querySelector("[data-testid=photo-focus]").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }')
             pg.mouse.click(box[0] + box[2] * 0.5, box[1] + box[3] * 0.5)
@@ -118,6 +125,118 @@ def four_photos(pg, at, fail):
     if n != 3:
         fail(f'{at}: a design took {n + 1} photos')
     print(f'{at} four photos: slots 1 to 4 in step with the Photo stepper (it went {seen}); a photo added per slot, each with its own treatment and focus; no fifth')
+
+
+def kept_memory(b, url, fail):
+    """Review R39 S1 and M1. A Kept page of six Tiles designs with four photos each (24 photos from the phone, each
+    2400 x 1800): the page draws, only the current design's photos stay decoded after it, and the renderer's peak memory
+    while it draws is recorded. Then the Kept prune with the further photos: with no design but Kept naming them, after
+    32 shuffles and a reload every one is still on the phone; a kept design deleted, its four leave the phone."""
+    import os
+    from PIL import Image as I, ImageDraw as D
+    from exportcheck import hwm, renderers, reset_hwm
+    at = 'tiles kept 412x915'
+    pg, errors = open_app(b, url, 412, 915)
+    to_mode(pg, True)
+    find(pg, 'style', 'button[data-style="tiles"]')
+    tap(pg, 'button[data-style="tiles"]')
+    ids = []
+    with tempfile.TemporaryDirectory() as tmp:
+        pg.click('[data-tab="photo"]')
+        appcheck.goto(pg, 0)
+        for i in range(24):
+            f = os.path.join(tmp, f'kept{i}.jpg')
+            im = I.new('RGB', (2400, 1800), ((37 * i) % 256, (255 - 23 * i) % 256, (90 + 41 * i) % 256))
+            D.Draw(im).rectangle([200 + 40 * i, 300, 1400 + 30 * i, 1500], fill=((140 + 50 * i) % 256, (60 * i) % 256, 200))
+            im.save(f, quality=85)
+            before = (spec(pg).get('photo') or {}).get('id')
+            pg.set_input_files('[data-testid="photo-input"]', f)
+            try:
+                pg.wait_for_function('(id) => { const p = window.__rstr.spec().photo; return p && p.id !== id; }', arg=before, timeout=20000)
+            except Exception:
+                fail(f'{at}: photo {i + 1} of 24 was not added')
+                pg.close()
+                return
+            idle(pg)
+            ids.append(spec(pg)['photo']['id'])
+    for d in range(6):
+        pg.evaluate('(q) => { const x = window.__rstr.spec(); x.style = "tiles"; x.photo = { id: q[0], treatment: null, place: null, more: q.slice(1).map((id) => ({ id, treatment: null })) }; x.pick.modules = { graphic: 1, photo: 4, colour: 0 }; window.__rstr.app.load(x); }', ids[4 * d:4 * d + 4])
+        idle(pg)
+        pg.click('[data-testid="keep"]')
+        idle(pg)
+    kept = pg.evaluate('() => window.__rstr.app.state().kept')
+    if len(kept) != 6 or any(len((k.get('photo') or {}).get('more') or []) != 3 for k in kept):
+        fail(f'{at}: Kept holds {len(kept)} designs, want six with four photos each')
+    cur = [spec(pg)['photo']['id']] + [m['id'] for m in spec(pg)['photo']['more']]
+    # the Kept page with the current design's four photos decoded beside it: peak memory while it draws
+    procs = renderers()
+    ok = all(reset_hwm(p) for p, _ in procs)
+    base = max([hwm(p) or 0 for p, kk in procs if kk == 'renderer'] or [0])
+    t = time.time()
+    pg.click('[data-testid="kept"]')
+    try:
+        pg.wait_for_function('() => Number((document.querySelector("[data-testid=kept-sheet]") || {dataset: {}}).dataset.drawn || 0) >= 1', timeout=120000)
+    except Exception:
+        fail(f'{at}: the Kept page was not drawn in 120 s')
+    wall = time.time() - t
+    peak = max([hwm(p) or 0 for p, kk in procs if kk == 'renderer'] or [0])
+    blank = pg.evaluate('() => [...document.querySelectorAll("[data-kept] canvas")].filter((c) => c.width < 8).length')
+    reg = pg.evaluate('() => window.__rstr.photo.registered()')
+    if blank:
+        fail(f'{at}: {blank} Kept thumbnails blank')
+    if not set(reg) <= set(cur):
+        fail(f'{at}: after the Kept page, {len(reg)} photos stay decoded ({[x for x in reg if x not in cur][:6]} not the current design\'s)')
+    print(f'{at}: a Kept page of six Tiles designs with four 2400 x 1800 photos each drew in {wall:.1f} s; renderer peak {peak:.0f} MB resident (from {base:.0f} MB at reset{"" if ok else ", peak NOT reset: since the process started"}); after it {len(reg)} photos decoded, all the current design\'s')
+    pg.click('[data-testid="close"]')
+    idle(pg)
+
+    # review R39 M1: the further photos that only Kept names stay on the phone; a kept design deleted, its photos leave
+    def reload_and_wait():
+        pg.wait_for_timeout(600)
+        pg.reload()
+        pg.wait_for_function('window.__rstr !== undefined')
+        pg.evaluate('() => window.__rstr.ready')
+        idle(pg)
+        pg.wait_for_timeout(3600)
+        return pg.evaluate('() => window.__rstr.photo.stored()')
+    pg.evaluate('() => { const x = window.__rstr.spec(); x.photo = null; x.pick.modules = null; window.__rstr.app.load(x); }')
+    idle(pg)
+    for _ in range(32):
+        tap(pg, '[data-testid="shuffle"]')
+    stored = reload_and_wait()
+    back = pg.evaluate('() => JSON.parse(localStorage.getItem("rstr.app.v1")).back.filter((s) => s.photo).length')
+    if back or spec(pg).get('photo'):
+        fail(f'{at}: Back or the current design still names a photo after 32 shuffles ({back} in Back)')
+    gone = [i for i in range(24) if ids[i] not in stored]
+    if gone:
+        fail(f'{at}: photos only Kept names left the phone: {["photo %d of design %d" % (i % 4 + 1, i // 4 + 1) for i in gone][:6]}')
+    k0 = pg.evaluate('() => window.__rstr.app.state().kept')
+    first = [k0[0]['photo']['id']] + [m['id'] for m in k0[0]['photo'].get('more') or []]
+    pg.click('[data-testid="kept"]')
+    pg.wait_for_selector('[data-kept="0"]')
+    box = pg.query_selector('[data-kept="0"]').bounding_box()
+    pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    pg.mouse.down()
+    pg.wait_for_timeout(900)
+    pg.mouse.up()
+    pg.wait_for_timeout(100)
+    k2 = pg.evaluate('() => window.__rstr.app.state().kept')
+    if len(k2) != 5 or k2 != k0[1:]:
+        fail(f'{at}: holding the first kept design did not delete it ({len(k2)} kept)')
+    pg.click('[data-testid="close"]')
+    stored = reload_and_wait()
+    left = [x for x in first if x in stored]
+    lost = [x for x in ids if x not in first and x not in stored]
+    if len(first) != 4:
+        fail(f'{at}: the first kept design holds {len(first)} photos, want 4')
+    if left:
+        fail(f'{at}: {len(left)} photos of the deleted kept design are still on the phone')
+    if lost:
+        fail(f'{at}: {len(lost)} photos of the kept designs left the phone with the deleted one')
+    if errors:
+        fail(f'{at}: page errors {errors[:3]}')
+    print(f'{at}: Kept prune with the further photos: after 32 shuffles and a reload {24 - len(gone)} of the 24 photos that only Kept names are still stored; the first kept design deleted, {len(first) - len(left)} of its {len(first)} left the phone and {20 - len(lost)} of the other 20 stayed')
+    pg.close()
 
 
 def run(b, url, fail):
@@ -202,6 +321,13 @@ def run(b, url, fail):
         # the tile treatment is offered in Tiles
         if not find(pg, 'photo', 'button[data-treat="tile"]'):
             fail(f'{at}: no Tile treatment in Tiles')
+        # review R39 M3: the nine treatment tiles go three to a row, so none is alone on a row
+        rows_ = []
+        for j in range(4):
+            if find(pg, 'photo', f'[data-row="photo-treat-{j}"]'):
+                rows_.append(pg.evaluate('(j) => document.querySelectorAll(`[data-row="photo-treat-${j}"] button`).length', j))
+        if rows_ != [3, 3, 3]:
+            fail(f'{at}: the treatment tiles of a Tiles design sit in rows of {rows_}, want [3, 3, 3]')
         four_photos(pg, at, fail)
         # R39: a design with four photos switched to Swiss and back draws the same Tiles pixels (the picks a style change
         # clears are cleared first, so only the photos can differ); in Swiss it draws only the first
@@ -219,6 +345,11 @@ def run(b, url, fail):
         more = (spec(pg).get('photo') or {}).get('more') or []
         if len(more) != 3:
             fail(f'{at}: Swiss kept {len(more)} further photos, want 3')
+        # review R39 M2: in a style that shows one photo, the hint says the design holds more (Remove brings the next)
+        if find(pg, 'photo', '[data-row="photo-crop"]'):
+            hint = pg.evaluate('() => { const e = document.querySelector("[data-row=photo-crop] .hint"); return e ? e.dataset.fit : null; }')
+            if not hint or '1 of 4' not in hint:
+                fail(f'{at}: in Swiss with four photos the photo hint says {hint!r}, want "1 of 4"')
         sw = [i['params']['id'] for i in pg.evaluate('() => window.__rstr.scene(window.__rstr.spec())')['items'] if i['kind'] == 'graphic' and i['name'] == 'photo']
         if sw != [spec(pg)['photo']['id']]:
             fail(f'{at}: in Swiss the design draws the photos {sw}, want only the first')
@@ -232,4 +363,5 @@ def run(b, url, fail):
         if errors:
             fail(f'{at}: page errors {errors[:3]}')
         pg.close()
+    kept_memory(b, url, fail)
     print(f'tiles app: {n} Advanced screens of a Tiles design checked (no scroll, nothing cut, controls at least 48 px); Modules, the layout picker and Focus write pick.modules, pick.layout and photo.focus; Shuffle keeps pick.modules and the focus; a style change clears pick.modules')

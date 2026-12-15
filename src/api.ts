@@ -157,10 +157,13 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     },
     /** Row R14 (spec 8.9, 9.4): test photos and the photo's proofs. */
     photo: {
-      /** Register a test photo with its picture (testPicture, drawn at a grid size, decoded as the app decodes a kept photo). */
-      async test(id: string, w: number, h: number, seed = 1) {
+      /**
+       * Register a test photo with its picture (testPicture, drawn at a grid size, decoded as the app decodes a kept photo).
+       * `mark`: its numeral (n + 1) and a tint drawn over it, so the contact sheets tell test photos apart (review R39 M5).
+       */
+      async test(id: string, w: number, h: number, seed = 1, mark?: { n: number }) {
         const [gw, gh] = gridSize(w, h);
-        const blob = await testBlob(gw, gh, testPicture(gw, gh, seed));
+        const blob = await testBlob(gw, gh, testPicture(gw, gh, seed), mark);
         const p = await decodePhoto(id, blob);
         // the picture is drawn at its grid size; layout reads it as the size asked for
         registerPhoto({ ...p, w, h, held: true });
