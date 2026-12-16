@@ -161,3 +161,14 @@ Spec 8.12: a condensed heavy grotesque for the display (the title, upper case, s
 | ti-archivo | Archivo ExtraCondensed 900 | Source Serif 4 400 | DM Mono 400 | 8.12 (Archivo at its narrowest) |
 
 R38 measures every pairing as R21 measured Brutalist's: 9.2 and Tiles' tile rules with its real files, every text variant, light and dark, in every format (the smoke run, part `tiles`, "each pairing, real fonts"). League Gothic and Antonio, dropped from Brutalist by R21 because they cannot fill a full-width line, are kept here: Tiles scales the title to fit its tile and never stretches it, so that failure cannot arise. None was dropped or swapped (the R38 changelog entry has the run's figures).
+
+## Japanese voices (R32, spec 8.11)
+
+Each pairing names one of four voices in `pairings.json` (`jp`); a design with Japanese sets its Japanese characters in it.
+
+| Voice | Family | Weights | Pairings |
+|---|---|---|---|
+| gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
+| heavy | Dela Gothic One | 400 | every Brutalist pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
+| mincho | Shippori Mincho | 400, 800 | pm-eczar-gentium; vp-playfair, vp-cormorant-proza; ti-league, ti-fjalla |
+| rounded | M PLUS Rounded 1c | 400, 800 | pm-bricolage, pm-rubik-trirong, pm-unbounded-young; vp-audiowide, vp-monoton |

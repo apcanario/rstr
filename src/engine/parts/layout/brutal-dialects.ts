@@ -22,6 +22,7 @@ import type { Dialect } from '../../spec';
 import { cardIn, estLines, neoMetrics, rawMetrics } from '../shared/brutal-dialects';
 import { NEO_LAYOUTS, NEO_OUTLINE, NEO_SHADOW, RAW_COLS, RAW_LAYOUTS } from '../shared/brutal-lists';
 import { turnOdds } from '../../energy';
+import { bare, clashWords, joinWords } from '../../japanese';
 
 type Role = 'accent' | 'accent2' | 'accent3' | 'ground';
 
@@ -191,9 +192,9 @@ function raw(c: PartCtx): Plan {
   }
   // clash: the longest word at the largest size the width takes, every other layer at text size butted under it
   const atTop = k[3] < 0.7;
-  const words = c.tx.title.v.trim().split(/\s+/).filter(Boolean);
-  const longest = words.reduce((a, w) => (w.length > a.length ? w : a), '');
-  const rest = words.filter((w, i) => i !== words.indexOf(longest)).join(' ');
+  const words = clashWords(c.tx.title.v.trim());
+  const longest0 = words.reduce((a, w) => (bare(w).length > bare(a).length ? w : a), '');
+  const rest = joinWords(words.filter((w, i) => i !== words.indexOf(longest0)));
   const area = bot - top;
   const Hb = h.title ? Math.min(W * 0.62, area * (s.size === 'oversize' ? 0.46 : 0.3 + 0.08 * k[1])) : 0;
   let stack = 0;

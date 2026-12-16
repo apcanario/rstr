@@ -5,6 +5,7 @@
 import type { Measure } from '../../measure';
 import type { FontRef } from '../../scene';
 import { upper } from './text';
+import { hasJp, joinWords, wordsOf } from '../../japanese';
 
 /** The Brutalist rule weight and mono size, at canvas width W: layout sizes rows with them, type draws with them. */
 export const brutalMetrics = (W: number) => ({ R: Math.max(6, Math.round(W * 0.012)), ms: Math.round(W * 0.023) });
@@ -20,7 +21,10 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 export function brutalLines(title: string): string[] {
   const t = upper(title).trim();
   if (t.includes('\n')) return t.split('\n').map((l) => l.trim()).filter(Boolean);
-  const words = t.split(/\s+/).filter(Boolean);
+  // a title with Japanese (spec 8.11) breaks between its characters by the rule of 8.11: one to three lines of about
+  // four characters, never a character a line
+  const words = wordsOf(t);
+  if (hasJp(t)) return balanced(words, Math.max(1, Math.min(3, Math.round([...joinWords(words)].length / 4))));
   if (words.length <= 4) return words;
   return balanced(words, 3);
 }
@@ -28,16 +32,16 @@ export function brutalLines(title: string): string[] {
 /** Words in k lines of about equal length (by characters), in order. */
 function balanced(words: string[], k: number): string[] {
   if (k >= words.length) return words;
-  if (k <= 1) return [words.join(' ')];
+  if (k <= 1) return [joinWords(words)];
   let best: string[] = [], score = Infinity;
   const go = (from: number, left: number, acc: string[]) => {
     if (left === 1) {
-      const all = [...acc, words.slice(from).join(' ')], ls = all.map((l) => l.length);
+      const all = [...acc, joinWords(words.slice(from))], ls = all.map((l) => l.length);
       const s = Math.max(...ls) - Math.min(...ls);
       if (s < score) { score = s; best = all; }
       return;
     }
-    for (let i = from + 1; i <= words.length - left + 1; i++) go(i, left - 1, [...acc, words.slice(from, i).join(' ')]);
+    for (let i = from + 1; i <= words.length - left + 1; i++) go(i, left - 1, [...acc, joinWords(words.slice(from, i))]);
   };
   go(0, k, []);
   return best;
@@ -55,7 +59,8 @@ export function brutalBreaks(title: string): string[][] {
 /** The breaks that start from these lines: they first, then their words in fewer balanced lines (none if typed). */
 export function breaksFrom(first: string[], typed = false): string[][] {
   if (typed) return [first];
-  const words = first.join(' ').split(/\s+/).filter(Boolean);
+  // the lines joined back (a Japanese line ends where the next starts with no space between them)
+  const words = wordsOf(first.reduce((a, l, i) => (i === 0 ? l : a + (hasJp(a.slice(-1)) && hasJp(l.slice(0, 1)) ? '' : ' ') + l), ''));
   const out = [first];
   for (let k = first.length - 1; k >= 1; k--) out.push(balanced(words, k));
   return out;

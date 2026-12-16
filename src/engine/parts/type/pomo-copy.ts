@@ -23,6 +23,7 @@ import { fitLine, inkW } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
 import { fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan } from '../types';
+import { bare, joinWords, wordsOf } from '../../japanese';
 
 const MIN = { title: 40, subtitle: 20, info: 16, caption: 16 };
 /** Ghost, box and slice choices for each title unit. */
@@ -83,10 +84,10 @@ export const CAPTION_MID = 9;
 /** The mix of a toward b with the least share of b that reaches the ratio on a (so the copy fades as far as it may). */
 /** Title units: the words, or past five words, pairs of them; a typed line break is kept as a unit break. */
 export function unitsOf(title: string): string[] {
-  const paras = title.split('\n').map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((p) => p.length);
+  const paras = title.split('\n').map((p) => wordsOf(p)).filter((p) => p.length);
   const words = paras.flat();
-  if (words.length <= 5) return words;
-  return paras.flatMap((p) => { const out: string[] = []; for (let i = 0; i < p.length; i += 2) out.push(p.slice(i, i + 2).join(' ')); return out; });
+  if (words.length <= 5) return words.map(bare);
+  return paras.flatMap((p) => { const out: string[] = []; for (let i = 0; i < p.length; i += 2) out.push(joinWords(p.slice(i, i + 2))); return out; });
 }
 
 interface Unit { s: string; face: FontRef; rel: number; size: number; }
@@ -181,8 +182,8 @@ export function copyType(c: PartCtx, plan: Plan): Item[] | null {
   // subtitle: cut-out strips, two words each, stepping across
   let sub: { items: Item[]; w: number; h: number } | null = null;
   if (tx.subtitle.on && tx.subtitle.v.trim()) {
-    const words = upper(tx.subtitle.v).split(/\s+/).filter(Boolean), chunks: string[] = [];
-    for (let i = 0; i < words.length; i += 2) chunks.push(words.slice(i, i + 2).join(' '));
+    const words = wordsOf(upper(tx.subtitle.v)), chunks: string[] = [];
+    for (let i = 0; i < words.length; i += 2) chunks.push(joinWords(words.slice(i, i + 2)));
     const shown = chunks.slice(0, 4);
     if (chunks.length > 4) shown[3] = shown[3] + ' …';
     const f = fitLines(m, shown, T.mono, Math.round(W * 0.034), MIN.subtitle, Math.min(zone.w, area.w) - W * 0.06, 0.06, force);

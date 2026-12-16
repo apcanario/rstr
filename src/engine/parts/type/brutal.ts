@@ -14,7 +14,10 @@ import type { Item, TextItem } from '../../scene';
 import { fitLine } from '../../text';
 import { blockInk, breaksFrom, brutalBlock, brutalFit, brutalLines, brutalMetrics, KX_OK, KY_MAX, KY_MIN, type BlockLine } from '../shared/brutal';
 import { upper } from '../shared/text';
-import type { TypePart } from '../types';
+import type { PartCtx, TypePart } from '../types';
+import { allJp, joinWords, wordsOf } from '../../japanese';
+import { fitVertical, stretchVertical } from '../../vertical';
+import { holdVertical } from '../shared/vertical';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 import { NEO_LEVELS, RAW_LEVELS, neoSet, rawSet, rawTypeOf } from './brutal-dialects';
@@ -79,6 +82,20 @@ function repeatFit(m: Parameters<typeof blockInk>[0], breaks: string[][], fam: T
 }
 
 const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
+
+/**
+ * A vertical title (spec 8.11) in the box: the largest columns that fit at no stretch, then stretched to fill the box
+ * (`stretchVertical`, 0.55 to 1.9 one way over the other), against its right edge and at the title's side; in ink.
+ */
+function vertTitle(c: PartCtx, box: Rect, side: 'top' | 'bottom'): TextItem | null {
+  const { m, T, P, W } = c;
+  const v = fitVertical(m, { text: c.tx.title.v, font: T.display, maxW: box.w, maxH: box.h, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4 });
+  if (!v) return null;
+  // never wider than tall (a column stretched wider reads as a row): down 1 to 1.9 times across
+  const f = stretchVertical(v, box.w, box.h, 1, KY_MAX);
+  const ox = box.x + box.w - f.width, oy = side === 'bottom' ? box.y + box.h - f.height : box.y;
+  return mkText(m, { slot: 'title', part: 'block', font: T.display, size: f.size, vertical: f.cols, runs: f.runs.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), fill: P.ink, ink: [P.ink], min: MIN.title });
+}
 
 /**
  * The ink of a title line on the accent bar, at its drawn size `px` (spec 5): ink, or ground where the accent is the
@@ -229,7 +246,13 @@ export const brutalType: TypePart = {
         texts.push(mkText(m, { slot: 'subtitle', part: 'bar', font: mono, size: s.size, tracking: s.tracking, runs: [{ s: s.lines[0], x: x + bh * 0.3, y: yb + bh * 0.5 + s.size * 0.36 }], fill: ink, ink: [ink], min: MIN.subtitle }));
       }
     }
-    if (B.title && wants.title) {
+    // an all-Japanese title set vertically (spec 8.11, `layout.vertical`): columns right to left, stretched to fill the
+    // title's area as the lines across do (8.3: within the stretch range), set against its right edge; one part, so a
+    // split layout's second part stays empty. The fallback sets one with no room for its columns across, as any title
+    const vt = B.title && wants.title && plan.vertical && allJp(tx.title.v) ? vertTitle(c, B.title, plan.titleSide) : null;
+    if (vt) texts.push(vt);
+    else if (B.title && wants.title && plan.vertical && allJp(tx.title.v) && holdVertical(c)) return null;
+    if (B.title && wants.title && !vt) {
       const up = !!plan.titleUp, hot = plan.emphasis, crop = plan.crop, wall = plan.frame === 'wall';
       const all = brutalLines(tx.title.v), typed = upper(tx.title.v).includes('\n');
       // the line fill (spec 8.3, R26) and, in `repeat`, how the repeats are drawn: one fill other than solid at most
@@ -275,8 +298,8 @@ export const brutalType: TypePart = {
         let lines = f.lines;
         for (let guard = 0; force && smallest(f) < MIN.title && guard < 200; guard++) {
           const widest = f.ls.reduce((a, o) => (o.s < a.s ? o : a));
-          const words = widest.l.replace(/…$/, '').split(' ');
-          if (words.length > 1) lines = lines.map((l) => (l === widest.l ? words.slice(0, -1).join(' ') + '…' : l));
+          const words = wordsOf(widest.l.replace(/…$/, ''));
+          if (words.length > 1) lines = lines.map((l) => (l === widest.l ? joinWords(words.slice(0, -1)) + '…' : l));
           else if (widest.l.replace(/…$/, '').length > 3) lines = lines.map((l) => (l === widest.l ? widest.l.replace(/…$/, '').slice(0, -1) + '…' : l));
           else if (lines.length > 1) lines = lines.slice(0, -1);
           else break;

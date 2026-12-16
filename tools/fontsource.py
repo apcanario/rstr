@@ -76,8 +76,11 @@ def covers(rng, lo=0x41, hi=0x5A):
     return all(any(a <= c <= b for a, b in spans) for c in range(lo, hi + 1))
 
 
-def subsets(pk):
-    """The subsets to keep: latin and latin-ext; a family with neither keeps its slices that cover A to Z."""
+def subsets(pk, jp=False):
+    """The subsets to keep: latin and latin-ext; a family with neither keeps its slices that cover A to Z. A Japanese
+    voice (spec 8.11, R32) keeps every numbered slice and nothing else (its Latin is never drawn: the pairing's face is)."""
+    if jp:
+        return [s for s in pk.unicode if re.fullmatch(r'\[\d+\]', s)]
     keep = [s for s in KEEP if s in pk.unicode]
     if keep:
         return keep
@@ -123,7 +126,7 @@ def needs_instancer():
     return None
 
 
-def fetch_all(fams, sources, core, out, cache, slug, weights=None):
+def fetch_all(fams, sources, core, out, cache, slug, weights=None, jp=(), latin=None):
     """Every face of `fams` ({family: {(weight, italic)}}) from npm into `out`. Exit status: 1 on any problem.
     `weights` ({display family: [weights]}, pairings.json) is checked against each family's package metadata (review
     R21 M8): it must list exactly the weights the family offers."""
@@ -161,7 +164,9 @@ def fetch_all(fams, sources, core, out, cache, slug, weights=None):
                 bad.append(f'{fam}: {name} is the family {pk.meta.get("family")!r}, not {real!r}')
                 print('FAIL', bad[-1])
                 continue
-            subs = subsets(pk)
+            # a Japanese voice's numbered slices, marked jp (spec 8.11, R32); its latin files too where a pairing sets
+            # Latin in the family (Dela Gothic One, br-dela)
+            subs = ([(x, False) for x in subsets(pk)] if fam not in jp or latin is None or fam in latin else []) + ([(x, True) for x in subsets(pk, True)] if fam in jp else [])
             ok = True
             for w, it in sorted(faces):
                 style = 'italic' if it else 'normal'
@@ -170,7 +175,7 @@ def fetch_all(fams, sources, core, out, cache, slug, weights=None):
                     print('FAIL', bad[-1])
                     ok = False
                     continue
-                for sub in subs:
+                for sub, isjp in subs:
                     key = file_key(sub)
                     if wdth is None:
                         if w not in pk.meta.get('weights', []):
@@ -198,10 +203,10 @@ def fetch_all(fams, sources, core, out, cache, slug, weights=None):
                             print('FAIL', bad[-1])
                             ok = False
                             continue
-                    fn = f'{slug(fam)}-{w}-{style}-{slug(key)}.woff2'
+                    fn = f'{slug(fam)}-{w}-{style}-{"jp-" if isjp else ""}{slug(key)}.woff2'
                     with open(os.path.join(out, fn), 'wb') as f:
                         f.write(body)
-                    manifest.append({'family': fam, 'weight': w, 'italic': it, 'file': fn, 'range': pk.unicode.get(sub, '')})
+                    manifest.append({'family': fam, 'weight': w, 'italic': it, 'file': fn, 'range': pk.unicode.get(sub, ''), **({'jp': True} if isjp else {})})
             print(('ok  ' if ok else 'part'), fam, sorted(faces), 'from', name + (f' at width {wdth}' if wdth is not None else ''))
             if real not in core and real not in licences:
                 if pk.licence.strip():

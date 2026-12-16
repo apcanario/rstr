@@ -137,6 +137,8 @@ export interface Plan {
   cols?: number;
   /** The disc the composition centres on (a sun), if any. */
   focus?: { x: number; y: number; r: number };
+  /** The title, all Japanese, is set in vertical columns, top to bottom, right to left (spec 8.11, `layout.vertical`). */
+  vertical?: boolean;
   /** The title is set reading up the page, in boxes.title (spec 8.1, title vertical up the left edge). */
   titleUp?: boolean;
   /** Where each text slot goes, from the style's own list of positions (spec 8.5); absent: the style's first. */

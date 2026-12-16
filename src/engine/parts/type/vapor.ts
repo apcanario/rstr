@@ -22,6 +22,7 @@ import { fitLines, upper } from '../shared/text';
 import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
+import { joinWords, wordsOf } from '../../japanese';
 /** Text layers beyond the slots (spec 8.6): centred, upper case where 8.4 sets it, inside window-colour plates. */
 export const VAPOR_LEVELS: LevelSets = {
   headline: lv('display', true, 0.08, 40, 1.08, 3, 0, 'top', 'centre', 'window', true),
@@ -172,14 +173,14 @@ export const vaporType: TypePart = {
 
 /** The title's words broken onto n lines so the widest is narrowest (last line two words or more where possible), as text with line breaks; null if none fits maxW. */
 function balanced(m: Measure, text: string, font: FontRef, px: number, n: number, maxW: number): string | null {
-  const words = text.trim().split(/\s+/), k = words.length;
+  const words = wordsOf(text.trim()), k = words.length;
   if (k <= n || k > 14) return null;
   let best: { w: number; s: string } | null = null;
   const cuts: number[] = [];
   const go = (from: number, left: number) => {
     if (left === 1) {
-      const lines = [...cuts, k].map((e, i) => words.slice(i ? cuts[i - 1] : 0, e).join(' '));
-      if (lines[lines.length - 1].split(' ').length < 2) return;
+      const lines = [...cuts, k].map((e, i) => joinWords(words.slice(i ? cuts[i - 1] : 0, e)));
+      if (k - (cuts[cuts.length - 1] ?? 0) < 2) return;
       const w = Math.max(...lines.map((l) => inkW(m(l, font, px, 0))));
       if (w <= maxW && (!best || w < best.w - 1e-6)) best = { w, s: lines.join('\n') };
       return;

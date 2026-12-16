@@ -48,6 +48,17 @@ ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'heavy', 'labels'
 WEIGHT_STYLES = ['swiss']
 
 
+def pairing_families(data):
+    """The families some pairing sets Latin in (a Japanese voice may be one: Dela Gothic One is br-dela's display)."""
+    out = set()
+    for lst in data['pairings'].values():
+        for p in lst:
+            for r in ROLES:
+                if p.get(r):
+                    out.add(p[r]['family'])
+    return out
+
+
 def families(data):
     """{family: set of (weight, italic)} over every pairing and every role; aliases keep their own name. A style
     whose type part reads a title weight also takes every weight its display families offer (`weights`)."""
@@ -62,7 +73,21 @@ def families(data):
                 fam = p['display']['family']
                 for w in data.get('weights', {}).get(fam, []):
                     out.setdefault(fam, set()).add((w, False))
+    # the Japanese voices (spec 8.11, R32), each at the weights the app sets it in
+    for v in jp_voices(data).values():
+        for w in v['weights']:
+            out.setdefault(v['family'], set()).add((w, False))
     return out
+
+
+def jp_voices(data):
+    """The Japanese voices of pairings.json (spec 8.11): {voice: {family, weights}}."""
+    return data.get('japanese', {}).get('voices', {})
+
+
+def jp_families(data):
+    """The families of the Japanese voices: every numbered slice of theirs is kept, not latin (spec 8.11, R32)."""
+    return {v['family'] for v in jp_voices(data).values()}
 
 
 def css_url(family, faces, sources):
@@ -159,7 +184,7 @@ def main():
     data = json.load(open(DATA, encoding='utf8'))
     if a.source == 'npm':
         import fontsource
-        return fontsource.fetch_all(families(data), data.get('sources', {}), core_families(), a.out, a.cache, slug, data.get('weights', {}))
+        return fontsource.fetch_all(families(data), data.get('sources', {}), core_families(), a.out, a.cache, slug, data.get('weights', {}), jp_families(data), pairing_families(data))
     fams = families(data)
     sources = data.get('sources', {})
     if a.urls:
@@ -168,6 +193,8 @@ def main():
         return 0
     bad, manifest, licences = [], [], {}
     core = core_families()   # licences already in public/LICENSES.txt
+    jp = jp_families(data)
+    latin_fams = pairing_families(data)
     if not a.check:
         os.makedirs(a.out, exist_ok=True)
     for fam, faces in sorted(fams.items()):
@@ -181,13 +208,19 @@ def main():
         for w, it in sorted(faces):
             mine = [r for r in rules if r['weight'] == w and r['italic'] == it]
             # latin and latin-ext; a font with neither keeps only the slices that cover A-Z (review R3 M3)
-            kept = [r for r in mine if r['subset'] in KEEP] or [r for r in mine if covers(r['range'])]
+            # a Japanese voice keeps every numbered slice, marked jp (spec 8.11, R32; the app loads the slices a design's
+            # characters need); a family that is a pairing's face too keeps its latin files as well, for that face
+            kept = []
+            if fam in jp:
+                kept += [dict(r, jp=True) for r in mine if r['subset'] == 'n'] or [dict(r, jp=True) for r in mine]
+            if fam not in jp or fam in latin_fams:
+                kept += [r for r in mine if r['subset'] in KEEP] or [r for r in mine if covers(r['range'])]
             if not kept:
                 bad.append(f'{fam} {w}{" italic" if it else ""}: not in the css2 response')
                 print('FAIL', bad[-1])
                 continue
             for r in kept:
-                name = f'{slug(fam)}-{w}-{"italic" if it else "normal"}-{slug(r["subset"] or "all")}.woff2'
+                name = f'{slug(fam)}-{w}-{"italic" if it else "normal"}-{"jp-" if r.get("jp") else ""}{slug(r["subset"] or "all")}.woff2'
                 try:
                     body = get(r['url'], binary=True, head=a.check)   # --check only asks that the file exists
                 except Exception as e:  # noqa: BLE001
@@ -197,7 +230,7 @@ def main():
                 if not a.check:
                     with open(os.path.join(a.out, name), 'wb') as f:
                         f.write(body)
-                    manifest.append({'family': fam, 'weight': w, 'italic': it, 'file': name, 'range': r['range']})
+                    manifest.append({'family': fam, 'weight': w, 'italic': it, 'file': name, 'range': r['range'], **({'jp': True} if r.get('jp') else {})})
         print('ok  ', fam, sorted(faces))
         if not a.check and real not in licences and real not in core:
             try:

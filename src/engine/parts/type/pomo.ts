@@ -21,6 +21,7 @@ import type { PartCtx, Plan, TypePart } from '../types';
 import { copyType } from './pomo-copy';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
+import { bare, chunksOf, hasJp, joinWords, wordsOf } from '../../japanese';
 /** Text layers beyond the slots (spec 8.6), ice cream: display upper, serif italic, mono, each on a ground plate. */
 // ice cream sets every text on a plate of its own (strips, highlight, box, ground strip): a layer's plate may cross a shape
 export const POMO_LEVELS: LevelSets = bothPlaces({
@@ -67,7 +68,8 @@ function iceType(c: PartCtx, plan: Plan): Item[] | null {
       const fs = cf.size, w = m(cf.lines[0], T.mono, fs, cf.tracking).width + fs * 1.2;
       const xf = capRight ? { x: plan.page.w - M * 0.42, y: area.y, rot: Math.PI / 2 } : { x: M * 0.42, y: area.y + area.h, rot: -Math.PI / 2 };
       out.push(mkRect({ x: -fs * 0.5, y: -fs * 0.2, w, h: fs * 1.5 }, P.ground, { xf, plate: true }));
-      out.push(mkText(m, { slot: 'caption', part: 'line0', font: T.mono, size: fs, tracking: cf.tracking, runs: [{ s: cf.lines[0], x: 0, y: fs * 0.9 }], xf, fill: P.ink, ink: [P.ink], min: MIN.caption }));
+      // a Japanese caption's first glyph may reach left of its origin (spec 8.11): it starts where its ink starts
+      out.push(mkText(m, { slot: 'caption', part: 'line0', font: T.mono, size: fs, tracking: cf.tracking, runs: [{ s: cf.lines[0], x: hasJp(cf.lines[0]) ? Math.max(0, cf.metrics[0].left) : 0, y: fs * 0.9 }], xf, fill: P.ink, ink: [P.ink], min: MIN.caption }));
     }
   }
 
@@ -116,11 +118,14 @@ function iceType(c: PartCtx, plan: Plan): Item[] | null {
   if (ss) {
     const xf = { x: 0, y: 0, rot: -ang * 0.5 }, it: Item[] = [];
     const ink = firstInk([P.ink, P.ground], [A.accent3], needRatio(ss.size));
+    // a line with Japanese (spec 8.11) sits lower on its plate by what its ink rises past 0.78 em, and its plate is as
+    // much taller: the plate holds its ink as it holds a Latin line's
+    const drop = (l: string) => (hasJp(l) ? Math.max(0, m(l, subFont, ss.size).ascent / ss.size - 0.78) * ss.size : 0);
     ss.lines.forEach((l, i) => {
       const w = m(l, subFont, ss.size).width;
-      it.push(mkRect({ x: -ss.size * 0.2, y: i * ss.size * 1.15, w: w + ss.size * 0.4, h: ss.size * 1.12 }, A.accent3, { xf, plate: true, shadow: { dx: d * 0.6, dy: d * 0.6, fill: P.ink } }));
+      it.push(mkRect({ x: -ss.size * 0.2, y: i * ss.size * 1.15, w: w + ss.size * 0.4, h: ss.size * 1.12 + drop(l) }, A.accent3, { xf, plate: true, shadow: { dx: d * 0.6, dy: d * 0.6, fill: P.ink } }));
     });
-    ss.lines.forEach((l, i) => it.push(mkText(m, { slot: 'subtitle', part: 'line' + i, font: subFont, size: ss.size, runs: [{ s: l, x: 0, y: i * ss.size * 1.15 + ss.size * 0.82 }], xf, fill: ink, ink: [ink], min: MIN.subtitle })));
+    ss.lines.forEach((l, i) => it.push(mkText(m, { slot: 'subtitle', part: 'line' + i, font: subFont, size: ss.size, runs: [{ s: l, x: 0, y: i * ss.size * 1.15 + ss.size * 0.82 + drop(l) }], xf, fill: ink, ink: [ink], min: MIN.subtitle })));
     sub = block(it);
   }
 
@@ -180,9 +185,11 @@ function stripTitle(c: PartCtx, slant: number, text: string, maxW: number, maxH:
   // three lines step 2 x step x size; the widest line plus its step must fit, so fit narrower by the steps
   // a staircase takes one word a step (three steps at most)
   if (stairs) {
-    const w = text.split(/\s+/).filter(Boolean);
-    if (w.length > 1 && w.length <= 3) text = w.join('\n');
-    else if (w.length > 3) { const k = Math.ceil(w.length / 3); text = [0, 1, 2].map((i) => w.slice(i * k, i * k + k).join(' ')).filter(Boolean).join('\n'); }
+    const w = wordsOf(text);
+    if (w.length > 1 && w.length <= 3) text = w.map(bare).join('\n');
+    // a title with Japanese (spec 8.11) in three steps of about as many characters each, broken by the rule of 8.11
+    else if (hasJp(text)) text = chunksOf(w, 3).map(joinWords).join('\n');
+    else if (w.length > 3) { const k = Math.ceil(w.length / 3); text = [0, 1, 2].map((i) => joinWords(w.slice(i * k, i * k + k))).filter(Boolean).join('\n'); }
   }
   // three strips at most; a fourth only where three cannot hold the title at the minimum size (R21: a wide display
   // face, Syne 800, with an eight-word title in a 3:4, 9:16 or A zone), so every design three strips held is unchanged
@@ -202,11 +209,13 @@ function strips(c: PartCtx, slant: number, lines: string[], size: number, d: num
   const xf = { x: 0, y: 0, rot: slant };
   const fills = [P.ink, A.accent, A.accent2], rects: Item[] = [], texts: Item[] = [];
   lines.forEach((l, i) => {
-    const w = m(l, T.display, size).width, padX = size * 0.16, h = size * 1.06;
+    // a line with Japanese (spec 8.11) sits lower on its strip by what its ink rises past 0.82 em, the strip as much taller
+    const drop = hasJp(l) ? Math.max(0, m(l, T.display, size).ascent / size - 0.82) * size : 0;
+    const w = m(l, T.display, size).width, padX = size * 0.16, h = size * 1.06 + drop;
     const y = i * size * pitch, x = i * size * step, fc = fills[i % 3];
     rects.push(mkRect({ x, y, w: w + padX * 2, h }, fc, { xf, plate: true, shadow: { dx: d, dy: d, fill: P.ink } }));
     const ink = firstInk(fc === A.accent2 ? [P.ink, P.ground] : [P.ground, P.ink], [fc], needRatio(size));
-    texts.push(mkText(m, { slot: 'title', part: 'line' + i, font: T.display, size, runs: [{ s: l, x: x + padX, y: y + size * 0.86 }], xf, fill: ink, ink: [ink], min: MIN.title }));
+    texts.push(mkText(m, { slot: 'title', part: 'line' + i, font: T.display, size, runs: [{ s: l, x: x + padX, y: y + size * 0.86 + drop }], xf, fill: ink, ink: [ink], min: MIN.title }));
   });
   return block([...rects, ...texts]);
 }
@@ -214,7 +223,8 @@ function strips(c: PartCtx, slant: number, lines: string[], size: number, d: num
 /** The second treatment: every letter on its own tile, tiles rocking a little, each with a hard shadow. */
 function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: number, d: number, A: Record<string, string>): Block | null {
   const { m, P, T } = c;
-  const words = text.split(/\s+/).filter(Boolean);
+  // units a line may break between (spec 8.11: a Japanese title breaks between its characters, by its rule)
+  const words = wordsOf(text).map(bare);
   const fills = [A.accent, P.ink, A.accent2, A.accent3];
   for (let px = start; px >= MIN.title; px -= 2) {
     const pad = px * 0.14, gapT = px * 0.12, space = px * 0.75, th = px * 1.16;  // a word gap that reads as one (review R6 S7)

@@ -295,7 +295,7 @@ export function fits(mod: Mod, L: TextLayer | undefined, I: Rect, k: number, o: 
   if (mod.kind === 'title') {
     const px = (mod.lead ? TITLE_NEED : TITLE2_NEED) * k, s = titleText(stringOf(L), o.kase);
     if (o.spine) {
-      const ws = s.split(/\s+/).filter(Boolean);
+      const ws = wordsOf(s).map(bare);
       return ws.every((w) => inkW(stubMeasure(w, STUB_DISPLAY, px)) <= I.w) && ws.length * px * 0.95 <= I.h;
     }
     const l = lines(s, STUB_DISPLAY, px, I.w);
@@ -482,6 +482,7 @@ export function paletteOfForm(P: Form): Palette | undefined {
 
 export { fieldsOfForm, textOn, servesTiles } from '../../../data/palettes/fields';
 import { fieldsOfForm, textOn } from '../../../data/palettes/fields';
+import { bare, wordsOf } from '../../japanese';
 
 const fieldMemo = new Map<string, number[]>();
 /**

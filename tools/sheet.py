@@ -98,6 +98,48 @@ def mood_sheets(pg, out=None):
         print('wrote', f'shots/mood-{m}.jpg', head)
 
 
+JP_ALL = ['東京の夜', '雨の日の午後、静かな部屋で。', 'ラーメン「一番」', '新しい季節が始まる']
+JP_MIXED = ['Tokyo 東京 2026', '夏フェス Summer Night', 'RSTR ポスター展', 'Kyoto（京都）の朝']
+
+
+def japanese_sheet(pg, out=None):
+    """`shots/japanese.jpg` (R32, spec 8.11): a row per voice (gothic, heavy, mincho, rounded), each with designs in the
+    pairings that take it: mixed Latin and Japanese titles and all-Japanese titles across; then a row of vertical titles
+    in Swiss and a row in Brutalist. Every design waits for its own fonts first. Whether the faces are right is Pedro's call."""
+    by_voice = pg.evaluate('() => { const out = {}; for (const s of ["swiss", "brutal", "pomo", "vapor", "tiles"]) for (const id of window.__rstr.fonts.pairings(s)) { const v = window.__rstr.fonts.voiceOf(id); (out[v] = out[v] || []).push([s, id]); } return out; }')
+    SPEC = '([s, f, i, pid, title, sub, vert]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = i % 3 === 2 ? "dark" : "light"; x.params = vert === null ? {} : {"layout.vertical": vert}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.pick = {palette: null, colours: null, pairing: pid, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null}; x.seeds = {layout: 5100 + i * 7919, colour: 5200 + i * 31, graphic: 5300 + i * 131, type: 5400 + i}; const by = (lv) => x.text.find((l) => l.level === lv); by("headline").v = title; by("subhead").v = sub; by("caption").v = "入場無料・予約不要"; by("data").v = [{k: "会場", v: "Lisboa"}, {k: "日時", v: "23 Nov 2026"}]; return x; }'
+    rows, bad = [], []
+
+    def cell(style, fmt, i, pid, title, vert, label):
+        spec = pg.evaluate(SPEC, [style, fmt, i, pid, title, '小さな展示会のお知らせ', vert])
+        # a second wait where the first ran out (a slice that failed is fetched again, fonts.ts)
+        if not any(pg.evaluate('([s, ms]) => window.__rstr.fonts.ensureSpec(s, ms)', [spec, 30000]) for _ in range(2)):
+            bad.append(f'{pid} {title}')
+        sc = pg.evaluate('(s) => { const c = window.__rstr.scene(s); return { pairing: c.pairing, vertical: c.items.some((t) => t.kind === "text" && t.slot === "title" && t.vertical), unloaded: window.__rstr.fonts.jpUnloaded(c) }; }', spec)
+        if sc['unloaded']:
+            bad.append(f'{pid} {title}: {sc["unloaded"][:2]}')
+        return (img(pg, spec), f'{label} {style} {sc["pairing"]}' + (' vertical' if sc['vertical'] else ''))
+
+    for vi, voice in enumerate(['gothic', 'heavy', 'mincho', 'rounded']):
+        ps = by_voice.get(voice, [])
+        family = pg.evaluate('(v) => window.__rstr.fonts.voiceFamily(v)', voice)
+        cells = []
+        for j in range(6):
+            style, pid = ps[(j * 5 + vi) % len(ps)]
+            mixed = j % 2 == 0
+            title = (JP_MIXED if mixed else JP_ALL)[(j // 2 + vi) % 4]
+            cells.append(cell(style, ['3:4', '1:1', '9:16', 'A'][(j + vi) % 4], vi * 6 + j, pid, title, False, f'{voice} ({family}) {"mixed" if mixed else "all"}:'))
+        rows.append(cells)
+    for vi, style in enumerate(['swiss', 'brutal']):
+        ids = [pid for st, pid in by_voice.get('gothic' if style == 'swiss' else 'heavy', []) if st == style]
+        cells = []
+        for j in range(6):
+            cells.append(cell(style, ['3:4', '1:1', '9:16', 'A'][j % 4], 40 + vi * 6 + j, ids[(j * 7) % len(ids)], JP_ALL[j % 4], True, 'vertical:'))
+        rows.append(cells)
+    strip(rows, h=420, wrap=True).save(os.path.join(out or OUT, 'japanese.jpg'), quality=85)
+    print('wrote shots/japanese.jpg' + (f': {len(bad)} designs drawn without their fonts loaded: {bad[:4]}' if bad else ''))
+
+
 def logo_sheet(pg, out=None):
     """`shots/logo.jpg` (R31, spec 8.10): one logo (the red and blue test SVG), each style a row of two designs in each of
     the three colour modes: Original, One colour (white in dark, ink in light), By colour (red to ink, blue to accent).
@@ -229,6 +271,8 @@ with served() as url, browser() as b:
     mood_sheets(pg)
     # row R31: the logo, each style, the three colour modes
     logo_sheet(pg)
+    # row R32: Japanese text, each voice, mixed and all-Japanese titles, across and vertical
+    japanese_sheet(pg)
     # per style: 24 shuffles at 3:4, labelled with what the variety tests count (row R13)
     for style in STYLES:
         rows = []

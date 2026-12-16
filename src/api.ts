@@ -5,8 +5,11 @@ import { filterable } from './engine/elements';
 import { GRAPHICS } from './engine/graphics';
 import { FORMATS } from './engine/formats';
 import { choosePairing, render, resolvePairing, scene } from './engine';
-import { CORE_FONTS, faceKey, namedFaces, PAIRINGS, weightsOffered } from './data/pairings';
-import { atEveryWeight, available, bundledFaces, coreFailures, ensure, isKeyLoaded, loadedFamilies, pairingById } from './fonts';
+import { CORE_FONTS, faceKey, JP_FACES, namedFaces, PAIRINGS, VOICES, weightsOffered, type Voice } from './data/pairings';
+import { atEveryWeight, available, bundledFaces, coreFailures, ensure, ensureJp, isKeyLoaded, jpRegistered, loadedFamilies, pairingById } from './fonts';
+import { hasJp } from './engine/japanese';
+import { fontCss } from './engine/scene';
+import { JP_TEST_CHARS, jpSpec, runJapanese } from './engine/proof';
 import type { Drawn } from './app/App';
 import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
@@ -295,6 +298,11 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     names: (style: StyleId) => ({ palettes: PALETTES[style].map((p) => ({ id: p.id, name: p.name })), pairings: PAIRINGS[style].map((p) => ({ id: p.id, name: p.name })) }),
     proof: {
       invariants: (o: Opts) => runInvariants(browserMeasure(), o, resolve),
+      /** R32 (spec 9.4): Japanese titles, mixed and all Japanese, across or vertical (`runJapanese`). */
+      japanese: (o: Parameters<typeof runJapanese>[1]) => runJapanese(browserMeasure(), o, resolve),
+      /** R32: spec i of the Japanese run, for the sheet and the pixel checks. */
+      jpChars: () => JP_TEST_CHARS,
+      jpSpec: (style: StyleId, format: Format, i: number, o?: Parameters<typeof jpSpec>[3]) => jpSpec(style, format, i, o),
       /** R38: 9.2 and Tiles' own rules (spec 8.12) over a proof run. */
       tiles: (o: Opts) => runTiles(browserMeasure(), o, resolve),
       eightLayers: (o: Parameters<typeof runEightLayers>[1]) => runEightLayers(browserMeasure(), o, resolve),
@@ -357,6 +365,17 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       wanted: (raw: unknown) => choosePairing(migrate(raw)).id,
       loaded: () => loadedFamilies(),
       coreFailures: () => coreFailures(),
+      /** R32: wait for the fonts of a design, its Japanese voice for its own characters included (what the app waits for). */
+      ensureSpec: (raw: unknown, ms?: number) => ensure(choosePairing(migrate(raw)), ms),
+      /** R32: load every Japanese voice at every weight for these characters (the tools' preload for the Japanese run). */
+      ensureJp: async (chars: string, ms = 60000) => (await Promise.all(JP_FACES.map((j) => ensureJp(j, chars, ms)))).every(Boolean),
+      /** R32: the voice a pairing takes, and a voice's family (spec 8.11). */
+      voiceOf: (id: string) => pairingById(id)!.jp,
+      voiceFamily: (v: Voice) => VOICES[v].family,
+      /** R32: the Japanese faces registered so far (none until a design holds Japanese). */
+      jpRegistered: () => jpRegistered(),
+      /** R32: the Japanese runs of a Scene whose characters the browser does not have loaded in the run's font (must be empty). */
+      jpUnloaded: (sc: Scene): string[] => sc.items.flatMap((i) => (i.kind === 'text' && i.font.jp ? i.runs.filter((r) => hasJp(r.s) && !document.fonts.check(fontCss(i.font, 40), r.s)).map((r) => `${i.slot} ${i.part}: ${r.s}`) : [])),
       /** Faces a Scene used or measured that are not loaded: must always be empty (spec 6). */
       unloaded: (sc: Scene): string[] => unloadedFaces(sc, isKeyLoaded),
     },

@@ -4,7 +4,7 @@
  * `tools/fetch_fonts.py` reads the same file for the APK build.
  */
 import type { StyleId } from '../engine/spec';
-import type { FontRef } from '../engine/scene';
+import type { FontRef, JpRef } from '../engine/scene';
 import data from './pairings.json';
 
 export interface Pairing {
@@ -30,12 +30,24 @@ export interface Pairing {
    * `narrow`, `wide`), set by the engine on the pairing it chooses; their faces are fetched and loaded with the rest.
    */
   draws?: ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold')[];
+  /** The Japanese voice it takes (spec 8.11, R32): a Swiss grotesque the gothic, a Brutalist display the heavy one. */
+  jp: Voice;
+  /**
+   * The Japanese characters of the design drawn with it (spec 8.11), set by the engine (`withJp`) only on a design that
+   * holds Japanese: then every face of the pairing carries its voice (`FontRef.jp`), and the app fetches the voice's
+   * files that cover these characters, with the 4 s wait of spec 6. Absent: no Japanese font is asked for.
+   */
+  jpChars?: string;
 }
+
+/** The four Japanese voices (spec 8.11). */
+export type Voice = 'gothic' | 'heavy' | 'mincho' | 'rounded';
+export const VOICE_IDS: Voice[] = ['gothic', 'heavy', 'mincho', 'rounded'];
 
 /** Where an alias family comes from on Google Fonts: the real family and a fixed width. */
 export interface FontSource { family: string; wdth?: number; }
 
-const raw = data as unknown as { sources: Record<string, FontSource>; weights: Record<string, number[]>; pairings: Record<StyleId, (Omit<Pairing, 'notes'> & { notes?: string })[]> };
+const raw = data as unknown as { sources: Record<string, FontSource>; weights: Record<string, number[]>; japanese: { voices: Record<Voice, { family: string; weights: number[] }> }; pairings: Record<StyleId, (Omit<Pairing, 'notes'> & { notes?: string })[]> };
 
 export const SOURCES: Record<string, FontSource> = raw.sources;
 /** Every weight each display family offers (spec 6, R21: from its @fontsource metadata), upright. */
@@ -55,6 +67,46 @@ export function withWeight(p: Pairing, w: unknown): Pairing {
 export const PAIRINGS: Record<StyleId, Pairing[]> = Object.fromEntries(
   Object.entries(raw.pairings).map(([s, list]) => [s, list.map((p) => ({ ...p, notes: p.notes ?? '' }))]),
 ) as Record<StyleId, Pairing[]>;
+
+/** The Japanese voices (spec 8.11, R32): each one Google Fonts family and the weights the app sets it in. */
+export const VOICES: Record<Voice, { family: string; weights: number[] }> = raw.japanese.voices;
+/** The voice's face nearest a Latin face's weight (ties to the heavier). */
+export function voiceFace(v: Voice, weight: number): JpRef {
+  const V = VOICES[v];
+  const w = V.weights.reduce((a, b) => (Math.abs(b - weight) <= Math.abs(a - weight) ? b : a));
+  return { family: V.family, weight: w };
+}
+/** Every Japanese face (spec 8.11): each voice at each of its weights. */
+export const JP_FACES: JpRef[] = VOICE_IDS.flatMap((v) => VOICES[v].weights.map((weight) => ({ family: VOICES[v].family, weight })));
+export const JP_FAMILIES = VOICE_IDS.map((v) => VOICES[v].family);
+export const isJpFamily = (family: string) => JP_FAMILIES.includes(family);
+
+/**
+ * The pairing for a design whose text holds these Japanese characters (spec 8.11): every face carries the voice at its
+ * nearest weight, and `jpChars` says what the fonts must cover. With none, the pairing as it is (nothing Japanese fetched).
+ */
+export function withJp(p: Pairing, chars: string): Pairing {
+  if (!chars) return p;
+  const out: Pairing = { ...p, jpChars: chars };
+  for (const r of [...ROLES, ...DATA_ROLES]) {
+    const f = p[r];
+    if (f) (out as unknown as Record<string, FontRef>)[r] = { ...f, jp: voiceFace(p.jp, f.weight) };
+  }
+  return out;
+}
+/** The Japanese faces a pairing draws with (spec 8.11): none unless `withJp` gave it some. */
+export function jpFacesOf(p: Pairing): JpRef[] {
+  const out = new Map<string, JpRef>();
+  if (!p.jpChars) return [];
+  for (const r of [...ROLES, ...(p.draws ?? [])]) { const j = p[r]?.jp; if (j) out.set(jpKey(j), j); }
+  return [...out.values()];
+}
+/**
+ * A Japanese face's key (the registry and the Scene's faces use it): marked `jp:`, apart from the same family set as a
+ * pairing's Latin face (Dela Gothic One is br-dela's display and the heavy voice), which is loaded from other files.
+ */
+export const jpKey = (j: JpRef) => `jp:${j.family}|${j.weight}|n`;
+export const isJpKey = (k: string) => k.startsWith('jp:');
 
 /** The style's default pairing: the first of its list. */
 export const defaultPairing = (style: StyleId): Pairing => PAIRINGS[style][0];

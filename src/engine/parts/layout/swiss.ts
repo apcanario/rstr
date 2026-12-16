@@ -23,6 +23,7 @@ import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
 import { choice } from '../../controls';
 import { turnPick } from '../../energy';
 import { moodLayoutsOf } from '../../../data/moods';
+import { withVertical } from '../shared/vertical';
 
 /** Zurich as R5 built it: eight layouts. */
 export const SWISS_LAYOUTS_R5 = ['graphic-above', 'graphic-below', 'full-bleed', 'column', 'type-only', 'vertical', 'centred-low', 'split'];
@@ -197,7 +198,7 @@ export function dialectControl() {
   return d;
 }
 
-export const swissLayout: LayoutPart = {
+const swissLayout0: LayoutPart = {
   id: 'swiss', layouts: SWISS_ALL_LAYOUTS, margin: 72, positions: SWISS_POS, dialects: SWISS_DIALECTS, layoutsOf: SWISS_LAYOUTS_OF,
   dialectOf: (spec) => swissDialectOf(spec),
   // spec 10.3 Layout: the layout, the transform, the title size class, the axis column, whether an inset graphic
@@ -575,3 +576,6 @@ export const swissLayout: LayoutPart = {
     return plan;
   },
 };
+
+/** The layout part, its plans carrying the vertical setting of an all-Japanese title and its controls offering it (spec 8.11). */
+export const swissLayout: LayoutPart = withVertical(swissLayout0);

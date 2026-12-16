@@ -2,7 +2,8 @@
 import { FORMAT_LIST, type Format } from './formats';
 import { check, type Failure } from './invariants';
 import { choosePairing, partCtx, solve, type Use } from './layout';
-import { PAIRINGS, weightsOffered } from '../data/pairings';
+import { isJpKey, PAIRINGS, weightsOffered } from '../data/pairings';
+import { badBreak, hasJp, jpChars, verticalForm } from './japanese';
 import type { Measure } from './measure';
 import { mix, rng } from './rng';
 import type { GraphicItem, Item, Scene, TextItem } from './scene';
@@ -935,6 +936,95 @@ export function runEightLayers(m: Measure, o: { format: Format; n?: number; star
     for (const it of sc.items) if (it.kind === 'text') r.minPx = Math.min(r.minPx, it.px);
     const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...tileFailures(s, sc)];
     if (f.length && r.failures.length < 20) r.failures.push({ spec: s, failures: f });
+  }
+  return r;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Japanese text (spec 8.11, 9.4, R32)
+
+/** Titles of the Japanese run: all Japanese, and Latin and Japanese mixed; a long one of each. */
+export const JP_TITLES = {
+  all: ['東京の夜', '雨の日の午後、静かな部屋で。', 'ラーメン「一番」', 'スーパーマーケット', '新しい季節が始まる', '空手道', '小さな展示会のお知らせです、ぜひ来てください。'],
+  mixed: ['Tokyo 東京 2026', '夏フェス Summer Night', 'RSTR ポスター展', 'Kyoto（京都）の朝', 'デザイン Design Week', 'Signal と noise の間で、静かに待つ'],
+};
+/** Every Japanese character the run's text holds (what the tools load the voices for). */
+export const JP_TEST_CHARS = jpChars([...JP_TITLES.all, ...JP_TITLES.mixed, '小さな展示会のお知らせ', '入場無料・予約不要', '会場', '日時'].join('').replace(/./gu, (ch) => ch + verticalForm(ch)));
+
+/**
+ * Spec i of the Japanese run: a title from JP_TITLES (all Japanese on even i, mixed on odd, unless `kind` says), every
+ * slot on with a Japanese subtitle, info and caption on every third. `vertical` pins `layout.vertical`.
+ */
+export function jpSpec(style: StyleId, format: Format, i: number, o: { kind?: 'all' | 'mixed'; vertical?: boolean | null; start?: number } = {}): Spec {
+  const k = i + (o.start ?? 0), s = defaultSpec(seedSet(7000 + k));
+  s.style = style; s.format = format; s.mode = k % 2 ? 'dark' : 'light';
+  const kind = o.kind ?? (k % 2 ? 'mixed' : 'all'), list = JP_TITLES[kind];
+  const t = structuredClone(DEFAULT_SLOTS);
+  t.title.v = list[Math.floor(k / 2) % list.length];
+  if (k % 3 === 0) { t.subtitle.v = '小さな展示会のお知らせ'; t.caption.v = '入場無料・予約不要'; t.info.v = [{ k: '会場', v: 'Lisboa' }, { k: '日時', v: '23 Nov 2026' }]; }
+  s.text = layersOf(t);
+  if (o.vertical != null) s.params = { ...s.params, 'layout.vertical': o.vertical };
+  return s;
+}
+
+/**
+ * The lines of a text item as set: a vertical title's columns, else its runs grouped by baseline (a line set as more
+ * than one run, side by side, is one line), left to right. Items of one letter (a tile per letter) have no lines.
+ */
+export function linesOf(t: TextItem): string[] {
+  if (t.vertical) return t.vertical;
+  const rows: { y: number; rs: { x: number; s: string }[] }[] = [];
+  for (const r of t.runs) {
+    if (!r.s) continue;
+    const row = rows.find((q) => Math.abs(q.y - r.y) < t.size * 0.3 * (r.sy ?? 1));
+    if (row) row.rs.push({ x: r.x, s: r.s }); else rows.push({ y: r.y, rs: [{ x: r.x, s: r.s }] });
+  }
+  return rows.map((q) => q.rs.sort((a, b) => a.x - b.x).map((r) => r.s).join(''));
+}
+
+export interface JpReport {
+  count: number; fallbacks: number; vertical: number;
+  /** Designs whose title was not drawn in full (flagged, shortened, or no title item). */
+  unfit: { spec: Spec; why: string }[];
+  /** Lines against the rule of 8.11. */
+  breaks: { spec: Spec; line: string; why: string }[];
+  failures: { spec: Spec; failures: Failure[] }[];
+  /** Designs with a Japanese layer whose Scene lists no Japanese face, or a design with none that lists one. */
+  faces: { spec: Spec; why: string }[];
+}
+
+/**
+ * R32 (spec 9.4): n designs of a style in a format with Japanese titles: 9.2 rules 1 to 5 on each; the title drawn in
+ * full, in its box (not flagged, not shortened); no line or column against the rule of 8.11; the Scene names the
+ * Japanese face it set Japanese in. `vertical` pins the setting (true: every title all Japanese, set vertically).
+ */
+export function runJapanese(m: Measure, o: { style: StyleId; format: Format; n?: number; start?: number; vertical?: boolean | null; kind?: 'all' | 'mixed' }, resolve?: Resolve): JpReport {
+  const r: JpReport = { count: 0, fallbacks: 0, vertical: 0, unfit: [], breaks: [], failures: [], faces: [] };
+  const n = o.n ?? 200;
+  for (let i = 0; i < n; i++) {
+    const s = jpSpec(o.style, o.format, i, { kind: o.vertical ? 'all' : o.kind, vertical: o.vertical ?? null, start: o.start });
+    const { scene } = solve(s, m, resolve?.(s));
+    r.count++;
+    if (scene.layout === 'fallback') r.fallbacks++;
+    const f = check(scene);
+    if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
+    const lead = slotsOf(s.text).title, titleId = s.text.find((L) => L.level === 'headline')?.id;
+    const ts = scene.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !i.extra);
+    if (ts.some((t) => t.vertical)) r.vertical++;
+    const why = !ts.length ? 'no title drawn' : scene.flagged?.includes(titleId ?? '') ? 'title flagged' : ts.some((t) => t.runs.some((q) => q.s.includes('…'))) && !lead.v.includes('…') ? 'title shortened' : '';
+    if (why && r.unfit.length < 50) r.unfit.push({ spec: s, why });
+    for (const t of scene.items) {
+      if (t.kind !== 'text') continue;
+      // a tile per letter (Postmodern's tile title) sets no line
+      if (!t.vertical && t.runs.every((q) => [...q.s].length <= 1)) continue;
+      for (const line of linesOf(t)) {
+        const b = badBreak(line);
+        if (b && r.breaks.length < 50) r.breaks.push({ spec: s, line, why: `${t.slot} ${t.part}: ${b}` });
+      }
+    }
+    const jpSet = scene.items.some((t) => t.kind === 'text' && t.runs.some((q) => hasJp(q.s)));
+    const jpFaces = scene.faces.filter(isJpKey);
+    if (jpSet && !jpFaces.length && r.faces.length < 20) r.faces.push({ spec: s, why: 'Japanese set, no Japanese face listed' });
   }
   return r;
 }

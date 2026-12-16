@@ -50,14 +50,20 @@ export function parseCss(css: string): FaceRule[] {
   return out;
 }
 
-/** True if a unicode-range (absent: everything) covers every code point from `lo` to `hi`. */
-export function covers(range: string | undefined, lo = 0x41, hi = 0x5a): boolean {
-  if (!range) return true;
-  const spans = range.split(',').map((t) => t.trim().replace(/^U\+/i, '')).filter(Boolean).map((t) => {
+/** The spans of a unicode-range, inclusive; absent: everything. */
+export function spansOf(range: string | undefined): [number, number][] {
+  if (!range) return [[0, 0x10ffff]];
+  return range.split(',').map((t) => t.trim().replace(/^U\+/i, '')).filter(Boolean).map((t): [number, number] => {
     if (t.includes('?')) return [parseInt(t.replace(/\?/g, '0'), 16), parseInt(t.replace(/\?/g, 'F'), 16)];
     const [a, b] = t.split('-');
     return [parseInt(a, 16), parseInt(b ?? a, 16)];
   });
+}
+
+/** True if a unicode-range (absent: everything) covers every code point from `lo` to `hi`. */
+export function covers(range: string | undefined, lo = 0x41, hi = 0x5a): boolean {
+  if (!range) return true;
+  const spans = spansOf(range);
   for (let c = lo; c <= hi; c++) if (!spans.some(([a, b]) => a <= c && c <= b)) return false;
   return true;
 }
@@ -75,4 +81,14 @@ export function rulesFor(rules: FaceRule[], faces: FontRef[]): { face: FontRef; 
     for (const rule of kept.length ? kept : mine.filter((r) => covers(r.unicodeRange))) out.push({ face, rule });
   }
   return out;
+}
+
+/**
+ * A Japanese voice's rules at one weight (spec 8.11, R32): its numbered slices, every one (each is registered and only
+ * the slices a design's characters fall in are loaded); a family served without slices keeps all its rules.
+ */
+export function jpRules(rules: FaceRule[], weight: number): FaceRule[] {
+  const mine = rules.filter((r) => r.weight === weight && r.style === 'normal');
+  const sliced = mine.filter((r) => r.subset === 'n');
+  return sliced.length ? sliced : mine;
 }

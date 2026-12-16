@@ -28,6 +28,7 @@ const BRUTAL_GRAPHICS_OF: Partial<Record<Dialect, string[]>> = { raw: RAW_GRAPHI
 import { brutalDialectPlan } from './brutal-dialects';
 import { turnPick } from '../../energy';
 import { moodLayoutsOf } from '../../../data/moods';
+import { withVertical } from '../shared/vertical';
 export { BRUTAL_DIALECTS, NEO_LAYOUTS, RAW_LAYOUTS };
 
 /** Every Heavy layout (spec 8.3): R8's eight, R26's three, and `cropped`, which Shuffle never rolls (Advanced only). */
@@ -91,7 +92,7 @@ const SHARE: Record<SizeClass, number> = { small: 0.5, normal: 0.7, oversize: 1 
 
 type Force = { name: string; transform: Transform } | null;
 
-export const brutalLayout: LayoutPart = {
+const brutalLayout0: LayoutPart = {
   id: 'brutal', layouts: BRUTAL_ALL_LAYOUTS, advanced: BRUTAL_ADVANCED, margin: 49, dialects: BRUTAL_DIALECTS, layoutsOf: BRUTAL_LAYOUTS_OF,
   dialectOf: (spec) => brutalDialectOf(spec),
   // spec 10.3 Layout: the layout, the transform (no quarter turn for the title already up the edge, none for the
@@ -426,3 +427,6 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     plan.titleSide = name === 'table-first' || name === 'title-bottom' || crop?.side === 'bottom' ? 'bottom' : 'top';
     return plan;
 }
+
+/** The layout part, its plans carrying the vertical setting of an all-Japanese title and its controls offering it (spec 8.11). */
+export const brutalLayout: LayoutPart = withVertical(brutalLayout0);

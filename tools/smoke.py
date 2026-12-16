@@ -4,7 +4,7 @@ import base64, io, json, os, sys, time
 from PIL import Image
 from common import ROOT, browser, idle, open_app, served
 from finishcases import FINISHES, r7_cases, r19_specs
-import appcheck, exportcheck, fontcheck, keptpixels, tilescheck
+import appcheck, exportcheck, fontcheck, jpcheck, keptpixels, tilescheck
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 200
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -22,7 +22,8 @@ fails = []
 # on pixels, 3:1 on pixels or a plate, the A3 edge, determinism, the Logo page and Simple),
 # tiles (R38: Tiles' 9.2 and tile rules over N seeds per format and mode, with a photo, picked, per palette, with marks;
 # eight layers of every level under its flag ceiling; 9.3; the photo on pixels; variety; the Modules, layout and Focus
-# controls in the app), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# controls in the app), japanese (R32: Japanese titles across and vertical, the line rule, no Japanese file requested
+# by a design with none), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -1140,6 +1141,9 @@ with served() as url, browser() as b:
         exportcheck.run(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face
     t0 = time.time()
+    # row R32 (spec 8.11, 9.4): Japanese text with the real fonts; a design with no Japanese requests no Japanese file
+    if part_on('japanese'):
+        jpcheck.run(b, url, pg, N, fail, open_app)
     skipped = fontcheck.run(b, url, pg, max(4, N // 25), fail, bundled=bundled) if part_on('fonts') else 0
     print(f'font checks took {time.time() - t0:.0f} s')
     if errors:

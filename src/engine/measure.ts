@@ -1,5 +1,6 @@
 /** Text measurement. Layout is pure given a Measure; the browser gives real ink bounds, tests a stub. */
 import { fontCss, type FontRef } from './scene';
+import { GLUE, isJpChar } from './japanese';
 
 export interface Metrics {
   width: number;    // advance
@@ -15,7 +16,7 @@ type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export function canvasMeasure(ctx: Ctx2D): Measure {
   const cache = new Map<string, Metrics>();
   return (s, font, px, tracking = 0) => {
-    const key = `${font.family}|${font.weight}|${font.italic ? 1 : 0}|${px}|${tracking}|${s}`;
+    const key = `${font.family}|${font.weight}|${font.italic ? 1 : 0}|${font.jp ? font.jp.family + font.jp.weight : ''}|${px}|${tracking}|${s}`;
     let m = cache.get(key);
     if (m) return m;
     ctx.font = fontCss(font, px);
@@ -51,7 +52,10 @@ function stubK(family: string, weight: number): number {
 /** A font-free measure for unit tests: fixed advance per character (by family), cap-height ascent. */
 export const stubMeasure: Measure = (s, font, px, tracking = 0) => {
   const k = stubK(font.family, font.weight);
-  const width = s.length * (px * k + tracking);
-  const desc = /[gjpqy,;Q]/.test(s) ? px * 0.2 : /[a-z]/.test(s) ? px * 0.01 : 0;
-  return { width, left: s ? -px * 0.04 : 0, right: s ? width - px * 0.04 - tracking : 0, ascent: s ? px * 0.72 : 0, descent: s ? desc : 0 };
+  // a Japanese character (spec 8.11) is a full em wide, its ink 0.84 em above the baseline and 0.1 below; GLUE is nothing
+  let n = 0, jp = 0;
+  for (const ch of s) { if (ch === GLUE) continue; n++; if (isJpChar(ch)) jp++; }
+  const width = (n - jp) * (px * k + tracking) + jp * (px + tracking);
+  const desc = jp ? px * 0.1 : /[gjpqy,;Q]/.test(s) ? px * 0.2 : /[a-z]/.test(s) ? px * 0.01 : 0;
+  return { width, left: n ? -px * 0.04 : 0, right: n ? width - px * 0.04 - tracking : 0, ascent: n ? px * (jp ? 0.84 : 0.72) : 0, descent: n ? desc : 0 };
 };

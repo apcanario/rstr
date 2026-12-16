@@ -1,17 +1,19 @@
 /** Fitting text to boxes, measured by ink (spec 4). */
 import type { Measure, Metrics } from './measure';
 import type { FontRef } from './scene';
+import { joinWords, wordsOf } from './japanese';
 
 export function wrap(m: Measure, text: string, font: FontRef, px: number, tracking: number, maxW: number): string[] {
   const out: string[] = [];
   for (const para of String(text).split('\n')) {
-    let line = '';
-    for (const w of para.split(/\s+/).filter(Boolean)) {
-      const t = line ? line + ' ' + w : w;
-      if (!line || inkW(m(t, font, px, tracking)) <= maxW) line = t;
-      else { out.push(line); line = w; }
+    // the units a line may break between (spec 8.11: inside Japanese, between characters, by its rule)
+    let line: string[] = [];
+    for (const w of wordsOf(para)) {
+      const t = [...line, w];
+      if (!line.length || inkW(m(joinWords(t), font, px, tracking)) <= maxW) line = t;
+      else { out.push(joinWords(line)); line = [w]; }
     }
-    out.push(line);
+    out.push(joinWords(line));
   }
   return out;
 }
@@ -112,11 +114,11 @@ export function fitShort(m: Measure, o: FitIn & { floor: number }): Fit | null {
   if (one) return one;
   const f = fit(m, o);
   if (!f || f.lines.length !== 2 || f.shortened) return f;
-  const words = o.text.trim().split(/\s+/), tr = (o.track ?? 0) * f.size;
+  const words = wordsOf(o.text.trim()), tr = (o.track ?? 0) * f.size;
   if (words.length < 3) return f;
   let best: Fit | null = null;
   for (let k = 1; k <= words.length - 2; k++) {
-    const lines = [words.slice(0, k).join(' '), words.slice(k).join(' ')];
+    const lines = [joinWords(words.slice(0, k)), joinWords(words.slice(k))];
     const b = measureBlock(m, lines, o.font, f.size, tr, o.lh);
     if (b.width <= o.maxW && b.height <= o.maxH && (!best || b.width < best.width)) best = b;
   }

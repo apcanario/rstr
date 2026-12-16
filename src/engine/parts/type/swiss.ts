@@ -14,6 +14,9 @@ import type { Rect } from '../../geom';
 import { mkRect, mkText, type TextIn } from '../../items';
 import type { FontRef, Item } from '../../scene';
 import { fit, fitLine, inkW, type FitIn } from '../../text';
+import { fitVertical } from '../../vertical';
+import { allJp, joinWords, wordsOf } from '../../japanese';
+import { holdVertical } from '../shared/vertical';
 import type { Measure, Metrics } from '../../measure';
 import { SLOTS } from '../../spec';
 import { fieldColour, inkOn } from '../shared/field';
@@ -254,7 +257,19 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     let tb: Block | null = null;
     // up the edge the title has its own strip: the subtitle has nothing to go over or under (review R10 S1)
     if (hasT && up) plan.inert = [...(plan.inert ?? []), 'pos.subtitle'];
-    if (hasT && up) {
+    const vert = hasT && !!plan.vertical && allJp(tx.title.v);
+    // an all-Japanese title set vertically (spec 8.11) in the strip: columns from its right edge, from its head; the
+    // fallback sets one with no room for its columns up the strip, as any title
+    const vUp = vert && up ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: plan.boxes.title!.w, maxH: plan.boxes.title!.h, start: W * 0.15 * c.cap * cls.k, min: MIN.title, maxCols: Math.min(2, cls.lines) }) : null;
+    if (vert && up && !vUp && holdVertical(c)) return null;
+    if (vUp) {
+      const S = plan.boxes.title!, v = vUp;
+      {
+        const vInk = inkOn(P, F && inside(S, F) ? fieldColour(P) : P.ground, needRatio(v.size));
+        const ox = S.x + S.w - v.width, oy = pos.title !== 'top' ? S.y + S.h - v.height : S.y;
+        items.push(mkText(m, { slot: 'title', part: 'block', font: T.display, size: v.size, vertical: v.cols, runs: v.runs.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), fill: vInk, ink: [vInk], min: MIN.title }));
+      }
+    } else if (hasT && up) {
       // reading up the page in its own strip: lines stack rightward, low starts at the strip's foot, top ends at its head
       const S = plan.boxes.title!;
       const t = fit(m, { text: tx.title.v, font: T.display, maxW: S.h, maxH: S.w, start: W * 0.15 * c.cap * cls.k, min: MIN.title, lh: 0.94, maxLines: Math.min(2, cls.lines), track: titleTrack(spec), force });
@@ -277,10 +292,17 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
       // part of the page bare (review bundle 2 M2)
       const only = plan.frame === 'type-only', kT = cls.k * (only ? 1.75 : 1);
       const fo = { text: tx.title.v, font: T.display, maxW: tw, maxH, start: W * 0.15 * c.cap * kT, min: MIN.title, lh: 0.94, maxLines: cls.lines + (only ? 2 : 0), track: o.track, force };
-      const fonts = o.titleFonts && new Set(o.titleFonts.map((f) => `${f.family}|${f.weight}`)).size > 1 ? o.titleFonts : null;
+      const fonts = o.titleFonts && new Set(o.titleFonts.map((f) => `${f.family}|${f.weight}`)).size > 1 && !vert ? o.titleFonts : null;
+      // an all-Japanese title set vertically (spec 8.11): columns, flush left on the axis like the lines they replace
+      const v = vert && maxH > 0 ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: tw, maxH, start: fo.start, min: MIN.title, maxCols: fo.maxLines + 1 }) : null;
       const alt = fonts && maxH > 0 ? fitAlt(m, fo, fonts) : null;
-      const t = alt ? null : maxH > 0 ? fit(m, fo) : null;
-      if (!t && !alt) { if (!force) return null; }
+      // a late candidate and the fallback set a title that has no room for its columns across, as any title (ACROSS_FROM)
+      const t = alt || v || (vert && holdVertical(c)) ? null : maxH > 0 ? fit(m, fo) : null;
+      if (v) {
+        const tInk = o.titleFill ?? (o.titlePlate ? inkOn(P, o.titlePlate, needRatio(v.size)) : inkOn(P, bg, needRatio(v.size))), d = G * 0.33;
+        tb = { h: v.height, texts: [{ slot: 'title', part: 'block', font: T.display, size: v.size, vertical: v.cols, runs: v.runs.map((r) => ({ ...r, x: r.x + tx0 })), fill: tInk, ink: [tInk], min: MIN.title }],
+          rects: o.titlePlate ? [{ r: { x: tx0 - d, y: -d, w: v.width + 2 * d, h: v.height + 2 * d }, fill: o.titlePlate }] : [] };
+      } else if (!t && !alt) { if (!force) return null; }
       else {
         const size = alt ? alt.size : t!.size, need = needRatio(size);
         const tInk = o.titleFill ?? (o.titlePlate ? inkOn(P, o.titlePlate, need) : inkOn(P, bg, need));
@@ -338,20 +360,20 @@ export function arrowRects(dir: 'right' | 'up' | 'down', x: number, y: number, e
  * two lines at least, so both faces show. Null where nothing fits (the caller falls back to one face).
  */
 export function fitAlt(m: Measure, o: FitIn, fonts: FontRef[]): { size: number; lines: string[]; fonts: FontRef[]; tracking: number; metrics: Metrics[]; asc: number; ys: number[]; height: number; width: number } | null {
-  const words = o.text.trim().split(/\s+/).filter(Boolean);
+  const words = wordsOf(o.text.trim());
   if (!words.length) return null;
   const f = (i: number) => fonts[i % fonts.length];
   for (let px = Math.round(o.start); px >= o.min; px -= o.step ?? 2) {
     const tr = (o.track ?? 0) * px, lines: string[] = [];
-    let line = '';
+    let line: string[] = [];
     for (const w of words) {
-      const t = line ? line + ' ' + w : w;
-      if (!line || inkW(m(t, f(lines.length), px, tr)) <= o.maxW) line = t;
-      else { lines.push(line); line = w; }
+      const t = [...line, w];
+      if (!line.length || inkW(m(joinWords(t), f(lines.length), px, tr)) <= o.maxW) line = t;
+      else { lines.push(joinWords(line)); line = [w]; }
     }
-    lines.push(line);
+    lines.push(joinWords(line));
     // two words or more on one line: split at the middle word, so both widths show
-    if (lines.length === 1 && words.length > 1) { const k = Math.ceil(words.length / 2); lines.splice(0, 1, words.slice(0, k).join(' '), words.slice(k).join(' ')); }
+    if (lines.length === 1 && words.length > 1) { const k = Math.ceil(words.length / 2); lines.splice(0, 1, joinWords(words.slice(0, k)), joinWords(words.slice(k))); }
     if (lines.length > o.maxLines) continue;
     const metrics = lines.map((l, i) => m(l, f(i), px, tr));
     if (metrics.some((mt) => inkW(mt) > o.maxW)) continue;

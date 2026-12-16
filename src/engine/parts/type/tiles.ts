@@ -18,6 +18,7 @@ import { choice, withDrawn } from '../../controls';
 import { figureGeometry, FIGURE_SIZE, LIST_SIZE, STATEMENT_SIZE, TILE_MIN, tileColours, titleText } from '../shared/tiles';
 import type { LevelSet, LevelSets, TypePart } from '../types';
 import type { Rect } from '../../geom';
+import { bare, wordsOf } from '../../japanese';
 
 /** The levels as the shared placer would read them: Tiles sets every layer itself (`all`), so these are never placed. */
 const LV: LevelSet = { font: 'text', upper: false, size: 0.03, min: 24, lh: 1.22, lines: 4, track: 0, from: 'top', align: 'left', plate: 'ground', places: ['head'], over: false };
@@ -97,7 +98,7 @@ export const tilesType: TypePart = {
 
       function setTitle(L: TextLayer, I: Rect, spine: boolean | undefined) {
         const s = titleText(stringOf(L), kase).trim(), lh = tp!.lead;
-        const words = s.split(/\s+/).filter(Boolean);
+        const words = wordsOf(s).map(bare);
         const split = spine ? () => words : undefined;
         const hi = Math.min(I.h / 0.7, I.w * 1.2) * c.cap;
         let b = largestFit(m, s, display, hi, min, I.w, I.h, lh, spine ? Math.max(4, words.length) : 4, split);

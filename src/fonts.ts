@@ -5,9 +5,9 @@
  * tools/fetch_fonts.py ships fonts/gf/manifest.json, and then every face comes from there instead.
  * Layout only ever runs with faces this registry reports loaded (see resolvePairing in the engine).
  */
-import { CORE_FONTS, UI_FONTS, facesOf, faceKey, PAIRINGS, weightsOffered, withWeight, type Pairing } from './data/pairings';
-import { byFamily, cssUrl, parseCss, rulesFor } from './fontcss';
-import type { FontRef } from './engine/scene';
+import { CORE_FONTS, UI_FONTS, facesOf, faceKey, isJpKey, jpFacesOf, jpKey, PAIRINGS, weightsOffered, withWeight, type Pairing } from './data/pairings';
+import { byFamily, cssUrl, jpRules, parseCss, rulesFor, spansOf } from './fontcss';
+import { jpAlias, type FontRef, type JpRef } from './engine/scene';
 
 /** Spec 6: how long layout waits for a pairing's fonts before drawing with the style's default. */
 export const WAIT_MS = 4000;
@@ -17,6 +17,8 @@ const faces = new Map<string, State>();
 const failedCore: string[] = [];
 const listeners = new Set<() => void>();
 type Local = Record<string, { file: string; range?: string }[]>;
+/** The bundle's Japanese voice slices (spec 8.11, R32: manifest entries marked jp), by face; apart from the Latin files. */
+let localJp: Record<string, { file: string; range?: string }[]> = {};
 let manifest: Promise<Local | null> | null = null;
 
 const base = () => import.meta.env.BASE_URL;
@@ -46,10 +48,80 @@ export function loadCoreFonts(): Promise<void> {
 /** Core or UI faces that failed to load, for the note. */
 export const coreFailures = () => [...failedCore];
 
-export const isKeyLoaded = (key: string) => faces.get(key) === 'loaded';
+export const isKeyLoaded = (key: string) => (isJpKey(key) ? jpKeyLoaded(key) : faces.get(key) === 'loaded');
 export const isLoaded = (f: FontRef) => isKeyLoaded(faceKey(f));
-/** True when every face the pairing names is loaded. */
-export const available = (p: Pairing) => facesOf(p).every(isLoaded);
+/** True when every face the pairing names is loaded, and its Japanese voice covers the design's Japanese (spec 8.11). */
+export const available = (p: Pairing) => facesOf(p).every(isLoaded) && jpFacesOf(p).every((j) => jpReady(j, p.jpChars ?? ''));
+
+// ---------------------------------------------------------------------------------------------------------------
+// Japanese voices (spec 8.11, R32). A voice's family is served as about 120 slices, each a file covering some
+// characters (its unicode-range). Every slice is registered as a face of the voice's own family name (jpAlias), not
+// loaded; a design loads only the slices that hold its Japanese characters, so a short title fetches a few small files,
+// not the family's several megabytes. Nothing is registered or fetched until a design holds Japanese.
+
+interface Slice { face: FontFace; spans: [number, number][]; state: 'idle' | 'loaded' | 'failed' | Promise<boolean>; family: string; url: string; range?: string; }
+const jpRegs = new Map<string, Slice[] | Promise<Slice[] | null> | null>();
+
+/** The slices of a voice's face, registered once: from the APK's bundle if it has them, else from Google Fonts. */
+function registerJp(j: JpRef): Promise<Slice[] | null> {
+  const key = jpKey(j), have = jpRegs.get(key);
+  if (Array.isArray(have)) return Promise.resolve(have);
+  if (have instanceof Promise) return have;
+  const job = (async (): Promise<Slice[] | null> => {
+    await loadManifest();
+    let srcs: { url: string; range?: string }[];
+    if (localJp[faceKey({ family: j.family, weight: j.weight })]) srcs = localJp[faceKey({ family: j.family, weight: j.weight })].map((x) => ({ url: `${base()}fonts/gf/${x.file}`, range: x.range }));
+    else {
+      await swReady();
+      const res = await fetch(cssUrl(j.family, [{ family: j.family, weight: j.weight }]), { mode: 'cors', credentials: 'omit' });
+      if (!res.ok) throw new Error(`fonts css ${res.status}`);
+      srcs = jpRules(parseCss(await res.text()), j.weight).map((r) => ({ url: r.url, range: r.unicodeRange }));
+    }
+    if (!srcs.length) return null;
+    return srcs.map(({ url, range }) => ({ face: sliceFace(jpAlias(j), url, range), spans: spansOf(range), state: 'idle' as const, family: jpAlias(j), url, range }));
+  })().then((r) => { jpRegs.set(key, r); return r; }, () => { jpRegs.delete(key); return null; });
+  jpRegs.set(key, job);
+  return job;
+}
+/** A slice as a face of the voice's alias family, added to the page (not loaded): every weight and style asked for maps to it. */
+function sliceFace(family: string, url: string, range?: string): FontFace {
+  const face = new FontFace(family, `url(${url}) format('woff2')`, { weight: '1 1000', ...(range ? { unicodeRange: range } : {}) });
+  document.fonts.add(face);
+  return face;
+}
+const codes = (chars: string) => [...chars].map((c) => c.codePointAt(0)!);
+const needed = (sl: Slice[], chars: string) => { const cs = codes(chars); return sl.filter((x) => cs.some((c) => x.spans.some(([a, b]) => a <= c && c <= b))); };
+/** The voice's face covers these characters now: every slice that holds one of them is loaded. */
+function jpReady(j: JpRef, chars: string): boolean {
+  const sl = jpRegs.get(jpKey(j));
+  return Array.isArray(sl) && needed(sl, chars).every((x) => x.state === 'loaded');
+}
+/** A Japanese face as the Scene lists it: registered, with no slice asked for still loading or failed, and one loaded. */
+function jpKeyLoaded(key: string): boolean {
+  const sl = jpRegs.get(key);
+  return Array.isArray(sl) && sl.some((x) => x.state === 'loaded') && sl.every((x) => x.state === 'loaded' || x.state === 'idle');
+}
+/** Load the slices of a voice's face that hold these characters; true when they are all loaded. */
+async function loadJp(j: JpRef, chars: string): Promise<boolean> {
+  const sl = await registerJp(j);
+  if (!sl) return false;
+  const jobs = needed(sl, chars).map((x) => {
+    if (x.state === 'loaded') return Promise.resolve(true);
+    if (x.state instanceof Promise) return x.state;
+    // a slice that failed before is tried again as a new face (a FontFace that failed stays failed): the network may be back
+    if (x.state === 'failed') { document.fonts.delete(x.face); x.face = sliceFace(x.family, x.url, x.range); }
+    const p = x.face.load().then(() => true, () => false).then((ok) => { x.state = ok ? 'loaded' : 'failed'; changed(); return ok; });
+    x.state = p;
+    return p;
+  });
+  return (await Promise.all(jobs)).every(Boolean);
+}
+/** Load every Japanese face the pairing draws with for its characters (spec 8.11). */
+const loadJpOf = (p: Pairing): Promise<boolean> => Promise.all(jpFacesOf(p).map((j) => loadJp(j, p.jpChars ?? ''))).then((r) => r.every(Boolean));
+/** Tools: load a voice's face for some characters, at most ms; true when loaded. */
+export const ensureJp = (j: JpRef, chars: string, ms = WAIT_MS) => Promise.race([loadJp(j, chars), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
+/** Tools: the Japanese faces registered so far, by key (none until a design holds Japanese). */
+export const jpRegistered = () => [...jpRegs.keys()].sort();
 /** Families with at least one loaded face. */
 export function loadedFamilies(): string[] {
   return [...new Set([...faces.entries()].filter(([, s]) => s === 'loaded').map(([k]) => k.split('|')[0]))];
@@ -58,10 +130,10 @@ export function loadedFamilies(): string[] {
 /** The APK's bundled faces (tools/fetch_fonts.py), by face; null in the web app, which has none. */
 function loadManifest(): Promise<Local | null> {
   manifest ??= fetch(`${base()}fonts/gf/manifest.json`).then((r) => (r.ok ? r.json() : null)).then(
-    (j: { faces?: { family: string; weight: number; italic?: boolean; file: string; range?: string }[] } | null) => {
+    (j: { faces?: { family: string; weight: number; italic?: boolean; file: string; range?: string; jp?: boolean }[] } | null) => {
       if (!j?.faces) return null;
       const out: Local = {};
-      for (const f of j.faces) (out[faceKey(f)] ??= []).push({ file: f.file, range: f.range || undefined });
+      for (const f of j.faces) ((f.jp ? localJp : out)[faceKey({ family: f.family, weight: f.weight, italic: f.italic })] ??= []).push({ file: f.file, range: f.range || undefined });
       return out;
     },
     () => null,
@@ -137,7 +209,8 @@ function load(p: Pairing): Promise<boolean> {
  */
 export function ensure(p: Pairing, ms = WAIT_MS): Promise<boolean> {
   if (available(p)) return Promise.resolve(true);
-  return Promise.race([load(p), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
+  const both = Promise.all([load(p), loadJpOf(p)]).then((r) => r.every(Boolean));
+  return Promise.race([both, new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
 }
 
 export const pairingById = (id: string) => Object.values(PAIRINGS).flat().find((p) => p.id === id);

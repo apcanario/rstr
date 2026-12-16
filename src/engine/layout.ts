@@ -1,5 +1,6 @@
 /** layout(spec, measure) -> Scene. A solver: candidates from the layout stream, the first that passes 9.2 wins. */
-import { defaultPairing, faceKey, facesOf, PAIRINGS, ROLES, weightsOffered, withWeight, type Pairing } from '../data/pairings';
+import { defaultPairing, faceKey, facesOf, jpKey, PAIRINGS, ROLES, weightsOffered, withJp, withWeight, type Pairing } from '../data/pairings';
+import { allJp, hasJp, jpChars, verticalForm } from './japanese';
 import { formOf, type Form, type Mode } from '../data/palettes';
 import { libraryPalette } from '../data/palettes/library';
 import { servesTiles } from '../data/palettes/fields';
@@ -48,6 +49,9 @@ export function choosePalette(spec: Spec): Form {
  * it. The weighted face is one the app must fetch, so the 4 s wait of spec 6 covers it (fonts.ts loads by face).
  */
 export function choosePairing(spec: Spec): Pairing {
+  return withJp(chooseLatin(spec), specJp(spec));
+}
+function chooseLatin(spec: Spec): Pairing {
   const list = PAIRINGS[spec.style];
   const p = withDraws(spec, list.find((x) => x.id === spec.pick.pairing) ?? pick(rng(spec.seeds.type), list));
   if (!STYLES[spec.style].parts.type.titleWeight) return p;
@@ -57,6 +61,17 @@ export function choosePairing(spec: Spec): Pairing {
   if (q === p || spec.finish === 'clean' || q.display.weight >= 400) return q;
   const up = weightsOffered(q.display.family).find((w) => w > q.display.weight);
   return up === undefined ? q : withWeight(p, up);
+}
+
+/**
+ * The Japanese characters of the design's text (spec 8.11, R32): every layer that is on and has words, data pairs
+ * included. Empty for a design with no Japanese: then no Japanese face is set or fetched.
+ */
+export function specJp(spec: Spec): string {
+  const all = spec.text.filter(hasContent).map((L) => (L.level === 'data' ? pairsOf(L).map((p) => p.k + ' ' + p.v).join(' ') : stringOf(L))).join(' ');
+  // an all-Japanese title may be set vertically (8.11): the vertical forms of its characters are drawn then
+  const title = slotsOf(spec.text).title;
+  return jpChars(all + (title.on && allJp(title.v) ? [...title.v].map(verticalForm).join('') : ''));
 }
 
 /**
@@ -85,7 +100,7 @@ export function resolvePairing(spec: Spec, isAvailable: (p: Pairing) => boolean)
 function drawnWith(spec: Spec, want: Pairing, use: Use): Pairing {
   if (!use.pairing || use.pairing === want.id) return want;
   const p = PAIRINGS[spec.style].find((x) => x.id === use.pairing);
-  return p ? withDraws(spec, p) : want;
+  return p ? withJp(withDraws(spec, p), specJp(spec)) : want;
 }
 
 interface Built { items: Item[]; frame: string; transform: string; inert?: string[]; plan?: Plan; }
@@ -136,7 +151,12 @@ function tilesOf(plan: Plan | undefined, items: Item[], P: Form, colourSeed: num
 function sceneOf(spec: Spec, items: Item[], P: Form, T: Pairing, layoutName: string, measured: Map<string, FontRef>, frame: string, transform: string, inert?: string[], plan?: Plan): Scene {
   const [W, H] = FORMATS[spec.format];
   const all = new Map(measured);
-  for (const i of items) if (i.kind === 'text') all.set(faceKey((i as TextItem).font), (i as TextItem).font);
+  for (const i of items) if (i.kind === 'text') {
+    const t = i as TextItem;
+    all.set(faceKey(t.font), t.font);
+    // the Japanese voice a run of Japanese is set in (spec 8.11) is a face the design draws with too
+    if (t.font.jp && t.runs.some((r) => hasJp(r.s))) all.set(jpKey(t.font.jp), { family: t.font.jp.family, weight: t.font.jp.weight });
+  }
   const fonts = [...new Set([...all.values()].map((f) => f.family))].sort();
   const faces = [...all.keys()].sort();
   const gs = items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer !== 'ground');

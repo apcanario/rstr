@@ -3,8 +3,19 @@ import type { Quad, Rect, Xf } from './geom';
 import type { Slot } from './spec';
 import type { Mix } from './colour';
 
-export interface FontRef { family: string; weight: number; italic?: boolean; }
-export const fontCss = (f: FontRef, px: number) => `${f.italic ? 'italic ' : ''}${f.weight} ${px}px "${f.family}"`;
+/**
+ * A face. `jp` (spec 8.11, R32): the Japanese voice paired with it, set only on a design that holds Japanese; the browser
+ * sets each Japanese character in it, the rest in the face itself (a fallback in the font list, per character).
+ */
+export interface FontRef { family: string; weight: number; italic?: boolean; jp?: JpRef; }
+/** A Japanese voice's family at one weight (spec 8.11). */
+export interface JpRef { family: string; weight: number; }
+/**
+ * The family name the Japanese voice is registered under (fonts.ts): one family per voice and weight, registered for every
+ * weight and style asked for, so the face drawn is always this one whatever weight its Latin face asks for.
+ */
+export const jpAlias = (j: JpRef) => `rstr-jp ${j.family} ${j.weight}`;
+export const fontCss = (f: FontRef, px: number) => `${f.italic ? 'italic ' : ''}${f.weight} ${px}px "${f.family}"${f.jp ? `, "${jpAlias(f.jp)}"` : ''}`;
 
 /** A vertical or angled linear gradient. With em: true the coordinates are in ems relative to each run's baseline origin. */
 export interface Linear { kind: 'linear'; x0: number; y0: number; x1: number; y1: number; stops: [number, string][]; em?: boolean; }
@@ -57,6 +68,8 @@ export interface TextItem {
   boxed?: true;
   /** Tiles (spec 8.12): the tile it is drawn in. */
   tile?: number;
+  /** A vertical title (spec 8.11): its columns, right to left, as drawn (a run per character). */
+  vertical?: string[];
 }
 
 export interface RectItem {
