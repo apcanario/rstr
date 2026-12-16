@@ -32,6 +32,28 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 15 to 16 Dec 2026 · Bundle 13 (Tiles) · chat 1 of 1
+- Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty).
+- Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
+- Rows: 2 attempted / 2 closed (R38, R39); bundle viewer and fixer also run.
+- Agents, in order, all Opus 5.5:
+  - R38 builder: 6b31bb9; stopped by server restarts; no file changes for about 35 minutes after a failed smoke until a status message.
+  - R38 reviewer: bf64289; E1 (library palettes broke "neighbours never share a field").
+  - R38 fixer: ba10b2b; applied the findings.
+  - R39 builder: ee2bd0f; first check failed one mood-offers test, fixed.
+  - R39 reviewer: 5659c51.
+  - R39 fixer: 826fff8; first check failed `literals.test`, fixed (colour literals moved to `TEST_MARK`).
+  - Bundle 13 viewer: verdict fix, 0 errors, 3 should-fix, 8 minor (a770439, 5f8e92b); stopped twice, resumed.
+  - Bundle 13 fixer: applied 10 of 11 (11e2ec8, 7cf7ff3, dd952f4); M6 carried; stopped 3 times, resumed.
+- Reviews: R38 and R39 as in docs/reviews/R38.md and R39.md; bundle viewer fix (0/3/8; 10 applied, M6 carried). No rebuild verdict.
+- Scripts: check passed on every tree it ran on (R38 793, R39 809, bundle 815 passed, 1 skipped; about 1.5 to 2 hours each). Smoke: R38 and R39 whole runs exit 0, 0 FAIL; bundle fix run was killed by a restart inside `bench`, then the unreached parts were rerun and exited 0, so it did not pass as one run. One online check skipped (Google Fonts unreachable). Sheet ran, 0 PROBLEM or WARN. The main chat did not rerun the three scripts itself (RUN section 4 step 1); it relied on the fixers' whole runs on the committed code.
+- Choices taken without asking: R39 closing date set to 15 Dec from commit times; README figures taken from the data; the smoke Tiles flag ceiling stayed 0.02 (a raise to 0.04 was blocked).
+- Human input during the chat: none.
+- Stopped: finished the bundle.
+- Commits: 6b31bb9..dd952f4 on main, with the main chat's close commits 07e422d, 14fd3c3.
+- Usage: not visible.
+- Carried out of this chat: Retouch (from R38), Retouch (from bundle 13) incl. M6; H13 items (2) to (5).
+
 ### 12 to 14 Dec 2026 · Bundle 12 (Simple on moods; the logo) · chat 1 of 1
 - Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nRepo and push allowed" (no Notes line; no H9 strikes sent, so none dropped).
 - Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
