@@ -29,6 +29,9 @@ export const crosshairs: Graphic = {
     const G = crosshairs, R = g.box, C = g.colours, W = Number(g.params.W), mod = Number(g.params.mod) || R.w / 6;
     const { n, L, cols, rows } = crossGeom(R, mod, val(g, G, 'count'), val(g, G, 'size'));
     const lw = Math.max(1, W * val(g, G, 'weight')), ring = val(g, G, 'ring');
+    // the pitch between two places a mark can take (only n > 1 and three or more grid cells give more than one place)
+    const pitch = n === 1 ? Infinity : Math.min(cols > 2 ? R.w / cols : Infinity, rows > 2 ? R.h / rows : Infinity);
+    const reach = Number.isFinite(pitch) ? Math.max(lw, (pitch - 2 * lw) / 2) : Infinity;
     const avoid = [0, 1].filter((k) => typeof g.params['avoidR' + k] === 'number')
       .map((k) => ({ x: Number(g.params['avoidX' + k]), y: Number(g.params['avoidY' + k]), r: Number(g.params['avoidR' + k]) }));
     for (let i = 0; i < n; i++) {
@@ -46,7 +49,9 @@ export const crosshairs: Graphic = {
         if (hits(x, y) && n > 1) continue;
       }
       // inside (not a ranged parameter; Tiles, review R38 S4): the arms end at the box's sides, where the clip would end them
-      const e0 = L * T.rev(i * 0.15), e = Number(g.params.inside) > 0 ? Math.min(e0, x - R.x, R.x + R.w - x, y - R.y, R.y + R.h - y) : e0;
+      // and (review bundle 13 M4) an arm ends short of the next grid line a neighbour can sit on, less the weight, so
+      // two marks never touch or merge
+      const e0 = L * T.rev(i * 0.15), e = Number(g.params.inside) > 0 ? Math.min(e0, x - R.x, R.x + R.w - x, y - R.y, R.y + R.h - y, reach) : e0;
       ctx.fillStyle = C.a;
       ctx.fillRect(x - e, y - lw / 2, 2 * e, lw);
       ctx.fillRect(x - lw / 2, y - e, lw, 2 * e);

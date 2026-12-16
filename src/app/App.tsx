@@ -64,6 +64,10 @@ const ENERGY_ICON: Record<Energy, IconName> = { soft: 'soft', bold: 'bold', wild
 const LEVEL_SHORT: Record<Level, string> = { headline: 'Head', subhead: 'Sub', body: 'Body', label: 'Label', caption: 'Cap', data: 'Data' };
 const LEVEL_NAME: Record<Level, string> = { headline: 'Headline', subhead: 'Subhead', body: 'Body', label: 'Label', caption: 'Caption', data: 'Data (Label: value · …)' };
 const KEPT_PAGE = 6;
+/** A panel row two rows tall (review bundle 13 M5): `paged` gives it two rows' height and counts it as two. */
+interface Span2 { span2: true; node: ComponentChildren }
+const span2 = (node: ComponentChildren): Span2 => ({ span2: true, node });
+const isSpan2 = (r: unknown): r is Span2 => typeof r === 'object' && r !== null && (r as Span2).span2 === true;
 /** Screens this tall hold four 48 px rows in the panel; the same query sets the panel's height in app.css. */
 const TALL = '(min-height: 760px)';
 
@@ -629,10 +633,19 @@ export function App({ ready }: { ready: Promise<void> }) {
   /** Rows two to a page, or all on one page where four 48 px rows fit (spec 10.1: page chips only when they do not fit).
    *  A short last page keeps a full page's row height and leaves room at its foot, so no control is stretched to twice
    *  the height of the rest (review bundle 7 M4: the Advanced Type tab's page 2 at 412 x 915). */
-  const paged = (rows: ComponentChildren[]) => {
+  const paged = (rows: (ComponentChildren | Span2)[]) => {
+    // a row marked `span2` takes two rows' height and counts as two (review bundle 13 M5: the Focus pad)
     const per = tall ? 4 : 2, out: ComponentChildren[][] = [];
-    for (let i = 0; i < rows.length; i += per) out.push(rows.slice(i, i + per));
-    return out.map((r) => <div class="rows" style={out.length > 1 ? { gridTemplateRows: `repeat(${per}, minmax(0, 1fr))` } : undefined}>{r}</div>);
+    let page: ComponentChildren[] = [], used = 0;
+    for (const r of rows) {
+      const two = isSpan2(r), n = two ? 2 : 1;
+      if (used + n > per && page.length) { out.push(page); page = []; used = 0; }
+      page.push(two ? <div class="span2" style={{ gridRow: 'span 2', display: 'flex', minHeight: 0 }}>{r.node}</div> : r);
+      used += n;
+    }
+    if (page.length) out.push(page);
+    const units = rows.reduce<number>((a, r) => a + (isSpan2(r) ? 2 : 1), 0);
+    return out.map((r) => <div class="rows" style={out.length > 1 || units > rows.length ? { gridTemplateRows: `repeat(${out.length > 1 ? per : units}, minmax(0, 1fr))` } : undefined}>{r}</div>);
   };
   const textPages = paged([...spec.text.map(textRow), addRow]);
   const modeRow = seg(MODES, spec.mode, (m) => set({ mode: m }), 'data-mode', true);
@@ -872,8 +885,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const focusRowOf = (k: number) => {
     const e = photos[k];
     if (spec.style !== 'tiles' || !e || !photoOf(e.id)) return null;
-    return (
-      <div class="captioned" data-row="photo-focus"><L t="Focus" c="cap" />
+    return span2(
+      <div class="captioned" data-row="photo-focus" style={{ flex: 1 }}><L t="Focus" c="cap" />
         <button class="focuspad" data-testid="photo-focus" aria-label="Focus: tap the point of the photo that must stay in view"
           onClick={(ev) => {
             const b = (ev.currentTarget as HTMLElement).getBoundingClientRect();
@@ -990,12 +1003,15 @@ export function App({ ready }: { ready: Promise<void> }) {
       ...switchRows(adv?.tabs.style.filter((c) => c.kind === 'switch') ?? [], 'Allow'),
     ])],
     // Tiles (spec 10.3): under the Modules steppers, how many modules the design has with its text layers, of 9. The
-    // steppers and the line come first (review R38 S3), so the line shares a page with the Colour stepper at both sizes
+    // steppers and the line come first (review R38 S3), so the line shares a page with the Colour stepper at both sizes;
+    // New layout is on the line's row (review bundle 13 M7)
     layout: paged([...[...tabRows('layout').filter((c) => c.id.startsWith('modules.')), ...tabRows('layout').filter((c) => !c.id.startsWith('modules.'))].flatMap((c) => (c.id === 'modules.colour' && scene?.modules ? [ctlRow(c), (
       <div class="captioned" data-row="modules-count"><L t="Modules" c="cap" />
         <L t={`${scene.modules.text + scene.modules.graphic + scene.modules.photo + scene.modules.colour} of 9, ${scene.modules.text} of them text`} c="hint" />
+        {/* review bundle 13 M7: New layout sits beside the count, so it is not a row alone on a last page */}
+        <div class="seg rerolls" role="group" style={{ flex: 'none', height: '100%' }}>{rerollBtn('layout')}</div>
       </div>
-    )] : [ctlRow(c)])), newRow('layout')]),
+    )] : [ctlRow(c)])), ...(tabRows('layout').some((c) => c.id === 'modules.colour') && scene?.modules ? [] : [newRow('layout')])]),
     // the Elements filter last (spec 8.0, 10.3): every graphic of the style by name, on or off
     graphic: paged([...gAll.filter((c) => !gLib.includes(c) && c.where.at !== 'element').map(ctlRow), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctlRow),
       ...switchRows(gAll.filter((c) => c.where.at === 'element'), 'Elements')]),

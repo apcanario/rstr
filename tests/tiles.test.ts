@@ -24,7 +24,8 @@ import { registerLogo } from '../src/engine/logo';
 import { svgLogo, testSvg } from '../src/engine/logoload';
 import { cleanSvg } from '../src/engine/svg';
 import { LOGO_TEST } from '../src/data/palettes/system';
-import { wholeBox } from '../src/engine/parts/graphics/tiles';
+import { wholeBox, tilesRange, squaresCount, TILES_RANGES } from '../src/engine/parts/graphics/tiles';
+import { squaresGeom } from '../src/engine/graphics/squares';
 import { fitCounts, tile, validTiling, TILE_LAYOUTS, TILE_ROWS, TILES_GRAPHICS, tilePlan, fieldsOfForm, textOn, FIGURE_SIZE, LIST_SIZE, STATEMENT_SIZE } from '../src/engine/parts/shared/tiles';
 import { focusCrop } from '../src/engine/parts/graphics/tiles';
 import { TILES } from '../src/data/palettes/tiles';
@@ -705,5 +706,114 @@ describe('R39: up to four photos, one per photo module (spec 3, 8.9, 8.12)', () 
     }
     expect(drawnPhotoIdsOf(T())).toEqual([]);
     expect(drawnPhotoIdsOf({ ...T(), style: 'swiss' })).toEqual([]);
+  });
+});
+
+describe('bundle 13 viewer M4: graphics read at their extremes in a tile (spec 8.12)', () => {
+  /** A context that records filled rects and filled discs, for geometry checks with no raster. */
+  const recorder = () => {
+    const rects: number[][] = [], discs: number[][] = [];
+    let arc: number[] | null = null;
+    const ctx = {
+      fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: '', lineJoin: '',
+      fillRect: (x: number, y: number, w: number, h: number) => rects.push([x, y, w, h]),
+      beginPath: () => { arc = null; }, moveTo: () => {}, lineTo: () => {}, closePath: () => {}, stroke: () => {},
+      arc: (x: number, y: number, r: number) => { arc = [x, y, r]; },
+      fill: () => { if (arc) discs.push(arc); },
+      save: () => {}, restore: () => {}, translate: () => {}, scale: () => {}, rotate: () => {}, setLineDash: () => {},
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, rects, discs };
+  };
+
+  test('tilesRange maps a drawn value across the Tiles range and clamps a set one: squares fill 0, loop size 0.85 to 1, disc satellite 0.10 to 0.14', () => {
+    for (const [name, k] of [['squares', 'fill'], ['loop', 'size'], ['disc', 'sat']] as const) {
+      const R = GRAPHICS[name].params[k], [lo, hi] = TILES_RANGES[name][k];
+      for (const v of [R.min, (R.min + R.max) / 2, R.max]) for (const set of [false, true]) {
+        const w = tilesRange(name, { [k]: v }, () => set)[k];
+        expect(w, `${name}.${k} ${v} ${set}`).toBeGreaterThanOrEqual(lo - 1e-9);
+        expect(w, `${name}.${k} ${v} ${set}`).toBeLessThanOrEqual(hi + 1e-9);
+      }
+      expect(tilesRange(name, { [k]: R.min }, () => false)[k]).toBeCloseTo(lo, 9);
+      expect(tilesRange(name, { [k]: R.max }, () => false)[k]).toBeCloseTo(hi, 9);
+    }
+  });
+
+  test('over 600 Tiles designs: squares fill in the text colour and the field, with no inset under the floor unless the count was set; loop and disc in range', () => {
+    let sq = 0, lp = 0, dc = 0;
+    for (let i = 0; i < 600; i++) {
+      const sc = sceneOf(T({ format: FORMAT_LIST[i % 4], mode: i % 2 ? 'dark' : 'light', pick: { ...defaultSpec().pick, modules: { graphic: 3, photo: 0, colour: 1 } } }, seedSet(i + 900)));
+      for (const g of sc.items) {
+        if (g.kind !== 'graphic') continue;
+        const p = g.params as Record<string, number>;
+        if (g.name === 'squares') {
+          sq++;
+          expect(p.fill).toBe(0);
+          const m = Math.min(g.box.w, g.box.h), floor = Math.max(0.02 * m, 3);
+          if (p.count > 3) expect(Math.min(...squaresGeom(g.box, p, () => 0).insets)).toBeGreaterThanOrEqual(floor - 1e-9);
+        }
+        if (g.name === 'loop') { lp++; expect(p.size).toBeGreaterThanOrEqual(0.85); }
+        if (g.name === 'disc') { dc++; expect(p.sat).toBeGreaterThanOrEqual(0.1); }
+      }
+    }
+    expect(sq).toBeGreaterThan(0); expect(lp).toBeGreaterThan(0); expect(dc).toBeGreaterThan(0);
+  }, 600000);
+
+  test('squaresCount lowers a drawn count in a small box (the viewer\'s case: 11 squares, 450 x 270) and keeps one with room', () => {
+    const box = { x: 0, y: 0, w: 450, h: 270 }, ps = { count: 14, series: 2, module: 3, period: 4, turn: 0, size: 0.99, cx: 0, cy: 0, fill: 0 };
+    const n = squaresCount(box, ps, 1080);
+    expect(n).toBeLessThan(14);
+    expect(Math.min(...squaresGeom(box, { ...ps, count: n }, () => 0).insets)).toBeGreaterThanOrEqual(0.02 * 270 - 1e-9);
+    expect(squaresCount({ x: 0, y: 0, w: 900, h: 900 }, { ...ps, count: 4 }, 1080)).toBe(4);
+  });
+
+  test('loop: a circle in a wide tile (the viewer\'s case: 450 x 270, heaviest line) spans at least 0.65 of the short side at the least Tiles size, inside its box', () => {
+    for (const weight of [0.004, 0.03]) for (const size of [0.85, 1]) {
+      const B = { x: 20, y: 30, w: 450, h: 270 }, R = new Raster(500, 340, '#FFFFFF');
+      const g = mkGraphic('loop', B, 5, 0, { a: '#000000', ink: '#000000', bg: '#FFFFFF' }, ['#000000'], { W: 1080, form: 0, arrows: 4, weight, size, turn: 0.1 });
+      GRAPHICS.loop.draw(R as unknown as CanvasRenderingContext2D, g, rng(5), clock(null));
+      let y0 = 1e9, y1 = -1, out = 0;
+      for (let y = 0; y < 340; y++) for (let x = 0; x < 500; x++) {
+        const k = (y * 500 + x) * 3;
+        if (R.px[k] === 255) continue;
+        if (x < B.x || x >= B.x + B.w || y < B.y || y >= B.y + B.h) out++;
+        y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      expect(out, `weight ${weight} size ${size}`).toBe(0);
+      expect((y1 - y0) / B.h, `weight ${weight} size ${size}`).toBeGreaterThanOrEqual(0.65);
+    }
+  });
+
+  test('crosshairs in a tall tile (the viewer\'s case: count 8, size 0.48, 270 x 630, heavy): no two marks touch', () => {
+    for (const weight of [0.008, 0.035]) for (let seed = 1; seed < 40; seed++) {
+      const g = mkGraphic('crosshairs', { x: 100, y: 100, w: 270, h: 630 }, seed, 0, { a: '#000000', ink: '#000000', bg: '#FFFFFF' }, ['#000000'],
+        { W: 1080, mod: 180, oneInk: true, inside: 1, count: 8, size: 0.48, weight, ring: 1 });
+      const { ctx, rects } = recorder();
+      GRAPHICS.crosshairs.draw(ctx, g, rng(seed), clock(null));
+      // a mark is two rects (horizontal arm, vertical arm); marks on the same spot are one mark
+      const marks: number[][][] = [];
+      for (let i = 0; i + 1 < rects.length; i += 2) marks.push([rects[i], rects[i + 1]]);
+      const centre = (m: number[][]) => [m[1][0] + m[1][2] / 2, m[0][1] + m[0][3] / 2];
+      const hit = (a: number[], b: number[]) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+      for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) {
+        const [ci, cj] = [centre(marks[i]), centre(marks[j])];
+        if (Math.hypot(ci[0] - cj[0], ci[1] - cj[1]) < 1) continue;
+        for (const a of marks[i]) for (const b of marks[j]) expect(hit(a, b), `seed ${seed} weight ${weight}: marks ${i} and ${j} touch`).toBe(false);
+      }
+    }
+  });
+
+  test('network at its largest nodes (node 0.05, count 14, three sizes; arced 1; no ring): no two nodes overlap', () => {
+    for (const ring of [0, 1]) for (const box of [{ x: 0, y: 0, w: 450, h: 270 }, { x: 0, y: 0, w: 270, h: 630 }, { x: 0, y: 0, w: 400, h: 400 }]) for (let seed = 1; seed < 40; seed++) {
+      const g = mkGraphic('network', box, seed, 0, { a: '#000000', ink: '#000000', bg: '#FFFFFF' }, ['#000000'],
+        { W: 1080, oneInk: true, inside: 1, count: 14, sizes: 3, node: 0.05, arced: 1, dashed: 0.4, ring, weight: 0.005 });
+      const { ctx, discs } = recorder();
+      GRAPHICS.network.draw(ctx, g, rng(seed), clock(null));
+      const nodes = discs.filter((d) => d[2] > 2);
+      expect(nodes.length, `ring ${ring} ${box.w}x${box.h} seed ${seed}: nodes drawn`).toBeGreaterThanOrEqual(7);
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+        const [a, b] = [nodes[i], nodes[j]];
+        expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `ring ${ring} ${box.w}x${box.h} seed ${seed}: nodes ${i} and ${j}`).toBeGreaterThanOrEqual(a[2] + b[2]);
+      }
+    }
   });
 });

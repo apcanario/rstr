@@ -302,6 +302,11 @@ def run(b, url, fail):
         if find(pg, 'photo', '[data-testid="photo-focus"]'):
             big(pg, '[data-testid="photo-focus"]', 'Focus', at, fail)
             box = pg.evaluate('() => { const r = document.querySelector("[data-testid=photo-focus]").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }')
+            # review bundle 13 M5: the pad is two rows tall, so the photo in it is not a 48 px stamp
+            if box[3] < 96:
+                fail(f'{at}: the Focus pad is {box[3]:.0f} px tall, want two rows (96 px or more)')
+            else:
+                print(f'{at}: Focus pad {box[2]:.0f} x {box[3]:.0f} px')
             pg.mouse.click(box[0] + box[2] * 0.5, box[1] + box[3] * 0.5)
             idle(pg)
             f = (spec(pg).get('photo') or {}).get('focus')

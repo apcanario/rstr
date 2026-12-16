@@ -11,6 +11,7 @@
 import { luminance } from '../../colour';
 import { GRAPHICS, prepare } from '../../graphics';
 import { chooseParams, paramKey } from '../../graphics/params';
+import { squaresGeom } from '../../graphics/squares';
 import { mkGraphic } from '../../items';
 import { coverRect, photoItem, photoOf, photosOf, type PhotoData } from '../../photo';
 import { mix } from '../../rng';
@@ -34,7 +35,46 @@ const topoRender = (v: number) => (v <= 0 ? 0 : v === 1 || v === 2 ? 1 : v === 3
  * apex past its side, so the box cut them mid-shape); rings centred (they run to the box's farthest corner, so an
  * off-centre target was cut). A range of one value shows no control.
  */
-export const TILES_RANGES: Record<string, Record<string, [number, number]>> = { gradgrid: { what: [0, 1] }, topo: { render: [0, 4] }, tri: { form: [1, 1], dir: [0, 0] }, rings: { cx: [0.5, 0.5], cy: [0.5, 0.5] } };
+export const TILES_RANGES: Record<string, Record<string, [number, number]>> = {
+  gradgrid: { what: [0, 1] }, topo: { render: [0, 4] }, tri: { form: [1, 1], dir: [0, 0] }, rings: { cx: [0.5, 0.5], cy: [0.5, 0.5] },
+  // review bundle 13 M4: in a tile the accent and the ink are one colour, so squares in 'a and ink' or 'ink and a'
+  // filled one plain square; a loop at a small size was a small ring in its tile; a small satellite read as a bump on
+  // the disc's edge, so it is at least the size that reads as a part of it
+  squares: { fill: [0, 0] }, loop: { size: [0.85, 1] }, disc: { sat: [0.1, 0.14] },
+};
+
+/**
+ * A parameter put into Tiles' range (TILES_RANGES): a value set by hand is clamped into it, a value the stream drew is
+ * mapped across it from the library's range, so the stream takes the same draws. Pure.
+ */
+export function tilesRange(name: string, ps: Record<string, number>, set: (k: string) => boolean): Record<string, number> {
+  const own = TILES_RANGES[name], G = GRAPHICS[name];
+  if (!own || !G) return ps;
+  const out = { ...ps };
+  for (const [k, [lo, hi]] of Object.entries(own)) {
+    const R = G.params[k], v = out[k];
+    if (!R || typeof v !== 'number') continue;
+    const u = R.max > R.min ? (v - R.min) / (R.max - R.min) : 0;
+    const w = set(k) ? Math.max(lo, Math.min(hi, v)) : lo + (hi - lo) * Math.max(0, Math.min(1, u));
+    out[k] = R.int ? Math.round(w) : w;
+  }
+  return out;
+}
+
+/**
+ * Squares in a tile (review bundle 13 M4): with many squares in a small box the insets fell to a pixel or two and the
+ * nest read as a plate. A count the stream drew is lowered until the narrowest inset is at least 2% of the box's short
+ * side (and 3 px at 1080 wide); a count set by hand is kept. Pure.
+ */
+export function squaresCount(box: Rect, ps: Record<string, number>, W: number): number {
+  const m = Math.min(box.w, box.h), floor = Math.max(0.02 * m, (3 * W) / 1080);
+  let n = Math.round(ps.count);
+  for (; n > 3; n--) {
+    const { insets } = squaresGeom(box, { ...ps, count: n }, () => 0);
+    if (Math.min(...insets) >= floor) break;
+  }
+  return n;
+}
 
 /**
  * A library graphic's box in its tile as Tiles draws it (spec 8.12: centred in its tile inside the padding; nothing
@@ -123,7 +163,8 @@ export const tilesGraphics: GraphicsPart = {
       if (!from.length) { j++; return; }
       const name = j === 0 && motif ? motif : from[Math.floor(u * from.length)];
       used.push(name);
-      const G = GRAPHICS[name], ps = chooseParams(G, spec.params, rg), ur = rg(), ui = rg(), ul = rg(), uc = rg();
+      const G = GRAPHICS[name], isSet = (k: string) => typeof spec.params[paramKey(name, k)] === 'number';
+      const ps = tilesRange(name, chooseParams(G, spec.params, rg), isSet), ur = rg(), ui = rg(), ul = rg(), uc = rg();
       if (name === 'topo') {
         const set = spec.params[paramKey('topo', 'render')];
         ps.render = typeof set === 'number' ? topoRender(Math.round(set)) : TILES_TOPO[Math.floor(ur * TILES_TOPO.length)];
@@ -136,6 +177,7 @@ export const tilesGraphics: GraphicsPart = {
       if (name === 'tri') { ps.form = 1; ps.dir = 0; }
       const pad = tp.pad, room = { x: t.r.x + pad, y: t.r.y + pad, w: Math.max(1, t.r.w - 2 * pad), h: Math.max(1, t.r.h - 2 * pad) };
       const { box, ps: drawn } = wholeBox(name, room, ps, W);
+      if (name === 'squares' && !isSet('count')) drawn.count = squaresCount(box, drawn, W);
       const colours = { a: text, ink: text, bg: field };
       const g = prepare(mkGraphic(name, box, mix(spec.seeds.graphic, 0x6100 + j), 0, colours, [text], { W, mod: tp.grid.w / 6, oneInk: true, inside: 1, ...drawn }), G);
       out.push({ ...g, layer: 'back', tile: i, ...(j === 0 ? { lead: true } : {}) });

@@ -21,10 +21,14 @@ export const loop: Graphic = {
   draw(ctx, g, _r, _T) {
     const G = loop, b = g.box, form = LOOP_FORMS[val(g, G, 'form')] ?? 'circle', lw = weightPx(b, val(g, G, 'weight')), hs = Math.max(lw * 4, Math.min(b.w, b.h) * 0.06);
     ctx.fillStyle = g.colours.ink; ctx.strokeStyle = g.colours.ink;
-    const I = inset(b, hs + lw * 2), sz = val(g, G, 'size'), cx = I.x + I.w / 2, cy = I.y + I.h / 2;
+    const I = inset(b, hs + lw * 2), sz = val(g, G, 'size'), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     let path: P2[] = [];
     if (form === 'circle') {
-      const R = (Math.min(I.w, I.h) / 2) * sz;
+      // review bundle 13 M4: the circle takes the box's short side less only what its heads need. A head's tip is on the
+      // circle and its base corners lie within sqrt(R^2 + hs^2) + 0.55 hs of the centre, so that, plus half the line
+      // and a pixel, stays inside the box (the general inset of hs + 2 lw left a small ring in a wide tile)
+      const H = Math.min(b.w, b.h) / 2 - hs * 0.55 - lw / 2 - 1;
+      const R = Math.max(lw, Math.sqrt(Math.max(0, H * H - hs * hs))) * sz;
       path = arcPts(cx, cy, R, 0, Math.PI * 2, 96);
     } else if (form === 'eight') {
       // a lemniscate across the longer side
