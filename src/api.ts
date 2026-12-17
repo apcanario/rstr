@@ -63,6 +63,9 @@ export interface AppHooks {
   preview: { open: () => boolean; state: () => unknown; zoomTo: (z: number, fx: number, fy: number) => Promise<boolean>; base: () => string };
 }
 
+/** R32: the Japanese runs of a Scene whose characters the browser does not have loaded in the run's font. */
+const jpUnloadedOf = (sc: Scene): string[] => sc.items.flatMap((i) => (i.kind === 'text' && i.font.jp ? i.runs.filter((r) => hasJp(r.s) && !document.fonts.check(fontCss(i.font, 40), r.s)).map((r) => `${i.slot} ${i.part}: ${r.s}`) : []));
+
 export function installApi(ready: Promise<void>, current: () => Spec, view: { idle: () => Promise<void>; drawn: () => Drawn | null; current: () => boolean; app: AppHooks }) {
   const api = {
     ready,
@@ -375,9 +378,12 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /** R32: the Japanese faces registered so far (none until a design holds Japanese). */
       jpRegistered: () => jpRegistered(),
       /** R32: the Japanese runs of a Scene whose characters the browser does not have loaded in the run's font (must be empty). */
-      jpUnloaded: (sc: Scene): string[] => sc.items.flatMap((i) => (i.kind === 'text' && i.font.jp ? i.runs.filter((r) => hasJp(r.s) && !document.fonts.check(fontCss(i.font, 40), r.s)).map((r) => `${i.slot} ${i.part}: ${r.s}`) : [])),
-      /** Faces a Scene used or measured that are not loaded: must always be empty (spec 6). */
-      unloaded: (sc: Scene): string[] => unloadedFaces(sc, isKeyLoaded),
+      jpUnloaded: (sc: Scene): string[] => jpUnloadedOf(sc),
+      /**
+       * Faces a Scene used or measured that are not loaded: must always be empty (spec 6). A Japanese face is asked about
+       * the Scene's own characters too (review R32 M7: one loaded slice is not the slices its characters need).
+       */
+      unloaded: (sc: Scene): string[] => [...unloadedFaces(sc, isKeyLoaded), ...jpUnloadedOf(sc)],
     },
   };
   (window as unknown as { __rstr: typeof api }).__rstr = api;

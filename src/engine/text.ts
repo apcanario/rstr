@@ -1,17 +1,35 @@
 /** Fitting text to boxes, measured by ink (spec 4). */
 import type { Measure, Metrics } from './measure';
 import type { FontRef } from './scene';
-import { joinWords, wordsOf } from './japanese';
+import { bare, joinWords, softBreak, wordsOf } from './japanese';
+
+/** How many characters back `wrap` looks for a softer break inside a run of Japanese (review R32 M1). */
+export const SOFT_BACK = 3;
 
 export function wrap(m: Measure, text: string, font: FontRef, px: number, tracking: number, maxW: number): string[] {
   const out: string[] = [];
   for (const para of String(text).split('\n')) {
     // the units a line may break between (spec 8.11: inside Japanese, between characters, by its rule)
     let line: string[] = [];
+    const fits = (t: string[]) => inkW(m(joinWords(t), font, px, tracking)) <= maxW;
     for (const w of wordsOf(para)) {
       const t = [...line, w];
-      if (!line.length || inkW(m(joinWords(t), font, px, tracking)) <= maxW) line = t;
-      else { out.push(joinWords(line)); line = [w]; }
+      if (!line.length || fits(t)) { line = t; continue; }
+      // a break inside a run of Japanese: where a softer break (a space, a change of script, a phrase's end) lies within
+      // the last few characters, the line ends there instead (review R32 M1); Latin text breaks only at spaces, as before
+      let cut = line.length;
+      if (!softBreak(line[line.length - 1], w)) {
+        let chars = 0;
+        for (let i = line.length - 1; i > 0; i--) {
+          chars += [...bare(line[i])].length;
+          if (chars > SOFT_BACK) break;
+          if (softBreak(line[i - 1], line[i])) { cut = i; break; }
+        }
+      }
+      // only where the carried units and the next one fit a line together (no extra short line)
+      if (cut < line.length && !fits([...line.slice(cut), w])) cut = line.length;
+      out.push(joinWords(line.slice(0, cut)));
+      line = [...line.slice(cut), w];
     }
     out.push(joinWords(line));
   }

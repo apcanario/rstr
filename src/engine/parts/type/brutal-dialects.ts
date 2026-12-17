@@ -176,7 +176,7 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
     // the underline takes the room under the last line where the box has it (one less draw on the title's size otherwise)
     const room = LF.under ? Math.ceil(start * 0.16) : 0;
     // an all-Japanese title set vertically (spec 8.11): columns against the box's right edge, from its head
-    const v = plan.vertical && allJp(title) ? fitVertical(m, { text: title, font: titleF, maxW: box.w, maxH: box.h, start, min, maxCols: 8 }) : null;
+    const v = plan.vertical && allJp(title) ? fitVertical(m, { text: title, font: titleF, maxW: box.w, maxH: box.h, start, min, maxCols: 8, short: true }) : null;
     if (plan.vertical && allJp(title) && !v && holdVertical(c)) return null;
     if (v) {
       tpx = v.size;
@@ -267,7 +267,7 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
       for (let px = Math.round(Math.min(box.h, W * 0.5) * c.cap); px >= MIN.title && !f; px -= 2) f = fit(m, { ...o, start: px, min: px, lh: lhAt(px), force: false });
       if (!f && force) f = fit(m, { ...o, start: MIN.title, min: MIN.title, lh: lhAt(MIN.title), force });
       // an all-Japanese title set vertically (spec 8.11): columns centred on the field, in the ink that reads on the accent
-      const v = plan.vertical && allJp(t) ? fitVertical(m, { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4 }) : null;
+      const v = plan.vertical && allJp(t) ? fitVertical(m, { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4, short: true }) : null;
       if (plan.vertical && allJp(t) && !v && holdVertical(c)) return null;
       if (v) {
         const fill = contrast(P.ground, P.accent) >= needRatio(v.size) ? P.ground : P.ink;
@@ -300,7 +300,7 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
         if (f) break;
       }
       // an all-Japanese title set vertically (spec 8.11): columns centred in the card's room
-      const vr = inset(inner, pad), v = plan.vertical && allJp(t) && vr.w > 0 && vr.h > 0 ? fitVertical(m, { text: t, font: T.display, maxW: vr.w, maxH: vr.h, start: Math.min(vr.h, W * 0.3) * c.cap, min: MIN.title, maxCols: 4 }) : null;
+      const vr = inset(inner, pad), v = plan.vertical && allJp(t) && vr.w > 0 && vr.h > 0 ? fitVertical(m, { text: t, font: T.display, maxW: vr.w, maxH: vr.h, start: Math.min(vr.h, W * 0.3) * c.cap, min: MIN.title, maxCols: 4, short: true }) : null;
       if (plan.vertical && allJp(t) && !v && holdVertical(c)) return null;
       if (v) {
         f = null;

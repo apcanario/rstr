@@ -71,7 +71,9 @@ export function specJp(spec: Spec): string {
   const all = spec.text.filter(hasContent).map((L) => (L.level === 'data' ? pairsOf(L).map((p) => p.k + ' ' + p.v).join(' ') : stringOf(L))).join(' ');
   // an all-Japanese title may be set vertically (8.11): the vertical forms of its characters are drawn then
   const title = slotsOf(spec.text).title;
-  return jpChars(all + (title.on && allJp(title.v) ? [...title.v].map(verticalForm).join('') : ''));
+  // only where the style sets a vertical title and this one is (review R32 M4: not for every all-Japanese title)
+  const vert = title.on && allJp(title.v) && !!STYLES[spec.style].parts.layout.verticalOf?.(spec);
+  return jpChars(all + (vert ? [...title.v].map(verticalForm).join('') : ''));
 }
 
 /**

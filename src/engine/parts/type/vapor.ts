@@ -22,7 +22,7 @@ import { fitLines, upper } from '../shared/text';
 import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
-import { joinWords, wordsOf } from '../../japanese';
+import { joinWords, softBreak, wordsOf } from '../../japanese';
 /** Text layers beyond the slots (spec 8.6): centred, upper case where 8.4 sets it, inside window-colour plates. */
 export const VAPOR_LEVELS: LevelSets = {
   headline: lv('display', true, 0.08, 40, 1.08, 3, 0, 'top', 'centre', 'window', true),
@@ -175,14 +175,15 @@ export const vaporType: TypePart = {
 function balanced(m: Measure, text: string, font: FontRef, px: number, n: number, maxW: number): string | null {
   const words = wordsOf(text.trim()), k = words.length;
   if (k <= n || k > 14) return null;
-  let best: { w: number; s: string } | null = null;
+  // fewest breaks that cut a run of Japanese where no phrase ends first (review R32 M1; Latin breaks are all soft), then the narrowest
+  let best: { w: number; s: string; hard: number } | null = null;
   const cuts: number[] = [];
   const go = (from: number, left: number) => {
     if (left === 1) {
       const lines = [...cuts, k].map((e, i) => joinWords(words.slice(i ? cuts[i - 1] : 0, e)));
       if (k - (cuts[cuts.length - 1] ?? 0) < 2) return;
-      const w = Math.max(...lines.map((l) => inkW(m(l, font, px, 0))));
-      if (w <= maxW && (!best || w < best.w - 1e-6)) best = { w, s: lines.join('\n') };
+      const w = Math.max(...lines.map((l) => inkW(m(l, font, px, 0)))), hard = cuts.filter((e) => !softBreak(words[e - 1], words[e])).length;
+      if (w <= maxW && (!best || hard < best.hard || (hard === best.hard && w < best.w - 1e-6))) best = { w, s: lines.join('\n'), hard };
       return;
     }
     for (let e = from + 1; e <= k - left + 1 - 0; e++) { if (k - e < left - 1) break; cuts.push(e); go(e, left - 1); cuts.pop(); }

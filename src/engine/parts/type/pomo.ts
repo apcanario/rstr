@@ -21,7 +21,7 @@ import type { PartCtx, Plan, TypePart } from '../types';
 import { copyType } from './pomo-copy';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
-import { bare, chunksOf, hasJp, joinWords, wordsOf } from '../../japanese';
+import { bare, chunksOf, GLUE, hasJp, joinWords, wordsOf } from '../../japanese';
 /** Text layers beyond the slots (spec 8.6), ice cream: display upper, serif italic, mono, each on a ground plate. */
 // ice cream sets every text on a plate of its own (strips, highlight, box, ground strip): a layer's plate may cross a shape
 export const POMO_LEVELS: LevelSets = bothPlaces({
@@ -224,19 +224,23 @@ function strips(c: PartCtx, slant: number, lines: string[], size: number, d: num
 function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: number, d: number, A: Record<string, string>): Block | null {
   const { m, P, T } = c;
   // units a line may break between (spec 8.11: a Japanese title breaks between its characters, by its rule)
-  const words = wordsOf(text).map(bare);
+  // a unit that follows the one before with no space (GLUE, inside a run of Japanese) follows it at the letter gap, not
+  // the word gap: a Japanese title has no word gaps (spec 8.11; review R32 S7)
+  const words = wordsOf(text);
   const fills = [A.accent, P.ink, A.accent2, A.accent3];
   for (let px = start; px >= MIN.title; px -= 2) {
     const pad = px * 0.14, gapT = px * 0.12, space = px * 0.75, th = px * 1.16;  // a word gap that reads as one (review R6 S7)
     const cw = (ch: string) => Math.max(inkW(m(ch, T.display, px)) + pad * 2, px * 0.7);
-    const ww = (w: string) => [...w].reduce((a, ch) => a + cw(ch) + gapT, -gapT);
+    // a typed space kept inside a unit (japanese.ts, M3) is a word gap, not a tile
+    const ww = (w: string) => [...bare(w)].reduce((a, ch) => a + (/\s/.test(ch) ? space - gapT : cw(ch) + gapT), -gapT);
+    const gapOf = (w: string) => (w.startsWith(GLUE) ? gapT : space);
     const lines: string[][] = [];
     let cur: string[] = [], curW = 0, ok = true;
     for (const w of words) {
       const wl = ww(w);
       if (wl > maxW) { ok = false; break; }
-      const nw = cur.length ? curW + space + wl : wl;
-      if (cur.length && nw > maxW) { lines.push(cur); cur = [w]; curW = wl; } else { cur.push(w); curW = nw; }
+      const nw = cur.length ? curW + gapOf(w) + wl : wl;
+      if (cur.length && nw > maxW) { lines.push(cur); cur = [bare(w)]; curW = wl; } else { cur.push(w); curW = nw; }
     }
     if (!ok) continue;
     if (cur.length) lines.push(cur);
@@ -246,8 +250,10 @@ function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: 
     lines.forEach((ln, li) => {
       let x = li * px * 0.3;
       const y = li * (th + gapT * 2);
-      ln.forEach((w) => {
-        for (const ch of w) {
+      ln.forEach((w, wi) => {
+        if (wi) x += gapOf(w) - gapT;
+        for (const ch of bare(w)) {
+          if (/\s/.test(ch)) { x += space - gapT; continue; }
           const tw = cw(ch), fc = fills[n % fills.length], rot = (n % 2 ? 1 : -1) * (0.03 + (n % 3) * 0.012);
           const xf = { x: x + tw / 2, y: y + th / 2, rot };
           rects.push(mkRect({ x: -tw / 2, y: -th / 2, w: tw, h: th }, fc, { xf, plate: true, shadow: { dx: d * 0.8, dy: d * 0.8, fill: P.ink } }));
@@ -256,7 +262,6 @@ function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: 
           x += tw + gapT;
           n++;
         }
-        x += space - gapT;
       });
     });
     const b = block([...rects, ...texts]);

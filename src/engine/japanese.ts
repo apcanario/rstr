@@ -62,8 +62,13 @@ export const bare = (w: string) => (w.startsWith(GLUE) ? w.slice(1) : w);
  */
 export function wordsOf(s: string): string[] {
   const out: string[] = [];
+  // a NO_END character left at the end of a word (an opening bracket before a typed space) goes with the next word, the
+  // space kept inside the unit, so no line ends with it (review R32 M3)
+  let over = '', overSep = '';
   for (const word of String(s).split(/\s+/).filter(Boolean)) {
-    if (!hasJp(word)) { out.push(word); continue; }
+    // a bracket typed against the word before (no space) stays glued to it: its unit carries GLUE
+    const lead = () => (overSep ? '' : GLUE) + over + ' ';
+    if (!hasJp(word)) { out.push(over ? lead() + word : word); over = ''; continue; }
     // the pieces of one spaceless word: each Japanese character, and each run of anything else
     const pieces: string[] = [];
     let latin = '';
@@ -83,10 +88,37 @@ export function wordsOf(s: string): string[] {
       else if (NO_END.has(last) && [...p].length === 1) carry += p;
       else { units.push(carry + p); carry = ''; }
     }
-    if (carry) { if (units.length) units[units.length - 1] += carry; else units.push(carry); }
-    units.forEach((u, i) => out.push(i === 0 ? u : GLUE + u));
+    // what the word before left over (an opening bracket before a typed space) starts this word, the space kept
+    if (over && units.length) units[0] = lead() + units[0];
+    else if (over) { carry = over + ' ' + carry; if (!overSep) { over = ''; out[out.length - 1] += carry.trimEnd(); carry = ''; } }
+    over = '';
+    if (carry) {
+      // a word that ends in an opening bracket: it goes with the next word; with none, it stays where it was typed
+      over = carry;
+      overSep = units.length ? '' : ' ';
+    }
+    if (!units.length) continue;
+    // a word that starts with a NO_START character after a typed space joins the unit before it, the space kept (M3)
+    const first = [...bare(units[0])][0];
+    let from = 0;
+    if (out.length && !units[0].startsWith(GLUE) && NO_START.has(first) && isJpChar(first)) { out[out.length - 1] += ' ' + units[0]; from = 1; }
+    units.forEach((u, i) => { if (i >= from) out.push(i === 0 || u.startsWith(GLUE) ? u : GLUE + u); });
   }
+  if (over) { if (out.length) out[out.length - 1] += overSep + over; else out.push(over); }
   return out;
+}
+
+/**
+ * A break between two units that reads well (review R32 M1): at a typed space, where Latin meets Japanese, after
+ * Japanese punctuation, or where hiragana gives way to kanji or katakana (about where a phrase ends). Any other break
+ * inside a run of Japanese is legal (spec 8.11) but cuts a word. Between Latin words every break is a soft one.
+ */
+export function softBreak(prev: string, next: string): boolean {
+  if (!next.startsWith(GLUE)) return true;
+  const a = [...bare(prev)].pop() ?? '', b = [...bare(next)][0] ?? '';
+  if (isJpChar(a) !== isJpChar(b)) return true;
+  if (NO_START.has(a) && !/[ぁ-ゖァ-ヺー々〻ゝゞヽヾ]/.test(a)) return true;
+  return /[ぁ-ゖ]/.test(a) && !/[ぁ-ゖ]/.test(b);
 }
 
 /** Units back into text: a GLUE unit joins the one before with no space, any other with one space. */

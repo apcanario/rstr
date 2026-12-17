@@ -123,9 +123,14 @@ def japanese_sheet(pg, out=None):
     for vi, voice in enumerate(['gothic', 'heavy', 'mincho', 'rounded']):
         ps = by_voice.get(voice, [])
         family = pg.evaluate('(v) => window.__rstr.fonts.voiceFamily(v)', voice)
+        # each row walks the styles its voice serves, one design per style in turn, then the next pairing of each (review
+        # R32 S2: the old index reached one pairing for mincho and rounded and only Swiss and Brutalist for the others)
+        styles = [s for s in ['swiss', 'brutal', 'pomo', 'vapor', 'tiles'] if any(st == s for st, _ in ps)]
         cells = []
         for j in range(6):
-            style, pid = ps[(j * 5 + vi) % len(ps)]
+            style = styles[j % len(styles)]
+            ids = [pid for st, pid in ps if st == style]
+            pid = ids[(j // len(styles) + vi) % len(ids)]
             mixed = j % 2 == 0
             title = (JP_MIXED if mixed else JP_ALL)[(j // 2 + vi) % 4]
             cells.append(cell(style, ['3:4', '1:1', '9:16', 'A'][(j + vi) % 4], vi * 6 + j, pid, title, False, f'{voice} ({family}) {"mixed" if mixed else "all"}:'))

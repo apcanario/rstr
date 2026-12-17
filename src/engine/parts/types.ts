@@ -232,6 +232,8 @@ export interface LayoutPart {
    * so the pairing's fetched faces (`TypePart.rolesOf`) can follow it and the colour and type seeds never move it (9.3).
    */
   dialectOf?(spec: Spec): Dialect;
+  /** Whether the spec's title is set vertically (spec 8.11, `withVertical`): absent where the style never sets one. */
+  verticalOf?(spec: Spec): boolean;
   /** The positions of each slot it reads from `text.<slot>.pos` (spec 8.5), the first the default; absent: none. */
   positions?: Partial<Record<Slot, string[]>>;
   /** Its Advanced controls (spec 10.3), shown on the Layout tab. */

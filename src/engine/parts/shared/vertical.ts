@@ -33,6 +33,14 @@ export function verticalOf(spec: Pick<Spec, 'text' | 'params' | 'seeds'>): boole
   if (v === true || v === false) return v;
   return rng(mix(spec.seeds.layout, VERTICAL_SALT))() < VERTICAL_SHARE;
 }
+/**
+ * The transform a design with a vertical title takes (review R32 S1): columns under a quarter turn would lie on their
+ * side and read right to left across, against 8.11. A quarter turn the layout stream rolled gives way to none; one
+ * pinned in Advanced wins, and the title is then set across (`withVertical` marks `layout.vertical` inert).
+ */
+export function uprightFor<T extends string>(spec: Pick<Spec, 'text' | 'params' | 'seeds'>, t: T): T | 'none' {
+  return t === 'quarter' && spec.params['layout.transform'] !== 'quarter' && verticalOf(spec) ? 'none' : t;
+}
 /** The Layout tab's control (spec 10.3), shown only where the title is all Japanese. */
 export function verticalControls(q: ControlQuery): Control[] {
   if (!jpTitle(q.spec)) return [];
@@ -43,7 +51,16 @@ export function verticalControls(q: ControlQuery): Control[] {
 export function withVertical(p: LayoutPart): LayoutPart {
   return {
     ...p,
-    plan: (c) => { const plan = p.plan(c); if (plan && verticalOf(c.spec)) plan.vertical = true; return plan; },
+    verticalOf: (spec) => verticalOf(spec),
+    plan: (c) => {
+      const plan = p.plan(c);
+      if (plan && verticalOf(c.spec)) {
+        // never under a quarter turn (S1): only a turn pinned in Advanced is left there, and then the setting does nothing
+        if (plan.transform === 'quarter') plan.inert = [...(plan.inert ?? []), 'layout.vertical'];
+        else plan.vertical = true;
+      }
+      return plan;
+    },
     controls: (q) => [...(p.controls?.(q) ?? []), ...verticalControls(q)],
   };
 }

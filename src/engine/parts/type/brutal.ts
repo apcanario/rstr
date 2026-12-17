@@ -89,7 +89,7 @@ const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
  */
 function vertTitle(c: PartCtx, box: Rect, side: 'top' | 'bottom'): TextItem | null {
   const { m, T, P, W } = c;
-  const v = fitVertical(m, { text: c.tx.title.v, font: T.display, maxW: box.w, maxH: box.h, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4 });
+  const v = fitVertical(m, { text: c.tx.title.v, font: T.display, maxW: box.w, maxH: box.h, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4, short: true });
   if (!v) return null;
   // never wider than tall (a column stretched wider reads as a row): down 1 to 1.9 times across
   const f = stretchVertical(v, box.w, box.h, 1, KY_MAX);

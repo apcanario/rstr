@@ -7,14 +7,15 @@
  */
 import { describe, expect, test } from 'vitest';
 import { allJp, badBreak, GLUE, hasJp, joinWords, jpChars, NO_END, NO_START, wordsOf } from '../src/engine/japanese';
-import { wrap } from '../src/engine/text';
+import { inkW, wrap } from '../src/engine/text';
 import { stubMeasure } from '../src/engine/measure';
 import { choosePairing, solve } from '../src/engine/layout';
 import { jpFacesOf, PAIRINGS, VOICE_IDS, VOICES, voiceFace, withJp } from '../src/data/pairings';
-import { jpSpec, runJapanese } from '../src/engine/proof';
+import { jpSpec, runJapanese, tileRows } from '../src/engine/proof';
+import type { TextItem } from '../src/engine/scene';
 import { FORMAT_LIST } from '../src/engine/formats';
 import { defaultSpec, STYLE_IDS, type StyleId } from '../src/engine/spec';
-import { columnsOf, fitVertical } from '../src/engine/vertical';
+import { columnsOf, fitVertical, stretchVertical } from '../src/engine/vertical';
 import { fontCss } from '../src/engine/scene';
 import { verticalOf } from '../src/engine/parts/shared/vertical';
 import { advancedOf } from '../src/engine/advanced';
@@ -43,8 +44,30 @@ describe('the line rule of 8.11', () => {
     expect(wordsOf('ラーメン').map((w) => w.replace(GLUE, ''))).toEqual(['ラー', 'メ', 'ン']);
     expect(wordsOf('「一番」').map((w) => w.replace(GLUE, ''))).toEqual(['「一', '番」']);
   });
+  test('a typed space does not free a NO_START or NO_END character (review R32 M3)', () => {
+    for (const s of ['東京 、大阪', '東京 」です', '東京「 大阪」', '東京 「 大阪」', 'Tokyo 「東京」 、です']) {
+      expect(joinWords(wordsOf(s)), s).toBe(s);
+      for (const w of wordsOf(s)) {
+        const b = [...w.replace(GLUE, '')];
+        expect(NO_START.has(b[0]) && hasJp(b[0]), `${s}: unit ${w} starts badly`).toBe(false);
+        expect(NO_END.has(b[b.length - 1]) && hasJp(b[b.length - 1]), `${s}: unit ${w} ends badly`).toBe(false);
+      }
+    }
+  });
+  test('wrap prefers a break at a space, a change of script or a phrase end within the last three characters (review R32 M1)', () => {
+    // at these widths the first legal break cut 東京 and ポスター; Latin text breaks exactly as before
+    expect(wrap(stubMeasure, 'Tokyo 東京 2026', F, 40, 0, 200)).toEqual(['Tokyo', '東京 2026']);
+    expect(wrap(stubMeasure, '新しい季節が始まる', F, 40, 0, 250)).toEqual(['新しい季節が', '始まる']);
+    // Latin: the plain greedy wrap at spaces, at every width
+    const greedy = (t: string, w: number) => {
+      const out: string[] = []; let line = '';
+      for (const x of t.split(' ')) { const c = line ? line + ' ' + x : x; if (!line || inkW(stubMeasure(c, F, 40)) <= w) line = c; else { out.push(line); line = x; } }
+      return [...out, line];
+    };
+    for (let w = 60; w <= 900; w += 23) expect(wrap(stubMeasure, 'Eight plain words make a long poster title', F, 40, 0, w)).toEqual(greedy('Eight plain words make a long poster title', w));
+  });
   test('wrap breaks no line against the rule, at every width', () => {
-    const texts = ['雨の日の午後、静かな部屋で。', 'スーパーマーケット「ちょっと」ー', 'ちょっと、まって。ゃゅょっ', 'Kyoto（京都）の朝ごはん、おいしい。'];
+    const texts = ['雨の日の午後、静かな部屋で。', 'スーパーマーケット「ちょっと」ー', 'ちょっと、まって。ゃゅょっ', 'Kyoto（京都）の朝ごはん、おいしい。', '東京 、大阪 」です 「 名古屋'];
     for (const s of texts) for (let w = 40; w <= 600; w += 7) {
       const lines = wrap(stubMeasure, s, F, 40, 0, w);
       expect(lines.join(''), s).toBe(s.replace(/\s+/g, '').length === s.length ? s : lines.join(''));
@@ -104,6 +127,13 @@ describe('the four voices (spec 8.11)', () => {
   });
 });
 
+// Stub measure, N = 200: the fallbacks each run takes, measured 17 Dec 2026 after the R32 review fixes; a run not listed
+// takes none (review R32 S3: a ceiling per run, so none can grow unseen)
+const STUB_FALLBACKS: Record<string, number> = { 'brutal 1:1': 2, 'brutal 3:4': 1, 'brutal 9:16': 1, 'brutal A': 1, 'pomo 1:1': 2, 'brutal 1:1 vertical': 1 };
+// Stub measure, N = 200: designs of each vertical run set vertically or with the setting inert (Raw clash, a pinned
+// quarter turn), measured 17 Dec 2026, less 2 (review R32 S4)
+const STUB_VERTICAL: Record<string, number> = { 'swiss 1:1': 186, 'swiss 3:4': 191, 'swiss 9:16': 188, 'swiss A': 191, 'brutal 1:1': 194, 'brutal 3:4': 198, 'brutal 9:16': 198, 'brutal A': 198 };
+
 describe('Japanese titles fit their boxes (spec 9.4)', () => {
   const styles: StyleId[] = ['swiss', 'brutal', 'pomo', 'vapor', 'tiles'];
   for (const style of styles) for (const format of FORMAT_LIST) {
@@ -114,6 +144,7 @@ describe('Japanese titles fit their boxes (spec 9.4)', () => {
       expect(r.unfit.map((u) => u.why + ' ' + JSON.stringify(u.spec.text[0].v)).slice(0, 3)).toEqual([]);
       expect(r.breaks.map((b) => b.why + ' ' + b.line).slice(0, 3)).toEqual([]);
       expect(r.faces.map((b) => b.why).slice(0, 3)).toEqual([]);
+      expect(r.fallbacks, `${r.fallbacks} fallbacks`).toBeLessThanOrEqual(STUB_FALLBACKS[`${style} ${format}`] ?? 0);
     }, 600_000);
   }
 });
@@ -127,8 +158,8 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
       expect(r.breaks.map((b) => b.why + ' ' + b.line).slice(0, 3)).toEqual([]);
       // set vertically but where the layout has no room for the columns in its first ten candidates (then across,
       // shared/vertical.ts ACROSS_FROM) and Raw's clash, which sets its longest word alone across (spec 8.3)
-      expect(r.vertical, `${r.vertical} of ${N} vertical`).toBeGreaterThanOrEqual(N * 0.85);
-      expect(r.fallbacks, `${r.fallbacks} fallbacks`).toBeLessThanOrEqual(N * 0.01);
+      expect(r.vertical + r.inert, `${r.vertical} of ${N} vertical, ${r.inert} inert`).toBeGreaterThanOrEqual(STUB_VERTICAL[`${style} ${format}`]);
+      expect(r.fallbacks, `${r.fallbacks} fallbacks`).toBeLessThanOrEqual(STUB_FALLBACKS[`${style} ${format} vertical`] ?? 0);
     }, 600_000);
   }
   test('the layout stream sets about half of all-Japanese titles vertically, never a mixed one; Advanced wins', () => {
@@ -146,6 +177,46 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
     expect(has(jpSpec('swiss', '3:4', 1, { kind: 'mixed' }))).toBe(false);
     expect(has(jpSpec('pomo', '3:4', 0, { kind: 'all' }))).toBe(false);
   });
+  test('a pinned Vertical set across shows Across as drawn (review R32 S4)', () => {
+    let seen = 0;
+    for (const style of ['swiss', 'brutal'] as const) for (let i = 0; i < 200 && seen < 4; i++) {
+      const s = jpSpec(style, '1:1', i, { kind: 'all', vertical: true }), sc = solve(s, stubMeasure).scene;
+      if (sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && t.vertical)) continue;
+      const c = advancedOf(s, sc).tabs.layout.find((x) => x.id === 'layout.vertical');
+      if (sc.inert?.includes('layout.vertical')) { expect(c, 'an inert setting is not offered').toBeUndefined(); continue; }
+      expect(c && 'drawn' in c ? c.drawn : undefined, `${style} ${i}`).toBe(false);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  test('a vertical title is never under a quarter turn; a quarter turn pinned in Advanced sets it across (review R32 S1)', () => {
+    let turned = 0;
+    for (const style of ['swiss', 'brutal'] as const) for (const format of ['3:4', '9:16'] as const) for (let i = 0; i < 200; i++) {
+      const sc = solve(jpSpec(style, format, i, { kind: 'all', vertical: true }), stubMeasure).scene;
+      const v = sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && t.vertical);
+      expect(v && sc.transform === 'quarter', `${style} ${format} ${i}`).toBe(false);
+      // the same seeds with the title across keep the layout stream's turn
+      if (sc.transform !== 'quarter' && solve(jpSpec(style, format, i, { kind: 'all', vertical: false }), stubMeasure).scene.transform === 'quarter') turned++;
+    }
+    expect(turned, 'quarter turns given up for a vertical title').toBeGreaterThan(0);
+    for (const style of ['swiss', 'brutal'] as const) for (let i = 0; i < 20; i++) {
+      const s = jpSpec(style, '3:4', i, { kind: 'all', vertical: true });
+      s.params = { ...s.params, 'layout.transform': 'quarter' };
+      const sc = solve(s, stubMeasure).scene;
+      if (sc.transform !== 'quarter') continue;
+      expect(sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && t.vertical), `${style} ${i}`).toBe(false);
+      expect(sc.inert ?? []).toContain('layout.vertical');
+    }
+  });
+  test('a Brutalist block keeps its columns further apart than its characters down a column (review R32 M2)', () => {
+    const v = fitVertical(stubMeasure, { text: '雨の日の午後', font: F, maxW: 300, maxH: 300, start: 200, min: 20, maxCols: 4 })!;
+    expect(v.cols.length).toBeGreaterThan(1);
+    const f = stretchVertical(v, 300, 900, 1, 1.9);
+    const across = ((v.colPitch ?? 1.4) * v.size - v.cw!) * f.sx, down = ((v.pitch ?? 1) * v.size - v.ch!) * f.sy;
+    expect(across).toBeGreaterThanOrEqual(1.5 * down - 1e-6);
+    // four characters or fewer: one column where one fits
+    expect(fitVertical(stubMeasure, { text: '東京の夜', font: F, maxW: 400, maxH: 400, start: 300, min: 20, maxCols: 4, short: true })!.cols).toEqual(['東京の夜']);
+  });
   test('fitVertical keeps its block inside the box', () => {
     for (let h = 120; h < 900; h += 37) {
       const v = fitVertical(stubMeasure, { text: '雨の日の午後、静かな部屋で。', font: F, maxW: 500, maxH: h, start: 200, min: 20, maxCols: 6 });
@@ -153,5 +224,27 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
       expect(v.width).toBeLessThanOrEqual(500);
       expect(v.height).toBeLessThanOrEqual(h);
     }
+  });
+});
+
+describe("Postmodern's tile title (review R32 S7, M10)", () => {
+  test('a Japanese title is set at the letter gap, a Latin one at the word gap; its rows are read by the line rule', () => {
+    let seen = 0;
+    for (let i = 0; i < 400 && seen < 3; i++) {
+      const s = jpSpec('pomo', '3:4', i * 2, { kind: 'all' });
+      s.text.find((l) => l.level === 'headline')!.v = '東京の夜';
+      const sc = solve(s, stubMeasure).scene;
+      const tiles = sc.items.filter((t) => t.kind === 'text' && /^tile\d+$/.test(t.part)) as TextItem[];
+      if (tiles.length !== 4) continue;
+      seen++;
+      expect(tileRows(sc.items).join('')).toBe('東京の夜');
+      // centres along each row evenly spaced (the stub sets every character a full em, so every tile is as wide)
+      const rows = tileRows(sc.items);
+      if (rows[0].length >= 3) {
+        const c = tiles.slice(0, rows[0].length).map((t) => t.xf!), d = c.slice(1).map((q, k) => Math.hypot(q.x - c[k].x, q.y - c[k].y));
+        expect(Math.max(...d) - Math.min(...d), d.join(' ')).toBeLessThan(tiles[0].size * 0.05);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

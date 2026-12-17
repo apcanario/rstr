@@ -23,6 +23,7 @@ import { cardIn, estLines, neoMetrics, rawMetrics } from '../shared/brutal-diale
 import { NEO_LAYOUTS, NEO_OUTLINE, NEO_SHADOW, RAW_COLS, RAW_LAYOUTS } from '../shared/brutal-lists';
 import { turnOdds } from '../../energy';
 import { bare, clashWords, joinWords } from '../../japanese';
+import { uprightFor } from '../shared/vertical';
 
 type Role = 'accent' | 'accent2' | 'accent3' | 'ground';
 
@@ -41,6 +42,7 @@ function start(c: PartCtx, list: string[], dialect: Dialect, turns: 'quarter' | 
   let transform: Transform = ut < turnOdds(1 / 6, spec) ? turns : 'none';
   const pt = prm['layout.transform'];
   if (pt === 'none' || pt === turns) transform = pt;
+  transform = uprightFor(spec, transform);
   // the size class from the stream itself, not a candidate's: every candidate (and the fallback) keeps the same boxes, so
   // a pairing that needs a later candidate moves no graphic (9.3); later candidates set the title smaller (c.cap)
   const us = c.rf();

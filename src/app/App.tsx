@@ -9,11 +9,11 @@ import { choosePairing, render, scene as sceneOf, thumb, type Use } from '../eng
 import { varietyKey } from '../engine/proof';
 import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
-import { defaultPairing } from '../data/pairings';
+import { defaultPairing, facesOf } from '../data/pairings';
 import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
 import { ENERGY_LIST, RECIPES } from '../data/moods';
 import { chipsFor } from '../engine/mood';
-import { available, coreFailures, ensure, onFontsChange } from '../fonts';
+import { available, coreFailures, ensure, isLoaded, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
 import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeeds, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
 import { STYLES } from '../engine/styles';
@@ -40,7 +40,11 @@ import { TREATMENT_LABEL, treatmentsFor, treatOffered, type Treatment } from '..
 import { focusAt, photoThumb } from '../engine/photothumb';
 
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
-export interface Drawn { wanted: string; pairing: string; note: string; }
+export interface Drawn {
+  wanted: string; pairing: string; note: string;
+  /** The wanted pairing drew without its Japanese voice, which had not arrived in 4 s (review R32 S6): draw again when it does. */
+  jpWait?: boolean;
+}
 
 type Tab = 'mood' | 'style' | 'text' | 'look' | 'layout' | 'graphic' | 'type' | 'colour' | 'photo';
 /** Simple's five tabs (spec 10.2, R30) and Advanced's seven (10.3). */
@@ -116,11 +120,16 @@ async function fontsFor(ready: Promise<void>, spec: Spec): Promise<{ use: Use; d
   await ready;
   const want = choosePairing(spec), def = defaultPairing(spec.style);
   const ok = available(want) || (await ensure(want));
+  // only the Japanese voice is missing (review R32 S6): the default pairing's voice would be missing too, so the pairing
+  // asked for draws, its Japanese in whatever face the browser has, and the note names the Japanese font
+  const latin = !ok && facesOf(want).every(isLoaded);
   const notes: string[] = [];
-  if (!ok) notes.push(`${want.name} offline · ${def.name}`);
+  if (latin) notes.push('Japanese font offline');
+  else if (!ok) notes.push(`${want.name} offline · ${def.name}`);
   const failed = coreFailures();
   if (failed.length) notes.push(`Bundled font failed: ${failed.join(', ')}`);
-  return { use: { pairing: ok ? want.id : def.id }, drawn: { wanted: want.id, pairing: ok ? want.id : def.id, note: notes.join(' · ') } };
+  const use = ok || latin ? want.id : def.id;
+  return { use: { pairing: use }, drawn: { wanted: want.id, pairing: use, note: notes.join(' · '), ...(latin ? { jpWait: true } : {}) } };
 }
 
 /**
@@ -442,7 +451,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     // fonts that arrive after the 4 s wait: draw again with the pairing that was asked for
     return onFontsChange(() => {
       const d = drawn.current;
-      if (d && d.pairing !== d.wanted && available(choosePairing(docRef.current.spec))) draw(docRef.current.spec);
+      if (d && (d.pairing !== d.wanted || d.jpWait) && available(choosePairing(docRef.current.spec))) draw(docRef.current.spec);
     });
   }, []);
   useEffect(() => { if (loaded) draw(spec); }, [spec, loaded]);

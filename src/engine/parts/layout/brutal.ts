@@ -28,7 +28,7 @@ const BRUTAL_GRAPHICS_OF: Partial<Record<Dialect, string[]>> = { raw: RAW_GRAPHI
 import { brutalDialectPlan } from './brutal-dialects';
 import { turnPick } from '../../energy';
 import { moodLayoutsOf } from '../../../data/moods';
-import { withVertical } from '../shared/vertical';
+import { uprightFor, withVertical } from '../shared/vertical';
 export { BRUTAL_DIALECTS, NEO_LAYOUTS, RAW_LAYOUTS };
 
 /** Every Heavy layout (spec 8.3): R8's eight, R26's three, and `cropped`, which Shuffle never rolls (Advanced only). */
@@ -182,6 +182,7 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     if (name === 'title-up' && transform === 'quarter') transform = 'none';
     // the cropped title is cut by the canvas's own edge: never turned (spec 8.3)
     if (name === 'cropped') transform = 'none';
+    transform = uprightFor(spec, transform);
     let size: SizeClass = (['small', 'small', 'normal', 'normal', 'normal', 'oversize'] as SizeClass[])[Math.floor(us * 6)];
     // a picked motif needs a band: the small title (it leaves the most room), and the screen layout (whose band is
     // thin) gives way; an Advanced size still wins

@@ -5,7 +5,10 @@
 import type { Measure } from '../../measure';
 import type { FontRef } from '../../scene';
 import { upper } from './text';
-import { hasJp, joinWords, wordsOf } from '../../japanese';
+import { hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
+
+/** What a hard break inside a run of Japanese costs in `balanced`, in characters of imbalance (review R32 M1). */
+const SOFT_COST = 3;
 
 /** The Brutalist rule weight and mono size, at canvas width W: layout sizes rows with them, type draws with them. */
 export const brutalMetrics = (W: number) => ({ R: Math.max(6, Math.round(W * 0.012)), ms: Math.round(W * 0.023) });
@@ -34,16 +37,18 @@ function balanced(words: string[], k: number): string[] {
   if (k >= words.length) return words;
   if (k <= 1) return [joinWords(words)];
   let best: string[] = [], score = Infinity;
-  const go = (from: number, left: number, acc: string[]) => {
+  // a break that cuts a run of Japanese where no phrase ends counts as SOFT_COST characters of imbalance (review R32
+  // M1); between Latin words every break is soft, so Latin titles break as before
+  const go = (from: number, left: number, acc: string[], cost: number) => {
     if (left === 1) {
       const all = [...acc, joinWords(words.slice(from))], ls = all.map((l) => l.length);
-      const s = Math.max(...ls) - Math.min(...ls);
+      const s = Math.max(...ls) - Math.min(...ls) + cost;
       if (s < score) { score = s; best = all; }
       return;
     }
-    for (let i = from + 1; i <= words.length - left + 1; i++) go(i, left - 1, [...acc, joinWords(words.slice(from, i))]);
+    for (let i = from + 1; i <= words.length - left + 1; i++) go(i, left - 1, [...acc, joinWords(words.slice(from, i))], cost + (softBreak(words[i - 1], words[i]) ? 0 : SOFT_COST));
   };
-  go(0, k, []);
+  go(0, k, [], 0);
   return best;
 }
 

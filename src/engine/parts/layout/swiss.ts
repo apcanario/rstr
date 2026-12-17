@@ -23,7 +23,7 @@ import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
 import { choice } from '../../controls';
 import { turnPick } from '../../energy';
 import { moodLayoutsOf } from '../../../data/moods';
-import { withVertical } from '../shared/vertical';
+import { uprightFor, withVertical } from '../shared/vertical';
 
 /** Zurich as R5 built it: eight layouts. */
 export const SWISS_LAYOUTS_R5 = ['graphic-above', 'graphic-below', 'full-bleed', 'column', 'type-only', 'vertical', 'centred-low', 'split'];
@@ -264,6 +264,7 @@ const swissLayout0: LayoutPart = {
     if (TRANSFORMS.includes(pt as Transform)) transform = pt as Transform;
     // diagonal keeps every text item level: its graphic runs at the angle, the page does not (spec 8.1)
     if (LEVEL_ONLY.includes(name)) transform = 'none';
+    transform = uprightFor(spec, transform);
     // centre sets its text small in the corner block; a long title (over four words) keeps the normal class, whose
     // three lines it needs at the block's width
     if (name === 'centre' && transform === 'none' && !SIZE_CLASSES.includes(ps as SizeClass) && c.tx.title.v.trim().split(/\s+/).length <= 4) size = smallText;

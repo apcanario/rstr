@@ -945,15 +945,21 @@ export function runEightLayers(m: Measure, o: { format: Format; n?: number; star
 
 /** Titles of the Japanese run: all Japanese, and Latin and Japanese mixed; a long one of each. */
 export const JP_TITLES = {
-  all: ['東京の夜', '雨の日の午後、静かな部屋で。', 'ラーメン「一番」', 'スーパーマーケット', '新しい季節が始まる', '空手道', '小さな展示会のお知らせです、ぜひ来てください。'],
-  mixed: ['Tokyo 東京 2026', '夏フェス Summer Night', 'RSTR ポスター展', 'Kyoto（京都）の朝', 'デザイン Design Week', 'Signal と noise の間で、静かに待つ'],
+  // short, typical and long (spec 9.2; review R32 M8): one unit (空), three (東京都), eight (展示会のお知らせ) and more
+  all: ['東京の夜', '雨の日の午後、静かな部屋で。', 'ラーメン「一番」', 'スーパーマーケット', '新しい季節が始まる', '空手道', '小さな展示会のお知らせです、ぜひ来てください。', '空', '東京都', '展示会のお知らせ'],
+  mixed: ['Tokyo 東京 2026', '夏フェス Summer Night', 'RSTR ポスター展', 'Kyoto（京都）の朝', 'デザイン Design Week', 'Signal と noise の間で、静かに待つ', 'Expo 展示会', 'Tokyo Design Week 2026 東京デザイン週間'],
 };
 /** Every Japanese character the run's text holds (what the tools load the voices for). */
 export const JP_TEST_CHARS = jpChars([...JP_TITLES.all, ...JP_TITLES.mixed, '小さな展示会のお知らせ', '入場無料・予約不要', '会場', '日時'].join('').replace(/./gu, (ch) => ch + verticalForm(ch)));
 
+/** The slot set alone in some specs of the Japanese run (review R32 M8), by Math.floor(k / 2) % 16. */
+const JP_ALONE: Record<number, 'title' | 'subtitle' | 'caption' | 'info'> = { 12: 'title', 13: 'subtitle', 14: 'caption', 15: 'info' };
+
 /**
  * Spec i of the Japanese run: a title from JP_TITLES (all Japanese on even i, mixed on odd, unless `kind` says), every
- * slot on with a Japanese subtitle, info and caption on every third. `vertical` pins `layout.vertical`.
+ * slot on with a Japanese subtitle, info and caption on every third. One spec pair in four sets one slot alone (title,
+ * subtitle, caption, info in turn, in Japanese; review R32 M8), except where `kind` or `vertical` is given (those
+ * runs test the title).
  */
 export function jpSpec(style: StyleId, format: Format, i: number, o: { kind?: 'all' | 'mixed'; vertical?: boolean | null; start?: number } = {}): Spec {
   const k = i + (o.start ?? 0), s = defaultSpec(seedSet(7000 + k));
@@ -962,6 +968,11 @@ export function jpSpec(style: StyleId, format: Format, i: number, o: { kind?: 'a
   const t = structuredClone(DEFAULT_SLOTS);
   t.title.v = list[Math.floor(k / 2) % list.length];
   if (k % 3 === 0) { t.subtitle.v = '小さな展示会のお知らせ'; t.caption.v = '入場無料・予約不要'; t.info.v = [{ k: '会場', v: 'Lisboa' }, { k: '日時', v: '23 Nov 2026' }]; }
+  const alone = o.vertical == null && o.kind == null ? JP_ALONE[Math.floor(k / 2) % 16] : undefined;
+  if (alone) {
+    t.subtitle.v = '小さな展示会のお知らせ'; t.caption.v = '入場無料・予約不要'; t.info.v = [{ k: '会場', v: 'Lisboa' }, { k: '日時', v: '23 Nov 2026' }];
+    for (const sl of ['title', 'subtitle', 'info', 'caption'] as const) t[sl].on = sl === alone;
+  }
   s.text = layersOf(t);
   if (o.vertical != null) s.params = { ...s.params, 'layout.vertical': o.vertical };
   return s;
@@ -982,8 +993,50 @@ export function linesOf(t: TextItem): string[] {
   return rows.map((q) => q.rs.sort((a, b) => a.x - b.x).map((r) => r.s).join(''));
 }
 
+/**
+ * The rows of a title set one tile per letter (Postmodern's tile title, review R32 M10): its tile items grouped by the
+ * row their centres sit on, each row's letters left to right. Read from the Scene; the Scene records nothing extra.
+ */
+export function tileRows(items: readonly Item[]): string[] {
+  // the tiles in the order they were set (tile0, tile1, ...), per layer; a row ends where the next tile's centre lies
+  // behind this one along the row's direction (the next row starts at the left again), whatever turn the page took
+  const tiles = items.filter((t): t is TextItem => t.kind === 'text' && /^tile\d+$/.test(t.part) && !!t.xf);
+  const byLayer = new Map<string, TextItem[]>();
+  for (const t of tiles) { const k = `${t.slot}|${t.lid ?? ''}`; byLayer.set(k, [...(byLayer.get(k) ?? []), t]); }
+  const out: string[] = [];
+  for (const ts of byLayer.values()) {
+    ts.sort((a, b) => Number(a.part.slice(4)) - Number(b.part.slice(4)));
+    let row = '';
+    ts.forEach((t, i) => {
+      if (i) {
+        const p = ts[i - 1].xf!, q = t.xf!, a = (p.rot + q.rot) / 2;
+        if ((q.x - p.x) * Math.cos(a) + (q.y - p.y) * Math.sin(a) < 0) { out.push(row); row = ''; }
+      }
+      row += t.runs.map((r) => r.s).join('');
+    });
+    if (row) out.push(row);
+  }
+  return out;
+}
+
+/**
+ * The title's characters as drawn are its text's (review R32 S5): every character of the layer, after the style's case
+ * (compared without case) and in its vertical form where it has one, is in some title run as often as it is typed.
+ * Spaces, GLUE and hyphens are not counted. Empty when every character is there; else the ones missing.
+ */
+export function missingChars(text: string, drawn: readonly TextItem[]): string {
+  const norm = (x: string) => [...x.toUpperCase()].filter((ch) => !/[\s\u2060\-‐]/.test(ch)).map(verticalForm);
+  const have = new Map<string, number>();
+  for (const t of drawn) for (const q of t.runs) for (const ch of norm(q.s)) have.set(ch, (have.get(ch) ?? 0) + 1);
+  let out = '';
+  for (const ch of norm(text)) { const n = have.get(ch) ?? 0; if (n > 0) have.set(ch, n - 1); else out += ch; }
+  return out;
+}
+
 export interface JpReport {
   count: number; fallbacks: number; vertical: number;
+  /** Designs whose title the setting did not apply to (Raw clash, a pinned quarter turn: `layout.vertical` inert). */
+  inert: number;
   /** Designs whose title was not drawn in full (flagged, shortened, or no title item). */
   unfit: { spec: Spec; why: string }[];
   /** Lines against the rule of 8.11. */
@@ -999,7 +1052,7 @@ export interface JpReport {
  * Japanese face it set Japanese in. `vertical` pins the setting (true: every title all Japanese, set vertically).
  */
 export function runJapanese(m: Measure, o: { style: StyleId; format: Format; n?: number; start?: number; vertical?: boolean | null; kind?: 'all' | 'mixed' }, resolve?: Resolve): JpReport {
-  const r: JpReport = { count: 0, fallbacks: 0, vertical: 0, unfit: [], breaks: [], failures: [], faces: [] };
+  const r: JpReport = { count: 0, fallbacks: 0, vertical: 0, inert: 0, unfit: [], breaks: [], failures: [], faces: [] };
   const n = o.n ?? 200;
   for (let i = 0; i < n; i++) {
     const s = jpSpec(o.style, o.format, i, { kind: o.vertical ? 'all' : o.kind, vertical: o.vertical ?? null, start: o.start });
@@ -1011,16 +1064,23 @@ export function runJapanese(m: Measure, o: { style: StyleId; format: Format; n?:
     const lead = slotsOf(s.text).title, titleId = s.text.find((L) => L.level === 'headline')?.id;
     const ts = scene.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !i.extra);
     if (ts.some((t) => t.vertical)) r.vertical++;
-    const why = !ts.length ? 'no title drawn' : scene.flagged?.includes(titleId ?? '') ? 'title flagged' : ts.some((t) => t.runs.some((q) => q.s.includes('…'))) && !lead.v.includes('…') ? 'title shortened' : '';
+    else if (scene.inert?.includes('layout.vertical')) r.inert++;
+    // a vertical title is never under a quarter turn (review R32 S1)
+    if (ts.some((t) => t.vertical) && scene.transform === 'quarter' && r.unfit.length < 50) r.unfit.push({ spec: s, why: 'vertical title under a quarter turn' });
+    const miss = lead.on && ts.length ? missingChars(lead.v, ts) : '';
+    const why = !lead.on ? '' : !ts.length ? 'no title drawn' : scene.flagged?.includes(titleId ?? '') ? 'title flagged' : ts.some((t) => t.runs.some((q) => q.s.includes('…'))) && !lead.v.includes('…') ? 'title shortened' : miss ? `title not drawn in full: ${miss} missing` : '';
     if (why && r.unfit.length < 50) r.unfit.push({ spec: s, why });
+    const lines: { line: string; where: string }[] = [];
     for (const t of scene.items) {
       if (t.kind !== 'text') continue;
-      // a tile per letter (Postmodern's tile title) sets no line
+      // a tile per letter (Postmodern's tile title) is read by its rows below
       if (!t.vertical && t.runs.every((q) => [...q.s].length <= 1)) continue;
-      for (const line of linesOf(t)) {
-        const b = badBreak(line);
-        if (b && r.breaks.length < 50) r.breaks.push({ spec: s, line, why: `${t.slot} ${t.part}: ${b}` });
-      }
+      for (const line of linesOf(t)) lines.push({ line, where: `${t.slot} ${t.part}` });
+    }
+    for (const line of tileRows(scene.items)) lines.push({ line, where: 'tile title' });
+    for (const { line, where } of lines) {
+      const b = badBreak(line);
+      if (b && r.breaks.length < 50) r.breaks.push({ spec: s, line, why: `${where}: ${b}` });
     }
     const jpSet = scene.items.some((t) => t.kind === 'text' && t.runs.some((q) => hasJp(q.s)));
     const jpFaces = scene.faces.filter(isJpKey);
