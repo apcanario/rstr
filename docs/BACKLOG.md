@@ -18,11 +18,11 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 12 | R30, R31 | Simple rebuilt: six moods and three energies in place of styles, five proposed palettes with New palettes, icons on every tab and option; a logo in Advanced (transparent PNG or SVG, recoloured). R30 closed 13 Dec 2026, R31 closed 13 Dec 2026; viewer and fixer done 14 Dec 2026 (bundle closed) |
 | 13 | R38, R39 | Tiles, a fifth style: the page cut into flat-colour tiles, one thing in each (title, text, list, figure, graphic, photo, colour); you set how many of each, Shuffle changes their order, size and colour; photos drawn black and white into their tile's colour, then up to four photos, one per module. Added 7 Dec 2026. R38 closed 15 Dec 2026, R39 closed 15 Dec 2026 (first written as 16 Dec; corrected 16 Dec 2026, bundle 13 viewer S2); viewer and fixer done 16 Dec 2026 (bundle closed) |
 | 14 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist. Was bundle 16. R32 closed 17 Dec 2026; viewer and fixer done 17 Dec 2026 (bundle closed) |
-| 15 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11, then 13, then 14 |
-| 16 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12, then 14, then 15 |
-| 17 | R33, R34 | Bauhaus / New Typography, De Stijl. Needs a Fable design chat first (spec 11, H12) |
-| 18 | R35, R36 | Constructivist, Art Deco. Needs a Fable design chat first |
-| 19 | R37 | Punk / Zine. Needs a Fable design chat first |
+| 15 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12, then 14, then 15. Was bundle 16 until 17 Dec 2026 |
+| 16 | R33, R34 | Bauhaus / New Typography, De Stijl. Needs a Fable design chat first (spec 11, H12) |
+| 17 | R35, R36 | Constructivist, Art Deco. Needs a Fable design chat first |
+| 18 | R37 | Punk / Zine. Needs a Fable design chat first |
+| 19 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11, then 13, then 14, then 15 until 17 Dec 2026. Last by Pedro's call |
 | later | M | Motion, then the APK. Needs a Fable chat first (spec 11) |
 | later | | Styles, phase 3: Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for the phase 2 styles (spec 11) |
 
@@ -35,6 +35,8 @@ Bundle numbers changed a third time on 29 Nov 2026 (design chat, Fable 5.2; phas
 Bundle numbers changed a fourth time on 7 Dec 2026 (design chat, Fable 5.2; the Tiles style, from Pedro's request of 6 and 7 Dec 2026: "Let's push this to the rstr backlog! Check it, adapt and push"). Bundles 10 to 12 are untouched. New bundle 13 holds R38 and R39. It sits after bundle 12 because Tiles uses what bundles 11 and 12 build (the palette library's Any style switch, the moods' recipes, the logo) and before Mix because it needs nothing from Mix; put last it would wait behind bundles that cannot start until H12 is done. Old bundles 13 to 18 are now 14 to 19; none of their rows changed. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
 
 Bundle numbers changed a fifth time on 10 Dec 2026 (a claude.ai chat, Opus 5.5; Pedro: "let's delete the app redesign from the backlog. It doesn't look good, let's focus on the features"). R40, the signature-look design chat that sat before bundle 11, was dropped with H14; no build row had been written from it. Bundles 11 to 13 are untouched. Japanese text (R32) moves from 16 to 14: it is a feature, stands alone and needs no design chat. Mix (R18) moves from 14 to 15 and the carried engineering (R20) from 15 to 16, behind the features; R20's items are engineering with no Pedro gate and wait no harm. Bundles 17 to 19 are untouched. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
+
+Bundle numbers changed a sixth time on 17 Dec 2026 (Pedro: move bundle 15, Mix, to the end). Mix (R18) is now 19, behind the three style bundles that wait for H12; the carried engineering (R20) is now 15, so the next bundle that can run is R20; old 17, 18 and 19 are now 16, 17 and 18 (H12 now reads "before bundle 16"). No row changed. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
 
 Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026; R28 to R37 on 29 Nov 2026; R38 and R39 on 7 Dec 2026; R40 on 7 Dec 2026, dropped on 10 Dec 2026 before it ran (the signature look; Pedro: "It doesn't look good").
 
@@ -95,7 +97,7 @@ Items named **Retouch** were targeted at R12, closed 27 Nov 2026 (review bundle 
 - **H9. Strike palettes out.** After bundle 11: look at `shots/palettes-wada.jpg`, `-riso.jpg`, `-chromotome.jpg`, `-movement.jpg` and send the ids to drop in the bundle 12 starter's `Notes:` line; R30 switches them off before it builds the offers. No note means none dropped. Open until Pedro says done.
 - **H10. Judge the moods.** After bundle 12, on the phone in Simple: each of the six moods at each energy for a dozen shuffles. Say which mood draws the wrong thing, which name is wrong, and whether the five palette offers are any good; the recipe weights are data and are changed from the note. Open until Pedro says done.
 - **H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 19, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 11).
-- **H12. Start the design chat for the phase 2 styles** before bundle 17: a Fable chat (RUN 6) that researches the five movements, writes `docs/design/<style>.md` for each with sources, writes their sections of spec 8 and rewrites R33 to R37 with scope and Done-when lines. Until it has run, bundles 17 to 19 cannot start.
+- **H12. Start the design chat for the phase 2 styles** before bundle 16: a Fable chat (RUN 6) that researches the five movements, writes `docs/design/<style>.md` for each with sources, writes their sections of spec 8 and rewrites R33 to R37 with scope and Done-when lines. Until it has run, bundles 17 to 19 cannot start.
 - **H13. Tiles.** (1) Before bundle 13, change one rule in `CLAUDE.md` (agents may not edit it): after H11 it reads "text, one photo and one logo"; add "in Tiles, up to four photos" (spec 8.12). (2) After R38: `shots/sheet-tiles-light.jpg`, `-dark`, `modules-tiles.jpg`, and on the phone in Advanced: set the Modules steppers, type into the layers, add a photo, shuffle. Say whether it is what the sketch promised, which tilings, palettes and pairings to drop, and whether photos read well in their tile's colour. (3) After R39, with your own photos, four in one design. (4) Rule on what the design chat left open (`docs/design/tiles.md` 6): locks per module; whether the title may leave the top; a second manner with gutters and a margin; the name "Tiles"; Tiles in the Geometric and Quirky moods at 20 each. (5) Rule on what R39 left open (changelog entry R39, Choices): the S3 rule (with Colour locked a mood draws Tiles only when the held palette serves it; the alternatives were to let the palette change or to let Tiles draw a palette that does not serve it); whether Remove clears every photo outside Tiles (review R39 M2); whether treatment settings are shared by every photo in a treatment (M8); the House change that moved most mood palette offers (S2). Open until Pedro says done.
 - **H15. Judge the Japanese faces.** After bundle 14: `shots/japanese.jpg` (each of the four voices, mixed and all-Japanese titles, horizontal and vertical, every style) and on the phone in Advanced: type 東京の夜 or a mixed title into a layer, shuffle, and set the Layout tab's Vertical control in Swiss and Brutalist. Say which voice looks wrong, which pairings to move to another voice, whether the vertical titles read, and whether Postmodern and Vaporwave keep turning Japanese titles on their side (Retouch from bundle 14). Open until Pedro says done.
 - **H8. Add the font-bundle step to `CLAUDE.md`.** (R21; agents may not edit `CLAUDE.md`.) Under Stack and Commands: the tools need `pip install fonttools brotli`, and `python3 tools/fetch_fonts.py --from npm` must have run once (it fills `public/fonts/gf/`; `check` fails and `smoke` and `sheet` stop with a banner without it). README "How it is built" and RUN.md section 1 already say it. Open until done.
@@ -141,19 +143,7 @@ Read spec 2, 3, 5, 6, 8.0, 8.6, 8.7, 8.9, 8.12, 9 and 10.3, and `docs/design/til
 
 Read spec 6, 8.11 and 9.4.
 
-## Bundle 15: mix
-
-Read spec 8.7 and 8.8.
-
-### R18. Mix (experimental)
-
-- Crosses of two styles by part, in Advanced only, labelled Experimental; the per-part parent switches; the fallback to parent A's part; the pair table.
-- A parent with dialects gives its parts in one dialect: `pick.dialect` for parent A, `mix.dialect` for parent B (spec 8.8, added 27 Nov 2026).
-- A tuning pass per pair (six pairs), with sheets, each parent's dialect left to the layout stream; pairs, or one dialect inside a pair, that only make mud are switched off, each with a reason in the changelog.
-
-**Done when:** every allowed pair passes 9.2 over 200 seeds in every format (tested); a failed part falls back and the design still draws (tested); Mix is unreachable in Simple (tested); a sheet per pair exists. Which crosses are worth keeping is Pedro's call.
-
-## Bundle 16: carried engineering
+## Bundle 15: carried engineering
 
 ### R20. Carried engineering
 
@@ -163,7 +153,7 @@ Read spec 8.7 and 8.8.
 
 **Done when:** a tracking control for each of the three styles passes 9.2 over 200 seeds in every format with the real fonts of every pairing (tested); every Brutalist design gets three marks or the test names why not (tested); Vaporwave under Grain and under Grunge has the guard put back under 5% of text items over the R19 seeds (tested), `GUARD_CEILING` is removed from `tools/smoke.py` and the Vaporwave exception from spec 9.4.
 
-## Bundle 17: Bauhaus / New Typography, De Stijl
+## Bundle 16: Bauhaus / New Typography, De Stijl
 
 **Not ready to build.** A Fable design chat comes first (H12, RUN 6): it writes `docs/design/bauhaus.md` and `docs/design/destijl.md` with sources, the two sections of spec 8, and replaces the outlines below with rows that have scope and Done-when lines. A build chat that finds this paragraph still here stops and says so.
 
@@ -175,9 +165,9 @@ Read spec 8.7 and 8.8.
 
 - Five parts, the same floors; joins Geometric. Starting notes in spec 11.
 
-## Bundle 18: Constructivist, Art Deco
+## Bundle 17: Constructivist, Art Deco
 
-**Not ready to build**, as bundle 17.
+**Not ready to build**, as bundle 16.
 
 ### R35. Constructivist (outline)
 
@@ -187,13 +177,25 @@ Read spec 8.7 and 8.8.
 
 - Five parts, the same floors, and a centred layout family the app does not have yet; joins Geometric. Starting notes in spec 11.
 
-## Bundle 19: Punk / Zine
+## Bundle 18: Punk / Zine
 
-**Not ready to build**, as bundle 17.
+**Not ready to build**, as bundle 16.
 
 ### R37. Punk / Zine (outline)
 
 - Five parts, the same floors; takes the copier pass and the photocopy graphics; joins Raw. Postmodern keeps its photocopy dialect until Pedro rules (H11). Starting notes in spec 11.
+
+## Bundle 19: mix
+
+Read spec 8.7 and 8.8.
+
+### R18. Mix (experimental)
+
+- Crosses of two styles by part, in Advanced only, labelled Experimental; the per-part parent switches; the fallback to parent A's part; the pair table.
+- A parent with dialects gives its parts in one dialect: `pick.dialect` for parent A, `mix.dialect` for parent B (spec 8.8, added 27 Nov 2026).
+- A tuning pass per pair (six pairs), with sheets, each parent's dialect left to the layout stream; pairs, or one dialect inside a pair, that only make mud are switched off, each with a reason in the changelog.
+
+**Done when:** every allowed pair passes 9.2 over 200 seeds in every format (tested); a failed part falls back and the design still draws (tested); Mix is unreachable in Simple (tested); a sheet per pair exists. Which crosses are worth keeping is Pedro's call.
 
 ## Done
 
