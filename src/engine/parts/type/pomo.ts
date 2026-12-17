@@ -14,14 +14,14 @@ import { firstInk, needRatio } from '../../colour';
 import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Item } from '../../scene';
-import { fit, fitLine, fitShort, inkW } from '../../text';
+import { fit, fitLine, fitShort, inkW, SOFTER_DOWN } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
 import { fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan, TypePart } from '../types';
 import { copyType } from './pomo-copy';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
-import { bare, chunksOf, GLUE, hasJp, joinWords, wordsOf } from '../../japanese';
+import { bare, chunksOf, GLUE, hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
 /** Text layers beyond the slots (spec 8.6), ice cream: display upper, serif italic, mono, each on a ground plate. */
 // ice cream sets every text on a plate of its own (strips, highlight, box, ground strip): a layer's plate may cross a shape
 export const POMO_LEVELS: LevelSets = bothPlaces({
@@ -228,6 +228,7 @@ function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: 
   // the word gap: a Japanese title has no word gaps (spec 8.11; review R32 S7)
   const words = wordsOf(text);
   const fills = [A.accent, P.ink, A.accent2, A.accent3];
+  let first: Block | null = null, firstPx = 0;
   for (let px = start; px >= MIN.title; px -= 2) {
     const pad = px * 0.14, gapT = px * 0.12, space = px * 0.75, th = px * 1.16;  // a word gap that reads as one (review R6 S7)
     const cw = (ch: string) => Math.max(inkW(m(ch, T.display, px)) + pad * 2, px * 0.7);
@@ -235,14 +236,17 @@ function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: 
     const ww = (w: string) => [...bare(w)].reduce((a, ch) => a + (/\s/.test(ch) ? space - gapT : cw(ch) + gapT), -gapT);
     const gapOf = (w: string) => (w.startsWith(GLUE) ? gapT : space);
     const lines: string[][] = [];
-    let cur: string[] = [], curW = 0, ok = true;
+    let cur: string[] = [], curW = 0, ok = true, hard = false;
     for (const w of words) {
       const wl = ww(w);
       if (wl > maxW) { ok = false; break; }
       const nw = cur.length ? curW + gapOf(w) + wl : wl;
-      if (cur.length && nw > maxW) { lines.push(cur); cur = [bare(w)]; curW = wl; } else { cur.push(w); curW = nw; }
+      if (cur.length && nw > maxW) { hard ||= !softBreak(cur[cur.length - 1], w); lines.push(cur); cur = [bare(w)]; curW = wl; } else { cur.push(w); curW = nw; }
     }
     if (!ok) continue;
+    // a row break inside a Japanese word (RSTR ポ / スター展): a size a little smaller whose rows break softly is
+    // taken where one fits, down to SOFTER_DOWN of the first size that fits (review bundle 14 M1)
+    if (firstPx && px < firstPx * SOFTER_DOWN) break;
     if (cur.length) lines.push(cur);
     if (lines.length > 3 || lines.length * (th + gapT * 2) > maxH) continue;
     const rects: Item[] = [], texts: Item[] = [];
@@ -265,9 +269,12 @@ function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: 
       });
     });
     const b = block([...rects, ...texts]);
-    if (b.b.w <= maxW + 0.5 && b.b.h <= maxH + 0.5) return b;
+    if (b.b.w <= maxW + 0.5 && b.b.h <= maxH + 0.5) {
+      if (!hard) return b;
+      if (!firstPx) { first = b; firstPx = px; }
+    }
   }
-  return null;
+  return first;
 }
 
 const paperEdge = (): Switch => ({ kind: 'switch', id: 'pomo.paperEdge', label: 'Paper edge', where: { at: 'params', key: 'pomo.paperEdge' }, facet: 'type', off: false, onLabel: 'Holds over ink', offLabel: 'Rough, no check' });

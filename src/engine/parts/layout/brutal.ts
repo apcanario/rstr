@@ -182,7 +182,7 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     if (name === 'title-up' && transform === 'quarter') transform = 'none';
     // the cropped title is cut by the canvas's own edge: never turned (spec 8.3)
     if (name === 'cropped') transform = 'none';
-    transform = uprightFor(spec, transform);
+    transform = uprightFor(c, transform);
     let size: SizeClass = (['small', 'small', 'normal', 'normal', 'normal', 'oversize'] as SizeClass[])[Math.floor(us * 6)];
     // a picked motif needs a band: the small title (it leaves the most room), and the screen layout (whose band is
     // thin) gives way; an Advanced size still wins

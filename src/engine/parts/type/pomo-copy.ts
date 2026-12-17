@@ -8,7 +8,7 @@
  * - Paper edge (on by default): every word that is not boxed carries a paper-coloured halo, so its toner holds over
  *   ink and over its neighbours; rule 4 reads its fill against the halo. With `pomo.paperEdge` false (Advanced) the
  *   halo goes and rule 4 is waived for those words only (spec 8.2).
- * - Subtitle on cut-out paper strips, two words each, stepping across. Info on a paper label with a heavy top
+ * - Subtitle on cut-out paper strips, two words (or two phrases of Japanese) each, stepping across. Info on a paper label with a heavy top
  *   edge. Caption three times, fading: the faintest copy still reaches 4.5:1 on the paper, in every form.
  *
  * Info and caption share a band at the free end (opposite sides of it); the title and subtitle take the zone.
@@ -23,7 +23,7 @@ import { fitLine, inkW } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
 import { fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan } from '../types';
-import { bare, joinWords, wordsOf } from '../../japanese';
+import { bare, joinWords, phrasesOf, wordsOf } from '../../japanese';
 
 const MIN = { title: 40, subtitle: 20, info: 16, caption: 16 };
 /** Ghost, box and slice choices for each title unit. */
@@ -82,13 +82,19 @@ export const CAPTION_FAINT = 7;
 /** The middle copy's contrast on the paper: a step stronger than the faintest. */
 export const CAPTION_MID = 9;
 /** The mix of a toward b with the least share of b that reaches the ratio on a (so the copy fades as far as it may). */
-/** Title units: the words, or past five words, pairs of them; a typed line break is kept as a unit break. */
+/**
+ * Title units: the words, or past five words, pairs of them; a typed line break is kept as a unit break. A run of
+ * Japanese counts by its phrases, not its characters (review bundle 14 S3: a word is not cut in two).
+ */
 export function unitsOf(title: string): string[] {
-  const paras = title.split('\n').map((p) => wordsOf(p)).filter((p) => p.length);
+  const paras = title.split('\n').map((p) => phrasesOf(wordsOf(p))).filter((p) => p.length);
   const words = paras.flat();
   if (words.length <= 5) return words.map(bare);
   return paras.flatMap((p) => { const out: string[] = []; for (let i = 0; i < p.length; i += 2) out.push(joinWords(p.slice(i, i + 2))); return out; });
 }
+
+/** The subtitle's words for its strips: Latin words, and a run of Japanese by its phrases (bundle 14 S3). */
+export const subtitleWords = (s: string): string[] => phrasesOf(wordsOf(s));
 
 interface Unit { s: string; face: FontRef; rel: number; size: number; }
 interface Ext { top: number; bot: number; }
@@ -179,10 +185,11 @@ export function copyType(c: PartCtx, plan: Plan): Item[] | null {
   const zone: Rect = { x: tz.x, y: zy0, w: tz.w, h: zy1 - zy0 };
   if (zone.h < W * 0.1 && !force) return null;
 
-  // subtitle: cut-out strips, two words each, stepping across
+  // subtitle: cut-out strips, two words each, stepping across; a run of Japanese by its phrases, so a strip ends where
+  // a word does and the cut comes where it would in Latin (review bundle 14 S3)
   let sub: { items: Item[]; w: number; h: number } | null = null;
   if (tx.subtitle.on && tx.subtitle.v.trim()) {
-    const words = wordsOf(upper(tx.subtitle.v)), chunks: string[] = [];
+    const words = subtitleWords(upper(tx.subtitle.v)), chunks: string[] = [];
     for (let i = 0; i < words.length; i += 2) chunks.push(joinWords(words.slice(i, i + 2)));
     const shown = chunks.slice(0, 4);
     if (chunks.length > 4) shown[3] = shown[3] + ' …';

@@ -35,6 +35,8 @@ export function optionIcon(id: string, v: unknown, label?: string): IconName {
   if ((id === 'graphics.cut' || id === 'vapor.extras') && typeof v === 'number' && COUNT_ICON[v]) return COUNT_ICON[v];
   if (id === 'layout.axis' && typeof v === 'number' && COLUMN_ICON[v]) return COLUMN_ICON[v];
   if (id === 'layout.flag' && label && FLAG_ICON[label]) return FLAG_ICON[label];
+  // the Setting of an all-Japanese title (spec 8.11, 10.3): bundle 14 S2
+  if (id === 'layout.vertical' && typeof v === 'boolean') return v ? 'setVertical' : 'setAcross';
   if (CONTROL_ICON[id]) return CONTROL_ICON[id];
   if (typeof v === 'string' && VALUE_ICON[v]) return VALUE_ICON[v];
   // Brutalist Raw's frames: 2, 3 or 4 columns (a segmented row); Swiss's 4 to 12 are a stepper

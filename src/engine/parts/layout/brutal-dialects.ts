@@ -42,7 +42,7 @@ function start(c: PartCtx, list: string[], dialect: Dialect, turns: 'quarter' | 
   let transform: Transform = ut < turnOdds(1 / 6, spec) ? turns : 'none';
   const pt = prm['layout.transform'];
   if (pt === 'none' || pt === turns) transform = pt;
-  transform = uprightFor(spec, transform);
+  transform = uprightFor(c, transform);
   // the size class from the stream itself, not a candidate's: every candidate (and the fallback) keeps the same boxes, so
   // a pairing that needs a later candidate moves no graphic (9.3); later candidates set the title smaller (c.cap)
   const us = c.rf();

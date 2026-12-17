@@ -264,7 +264,7 @@ const swissLayout0: LayoutPart = {
     if (TRANSFORMS.includes(pt as Transform)) transform = pt as Transform;
     // diagonal keeps every text item level: its graphic runs at the angle, the page does not (spec 8.1)
     if (LEVEL_ONLY.includes(name)) transform = 'none';
-    transform = uprightFor(spec, transform);
+    transform = uprightFor(c, transform);
     // centre sets its text small in the corner block; a long title (over four words) keeps the normal class, whose
     // three lines it needs at the block's width
     if (name === 'centre' && transform === 'none' && !SIZE_CLASSES.includes(ps as SizeClass) && c.tx.title.v.trim().split(/\s+/).length <= 4) size = smallText;

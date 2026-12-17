@@ -8,7 +8,8 @@ import { describe, expect, test } from 'vitest';
 import { advancedOf } from '../src/engine/advanced';
 import { solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
-import { specs } from '../src/engine/proof';
+import { jpSpec, specs } from '../src/engine/proof';
+import type { Spec } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
 import { optionIcon } from '../src/app/optionIcon';
 import { ICONS } from '../src/app/icons';
@@ -20,8 +21,14 @@ const SEG_MAX = 4;
 describe('icons of segmented options (spec 10.1, review R30 S4)', () => {
   test('no segmented option of an Advanced row shows the generic icon; a fixed vocabulary gives each option its own', () => {
     const generic: string[] = [], shared: string[] = [], missing: string[] = [], rows = new Set<string>();
+    // an all-Japanese title in Swiss and Brutalist, so the Setting row (layout.vertical, spec 8.11) is walked too (bundle 14 S2)
+    const walks: { style: string; d: string | null; list: Spec[] }[] = [];
     for (const style of ['swiss', 'brutal', 'pomo', 'vapor', 'tiles'] as const) for (const d of [null, ...(STYLES[style].parts.layout.dialects ?? [])]) {
-      for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16', 'A'], n: 6, variants: 'cycle', pick: { dialect: d } })) {
+      walks.push({ style, d, list: [...specs({ styles: [style], formats: ['1:1', '3:4', '9:16', 'A'], n: 6, variants: 'cycle', pick: { dialect: d } })] });
+    }
+    for (const style of ['swiss', 'brutal'] as const) walks.push({ style, d: 'jp', list: [0, 2, 4, 6].map((i) => jpSpec(style, '3:4', i, { kind: 'all' })) });
+    for (const { style, d, list } of walks) {
+      for (const s of list) {
         const a = advancedOf(s, solve(s, stubMeasure).scene);
         for (const c of [...Object.values(a.tabs).flat(), ...Object.values(a.positions), ...Object.values(a.layerPlaces)]) {
           if (!c || c.kind !== 'choice' || c.options.length > SEG_MAX) continue;
@@ -39,7 +46,7 @@ describe('icons of segmented options (spec 10.1, review R30 S4)', () => {
     expect([...new Set(shared)]).toEqual([]);
     expect(missing).toEqual([]);
     // the rows the review named are among those walked
-    for (const id of ['pos.title', 'pos.subtitle', 'pos.info', 'pos.caption', 'graphics.cut', 'graphics.cutShape', 'type.fill', 'pick.dialect', 'pick.layout', 'vapor.extras', 'layout.flag']) expect(rows.has(id), id).toBe(true);
+    for (const id of ['pos.title', 'pos.subtitle', 'pos.info', 'pos.caption', 'graphics.cut', 'graphics.cutShape', 'type.fill', 'pick.dialect', 'pick.layout', 'vapor.extras', 'layout.flag', 'layout.vertical']) expect(rows.has(id), id).toBe(true);
   }, 600000);
   test('Swiss axis columns, every cut shape, and every flag label have their own icon', () => {
     expect([0, 1, 2].map((v) => optionIcon('layout.axis', v))).toEqual(['n1', 'n2', 'n3']);

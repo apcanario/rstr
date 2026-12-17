@@ -260,7 +260,7 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     const vert = hasT && !!plan.vertical && allJp(tx.title.v);
     // an all-Japanese title set vertically (spec 8.11) in the strip: columns from its right edge, from its head; the
     // fallback sets one with no room for its columns up the strip, as any title
-    const vUp = vert && up ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: plan.boxes.title!.w, maxH: plan.boxes.title!.h, start: W * 0.15 * c.cap * cls.k, min: MIN.title, maxCols: Math.min(2, cls.lines) }) : null;
+    const vUp = vert && up ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: plan.boxes.title!.w, maxH: plan.boxes.title!.h, start: W * 0.15 * c.cap * cls.k, min: MIN.title, maxCols: Math.min(2, cls.lines), short: true }) : null;
     if (vert && up && !vUp && holdVertical(c)) return null;
     if (vUp) {
       const S = plan.boxes.title!, v = vUp;
@@ -294,7 +294,7 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
       const fo = { text: tx.title.v, font: T.display, maxW: tw, maxH, start: W * 0.15 * c.cap * kT, min: MIN.title, lh: 0.94, maxLines: cls.lines + (only ? 2 : 0), track: o.track, force };
       const fonts = o.titleFonts && new Set(o.titleFonts.map((f) => `${f.family}|${f.weight}`)).size > 1 && !vert ? o.titleFonts : null;
       // an all-Japanese title set vertically (spec 8.11): columns, flush left on the axis like the lines they replace
-      const v = vert && maxH > 0 ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: tw, maxH, start: fo.start, min: MIN.title, maxCols: fo.maxLines + 1 }) : null;
+      const v = vert && maxH > 0 ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: tw, maxH, start: fo.start, min: MIN.title, maxCols: fo.maxLines + 1, short: true }) : null;
       const alt = fonts && maxH > 0 ? fitAlt(m, fo, fonts) : null;
       // a late candidate and the fallback set a title that has no room for its columns across, as any title (ACROSS_FROM)
       const t = alt || v || (vert && holdVertical(c)) ? null : maxH > 0 ? fit(m, fo) : null;

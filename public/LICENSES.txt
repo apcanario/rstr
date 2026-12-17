@@ -887,6 +887,8 @@ named in src/app/icons.tsx).
 R31 adds 11 paths from the same package for the Logo page (token, swap_horiz, delete, image, format_color_fill,
 colors, branding_watermark, call_to_action, photo_size_select_small, photo_size_select_large, fit_screen; named in
 src/app/icons.tsx).
+The bundle 14 review adds 2 paths from the same package for the Setting row of an all-Japanese title
+(text_rotate_vertical, text_rotation_none; named in src/app/icons.tsx).
 
 === PALETTE LICENCES (tools/palettes.py) ===
 Palette data bundled with RSTR (spec 5.1). Only colour values and names are taken from these packages.

@@ -118,7 +118,36 @@ export function softBreak(prev: string, next: string): boolean {
   const a = [...bare(prev)].pop() ?? '', b = [...bare(next)][0] ?? '';
   if (isJpChar(a) !== isJpChar(b)) return true;
   if (NO_START.has(a) && !/[ぁ-ゖァ-ヺー々〻ゝゞヽヾ]/.test(a)) return true;
+  // the honorific prefix お or ご belongs to the word it starts (お知らせ, ご案内): no phrase ends after it (bundle 14 S3)
+  if (/[おご]/.test(a) && /[\u4e00-\u9fff々]/.test(b)) return false;
   return /[ぁ-ゖ]/.test(a) && !/[ぁ-ゖ]/.test(b);
+}
+
+/** A phrase of Japanese longer than this is cut into parts of about PHRASE_PART characters (bundle 14 S3). */
+export const PHRASE_MAX = 6;
+export const PHRASE_PART = 4;
+/**
+ * The units of `wordsOf` grouped into phrases (review bundle 14 S3): inside a run of Japanese the characters of one
+ * phrase (up to a soft break, `softBreak`) are one unit, and a phrase over PHRASE_MAX characters is cut into parts of
+ * about PHRASE_PART, where a line may break (8.11). Latin words stay as they are. A unit glued to the one before keeps
+ * its GLUE, so `joinWords` gives the text back unchanged.
+ */
+export function phrasesOf(ws: readonly string[]): string[] {
+  const out: string[] = [];
+  let cur: string[] = [];
+  const flush = () => {
+    if (!cur.length) return;
+    const len = cur.reduce((a, w) => a + [...bare(w)].length, 0);
+    const parts = len > PHRASE_MAX ? chunksOf(cur, Math.ceil(len / PHRASE_PART)) : [cur];
+    parts.forEach((p, i) => { const t = joinWords(p); out.push(i === 0 ? (p[0].startsWith(GLUE) ? GLUE + t : t) : GLUE + t); });
+    cur = [];
+  };
+  for (const w of ws) {
+    if (cur.length && softBreak(cur[cur.length - 1], w)) flush();
+    cur.push(w);
+  }
+  flush();
+  return out;
 }
 
 /** Units back into text: a GLUE unit joins the one before with no space, any other with one space. */

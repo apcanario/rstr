@@ -1,7 +1,7 @@
 /** Fitting text to boxes, measured by ink (spec 4). */
 import type { Measure, Metrics } from './measure';
 import type { FontRef } from './scene';
-import { bare, joinWords, softBreak, wordsOf } from './japanese';
+import { bare, GLUE, isJpChar, joinWords, softBreak, wordsOf } from './japanese';
 
 /** How many characters back `wrap` looks for a softer break inside a run of Japanese (review R32 M1). */
 export const SOFT_BACK = 3;
@@ -84,6 +84,32 @@ function shorten(m: Measure, s: string, font: FontRef, px: number, tracking: num
   return '';
 }
 
+/** How far below the size that fits `fit` looks for a setting with no break inside a Japanese word (bundle 14 M1). */
+export const SOFTER_DOWN = 0.85;
+/** Line ends that cut a run of Japanese away from a soft break (`softBreak`): a word cut in two, legal by 8.11. */
+export function hardBreaks(lines: readonly string[]): number {
+  let n = 0;
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const a = [...lines[i]].pop() ?? '', b = [...lines[i + 1]][0] ?? '';
+    if (isJpChar(a) && isJpChar(b) && !softBreak(a, GLUE + b)) n++;
+  }
+  return n;
+}
+/**
+ * Review bundle 14 M1: a title whose fit breaks inside a Japanese word (RSTR ポ / スター展) takes the largest size a
+ * little below it, down to SOFTER_DOWN of it, whose lines break only softly; with none, the size that fits.
+ */
+function softerBelow(m: Measure, o: FitIn, text: string, px0: number, b0: Fit): Fit {
+  const step = o.step ?? 2;
+  for (let px = px0 - step; px >= Math.max(o.min, px0 * SOFTER_DOWN); px -= step) {
+    const tr = (o.track ?? 0) * px, lines = wrap(m, text, o.font, px, tr, o.maxW);
+    if (lines.length > o.maxLines || hardBreaks(lines)) continue;
+    const b = measureBlock(m, lines, o.font, px, tr, o.lh);
+    if (b.width <= o.maxW && b.height <= o.maxH) return b;
+  }
+  return b0;
+}
+
 /** The largest size, stepping down from start, at which the text fits; null if it does not fit at min. */
 export function fit(m: Measure, o: FitIn): Fit | null {
   const step = o.step ?? 2;
@@ -94,7 +120,7 @@ export function fit(m: Measure, o: FitIn): Fit | null {
     const lines = wrap(m, text, o.font, px, tr, o.maxW);
     if (lines.length > o.maxLines) continue;
     const b = measureBlock(m, lines, o.font, px, tr, o.lh);
-    if (b.width <= o.maxW && b.height <= o.maxH) return b;
+    if (b.width <= o.maxW && b.height <= o.maxH) return hardBreaks(lines) ? softerBelow(m, o, text, px, b) : b;
   }
   if (!o.force) return null;
   const px = o.min, tr = (o.track ?? 0) * px;

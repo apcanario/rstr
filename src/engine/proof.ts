@@ -3,7 +3,7 @@ import { FORMAT_LIST, type Format } from './formats';
 import { check, type Failure } from './invariants';
 import { choosePairing, partCtx, solve, type Use } from './layout';
 import { isJpKey, PAIRINGS, weightsOffered } from '../data/pairings';
-import { badBreak, hasJp, jpChars, verticalForm } from './japanese';
+import { allJp, badBreak, hasJp, phrasesOf, wordsOf, jpChars, verticalForm } from './japanese';
 import type { Measure } from './measure';
 import { mix, rng } from './rng';
 import type { GraphicItem, Item, Scene, TextItem } from './scene';
@@ -1046,6 +1046,11 @@ export interface JpReport {
   faces: { spec: Spec; why: string }[];
 }
 
+/** A text item whose baseline runs up or down the page as drawn (its quad is on the page, any turn applied): on its side. */
+export function onSide(t: TextItem): boolean {
+  const [a, b] = t.quad, deg = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) % 180;
+  return Math.abs(deg - 90) < 20;
+}
 /**
  * R32 (spec 9.4): n designs of a style in a format with Japanese titles: 9.2 rules 1 to 5 on each; the title drawn in
  * full, in its box (not flagged, not shortened); no line or column against the rule of 8.11; the Scene names the
@@ -1067,9 +1072,18 @@ export function runJapanese(m: Measure, o: { style: StyleId; format: Format; n?:
     else if (scene.inert?.includes('layout.vertical')) r.inert++;
     // a vertical title is never under a quarter turn (review R32 S1)
     if (ts.some((t) => t.vertical) && scene.transform === 'quarter' && r.unfit.length < 50) r.unfit.push({ spec: s, why: 'vertical title under a quarter turn' });
+    // an all-Japanese title set across never lies on its side in Swiss or Brutalist, unless Advanced pins Across or the
+    // quarter turn (review bundle 14 S1)
+    if ((o.style === 'swiss' || o.style === 'brutal') && lead.on && allJp(lead.v) && s.params['layout.vertical'] !== false && s.params['layout.transform'] !== 'quarter' && ts.some((t) => !t.vertical && onSide(t)) && r.unfit.length < 50) r.unfit.push({ spec: s, why: 'all-Japanese title on its side' });
     const miss = lead.on && ts.length ? missingChars(lead.v, ts) : '';
     const why = !lead.on ? '' : !ts.length ? 'no title drawn' : scene.flagged?.includes(titleId ?? '') ? 'title flagged' : ts.some((t) => t.runs.some((q) => q.s.includes('…'))) && !lead.v.includes('…') ? 'title shortened' : miss ? `title not drawn in full: ${miss} missing` : '';
     if (why && r.unfit.length < 50) r.unfit.push({ spec: s, why });
+    // Postmodern Photocopy's subtitle strips: one of eight phrases or fewer is drawn in full (review bundle 14 S3)
+    const sub = slotsOf(s.text).subtitle, strips = scene.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'subtitle' && i.part.startsWith('strip'));
+    if (strips.length && sub.on && hasJp(sub.v) && phrasesOf(wordsOf(sub.v)).length <= 8) {
+      const gone = missingChars(sub.v, strips);
+      if (gone && r.unfit.length < 50) r.unfit.push({ spec: s, why: `subtitle not drawn in full: ${gone} missing` });
+    }
     const lines: { line: string; where: string }[] = [];
     for (const t of scene.items) {
       if (t.kind !== 'text') continue;

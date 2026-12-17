@@ -6,12 +6,13 @@
  * network read of what a design with no Japanese requests, are in `npm run smoke` (part `japanese`).
  */
 import { describe, expect, test } from 'vitest';
-import { allJp, badBreak, GLUE, hasJp, joinWords, jpChars, NO_END, NO_START, wordsOf } from '../src/engine/japanese';
-import { inkW, wrap } from '../src/engine/text';
+import { allJp, badBreak, bare as bareOf, GLUE, hasJp, joinWords, jpChars, NO_END, NO_START, phrasesOf, wordsOf } from '../src/engine/japanese';
+import { fit, hardBreaks, inkW, SOFTER_DOWN, wrap } from '../src/engine/text';
 import { stubMeasure } from '../src/engine/measure';
 import { choosePairing, solve } from '../src/engine/layout';
 import { jpFacesOf, PAIRINGS, VOICE_IDS, VOICES, voiceFace, withJp } from '../src/data/pairings';
-import { jpSpec, runJapanese, tileRows } from '../src/engine/proof';
+import { JP_TITLES, jpSpec, onSide, runJapanese, tileRows } from '../src/engine/proof';
+import { subtitleWords, unitsOf } from '../src/engine/parts/type/pomo-copy';
 import type { TextItem } from '../src/engine/scene';
 import { FORMAT_LIST } from '../src/engine/formats';
 import { defaultSpec, STYLE_IDS, type StyleId } from '../src/engine/spec';
@@ -224,6 +225,53 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
       expect(v.width).toBeLessThanOrEqual(500);
       expect(v.height).toBeLessThanOrEqual(h);
     }
+  });
+});
+
+describe('review bundle 14', () => {
+  test('S1: an all-Japanese title is never on its side in Swiss or Brutalist unless Across or the turn is pinned', () => {
+    const side = (sc: ReturnType<typeof solve>['scene']) => sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && !t.vertical && onSide(t));
+    let pinnedSide = 0;
+    for (const style of ['swiss', 'brutal'] as const) for (const format of ['1:1', '9:16'] as const) for (let i = 0; i < 100; i++) {
+      const s = jpSpec(style, format, i, { kind: 'all' });
+      expect(side(solve(s, stubMeasure).scene), `${style} ${format} ${i}`).toBe(false);
+      // pinned Across, the layout's own turn stays
+      if (side(solve(jpSpec(style, format, i, { kind: 'all', vertical: false }), stubMeasure).scene)) pinnedSide++;
+    }
+    expect(pinnedSide, 'Across pinned keeps the turn somewhere').toBeGreaterThan(0);
+    // Swiss's title strip up the edge sets an all-Japanese title in upright columns, unpinned
+    for (let i = 0; i < 20; i++) {
+      const s = jpSpec('swiss', '3:4', i * 2, { kind: 'all' });
+      s.pick = { ...s.pick, layout: 'vertical', dialect: 'zurich' };
+      const sc = solve(s, stubMeasure).scene;
+      if (sc.layout !== 'vertical') continue;
+      expect(side(sc), `swiss vertical ${i}`).toBe(false);
+    }
+  });
+  test('S3: Photocopy title units and subtitle strips are phrases, not characters', () => {
+    expect(unitsOf('新しい季節が始まる')).toEqual(['新しい', '季節が', '始まる']);
+    expect(unitsOf('KYOTO（京都）の朝').some((u) => u.includes('京') !== u.includes('都'))).toBe(false);
+    expect(subtitleWords('小さな展示会のお知らせ').map(bareOf)).toEqual(['小さな', '展示会の', 'お知らせ']);
+    // Latin is as before; a long phrase is cut where a line may break; the text joins back unchanged
+    expect(phrasesOf(wordsOf('Signal and noise'))).toEqual(['Signal', 'and', 'noise']);
+    for (const t of [...JP_TITLES.all, ...JP_TITLES.mixed]) {
+      expect(joinWords(phrasesOf(wordsOf(t)))).toBe(joinWords(wordsOf(t)));
+      for (const u of phrasesOf(wordsOf(t))) expect(badBreak(bareOf(u)), u).toBe('');
+    }
+    expect(phrasesOf(wordsOf('スーパーマーケット')).length).toBeGreaterThan(1);
+  });
+  test('M1: a fit that breaks inside a Japanese word takes a slightly smaller size that breaks softly', () => {
+    expect(hardBreaks(['RSTR ポ', 'スター展'])).toBe(1);
+    expect(hardBreaks(['RSTR', 'ポスター展'])).toBe(0);
+    let seen = 0;
+    for (let w = 160; w <= 400; w += 8) {
+      const f = fit(stubMeasure, { text: 'RSTR ポスター展', font: F, maxW: w, maxH: 1000, start: 60, min: 10, lh: 1, maxLines: 3 });
+      if (!f) continue;
+      const plain = wrap(stubMeasure, 'RSTR ポスター展', F, f.size, 0, w);
+      if (hardBreaks(f.lines) === 0 && hardBreaks(wrap(stubMeasure, 'RSTR ポスター展', F, Math.min(60, f.size / SOFTER_DOWN), 0, w)) > 0) seen++;
+      expect(f.lines).toEqual(plain);
+    }
+    expect(seen, 'a softer setting was taken at some width').toBeGreaterThan(0);
   });
 });
 

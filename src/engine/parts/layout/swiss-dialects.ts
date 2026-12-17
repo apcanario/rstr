@@ -90,7 +90,7 @@ function transformOf(c: PartCtx, turns: boolean, odds = 1 / 6): Transform {
   const u = c.rf(), pt = c.spec.params['layout.transform'];
   if (!turns) return 'none';
   if (pt === 'none' || pt === 'quarter') return pt;
-  return uprightFor(c.spec, u < turnOdds(odds, c.spec) ? 'quarter' : 'none');
+  return uprightFor(c, u < turnOdds(odds, c.spec) ? 'quarter' : 'none');
 }
 /** The size class: small or normal from the candidate (no oversize but where a layout says so); Advanced within that. */
 function sizeOf(c: PartCtx): SizeClass {

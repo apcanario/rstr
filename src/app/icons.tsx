@@ -83,6 +83,10 @@ export const ICONS = {
   oversize: { box: '0 -960 960 960', d: 'm40-200 220-560h80l220 560h-75l-57-150H172l-57 150H40Zm156-214h208L302-685h-4L196-414Zm534 94v-130H600v-60h130v-130h60v130h130v60H790v130h-60Z' },
   // Material Symbols outlined view_column (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), R30
   cols: { box: '0 -960 960 960', d: 'M120-260v-440q0-24.75 17.63-42.38Q155.25-760 180-760h600q24.75 0 42.38 17.62Q840-724.75 840-700v440q0 24.75-17.62 42.37Q804.75-200 780-200H180q-24.75 0-42.37-17.63Q120-235.25 120-260Zm60 0h160v-440H180v440Zm220 0h160v-440H400v440Zm220 0h160v-440H620v440Z' },
+  // Material Symbols outlined text_rotate_vertical (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), bundle 14 S2
+  setVertical: { box: '0 -960 960 960', d: 'm456-320 165-440h58l165 440h-55l-44-122H555l-44 122h-55Zm114-166h160l-78-222h-4l-78 222ZM226-160 100-286l42-42 54 51v-563h60v563l54-51 42 42-126 126Z' },
+  // Material Symbols outlined text_rotation_none (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), bundle 14 S2
+  setAcross: { box: '0 -960 960 960', d: 'M160-196v-60h566l-52-52 42-42 124 124-124 124-42-42 52-52H160Zm126-204 164-440h59l164 440h-55l-43-122H384l-43 122h-55Zm114-166h160l-78-222h-4l-78 222Z' },
   // Material Symbols outlined tune (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), R30
   tune: { box: '0 -960 960 960', d: 'M427-120v-225h60v83h353v60H487v82h-60Zm-307-82v-60h247v60H120Zm187-166v-82H120v-60h187v-84h60v226h-60Zm120-82v-60h413v60H427Zm166-165v-225h60v82h187v60H653v83h-60Zm-473-83v-60h413v60H120Z' },
   // Material Symbols outlined match_case (960 grid, @material-symbols/svg-400 0.51.0, Apache 2.0), R30
