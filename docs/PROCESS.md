@@ -32,6 +32,25 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 16 to 17 Dec 2026 · Bundle 14 (Japanese text) · chat 1 of 1
+- Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty).
+- Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
+- Rows: 1 attempted / 1 closed (R32); bundle viewer and fixer also run.
+- Agents, in order, all Opus 5.5 (run as `opus`):
+  - R32 builder: 896f64b; stopped by server restarts four times (1h 35m, 1h 15m, 3h 25m, 3h 16m) and its check and smoke were killed by a cloud environment restart at 13:37, then rerun file by file and part by part; about 9 h 40 m to its first commit; the main chat sent it one message (after that restart). Its first full smoke caught a real bug (Dela Gothic One, `br-dela`'s Latin face, treated as the Japanese voice), fixed with a separate `jp:` key; `parts.test.ts` failed once and passed after a fix.
+  - R32 reviewer: 0bd5877; fix, 0 errors, 7 should-fix, 10 minor; stopped twice (2h 56m, 1h 53m); the environment restarted three times and killed its smoke chunks `e4` and `app`, rerun.
+  - R32 fixer: 3c73ec8; applied all 17; stopped twice (1h 8m, 3h 20m); its first `sheet` run was killed by a restart, rerun.
+  - Bundle 14 viewer: dab5ad9; fix, 0 errors, 3 should-fix, 4 minor; stopped once (2h 55m); about 2 h in, the main chat asked it for a status report, after which it wrote its review with smoke `app` unfinished and `sheet` not run.
+  - Bundle 14 fixer: f2d1ead; applied S1, S2, S3, M3, M4, M1 in part, M2 unchanged; stopped twice (59m, 3h 25m).
+- Reviews: R32 fix (0/7/10; 17 of 17 applied, 0 rejected, 0 rebuilds); bundle 14 viewer fix (0/3/4; 5 applied in full, M1 in part, M2 unchanged, 0 rejected).
+- Scripts: R32 fixer's final tree 3c73ec8: check 861 passed, 1 skipped; smoke 14 parts exit 0, 0 FAIL; sheet exit 0. Bundle fixer's final tree f2d1ead: check 864 passed, 1 skipped; smoke 14 parts exit 0 including `app`, 4 export timing WARNs (2.02 to 2.42 x the R7 build, loaded two-core container); sheet exit 0. One online font check skipped (Google Fonts unreachable). **The main chat ran no script itself** (RUN 4 step 1): each full run took several hours in this container, which restarted many times; it relied on the fixers' runs on the commits it pushed and says so in both changelog entries. The R32 close (d794e94) was pushed on 3c73ec8's results; this close pushes f2d1ead's. Pages deploy: not visible from the session, unverified.
+- Choices taken without asking: closing date 17 Dec 2026 (the session date); all four candidate fonts kept, no swap; the main chat did not rerun scripts (above); Raw `clash` ignoring Vertical accepted; M2 (Postmodern and Vaporwave turn Japanese titles on their side) left for Pedro at H15.
+- Human input during the chat: none.
+- Stopped: finished the bundle.
+- Commits: 896f64b..f2d1ead on main, with the main chat's close commits d794e94 and the bundle close.
+- Usage: not visible.
+- Carried out of this chat: Retouch (from R32), Retouch (from bundle 14) including the spec 8.11 drift note; H15.
+
 ### 15 to 16 Dec 2026 · Bundle 13 (Tiles) · chat 1 of 1
 - Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty).
 - Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
