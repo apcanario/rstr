@@ -1,8 +1,6 @@
 /** window.__rstr: the hook the tools use (spec 4). */
 import { PALETTES } from './data/palettes';
-import { HEAVY_TRACK } from './engine/parts/shared/brutal';
-import { POMO_TRACK } from './engine/parts/type/pomo';
-import { VAPOR_TRACK } from './engine/parts/type/vapor';
+import { HEAVY_TRACK, POMO_TRACK, VAPOR_TRACK } from './engine/parts/shared/track';
 import { libraryPalette, pickerList, shelfOf, SHELVES, type Shelf } from './data/palettes/library';
 import { filterable } from './engine/elements';
 import { GRAPHICS } from './engine/graphics';

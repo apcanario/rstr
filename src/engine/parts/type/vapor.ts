@@ -23,12 +23,8 @@ import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 import { joinWords, softBreak, wordsOf } from '../../japanese';
-import { trackControl, trackOf, type TrackRange } from '../shared/track';
-/**
- * The chrome title's tracking (spec 10.3 Type, `type.track`; Carried R20 (from R10)), in ems. The range passes 9.2 over
- * 200 seeds in every format with every pairing's real fonts (smoke part `track`).
- */
-export const VAPOR_TRACK: TrackRange = { def: 0, min: -0.06, max: 0.04 };
+import { trackControl, trackOf, VAPOR_TRACK } from '../shared/track';
+export { VAPOR_TRACK };
 /** Text layers beyond the slots (spec 8.6): centred, upper case where 8.4 sets it, inside window-colour plates. */
 export const VAPOR_LEVELS: LevelSets = {
   headline: lv('display', true, 0.08, 40, 1.08, 3, 0, 'top', 'centre', 'window', true),

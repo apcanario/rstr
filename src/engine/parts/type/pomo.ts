@@ -22,14 +22,8 @@ import { copyType } from './pomo-copy';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 import { bare, chunksOf, GLUE, hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
-import { trackControl, trackOf, type TrackRange } from '../shared/track';
-/**
- * The ice cream strips' tracking (spec 10.3 Type, `type.track`; Carried R20 (from R10)), in ems: the title set as
- * strips reads it; a title on letter tiles (each letter its own tile) and the photocopy words (each word its own face
- * and size, colliding) do not, and the control is not shown there. The range passes 9.2 over 200 seeds in every format
- * with every pairing's real fonts (smoke part `track`).
- */
-export const POMO_TRACK: TrackRange = { def: 0, min: -0.08, max: 0.12 };
+import { POMO_TRACK, trackControl, trackOf } from '../shared/track';
+export { POMO_TRACK };
 /** Text layers beyond the slots (spec 8.6), ice cream: display upper, serif italic, mono, each on a ground plate. */
 // ice cream sets every text on a plate of its own (strips, highlight, box, ground strip): a layer's plate may cross a shape
 export const POMO_LEVELS: LevelSets = bothPlaces({
