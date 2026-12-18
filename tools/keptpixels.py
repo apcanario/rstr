@@ -3,7 +3,11 @@
 The Kept fixture is tests/fixtures/v1-kept.json (672 saved designs, every style, format and mode). Each is drawn at
 its full size in headless Chrome with the real fonts and its pixels hashed (`window.__rstr.pixels`).
 tests/fixtures/kept-pixels.json holds the hashes recorded from the build before R29 (commit 3c41712); smoke's `kept`
-part draws them again and fails on any that differ.
+part draws them again and fails on any that differ. R20 (18 Dec 2026) holds an outlined Brutalist line's stroke to 0.08
+of its height in its thicker way too (Retouch (from R26) item 4): the 26 Kept designs and the 28 Brutalist own-palette
+picks that draw an outlined line or repeat were recorded again on the R20 build; with that limit lifted, all 672 and
+all 88 draw the hashes recorded before R29 (checked on 18 Dec 2026), and so do the 24 Brutalist Glitch cases of
+finish-r7.json's `glitchBrutalR26`, also recorded again then.
 
   python3 tools/keptpixels.py --write PATH [--dist DIR]   record the hashes of the build in DIR (default dist/)
   python3 tools/keptpixels.py [--dist DIR]                compare with tests/fixtures/kept-pixels.json
