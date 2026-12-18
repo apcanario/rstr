@@ -49,7 +49,10 @@ import { FORMAT_LIST } from '../src/engine/formats';
  * added to their marks; all 504 Swiss, Postmodern and Vaporwave entries draw the same Scene as before. The R26 review
  * fixes (7 Dec 2026: an outlined line's stroke outside its contours and its glyphs set smaller in the same box, S1; a
  * one-line title outlined by an outline fill, S2; a split line's repeats in its item's box, E1) change 32 of the 168
- * Brutalist entries (no frame changed), recorded again with `"R26 review"` added to their marks; all 504 others hold.
+ * Brutalist entries (no frame changed), recorded again with `"R26 review"` added to their marks; all 504 others hold. R20 (17 Dec 2026) holds an outlined
+ * line's stroke to 0.08 of its height in its thicker direction too (a line scaled unevenly drew it up to 0.114; Retouch
+ * (from R26) item 4): 24 Brutalist entries, every one with an outlined line or repeat (no frame changed), were recorded
+ * again, `"R20"` added to their marks; all 648 others hold.
  */
 const FIX: { spec: Record<string, unknown>; fp: string; frame: string }[] = JSON.parse(readFileSync(new URL('./fixtures/v1-kept.json', import.meta.url), 'utf8'));
 const strip = (k: string, v: unknown) => (k === 'lid' || k === 'flagged' || k === 'mixed' || k === 'boxed' ? undefined : v);

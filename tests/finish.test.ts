@@ -102,10 +102,13 @@ describe('finish settings', () => {
     expect(finishSeed({ ...s, finish: 'vhs' })).toBe(finishSeed({ ...s, finish: 'vhs', seeds: { ...s.seeds, layout: 99, colour: 98, type: 97 } }));
   });
   test('a finish does not move the Scene: the same boxes under every finish', () => {
+    // R20: under Grain and Grunge Vaporwave's chrome outline also runs inside the contours (stroke.inner, spec 8.4); it
+    // moves no box, and is the one difference allowed (tests/r20.test.ts)
+    const plain = (sc: unknown) => JSON.stringify(sc, (k, v) => (k === 'inner' ? undefined : v));
     for (const style of ['swiss', 'pomo', 'brutal', 'vapor'] as const) {
       const base = { ...defaultSpec(), style };
-      const a = JSON.stringify(solve(base, stubMeasure).scene);
-      for (const f of ['grain', 'grunge', 'vhs', 'glitch'] as Finish[]) expect(JSON.stringify(solve({ ...base, finish: f }, stubMeasure).scene), `${style} ${f}`).toBe(a);
+      const a = plain(solve(base, stubMeasure).scene);
+      for (const f of ['grain', 'grunge', 'vhs', 'glitch'] as Finish[]) expect(plain(solve({ ...base, finish: f }, stubMeasure).scene), `${style} ${f}`).toBe(a);
     }
   });
   test('keepOf: the free distance from each side and corner to the nearest text', () => {

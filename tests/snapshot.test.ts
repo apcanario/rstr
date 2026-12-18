@@ -23,6 +23,11 @@
  * Brutalist hash 9b2fef92 to 58715355 for the bundle 10 viewer check fixes (on purpose: Neo's outlines, window bars, shadows
  * and the billboard's echo take the ground where the ink is within 3:1 of what they are drawn on, S2; a billboard title's
  * lines open by the shadow's drop, S1); the Heavy-pinned hash 9bf54414 held, as did Swiss, Postmodern and Vaporwave.
+ * Brutalist hash 58715355 to de4a7c9d and the Heavy-pinned hash 9bf54414 to 8725efde for R20 (on purpose: an outlined line
+ * or repeat on a line scaled unevenly takes a thinner stroke, so its thicker way stays at 0.08 of the height or under,
+ * Retouch (from R26) item 4; with that limit lifted both hashes are the old ones again, checked 18 Dec 2026); Swiss,
+ * Postmodern and Vaporwave held (unset, tracking draws nothing new; the chrome's inner outline is drawn only under Grain
+ * and Grunge, and these Scenes are Clean).
  */
 import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
@@ -33,11 +38,11 @@ import type { Spec, StyleId } from '../src/engine/spec';
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
   swiss: '48d623c3',
   pomo: '1a873d7d',
-  brutal: '58715355',
+  brutal: 'de4a7c9d',
   vapor: 'cabbe2a2',
 };
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
-const SNAPSHOT_HEAVY = '9bf54414';
+const SNAPSHOT_HEAVY = '8725efde';
 
 // `lid` (the layer an item draws, R17) is new data on the same items: a v1 design must draw as it did (spec 8.6)
 const round = (k: string, v: unknown) => (k === 'lid' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);

@@ -12,7 +12,7 @@ import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Item, TextItem } from '../../scene';
 import { fitLine } from '../../text';
-import { blockInk, breaksFrom, brutalBlock, brutalFit, brutalLines, brutalMetrics, KX_OK, KY_MAX, KY_MIN, type BlockLine } from '../shared/brutal';
+import { blockInk, breaksFrom, brutalBlock, brutalFit, brutalLines, brutalMetrics, HEAVY_TRACK, KX_OK, KY_MAX, KY_MIN, type BlockLine } from '../shared/brutal';
 import { upper } from '../shared/text';
 import type { PartCtx, TypePart } from '../types';
 import { allJp, joinWords, wordsOf } from '../../japanese';
@@ -22,6 +22,7 @@ import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 import { NEO_LEVELS, RAW_LEVELS, neoSet, rawSet, rawTypeOf } from './brutal-dialects';
 import { NEO_LAYOUTS, RAW_LAYOUTS } from '../shared/brutal-lists';
+import { trackControl, tracked, trackOf } from '../shared/track';
 /** Text layers beyond the slots (spec 8.6): upper case, heavy face or mono (8.3), on ground plates. */
 export const BRUTAL_LEVELS: LevelSets = {
   headline: lv('display', true, 0.1, 40, 0.92, 3, 0),
@@ -82,6 +83,16 @@ function repeatFit(m: Parameters<typeof blockInk>[0], breaks: string[][], fam: T
 }
 
 const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
+/** The most an outline (spec 8.3: 0.04 to 0.08 of the line's height) may run in its thicker direction. */
+export const STROKE_MAX = 0.08;
+/**
+ * An outline's world width on a line h px tall scaled sx by sy (Retouch (from R26) item 4): a canvas stroke under an
+ * uneven scale is thicker one way by the ratio of the scales (up to 1.9 to 1 here), so the thinner way takes the fill's
+ * share of the height, less where the thicker way would pass STROKE_MAX of it. The stretch range (0.55 to 1.9) keeps the
+ * thinner way at 0.08 / 1.9 = 0.042 of the height or more.
+ */
+export const evenStroke = (frac: number, h: number, sx: number, sy: number): number =>
+  Math.max(2, Math.min(frac * h, (STROKE_MAX * h) / (Math.max(sx, sy) / Math.min(sx, sy))));
 
 /**
  * A vertical title (spec 8.11) in the box: the largest columns that fit at no stretch, then stretched to fill the box
@@ -128,7 +139,7 @@ export const brutalType: TypePart = {
     const X = plan.boxes.caption ?? plan.boxes.subtitle ?? plan.boxes.info ?? (plan.titleUp ? undefined : plan.boxes.title);
     let r = X ? { ...room, x: X.x, w: X.w } : room;
     if (slot === 'title') {
-      const lines = brutalLines(c.tx.title.v), b = blockInk(c.m, lines, c.T.display, r.w, plan.gutter);
+      const lines = brutalLines(c.tx.title.v), b = blockInk(tracked(c.m, trackOf(c.spec, HEAVY_TRACK)), lines, c.T.display, r.w, plan.gutter);
       r = { ...r, h: Math.min(r.h, b.ink + b.gaps) };
     } else if (slot === 'info') {
       const n = Math.max(1, c.tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim()).length);
@@ -151,8 +162,10 @@ export const brutalType: TypePart = {
       ...(scene.frame === 'clash' ? [] : [withDrawn(paramChoice('type.underline', 'Underline', ['on', 'off'], (v) => (v === 'on' ? 'On' : 'Off')), rawTypeOf(spec).under ? 'on' : 'off')]),
     ] : [];
     if (NEO_LAYOUTS.includes(scene.frame)) return [];
+    // tracking where the title is set in lines across (a vertical Japanese title is set in columns, spec 8.11)
+    const across = scene.items.some((i) => i.kind === 'text' && i.slot === 'title' && !i.vertical);
     return titled
-    ? [withDrawn(paramChoice('type.fill', 'Fill', LINE_FILLS, (v) => ({ solid: 'Solid', outline: 'Outline', split: 'Split' })[String(v)] ?? String(v)), drawnFill(scene))]
+    ? [withDrawn(paramChoice('type.fill', 'Fill', LINE_FILLS, (v) => ({ solid: 'Solid', outline: 'Outline', split: 'Split' })[String(v)] ?? String(v)), drawnFill(scene)), ...(across ? [trackControl(HEAVY_TRACK)] : [])]
     : [];
   },
   set(c, plan) {
@@ -253,6 +266,8 @@ export const brutalType: TypePart = {
     if (vt) texts.push(vt);
     else if (B.title && wants.title && plan.vertical && allJp(tx.title.v) && holdVertical(c)) return null;
     if (B.title && wants.title && !vt) {
+      // the title's tracking: every measure of its lines reads it, and each line item carries it at its size of 200
+      const tk = trackOf(spec, HEAVY_TRACK), tm = tracked(m, tk), tr200 = tk * 200;
       const up = !!plan.titleUp, hot = plan.emphasis, crop = plan.crop, wall = plan.frame === 'wall';
       const all = brutalLines(tx.title.v), typed = upper(tx.title.v).includes('\n');
       // the line fill (spec 8.3, R26) and, in `repeat`, how the repeats are drawn: one fill other than solid at most
@@ -282,13 +297,13 @@ export const brutalType: TypePart = {
         // a side crop sets the lines wider than the box by up to its share; a top or bottom crop sets the block taller
         const side = crop && (crop.side === 'left' || crop.side === 'right'), end = crop && !side;
         const lenF = side ? len / (1 - crop!.s) : len, AF = end ? A / (1 - crop!.s) : A;
-        let f: Fit = (repeat && repeatFit(m, breaks, fam, A, len, gap)) || brutalFit(m, breaks, fam, AF, lenF, gap);
+        let f: Fit = (repeat && repeatFit(tm, breaks, fam, A, len, gap)) || brutalFit(tm, breaks, fam, AF, lenF, gap);
         // an outlined repeat reaches its whole stroke past its glyphs (an outside stroke, review R26 S1): the repeats
         // leave the last one that room at the foot, and are spaced by the gap and a stroke each side
         if (repeat && f.reps && rep !== 'accent') {
           for (let i = 0; i < 2 && f.reps; i++) {
             const h0 = f.ls[0].h * f.ky, over = Math.max(2, LF.frac * h0) * Math.max(1, f.ky) + 2;
-            f = repeatFit(m, [f.lines], fam, A - over, len, gap, gap + 2 * over) ?? f;
+            f = repeatFit(tm, [f.lines], fam, A - over, len, gap, gap + 2 * over) ?? f;
           }
         }
         // a candidate keeps every line at full width; only the fallback narrows them, and shortens the longest
@@ -303,14 +318,14 @@ export const brutalType: TypePart = {
           else if (widest.l.replace(/…$/, '').length > 3) lines = lines.map((l) => (l === widest.l ? widest.l.replace(/…$/, '').slice(0, -1) + '…' : l));
           else if (lines.length > 1) lines = lines.slice(0, -1);
           else break;
-          f = { lines, ...brutalBlock(m, lines, fam, AF, lenF, gap) };
+          f = { lines, ...brutalBlock(tm, lines, fam, AF, lenF, gap) };
         }
         if (side) {
           // each line loses at most the crop's share at its side, and at most 0.3 of the glyph at that end (its ink alone; kerning and side bearings in the line move it, so not 0.4) (spec 8.3:
           // at least 60% of every glyph's width stays on the canvas): it is set to reach the far margin from past the edge
           const xs: number[] = [];
           for (const o of f.ls) {
-            const ch = crop!.side === 'left' ? o.l[0] : o.l[o.l.length - 1], g = m(ch, fam, 200), lineInk = lenF / o.s;
+            const ch = crop!.side === 'left' ? o.l[0] : o.l[o.l.length - 1], g = tm(ch, fam, 200), lineInk = lenF / o.s;
             const si = Math.max(0, Math.min(crop!.s, (0.3 * (g.left + g.right)) / lineInk));
             const L = len / (1 - si), k = L / lenF;
             o.s *= k; o.h *= k;
@@ -351,7 +366,7 @@ export const brutalType: TypePart = {
           const echoes = reps && li === 0 ? Array.from({ length: reps }, (_, k) => {
             const rg = f.rgap ?? gap, yk = f.height - reps * (h + rg) + rg + k * (h + rg);
             const outline = rep === 'outline' || (rep === 'alternate' && k % 2 === 0) || (fill === 'outline' && rep === 'alternate');
-            const w = Math.max(2, LF.frac * h);
+            const w = evenStroke(LF.frac, h, f.ls[0].s, f.ls[0].s * f.ky);
             return outline ? { dx: 0, dy: yk, paint: ink, outline: w } : { dx: 0, dy: yk, paint: rep === 'accent' && accentShows ? P.accent : ink };
           }) : undefined;
           // alternate lines from the first or the second; a one-line title is outlined (review R26 S2)
@@ -360,12 +375,14 @@ export const brutalType: TypePart = {
           if (outline) {
             // stroked, not filled, the stroke 0.04 to 0.08 of the line's height, outside the contours (review R26 S1)
             // and inside the line's own box: the glyphs are narrowed and shortened by the stroke each side
-            const wv = Math.max(2, LF.frac * h), lw = wv / Math.min(sx, sy), ex = lw * sx, ey = lw * sy;
-            const mt = m(o.l, fam, 200), inkW = (mt.left + mt.right) * sx;
+            const wv = evenStroke(LF.frac, h, sx, sy), lw = wv / Math.min(sx, sy), ex = lw * sx, ey = lw * sy;
+            const mt = tm(o.l, fam, 200), inkW = (mt.left + mt.right) * sx;
             const kx = Math.max(0.5, (inkW - 2 * ex) / inkW), kv = Math.max(0.5, (h - 2 * ey) / h);
-            const sx2 = sx * kx, sy2 = sy * kv, w2 = Math.min((ex * Math.min(sx2, sy2)) / sx2, (ey * Math.min(sx2, sy2)) / sy2);
+            const sx2 = sx * kx, sy2 = sy * kv;
+            // the narrowing moves the two scales a little: the thicker way is held to 0.08 of the height again
+            const w2 = Math.min((ex * Math.min(sx2, sy2)) / sx2, (ey * Math.min(sx2, sy2)) / sy2, (STROKE_MAX * h) / (Math.max(sx2, sy2) / Math.min(sx2, sy2)));
             texts.push(mkText(m, {
-              slot: 'title', part: 'line' + idx, font: fam, size: 200, xf, hollow: true, lineFill: 'outline',
+              slot: 'title', part: 'line' + idx, font: fam, size: 200, tracking: tr200, xf, hollow: true, lineFill: 'outline',
               runs: [{ s: o.l, x: lx + ex + o.left * sx2, y: ty + ey + o.asc * sy2, sx: sx2, sy: sy2 }],
               fill: ink, stroke: { paint: ink, width: w2 }, ink: [ink], min: MIN.title, ...(group ? { group } : {}),
             }));
@@ -378,11 +395,11 @@ export const brutalType: TypePart = {
               // cut level at the design's height, the two parts in two colours, in register (spec 8.3)
               const cut = ty + h * LF.cut, wide = { x: lx - len, w: len * 3 };
               const g2 = group ?? 'split' + idx;
-              texts.push(mkText(m, { slot: 'title', part: 'line' + idx, font: fam, size: 200, xf, runs: [run], clip: { ...wide, y: ty - h, h: cut - (ty - h) }, fill: ink, ink: [ink], min: MIN.title, group: g2, lineFill: 'split', ...(echoes ? { echoes } : {}) }));
-              texts.push(mkText(m, { slot: 'title', part: 'line' + idx + 's', font: fam, size: 200, xf, runs: [run], clip: { ...wide, y: cut, h: ty + 2 * h - cut }, fill: second, ink: [second], min: MIN.title, group: g2, lineFill: 'split' }));
+              texts.push(mkText(m, { slot: 'title', part: 'line' + idx, font: fam, size: 200, tracking: tr200, xf, runs: [run], clip: { ...wide, y: ty - h, h: cut - (ty - h) }, fill: ink, ink: [ink], min: MIN.title, group: g2, lineFill: 'split', ...(echoes ? { echoes } : {}) }));
+              texts.push(mkText(m, { slot: 'title', part: 'line' + idx + 's', font: fam, size: 200, tracking: tr200, xf, runs: [run], clip: { ...wide, y: cut, h: ty + 2 * h - cut }, fill: second, ink: [second], min: MIN.title, group: g2, lineFill: 'split' }));
             } else {
               texts.push(mkText(m, {
-                slot: 'title', part: 'line' + idx, font: fam, size: 200, xf, runs: [run],
+                slot: 'title', part: 'line' + idx, font: fam, size: 200, tracking: tr200, xf, runs: [run],
                 fill: ink, ink: [ink], min: MIN.title, ...(group ? { group } : {}), ...(echoes ? { echoes } : {}),
               }));
             }

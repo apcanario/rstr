@@ -46,6 +46,8 @@ export function composeBase(parts: Parts, c: PartCtx): Base | null {
   const below = [...ground, ...parts.graphics.place(c, plan).map((i) => place(i, plan.xf))];
   let text = parts.type.set(c, plan, below);
   if (!text) return null;
+  const typeInert = (p: Plan, cc: PartCtx) => { const k = parts.type.inertOf?.(cc, p) ?? []; if (k.length) p.inert = [...(p.inert ?? []), ...k]; };
+  typeInert(plan, c);
   // a type part that sets every layer itself (Tiles, spec 8.12) has set them all, each with its layer's id
   if (parts.type.all) {
     const items = [...below, ...text.map((i) => place(i, plan.xf))];

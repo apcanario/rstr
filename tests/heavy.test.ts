@@ -285,7 +285,7 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
     expect(advancedOf(s, solve(s, stubMeasure).scene).tabs.type.some((c) => c.id === 'type.fill')).toBe(true);
   });
   test('an outlined line: stroked alone, the stroke 0.04 to 0.08 of its height, its ink at 3:1 or more against what is behind it', () => {
-    let lines = 0, lo = 1, hi = 0;
+    let lines = 0, lo = 1, hi = 0, thickHi = 0;
     const SHARE_TOL = 0.1;
     for (let i = 0; i < 200; i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': 'outline' };
@@ -302,11 +302,16 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
         lo = Math.min(lo, share); hi = Math.max(hi, share);
         expect(share, `${JSON.stringify(s.seeds)} ${t.part}`).toBeGreaterThanOrEqual(0.04 * (1 - SHARE_TOL));
         expect(share, `${JSON.stringify(s.seeds)} ${t.part}`).toBeLessThanOrEqual(0.08 * (1 + SHARE_TOL));
+        // the thicker way too (Retouch (from R26) item 4: an uneven scale drew it up to 0.114 of the height): a canvas
+        // stroke runs thicker by the ratio of the run's two scales
+        const thick = share * Math.max(r.sx ?? 1, r.sy ?? 1) / Math.min(r.sx ?? 1, r.sy ?? 1);
+        thickHi = Math.max(thickHi, thick);
+        expect(thick, `${JSON.stringify(s.seeds)} ${t.part} thicker way`).toBeLessThanOrEqual(0.08 * (1 + SHARE_TOL));
         expect(t.lineFill).toBe('outline');
         for (const b of behind(sc, k)) expect(contrast((t.stroke!.paint as string), b), `${JSON.stringify(s.seeds)} ${t.part}`).toBeGreaterThanOrEqual(3);
       });
     }
-    console.log(`outlined lines: ${lines}, stroke share ${lo.toFixed(4)} to ${hi.toFixed(4)} of the line's height`);
+    console.log(`outlined lines: ${lines}, stroke share ${lo.toFixed(4)} to ${hi.toFixed(4)} of the line's height, thicker way at most ${thickHi.toFixed(4)}`);
     expect(lines).toBeGreaterThan(150);
   });
   test('an outline fill outlines something on every design with a title, and the Fill control shows the fill the Scene draws (review R26 S2)', () => {

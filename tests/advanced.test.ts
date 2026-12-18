@@ -65,7 +65,8 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       // Tiles has no transform (spec 8.12, 10.3): its variety is the tiling
       expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', ...(style === 'tiles' ? [] : ['layout.transform']), 'layout.size', 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
       expect([...seen]).toEqual(expect.arrayContaining(({
-        swiss: ['layout.share', 'type.track', 'graphics.second', 'graphics.cutShape'], brutal: ['graphics.second', 'graphics.cutShape'], vapor: ['layout.horizon', 'vapor.second'], pomo: [],
+        // R20: the title's tracking in Brutalist Heavy, Postmodern ice cream strips and Vaporwave
+        swiss: ['layout.share', 'type.track', 'graphics.second', 'graphics.cutShape'], brutal: ['graphics.second', 'graphics.cutShape', 'type.track'], vapor: ['layout.horizon', 'vapor.second', 'type.track'], pomo: ['type.track'],
         tiles: ['modules.graphic', 'modules.photo', 'modules.colour', 'type.case'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);

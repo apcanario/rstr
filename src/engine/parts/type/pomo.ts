@@ -22,6 +22,14 @@ import { copyType } from './pomo-copy';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 import { bare, chunksOf, GLUE, hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
+import { trackControl, trackOf, type TrackRange } from '../shared/track';
+/**
+ * The ice cream strips' tracking (spec 10.3 Type, `type.track`; Carried R20 (from R10)), in ems: the title set as
+ * strips reads it; a title on letter tiles (each letter its own tile) and the photocopy words (each word its own face
+ * and size, colliding) do not, and the control is not shown there. The range passes 9.2 over 200 seeds in every format
+ * with every pairing's real fonts (smoke part `track`).
+ */
+export const POMO_TRACK: TrackRange = { def: 0, min: -0.08, max: 0.12 };
 /** Text layers beyond the slots (spec 8.6), ice cream: display upper, serif italic, mono, each on a ground plate. */
 // ice cream sets every text on a plate of its own (strips, highlight, box, ground strip): a layer's plate may cross a shape
 export const POMO_LEVELS: LevelSets = bothPlaces({
@@ -193,29 +201,31 @@ function stripTitle(c: PartCtx, slant: number, text: string, maxW: number, maxH:
   }
   // three strips at most; a fourth only where three cannot hold the title at the minimum size (R21: a wide display
   // face, Syne 800, with an eight-word title in a 3:4, 9:16 or A zone), so every design three strips held is unchanged
+  const track = trackOf(c.spec, POMO_TRACK);
   for (const most of stairs ? [3] : [3, 4]) for (let px = Math.max(MIN.title, start); px >= MIN.title; px -= 2) {
-    const tt = fit(m, { text, font: T.display, maxW: maxW - px * (0.32 + step * 2) - W * 0.02, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: most });
+    const tt = fit(m, { text, font: T.display, track, maxW: maxW - px * (0.32 + step * 2) - W * 0.02, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: most });
     if (!tt) continue;
     const b = strips(c, slant, tt.lines, tt.size, d, A, stairs ? Math.max(1.2, Math.min(2.4, (maxH - tt.size) / Math.max(1, tt.lines.length - 1) / tt.size)) : 1.2, step);
     if (b.b.w <= maxW + 0.5 && b.b.h <= maxH + 0.5) return b;
   }
   if (!force) return null;
-  const tt = fit(m, { text, font: T.display, maxW: maxW - MIN.title * 0.8 - W * 0.02, maxH: Math.max(MIN.title, maxH / 1.3), start: MIN.title, min: MIN.title, lh: 1.18, maxLines: 3, force: true });
+  const tt = fit(m, { text, font: T.display, track, maxW: maxW - MIN.title * 0.8 - W * 0.02, maxH: Math.max(MIN.title, maxH / 1.3), start: MIN.title, min: MIN.title, lh: 1.18, maxLines: 3, force: true });
   return tt ? strips(c, slant, tt.lines, tt.size, d, A, 1.2, 0.22) : null;
 }
 
 function strips(c: PartCtx, slant: number, lines: string[], size: number, d: number, A: Record<string, string>, pitch: number, step: number): Block {
-  const { m, P, T } = c;
+  const { m, P, T } = c, tr = trackOf(c.spec, POMO_TRACK) * size;
   const xf = { x: 0, y: 0, rot: slant };
   const fills = [P.ink, A.accent, A.accent2], rects: Item[] = [], texts: Item[] = [];
   lines.forEach((l, i) => {
     // a line with Japanese (spec 8.11) sits lower on its strip by what its ink rises past 0.82 em, the strip as much taller
-    const drop = hasJp(l) ? Math.max(0, m(l, T.display, size).ascent / size - 0.82) * size : 0;
-    const w = m(l, T.display, size).width, padX = size * 0.16, h = size * 1.06 + drop;
+    const drop = hasJp(l) ? Math.max(0, m(l, T.display, size, tr).ascent / size - 0.82) * size : 0;
+    // the strip runs the advance less the last letter's tracking (letterSpacing adds it after the last letter too)
+    const w = m(l, T.display, size, tr).width - tr, padX = size * 0.16, h = size * 1.06 + drop;
     const y = i * size * pitch, x = i * size * step, fc = fills[i % 3];
     rects.push(mkRect({ x, y, w: w + padX * 2, h }, fc, { xf, plate: true, shadow: { dx: d, dy: d, fill: P.ink } }));
     const ink = firstInk(fc === A.accent2 ? [P.ink, P.ground] : [P.ground, P.ink], [fc], needRatio(size));
-    texts.push(mkText(m, { slot: 'title', part: 'line' + i, font: T.display, size, runs: [{ s: l, x: x + padX, y: y + size * 0.86 + drop }], xf, fill: ink, ink: [ink], min: MIN.title }));
+    texts.push(mkText(m, { slot: 'title', part: 'line' + i, font: T.display, size, tracking: tr, runs: [{ s: l, x: x + padX, y: y + size * 0.86 + drop }], xf, fill: ink, ink: [ink], min: MIN.title }));
   });
   return block([...rects, ...texts]);
 }
@@ -295,7 +305,11 @@ export const pomoType: TypePart = {
   soloOver: (plan) => plan.dialect === 'photocopy',
   id: 'pomo', min: MIN,
   // the size cap; in photocopy the Paper edge switch (spec 8.2: off waives rule 4 for the title words)
-  controls: ({ scene }) => [capControl(), ...(scene.frame.startsWith('copy-') ? [paperEdge()] : [])],
+  // tracking where the title is set as strips (not on letter tiles, not in photocopy)
+  controls: ({ scene }) => {
+    const strip = !scene.frame.startsWith('copy-') && scene.items.some((i) => i.kind === 'text' && i.slot === 'title' && i.part.startsWith('line'));
+    return [capControl(), ...(scene.frame.startsWith('copy-') ? [paperEdge()] : []), ...(strip ? [trackControl(POMO_TRACK)] : [])];
+  },
   set(c, plan) {
     return plan.dialect === 'photocopy' ? copyType(c, plan) : iceType(c, plan);
   },

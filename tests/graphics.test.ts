@@ -68,13 +68,17 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
   // On the Scene this can only fail through placement: boxes and fills are set before parameters matter and
   // every draw is clipped to its box. What an extreme can break in pixels is checked in smoke (graphicLeak).
   // Here: every text variant at each end, no fallback, and the value reaches every Scene that has the graphic.
-  // Swiss's 27 graphics run in two halves, each its own test: whole, it ran within a few per cent of the 240 s limit and
-  // timed out at 243 s in a full check with one more process beside it (review R25 M6)
+  // Each style's graphics run in parts of at most PART graphics, each its own test. Swiss's 27 whole ran within a few
+  // per cent of the 240 s limit and timed out at 243 s in a full check with one more process beside it (review R25 M6),
+  // so it ran in two halves; one of those timed out again at 240 s on the two-core Pages runner (Carried R20 (from R32):
+  // the runs of d794e94 and of the R31 close). Parts of PART keep every test well under the limit on that runner.
+  const PART = 6;
   const halves = (style: string): [string, string[]][] => {
     const all = usesOf(style as never);
-    if (style !== 'swiss') return [[style, all]];
-    const h = Math.ceil(all.length / 2);
-    return [[`${style} (graphics 1 to ${h})`, all.slice(0, h)], [`${style} (graphics ${h + 1} to ${all.length})`, all.slice(h)]];
+    if (all.length <= PART) return [[style, all]];
+    const k = Math.ceil(all.length / PART), size = Math.ceil(all.length / k), out: [string, string[]][] = [];
+    for (let i = 0; i < all.length; i += size) out.push([`${style} (graphics ${i + 1} to ${Math.min(all.length, i + size)})`, all.slice(i, i + size)]);
+    return out;
   };
   for (const style of STYLE_IDS) for (const [title, uses] of halves(style)) {
     test(title, () => {

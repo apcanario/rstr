@@ -23,6 +23,12 @@ import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 import { joinWords, softBreak, wordsOf } from '../../japanese';
+import { trackControl, trackOf, type TrackRange } from '../shared/track';
+/**
+ * The chrome title's tracking (spec 10.3 Type, `type.track`; Carried R20 (from R10)), in ems. The range passes 9.2 over
+ * 200 seeds in every format with every pairing's real fonts (smoke part `track`).
+ */
+export const VAPOR_TRACK: TrackRange = { def: 0, min: -0.06, max: 0.04 };
 /** Text layers beyond the slots (spec 8.6): centred, upper case where 8.4 sets it, inside window-colour plates. */
 export const VAPOR_LEVELS: LevelSets = {
   headline: lv('display', true, 0.08, 40, 1.08, 3, 0, 'top', 'centre', 'window', true),
@@ -35,6 +41,15 @@ export const VAPOR_LEVELS: LevelSets = {
 
 
 const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
+/**
+ * Carried R20 (from R19), spec 7.1, 9.4: the chrome title's light fill on a light sky reads in cells only by its outline,
+ * many at 3.0 to 3.4:1 on Clean, so Grain's and Grunge's texture took them under 3:1 and the guard put the title back
+ * (16 and 20 of 286 text items on R19's seeds). Under those two finishes the outline also runs inside the contours, over
+ * the fill, CHROME_INNER of its width (its reach outside, and so every box, unchanged), so each cell holds more ink.
+ * VHS and Glitch leave every text pixel as Clean drew it (7.1), so they draw the title as Clean.
+ */
+export const INNER_FINISHES: readonly string[] = ['grain', 'grunge'];
+export const CHROME_INNER = 0.75;
 
 export const vaporType: TypePart = {
   levels: VAPOR_LEVELS,
@@ -45,7 +60,7 @@ export const vaporType: TypePart = {
   soloOver: () => true,
   keepOff: (g) => g.name === 'sun',
   id: 'vapor', min: MIN,
-  controls: () => [capControl()],
+  controls: ({ scene }) => [capControl(), ...(scene.items.some((i) => i.kind === 'text' && i.slot === 'title') ? [trackControl(VAPOR_TRACK)] : [])],
   set(c, plan, below) {
     const { W, m, P, T } = c;
     const tx = c.tx, force = c.fallback, B = plan.boxes, xf = plan.xf;
@@ -95,13 +110,13 @@ export const vaporType: TypePart = {
     let t: Fit | null = null, s: Fit | null = null;
     if (tOn) {
       const size = { small: 0.72, normal: 1, oversize: 1.3 }[plan.size];
-      const o = { text: upper(tx.title.v), font: T.display, maxW: inner.w, maxH: Math.max(0, (inner.h - subRoom) / (1 + 0.055 * 1.5 + 2 * OUTLINE_MIN)), start: Math.round(W * 0.14 * c.cap * size), min: MIN.title, lh: 1.08, maxLines: 4, force };
+      const o = { text: upper(tx.title.v), font: T.display, track: trackOf(c.spec, VAPOR_TRACK), maxW: inner.w, maxH: Math.max(0, (inner.h - subRoom) / (1 + 0.055 * 1.5 + 2 * OUTLINE_MIN)), start: Math.round(W * 0.14 * c.cap * size), min: MIN.title, lh: 1.08, maxLines: 4, force };
       t = fit(m, o);
       if (!t) { if (!force) return null; }
       else if (t.lines.length > 1 && !t.shortened && !o.text.includes('\n')) {
         // balance the lines (spec 8.4 centres the title; no last word left alone): the breaks that give the narrowest
         // block at the same size and line count, with at least two words on the last line where there are words to spare
-        const b = balanced(m, o.text, o.font, t.size, t.lines.length, inner.w);
+        const b = balanced(m, o.text, o.font, t.size, t.lines.length, inner.w, t.tracking);
         if (b) { const f2 = fit(m, { ...o, text: b, start: t.size }); if (f2 && f2.size === t.size && f2.lines.length === t.lines.length) t = f2; }
       }
     }
@@ -116,12 +131,13 @@ export const vaporType: TypePart = {
     const cx = inner.x + inner.w / 2;
     if (t) {
       const d = t.size * 0.055, ow = t.size * OUTLINE_MIN, top = y + d * 0.5 + ow;
-      const tInk = inkFor({ x: inner.x - d, y: top - d, w: inner.w + 2 * d, h: t.height + 2 * d }, t.size);
+      const tBox = { x: inner.x - d, y: top - d, w: inner.w + 2 * d, h: t.height + 2 * d };
+      const tInk = inkFor(tBox, t.size);
       texts.push(mkText(m, {
-        slot: 'title', part: 'chrome', font: T.display, size: t.size,
+        slot: 'title', part: 'chrome', font: T.display, size: t.size, tracking: t.tracking,
         runs: t.lines.map((l, i) => { const mt = t!.metrics[i]; return { s: l, x: cx - (mt.left + mt.right) / 2 + mt.left, y: top + t!.asc + i * t!.size * 1.08 }; }),
         fill: { kind: 'linear', em: true, x0: 0, y0: -0.75, x1: 0, y1: 0, stops: [[0, chrome], [0.48, A3], [0.52, sky1], [1, P.accent]] },
-        stroke: { paint: tInk, width: Math.max(2, t.size * OUTLINE_MIN) },
+        stroke: { paint: tInk, width: Math.max(2, t.size * OUTLINE_MIN), ...(INNER_FINISHES.includes(c.spec.finish) ? { inner: Math.max(2, t.size * OUTLINE_MIN) * CHROME_INNER } : {}) },
         echoes: [{ dx: d, dy: d, paint: P.accent }, { dx: -d * 0.5, dy: -d * 0.5, paint: A2 }],
         ink: [tInk], min: MIN.title,
       }));
@@ -172,7 +188,7 @@ export const vaporType: TypePart = {
 };
 
 /** The title's words broken onto n lines so the widest is narrowest (last line two words or more where possible), as text with line breaks; null if none fits maxW. */
-function balanced(m: Measure, text: string, font: FontRef, px: number, n: number, maxW: number): string | null {
+function balanced(m: Measure, text: string, font: FontRef, px: number, n: number, maxW: number, tracking = 0): string | null {
   const words = wordsOf(text.trim()), k = words.length;
   if (k <= n || k > 14) return null;
   // fewest breaks that cut a run of Japanese where no phrase ends first (review R32 M1; Latin breaks are all soft), then the narrowest
@@ -182,7 +198,7 @@ function balanced(m: Measure, text: string, font: FontRef, px: number, n: number
     if (left === 1) {
       const lines = [...cuts, k].map((e, i) => joinWords(words.slice(i ? cuts[i - 1] : 0, e)));
       if (k - (cuts[cuts.length - 1] ?? 0) < 2) return;
-      const w = Math.max(...lines.map((l) => inkW(m(l, font, px, 0)))), hard = cuts.filter((e) => !softBreak(words[e - 1], words[e])).length;
+      const w = Math.max(...lines.map((l) => inkW(m(l, font, px, tracking)))), hard = cuts.filter((e) => !softBreak(words[e - 1], words[e])).length;
       if (w <= maxW && (!best || hard < best.hard || (hard === best.hard && w < best.w - 1e-6))) best = { w, s: lines.join('\n'), hard };
       return;
     }

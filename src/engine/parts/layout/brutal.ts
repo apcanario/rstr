@@ -16,7 +16,8 @@
 import { isCoreFace, PAIRINGS } from '../../../data/pairings';
 import type { Rect } from '../../geom';
 import { bleed, frameFor } from '../frame';
-import { breaksFrom, brutalHeightAt, brutalLines, brutalMetrics, brutalMinHeight, blockInk, KY_MAX, KY_MIN } from '../shared/brutal';
+import { breaksFrom, brutalHeightAt, brutalLines, brutalMetrics, brutalMinHeight, blockInk, HEAVY_TRACK, KY_MAX, KY_MIN } from '../shared/brutal';
+import { tracked, trackOf } from '../shared/track';
 import { rng } from '../../rng';
 import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, type Transform } from '../types';
 import { choice, human, layoutPicker, paramChoice, sizeControl, transformControl, withDrawn, type Control, type Ranged } from '../../controls';
@@ -165,7 +166,8 @@ export function cropOf(spec: { seeds: { layout: number }; params: Record<string,
 }
 
 function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnType<LayoutPart['plan']> {
-    const { W, H, spec, m, story } = c, prm = spec.params, tx = c.tx;
+    // every measure here estimates the title's block: at the tracking the type part sets it with (Carried R20 (from R10))
+    const { W, H, spec, story } = c, m = tracked(c.m, trackOf(spec, HEAVY_TRACK)), prm = spec.params, tx = c.tx;
     // the layout stream, in a fixed order: layout, transform, tilt angle, size class, then the emphasised line
     const li = BRUTAL_LAYOUTS.indexOf(spec.pick.layout ?? '');
     const ul = c.rf(), ut = c.rf(), ua = c.rf(), us = c.rf();

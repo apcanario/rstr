@@ -139,6 +139,13 @@ function paintText1(ctx: Ctx, it: TextItem, spread: number) {
     }
     ctx.fillStyle = style(ctx, it.fill, it.size);
     ctx.fillText(r.s, 0, 0);
+    if (it.stroke?.inner) {
+      // the stroke's inner part (R20): over the fill, centred on the contours, so it reaches no further out than the outline
+      ctx.lineWidth = (2 * Math.min(it.stroke.inner, it.stroke.width)) / Math.min(sx, sy);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = style(ctx, it.stroke.paint, it.size);
+      ctx.strokeText(r.s, 0, 0);
+    }
     ctx.restore();
   }
   (ctx as any).letterSpacing = '0px';

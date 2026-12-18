@@ -318,6 +318,11 @@ export interface TypePart {
   keepOff?: (g: GraphicItem) => boolean;
   /** Text items and their plates in the plan's local frame, or null if this candidate cannot hold the text. `below` is the Scene so far (world). */
   set(c: PartCtx, plan: Plan, below: Item[]): Item[] | null;
+  /**
+   * Advanced control ids this type part leaves without effect on the plan it sets (`Plan.inert`), read by compose after
+   * `set`; `set` itself never writes the plan (Carried R20 (from R24)).
+   */
+  inertOf?(c: PartCtx, plan: Plan): string[];
   /** Its Advanced controls (spec 10.3), shown on the Type tab. */
   controls?(q: ControlQuery): Control[];
   /** It reads a title weight (spec 10.3 Type, `type.weight`, R21): the pairing is drawn with its title at that weight. */

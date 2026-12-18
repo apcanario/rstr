@@ -23,7 +23,8 @@ fails = []
 # tiles (R38: Tiles' 9.2 and tile rules over N seeds per format and mode, with a photo, picked, per palette, with marks;
 # eight layers of every level under its flag ceiling; 9.3; the photo on pixels; variety; the Modules, layout and Focus
 # controls in the app), japanese (R32: Japanese titles across and vertical, the line rule, no Japanese file requested
-# by a design with none), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# by a design with none), track (R20: the title's tracking at each end of its range in Brutalist Heavy, Postmodern ice
+# cream and Vaporwave, 9.2 over N seeds per format with every pairing's real fonts), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -43,13 +44,17 @@ R19_MIN = {'grain': 9, 'grain_each': 7, 'grunge': 14, 'grunge_mid': 0.06, 'vhs':
 # The R7 build's 9:16 export times and one 3:4 Grunge render under a 4x CPU throttle, on the machine R19 was built on,
 # are the fixture's `bench` (median of three, ms; tools/finishbase.py --bench, review R19 S2). The build was timed twice
 # (`benchRuns`); the second run is the one compared with. R7's own record of the throttled render: 1.24 s.
-# Review R19 E1: the guard's limit (under 5% of text items put back) is tested per style and per finish. Vaporwave's
-# chrome title has cells Clean reads at 3.00 to 3.10 (its type part sets the chrome just over 3:1), and any texture on
-# them takes some under; R7's own Grain and Grunge put back 16 and 25 of these 286 items. Until a row deals with it
-# (Carried), Vaporwave under Grain and Grunge is held to what R19 gives, so it cannot get worse unseen. R19 measured 21
-# and 32 when Vaporwave's pairings were not loaded; with the real fonts (R21) the bundle 7 viewer measured 16 and 20 of
-# 286, and the ceilings are those figures (review bundle 7 S3).
-GUARD_CEILING = {('vapor', 'grain'): 16, ('vapor', 'grunge'): 20}
+# Review R19 E1: the guard's limit (under 5% of text items put back) is tested per style and per finish. Until R20
+# Vaporwave under Grain and Grunge was held to measured ceilings (16 and 20 of 286: its chrome title's cells read 3.00
+# to 3.40 on Clean); R20 runs the title's outline inside the contours too under those finishes (spec 8.4, 9.4), and
+# every style and finish is held to 5%.
+# R20 (Carried R20 (from R23), R20 (from R26) item 1): the export times are held to EXPORT_WARN_X times the R7 build's
+# figures (R19 set 2x). Those figures were timed on another machine (the fixture's `bench`); the same build timed here
+# five times a case, back to back, on 17 Dec 2026 (2 cores) gave 1.57 to 2.13 x for clean Swiss Zurich (whose 41 to 56
+# ms are 26 to 38 ms of JPEG encoding, the browser's own step: convertToBlob at quality 0.92, nothing of the engine's)
+# and 2.38 and 2.80 x for Grunge Brutalist Heavy (its Grunge effect 329 and 379 ms; the quiet mask round the type 56
+# ms of it), with no code changed between the runs. Past 2x is the machine, not the engine; over 3x still prints WARN.
+EXPORT_WARN_X = 3
 # Review bundle 6 M3: the most of a style's layers the layer run may flag with real fonts, per format (spec 8.6).
 # review R27 S6: the most any one layout of Raw or Neo may take of that dialect's 300 shuffles (each draws one in three)
 DIALECT_LAYOUT_BAR = 0.45
@@ -405,6 +410,33 @@ with served() as url, browser() as b:
                     fallback_check(f'marks {level} {style} {fmt}', r, 0)
                     for f in r['failures'][:5]:
                         fail(f'marks {level} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+        # R20 (Carried R20 (from R8)): every Brutalist design gets three free marks at light, with the real fonts, over N
+        # seed sets per format, light and dark, unpinned and in Heavy (whose full-bleed accent bar took the edge strip
+        # from one design in 600 before R20's third round of marks); a design with fewer is named with the marks it got
+        for pick in [{}, {'dialect': 'heavy'}]:
+            for fmt in FORMATS:
+                r = pg.evaluate('''(o) => { const out = []; let n = 0; for (const s of window.__rstr.specs(o)) { if (n++ % 2) s.mode = 'dark';
+                  const sc = window.__rstr.scene(s), k = new Set(sc.items.filter((i) => i.kind === 'graphic' && i.layer === 'mark' && !['bar', 'card', 'label'].includes(String(i.params.kind))).map((g) => g.params.mark));
+                  if (k.size < 3) out.push({ spec: s, frame: sc.frame, transform: sc.transform, kinds: [...k] }); } return { n, few: out }; }''', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'marks': 'light', 'modes': ['light'], 'pick': pick})
+                print(f'marks light brutal {fmt:4} {pick.get("dialect", "unpinned"):8}  {r["n"]} designs, {len(r["few"])} with fewer than three free marks')
+                for x in r['few'][:5]:
+                    fail(f'marks brutal {fmt}: {len(x["kinds"])} free marks ({", ".join(x["kinds"]) or "none"}) in {x["frame"]} {x["transform"]}', x['spec'])
+    if part_on('track'):
+        # R20 (Carried R20 (from R10), spec 10.3 Type): the title's tracking in Brutalist Heavy, Postmodern ice cream and
+        # Vaporwave at each end of its range passes 9.2 over N seed sets in every format with every text variant, light
+        # and dark, with every pairing's real fonts (every pairing of the style drawn), and causes no fallback
+        for style, pick, rng_ in [('brutal', {'dialect': 'heavy'}, 'HEAVY'), ('pomo', {'dialect': 'icecream'}, 'POMO'), ('vapor', {}, 'VAPOR')]:
+            R = pg.evaluate('(k) => window.__rstr.trackRanges()[k]', rng_)
+            want = len(pg.evaluate('(s) => window.__rstr.fonts.pairings(s)', style))
+            for v in [R['min'], R['max']]:
+                for fmt in FORMATS:
+                    r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'params': {'type.track': v}, 'pick': pick})
+                    print(f'track {style:6} {v:+.2f} em {fmt:4}  {r["count"]} designs, {len(r["pairings"])} of {want} pairings, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+                    fallback_check(f'track {style} {v} {fmt}', r, 0)
+                    if len(r['pairings']) != want:
+                        fail(f'track {style} {v} {fmt}: {len(r["pairings"])} of {want} pairings drawn')
+                    for f in r['failures'][:5]:
+                        fail(f'track {style} {v} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
     if part_on('e3'):
         # row R7, finishes (spec 7.1), every style x format x finish, light and dark, Postmodern in both dialects, marks
         # on for half, and the designs review R7 found broken (E1: Glitch slid the info window from under its text;
@@ -444,7 +476,7 @@ with served() as url, browser() as b:
         # row R19 (spec 9.4): Grain, Grunge and VHS at strength 1 over 100 seeds per style against Clean on the same
         # design (finishstats.ts); thresholds R19_MIN, each the spec's figure or 1.5 times the R7 build's, whichever is
         # higher (R7_BASE, measured on commit e41f8ef: tests/fixtures/finish-r7.json). Every finish: the guard puts back
-        # fewer than 5% of text items, per style (GUARD_CEILING aside). Then Glitch's pixels on R7's test seeds are the R7
+        # fewer than 5% of text items, per style. Then Glitch's pixels on R7's test seeds are the R7
         # build's, hash for hash.
         t19 = time.time()
         for style in STYLES:
@@ -478,14 +510,10 @@ with served() as url, browser() as b:
                 fail(f'R19 {style}: VHS changes the brightness outside the text by {v:.2f} on average, under {thr["vhs"]:.2f}')
             # the guard's limit per style and per finish (review R19 E1); R7's figure on the same seeds alongside
             for f in FINISHES:
-                r7n, cap = sum(b7['restored'][f]), GUARD_CEILING.get((style, f))
-                if cap is None and (style, f) not in GUARD_CEILING:
-                    ok = back[f] < 0.05 * items
-                else:
-                    ok = cap is not None and back[f] <= cap
-                print(f'R19 {style:6} {f:6} the guard put back {back[f]}/{items} ({100 * back[f] / max(1, items):.1f}%; R7 {r7n}/{items}, {100 * r7n / max(1, items):.1f}%)' + (f'; held to R19\'s {cap} (Carried)' if (style, f) in GUARD_CEILING else ''))
-                if not ok:
-                    fail(f'R19 {style}: the guard put back {back[f]} of {items} text items under {f} ' + (f'(R19 gave {cap}; Carried)' if (style, f) in GUARD_CEILING else '(5% or more)'))
+                r7n = sum(b7['restored'][f])
+                print(f'R19 {style:6} {f:6} the guard put back {back[f]}/{items} ({100 * back[f] / max(1, items):.1f}%; R7 {r7n}/{items}, {100 * r7n / max(1, items):.1f}%)')
+                if not back[f] < 0.05 * items:
+                    fail(f'R19 {style}: the guard put back {back[f]} of {items} text items under {f} (5% or more)')
         # R21: the R7 build drew with the core fonts only (no bundle, Google out of reach), so the comparison runs in a page
         # that has only those. The longer pairing lists of R21 send the type seed of some cases to another pairing, so each
         # case is pinned to the pairing the R7 build drew (fixture glitchPairings, read by tools/r7pairings.py from a build
@@ -553,7 +581,7 @@ with served() as url, browser() as b:
     if part_on('e4'):
         # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
         # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
-        # build's figures on this machine (R7_BENCH; R19: at most twice them without a changelog line); the four tiles
+        # build's figures on this machine (R7_BENCH; R19 held them to twice, R20 to EXPORT_WARN_X times, without a changelog line); the four tiles
         # Swiss is pinned to Zurich, the design R7 timed: since R25 the layout seed draws one of four dialects, and these
         # seeds drew Programme `matrix` with twelve ridges cells, another design, not a slower engine (review R25 S8).
         # Basel, Programme and Now get a line each (Clean) with no R7 figure to compare with
@@ -571,8 +599,8 @@ with served() as url, browser() as b:
                 print(f'export 9:16 {fin:6} {style:6} {d or "":9}  total {t["total"]:6.0f} ms' + (f' ({t["total"] / was:.2f} x R7\'s {was} ms; R7 timed at {", ".join(map(str, runs7))})' if was else '') + f' (scene {t["scene"]:.0f}, paint {t["paint"]:.0f}, effect {t["effect"]:.0f}, text {t["text"]:.0f}, guard {t["guard"]:.0f}, jpeg {t["encode"]:.0f})' + (f'; copier pass alone {t["pass"]:.0f} ms' if t['pass'] else ''))
                 if t['total'] > 8000:
                     fail(f'export 9:16 {fin} {style}: {t["total"]:.0f} ms', spec)
-                if was and t['total'] > 2 * was:
-                    print(f'WARN export 9:16 {fin} {style} {d or ""}: {t["total"] / was:.2f} x the R7 build (over 2x needs a changelog line, row R19)')
+                if was and t['total'] > EXPORT_WARN_X * was:
+                    print(f'WARN export 9:16 {fin} {style} {d or ""}: {t["total"] / was:.2f} x the R7 build (over {EXPORT_WARN_X}x needs a changelog line, row R20)')
         for fin in ['clean', 'grunge', 'glitch']:
             spec = pg.evaluate('(fin) => { const x = window.__rstr.spec(); x.format = "3:4"; x.finish = fin; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; return x; }', fin)
             ts = [pg.evaluate('(s) => window.__rstr.tiles(s)', spec) for _ in range(3)][1:]
@@ -588,7 +616,7 @@ with served() as url, browser() as b:
                 b3 = pg.evaluate('(s) => window.__rstr.bench(s)', spec)
                 th = R7_BENCH.get('throttle4 3:4 grunge') if fin == 'grunge' else None
                 print(f'4x throttle 3:4 {fin:6}  four tiles in {sum(ts):.0f} ms (largest {max(ts):.0f}); one render {b3["total"]:.0f} ms' + (f' ({b3["total"] / th:.2f} x the R7 build\'s {th} ms on this machine; timed at {", ".join(str(r["bench"]["throttle4 3:4 grunge"]) for r in base7["benchRuns"])}; R7\'s own record 1.24 s)' if th else ''))
-                if th and b3['total'] > 2 * th:
+                if th and b3['total'] > EXPORT_WARN_X * th:
                     print(f'WARN 4x throttle 3:4 grunge: {b3["total"] / th:.2f} x the R7 build')
         finally:
             cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})

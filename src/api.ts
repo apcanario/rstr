@@ -1,5 +1,8 @@
 /** window.__rstr: the hook the tools use (spec 4). */
 import { PALETTES } from './data/palettes';
+import { HEAVY_TRACK } from './engine/parts/shared/brutal';
+import { POMO_TRACK } from './engine/parts/type/pomo';
+import { VAPOR_TRACK } from './engine/parts/type/vapor';
 import { libraryPalette, pickerList, shelfOf, SHELVES, type Shelf } from './data/palettes/library';
 import { filterable } from './engine/elements';
 import { GRAPHICS } from './engine/graphics';
@@ -344,6 +347,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
         return [...st.parts.ground.uses, ...st.parts.graphics.uses].map((name) => ({ name, motif: st.motifs.includes(name), pick: pickForGraphic(style, name), params: GRAPHICS[name].params }));
       },
     },
+    /** R20: the title's tracking ranges of Brutalist Heavy, Postmodern ice cream and Vaporwave (spec 10.3 Type), in ems. */
+    trackRanges: () => ({ HEAVY: HEAVY_TRACK, POMO: POMO_TRACK, VAPOR: VAPOR_TRACK }),
     fonts: {
       pairings: (style: StyleId) => PAIRINGS[style].map((p) => p.id),
       /** Wait for a pairing's fonts (at most ms): true if they all loaded. */

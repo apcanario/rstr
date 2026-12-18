@@ -69,6 +69,12 @@ interface Ctx {
   plates: RectItem[];
   /** First round: a mark goes only where no shape's ink is under it (review bundle 3 M1). */
   bare: boolean;
+  /**
+   * Third round, only where the first two left fewer than three marks (Carried R20 (from R8): Brutalist's full-bleed
+   * accent bar blocks the edge strip): the sweep also tries the spots flush beside every text, plate, rule and mark,
+   * and the barcode takes its shortest strip.
+   */
+  tight?: boolean;
 }
 
 const isMark = (i: Item): i is GraphicItem => i.kind === 'graphic' && i.layer === 'mark';
@@ -158,6 +164,13 @@ function flat(c: Ctx, b: Rect): boolean {
 const FLUSH = 12;
 function sweep(c: Ctx, w: number, h: number): Rect[] {
   const out: Rect[] = [], xs = [FLUSH, M, Math.round((c.W - w) / 4), Math.round((c.W - w) / 2), Math.round(((c.W - w) * 3) / 4), c.W - w - M, c.W - w - FLUSH];
+  if (c.tight) {
+    // flush beside each obstacle, just past the gap free() keeps (18 px from text, 6 from plates and rules, 10 from marks)
+    const near = [...c.texts.map((t) => [bb(t.quad), 19] as const), ...[...c.plates, ...c.rules].map((t) => [bb(t.quad), 7] as const), ...c.placed.map((p) => [p, 11] as const)];
+    for (const [R, g] of near) xs.push(Math.ceil(R.x + R.w + g), Math.floor(R.x - g - w));
+    const seen = new Set<number>();
+    for (let i = xs.length - 1; i >= 0; i--) if (xs[i] < FLUSH || xs[i] > c.W - w - FLUSH || seen.has(xs[i])) xs.splice(i, 1); else seen.add(xs[i]);
+  }
   for (let y = FLUSH; y + h <= c.H - FLUSH; y += 4) for (const x of xs) if (x >= 0) out.push({ x, y, w, h });
   return out;
 }
@@ -278,7 +291,7 @@ function place(c: Ctx, kind: MarkKind): GraphicItem[] {
       return b2 ? [item(c, 'crosshair', b2, {})] : [];
     }
     case 'barcode': {
-      const id = labelOf(['seed'], c.spec, c.sc.palette), bw = Math.round(between(r, 180, 260)), w = Math.max(bw, labelW(c, ['seed']));
+      const id = labelOf(['seed'], c.spec, c.sc.palette), bw0 = Math.round(between(r, 180, 260)), bw = c.tight ? 180 : bw0, w = Math.max(bw, labelW(c, ['seed']));
       const b = choose(c, spots(c, w, 58, 'any'), true, flatLabel(c, 'barcode'));
       if (b) return [item(c, 'barcode', b, { label: id, src: 'seed' })];
       // no room for the strip over its label: a short strip with the label beside it, 24 px tall (review R7 S1)
@@ -406,8 +419,8 @@ export function addMarks(sc: Scene, spec: Spec, m: Measure, P: Form): Scene {
   // on a shape reads as debris, and light allows three)
   const done = new Set<MarkKind>();
   let got = 0;
-  for (const [bare, want] of [[true, n], [false, 3]] as const) {
-    c.bare = bare;
+  for (const [bare, want, tight] of [[true, n, false], [false, 3, false], [false, 3, true]] as const) {
+    c.bare = bare; c.tight = tight;
     for (let i = 0; i < kinds.length && got < want; i++) {
       if (done.has(kinds[i])) continue;
       const g = place(c, kinds[i]);

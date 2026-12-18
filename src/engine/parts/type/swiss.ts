@@ -101,6 +101,9 @@ export const swissType: TypePart = {
     const w = weightControl(q);
     return [k, ...(w ? [w] : []), capControl(), trackControl()];
   },
+  // up the edge the title has its own strip: the subtitle has nothing to go over or under (review R10 S1). Read by
+  // compose, not written by set (Carried R20 (from R24): the set step stays pure)
+  inertOf: (c, plan) => (c.tx.title.on && !!c.tx.title.v.trim() && !!plan.titleUp && !!plan.boxes.title ? ['pos.subtitle'] : []),
   set(c, plan) {
     // Basel, Programme and Now (spec 8.1, R25) set their text by their own rules, on the same setter
     if (plan.dialect && plan.dialect !== 'zurich') return dialectType(c, plan);
@@ -255,8 +258,6 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     const font = T.serif ?? T.text;
     const room = yb - y;
     let tb: Block | null = null;
-    // up the edge the title has its own strip: the subtitle has nothing to go over or under (review R10 S1)
-    if (hasT && up) plan.inert = [...(plan.inert ?? []), 'pos.subtitle'];
     const vert = hasT && !!plan.vertical && allJp(tx.title.v);
     // an all-Japanese title set vertically (spec 8.11) in the strip: columns from its right edge, from its head; the
     // fallback sets one with no room for its columns up the strip, as any title

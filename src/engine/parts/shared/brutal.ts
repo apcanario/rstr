@@ -2,6 +2,7 @@
  * Brutalist title lines and the stretched block, shared by its layout part (to size the band) and its type part
  * (to set the title). Pure: reads nothing of either part.
  */
+import type { TrackRange } from './track';
 import type { Measure } from '../../measure';
 import type { FontRef } from '../../scene';
 import { upper } from './text';
@@ -110,3 +111,11 @@ export function brutalHeightAt(m: Measure, lines: string[], face: FontRef, iw: n
   const b = blockInk(m, lines, face, iw, gap);
   return b.ink * clamp(k, KY_MIN, KY_MAX) + b.gaps;
 }
+
+/**
+ * Heavy's title tracking (spec 10.3 Type, `type.track`; Carried R20 (from R10)), in ems: every line still spans the
+ * full width (8.3), so tracking opens or closes the letters and the line's height follows; the layout's estimates of
+ * the title's height read it too. The range passes 9.2 over 200 seeds in every format with every pairing's real fonts
+ * (smoke part `track`). Raw and Neo set their own type.
+ */
+export const HEAVY_TRACK: TrackRange = { def: 0, min: -0.08, max: 0.08 };

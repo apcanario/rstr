@@ -38,7 +38,11 @@ export interface TextItem {
    * An outline drawn under the fill. With halo: true it is an edge in the paper colour round every glyph
    * (Postmodern photocopy, spec 8.2): the fill sits on it, so rule 4 checks the fill against the halo.
    */
-  stroke?: { paint: Paint; width: number; halo?: boolean };
+  /**
+   * `inner`: the stroke also runs this many px inside the contours, drawn over the fill (Vaporwave's chrome title under
+   * Grain and Grunge, R20); never wider than `width`, so the item's box is the one it has without it.
+   */
+  stroke?: { paint: Paint; width: number; halo?: boolean; inner?: number };
   /** Offset copies drawn under the text; `halo`: the copy gets its own outline at the text's stroke width, so it
    *  reads as its own copy over what is under it (the photocopy ghost, review R6 E1). */
   echoes?: { dx: number; dy: number; paint: Paint; halo?: Paint; outline?: number }[];

@@ -1,0 +1,149 @@
+/**
+ * Row R20 (carried engineering): the title's tracking in Brutalist Heavy, Postmodern ice cream and Vaporwave (spec 10.3
+ * Type); the Swiss type part's set step leaves the plan alone (Carried R20 (from R24)); Vaporwave's chrome title under
+ * Grain and Grunge (spec 8.4, 9.4); every Brutalist design gets three light marks (Carried R20 (from R8)). On the stub
+ * measure; the same with every pairing's real fonts is in smoke (parts `track`, `e2`, `e3`).
+ */
+import { describe, expect, test } from 'vitest';
+import { advancedOf, allControls } from '../src/engine/advanced';
+import { FORMAT_LIST } from '../src/engine/formats';
+import { check } from '../src/engine/invariants';
+import { choosePairing, choosePalette, partCtx, solve } from '../src/engine/layout';
+import { stubMeasure } from '../src/engine/measure';
+import { specs } from '../src/engine/proof';
+import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
+import type { Finish, Spec, StyleId } from '../src/engine/spec';
+import { HEAVY_TRACK } from '../src/engine/parts/shared/brutal';
+import type { TrackRange } from '../src/engine/parts/shared/track';
+import { POMO_TRACK } from '../src/engine/parts/type/pomo';
+import { CHROME_INNER, INNER_FINISHES, VAPOR_TRACK } from '../src/engine/parts/type/vapor';
+import { swissType } from '../src/engine/parts/type/swiss';
+import { swissLayout } from '../src/engine/parts/layout/swiss';
+import { OUTLINE_MIN } from '../src/engine/invariants';
+
+const sceneOf = (s: Spec) => solve(s, stubMeasure).scene;
+const titles = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
+const show = (s: Spec, why: unknown) => JSON.stringify({ why, spec: s });
+
+const CASES: { style: StyleId; R: TrackRange; pick: Partial<Spec['pick']>; at200: boolean }[] = [
+  { style: 'brutal', R: HEAVY_TRACK, pick: { dialect: 'heavy' }, at200: true },
+  { style: 'pomo', R: POMO_TRACK, pick: { dialect: 'icecream' }, at200: false },
+  { style: 'vapor', R: VAPOR_TRACK, pick: {}, at200: false },
+];
+
+describe('the title\'s tracking (spec 10.3 Type, Carried R20 (from R10))', () => {
+  for (const { style, R, pick, at200 } of CASES) {
+    test(`${style}: Tracking is offered on a titled design, from ${R.min} to ${R.max} em, unset ${R.def}; each end sets the title's letters that far apart`, () => {
+      let offered = 0, n = 0;
+      for (const s of specs({ styles: [style], n: 6, variants: 'cycle', pick, modes: ['light'] })) {
+        const sc = sceneOf(s), c = allControls(advancedOf(s, sc)).find((x) => x.id === 'type.track');
+        const ts = titles(sc).filter((t) => !t.vertical);
+        // ice cream draws some titles on letter tiles, where tracking is not read (and not offered)
+        const strips = style !== 'pomo' || ts.some((t) => t.part.startsWith('line'));
+        if (!ts.length || !strips) { expect(c, show(s, 'offered with no title it reads')).toBeUndefined(); continue; }
+        n++;
+        expect(c, show(s, 'no Tracking control')).toBeTruthy();
+        if (!c || c.kind !== 'range') continue;
+        offered++;
+        expect([c.min, c.max, c.shown]).toEqual([R.min, R.max, R.def]);
+        expect(ts.every((t) => (t.tracking ?? 0) === 0), show(s, 'unset draws no tracking')).toBe(true);
+        for (const v of [R.min, R.max]) {
+          const t = { ...s, params: { 'type.track': v } }, tt = titles(sceneOf(t)).filter((x) => !x.vertical && (style !== 'pomo' || x.part.startsWith('line')));
+          expect(tt.length).toBeGreaterThan(0);
+          // px of tracking = em x the size the line is set at (Brutalist sets every line at 200 and scales it)
+          for (const x of tt) expect(x.tracking, show(t, x.part)).toBeCloseTo(v * (at200 ? 200 : x.size), 6);
+        }
+        // past the range is held to it
+        const over = titles(sceneOf({ ...s, params: { 'type.track': R.max + 1 } }))[0];
+        expect(over.tracking).toBeCloseTo(R.max * (at200 ? 200 : over.size), 6);
+      }
+      expect(offered).toBe(n);
+      expect(offered).toBeGreaterThan(3);
+    });
+
+    test(`${style}: both ends pass 9.2 with no fallback, every format, light and dark, every text variant in turn`, () => {
+      for (const v of [R.min, R.max]) {
+        let n = 0;
+        for (const s of specs({ styles: [style], n: 30, variants: 'cycle', pick, params: { 'type.track': v } })) {
+          n++;
+          const sc = sceneOf(s);
+          expect(check(sc), show(s, v)).toEqual([]);
+          expect(sc.layout, show(s, `${v}: fallback`)).not.toBe('fallback');
+        }
+        expect(n).toBe(30 * FORMAT_LIST.length * 2);
+      }
+    }, 240000);
+  }
+
+  test('not offered where the type part does not read it: Brutalist Raw and Neo, Postmodern photocopy', () => {
+    for (const [style, dialect] of [['brutal', 'raw'], ['brutal', 'neo'], ['pomo', 'photocopy']] as const) {
+      for (const s of specs({ styles: [style], n: 4, variants: 'cycle', pick: { dialect }, modes: ['light'] })) {
+        const sc = sceneOf(s);
+        expect(allControls(advancedOf(s, sc)).some((c) => c.id === 'type.track'), show(s, dialect)).toBe(false);
+        // and setting it changes nothing there
+        expect(JSON.stringify(sceneOf({ ...s, params: { 'type.track': 0.05 } }).items)).toBe(JSON.stringify(sc.items));
+      }
+    }
+  });
+});
+
+describe('the Swiss type part does not write the plan (Carried R20 (from R24))', () => {
+  test('a title up the edge: set leaves plan.inert as it found it; the part names pos.subtitle by inertOf, and the Scene lists it', () => {
+    let up = 0;
+    for (const s of specs({ styles: ['swiss'], n: 40, variants: 'cycle', pick: { dialect: 'zurich', layout: 'vertical' }, modes: ['light'] })) {
+      const sc = sceneOf(s);
+      if (sc.layout === 'fallback') continue;
+      const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), Number(sc.layout.slice(1)));
+      const plan = swissLayout.plan(c)!;
+      if (!plan.titleUp || !c.tx.title.on || !c.tx.title.v.trim()) continue;
+      up++;
+      const before = JSON.stringify(plan.inert ?? null);
+      swissType.set(c, plan, []);
+      expect(JSON.stringify(plan.inert ?? null), show(s, 'set wrote plan.inert')).toBe(before);
+      expect(swissType.inertOf!(c, plan)).toEqual(['pos.subtitle']);
+      expect(sc.inert ?? [], show(s, 'Scene')).toContain('pos.subtitle');
+    }
+    expect(up).toBeGreaterThan(5);
+  });
+});
+
+describe('Vaporwave\'s chrome title under a finish (spec 8.4, 9.4; Carried R20 (from R19))', () => {
+  test('under Grain and Grunge the outline also runs inside the contours; no box moves; Clean, VHS and Glitch draw it as Clean does', () => {
+    let n = 0;
+    for (const s of specs({ styles: ['vapor'], n: 8, variants: 'cycle' })) {
+      const clean = sceneOf(s), t0 = titles(clean)[0];
+      if (!t0) continue;
+      n++;
+      expect(t0.stroke?.inner).toBeUndefined();
+      for (const f of ['grain', 'grunge', 'vhs', 'glitch'] as Finish[]) {
+        const sc = sceneOf({ ...s, finish: f }), t = titles(sc)[0];
+        // every item's box is Clean's
+        expect(JSON.stringify(sc.items.map((i) => i.quad)), show(s, f)).toBe(JSON.stringify(clean.items.map((i) => i.quad)));
+        if (INNER_FINISHES.includes(f)) {
+          expect(t.stroke!.inner, show(s, f)).toBeCloseTo(Math.max(2, t.size * OUTLINE_MIN) * CHROME_INNER, 6);
+          // never past the outline's own reach
+          expect(t.stroke!.inner!).toBeLessThanOrEqual(t.stroke!.width);
+        } else expect(JSON.stringify(t), show(s, f)).toBe(JSON.stringify(t0));
+      }
+    }
+    expect(n).toBeGreaterThan(20);
+    expect([...INNER_FINISHES].sort()).toEqual(['grain', 'grunge']);
+  });
+});
+
+describe('light marks on Brutalist (spec 7.2; Carried R20 (from R8))', () => {
+  const freeKinds = (sc: Scene) => new Set(sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer === 'mark' && !['bar', 'card', 'label'].includes(String(i.params.kind))).map((g) => g.params.mark));
+  for (const pick of [{}, { dialect: 'heavy' as const }]) {
+    test(`three or more on every design, ${pick.dialect ?? 'unpinned'}, 200 seed sets per format, light and dark; a design with fewer is named`, () => {
+      const few: string[] = [];
+      let n = 0;
+      for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', marks: 'light', modes: ['light'], pick })) {
+        if (n++ % 2) s.mode = 'dark';
+        const sc = sceneOf(s), k = freeKinds(sc);
+        if (k.size < 3) few.push(`${s.format} ${sc.frame} ${sc.transform} ${[...k].join('+') || 'none'} ${JSON.stringify(s.seeds)}`);
+      }
+      expect(n).toBe(200 * FORMAT_LIST.length);
+      expect(few).toEqual([]);
+    }, 240000);
+  }
+});

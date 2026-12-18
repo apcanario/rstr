@@ -6,7 +6,7 @@ import type { Slot } from './spec';
 
 export interface TextIn {
   slot: Slot; part: string; font: FontRef; size: number; tracking?: number; runs: Run[]; xf?: Xf; clip?: Rect;
-  fill: Paint; stroke?: { paint: Paint; width: number; halo?: boolean }; echoes?: { dx: number; dy: number; paint: Paint; halo?: Paint; outline?: number }[];
+  fill: Paint; stroke?: { paint: Paint; width: number; halo?: boolean; inner?: number }; echoes?: { dx: number; dy: number; paint: Paint; halo?: Paint; outline?: number }[];
   ink: string[]; min: number; group?: string; waive?: number[]; hollow?: true; lineFill?: 'outline' | 'split';
   /** A vertical title's columns (spec 8.11). */
   vertical?: string[];
