@@ -277,7 +277,7 @@ describe('R8: the band and the marks (Carried R8 from R13 and from R7)', () => {
   // Carried R12 (from R8) (1), then R20 (from R8): the full-bleed bar blocked the edge strip of one seed set in 3:4 and A.
   // R20's third round of marks (flush beside what blocks the sweep) gives it, and every design, three
   test('light marks: three or more on every Brutalist design of 800, never none', () => {
-    let other = 0, n = 0;
+    let n = 0;
     const fewOf: string[] = [];
     for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', marks: 'light', modes: ['light'] })) {
       n++;
@@ -286,13 +286,11 @@ describe('R8: the band and the marks (Carried R8 from R13 and from R7)', () => {
       expect(kinds.size, JSON.stringify(s.seeds)).toBeGreaterThan(0);
       if (kinds.size < 3) {
         fewOf.push(`${s.format} ${sc.layout} ${sc.transform} ${JSON.stringify(s.seeds)}`);
-        other++;
       }
     }
     console.log(`R8 marks: ${fewOf.length} of ${n} Brutalist designs with fewer than three light marks: ${fewOf.join('; ')}`);
     expect(n).toBe(200 * FORMAT_LIST.length);
     expect(fewOf).toEqual([]);
-    expect(other).toBe(0);
   }, 120000);
 });
 

@@ -27,8 +27,8 @@ import { bounds, overlaps, pad, rectQuad, type Rect } from './geom';
 import type { Time } from './graphics/clock';
 import type { Ctx } from './graphics/types';
 import { choosePalette } from './layout';
-import { knockText, paint, paintText, textSpan } from './paint';
-import { base, surfaceLike, viewOf, type View } from './view';
+import { innerCellsOf, knockText, paint, paintText, setInnerCells, textSpan, type InnerCell } from './paint';
+import { base, setView, surfaceLike, viewOf, type View } from './view';
 import { mix, noiseAt, rng, shuffle, type Rng } from './rng';
 import type { GraphicItem, Item, Scene, TextItem } from './scene';
 import type { Finish, Spec } from './spec';
@@ -778,6 +778,74 @@ export function cleanOf(ctx: Ctx, sc: Scene, t: Time | null): Ctx {
 }
 
 /**
+ * Review R20 E1 (spec 8.4, 9.4): under Grain and Grunge Vaporwave's chrome title may take an inner outline (its
+ * `stroke.inner`, over the fill, centred on the contours), but only in the cells that need it, so the chrome fill and a
+ * face's inline stay. Each cell of the title is read on Clean as the guard reads it (its grid at 1x, ink against ring);
+ * a cell under INNER_TARGET takes the narrowest of INNER_STEPS that brings it to INNER_TARGET while leaving at least
+ * INNER_KEEP of the cell's fill pixels as Clean drew them; where none does, the step that reads highest within that
+ * keep, if it reads higher than none; else none (the guard is the net). Decided once per text item at 1x, so every
+ * export size and every strip draws the same cells.
+ */
+export const INNER_TARGET = 3.5, INNER_KEEP = 0.6;
+/** The inner widths tried, as shares of the item's `stroke.inner`. */
+export const INNER_STEPS = [0.25, 0.5, 0.75, 1];
+/** Choose the chrome title's inner cells for every text item of sc that has `stroke.inner` (once per item). No canvas: none. */
+export function chromeCells(sc: Scene): void {
+  const items = texts(sc).filter((it) => it.stroke?.inner && !innerCellsOf(it));
+  if (!items.length || (typeof OffscreenCanvas === 'undefined' && typeof document === 'undefined')) return;
+  for (const it of items) setInnerCells(it, innerFor(sc, it).cells);
+}
+/** What chromeCells decides for one item, with each cell's reading (for the tools): the cells drawn, and per cell of the grid
+ *  the ratio on Clean with no inner outline, the ratio as drawn, and the share of its fill pixels kept. */
+export function innerFor(sc: Scene, it: TextItem): { cells: InnerCell[]; per: { clean: number | null; drawn: number | null; kept: number; fill: number; width: number }[] } {
+  const id: View = { sx: 1, sy: 1, ox: 0, oy: 0, W: sc.w, H: sc.h, top: 0 }, G = gridOfItem(it, id, RING);
+  const rx = Math.max(0, G.gx0), ry = Math.max(0, G.gy0), rw = Math.min(sc.w, G.gx1) - rx, rh = Math.min(sc.h, G.gy1) - ry;
+  if (rw <= 0 || rh <= 0 || !it.stroke?.inner) return { cells: [], per: [] };
+  const v: View = { ...id, ox: -rx, oy: -ry };
+  const region = (): Ctx => { const c = blank(rw, rh); setView(c.canvas as OffscreenCanvas, v); base(c); return c; };
+  const mask = region(), fm = region(), R = gridOfItem(it, v, RING), n = R.cw * R.ch;
+  paintText(fm, { ...it, fill: MASK, stroke: it.hollow && it.stroke ? { ...it.stroke, paint: MASK } : undefined, echoes: undefined });
+  const F = fm.getImageData(0, 0, rw, rh).data, fill = new Float64Array(n);
+  const cellOf = (x: number, y: number) => Math.floor((y - R.gy0) / R.c) * R.cw + Math.floor((x - R.gx0) / R.c);
+  for (let y = 0, i = 3; y < rh; y++) for (let x = 0; x < rw; x++, i += 4) if (F[i] === 255) fill[cellOf(x, y)]++;
+  // Clean with the item's inner outline at each step (step 0: none), over the whole cell grid
+  const steps = [0, ...INNER_STEPS.map((f) => f * it.stroke!.inner!)];
+  const reads: (number | null)[][] = [], kept: Float64Array[] = [];
+  let D0: Uint8ClampedArray | null = null;
+  for (const w of steps) {
+    const c = region(), tmp: TextItem = { ...it };
+    if (w > 0) setInnerCells(tmp, [{ x: -1e6, y: -1e6, w: 2e6, h: 2e6, width: w }]);
+    paint(c, { ...sc, items: sc.items.map((x) => (x === it ? tmp : x)) }, null);
+    reads.push(readingOf(cellSums(c, mask, it))?.cells ?? new Array(n).fill(null));
+    const D = c.getImageData(0, 0, rw, rh).data, k = new Float64Array(n);
+    D0 ??= D;
+    for (let y = 0, i = 0; y < rh; y++) for (let x = 0; x < rw; x++, i += 4) {
+      if (F[i + 3] !== 255) continue;
+      if (Math.max(Math.abs(D[i] - D0[i]), Math.abs(D[i + 1] - D0[i + 1]), Math.abs(D[i + 2] - D0[i + 2])) <= 16) k[cellOf(x, y)]++;
+    }
+    kept.push(k);
+  }
+  const cells: InnerCell[] = [], per: { clean: number | null; drawn: number | null; kept: number; fill: number; width: number }[] = [];
+  for (let j = 0; j < n; j++) {
+    const keepOf = (s: number) => (fill[j] ? kept[s][j] / fill[j] : 1), r0 = reads[0][j];
+    let pick = 0;
+    if (r0 != null && r0 < INNER_TARGET) {
+      let best = 0;
+      for (let s = 1; s < steps.length; s++) {
+        const r = reads[s][j];
+        if (r == null || keepOf(s) < INNER_KEEP) continue;
+        if (r >= INNER_TARGET) { best = s; break; }
+        if (r > (reads[best][j] ?? 0)) best = s;
+      }
+      pick = best;
+    }
+    per.push({ clean: r0, drawn: reads[pick][j], kept: keepOf(pick), fill: fill[j], width: steps[pick] });
+    if (pick) cells.push({ x: G.gx0 + (j % R.cw) * R.c, y: G.gy0 + Math.floor(j / R.cw) * R.c, w: R.c, h: R.c, width: steps[pick] });
+  }
+  return { cells, per };
+}
+
+/**
  * The guard of spec 7.1: no finish takes a text item under 3:1. Every text item is read in cells on the finished
  * canvas; where any cell is under 3:1, or the whole item is, it is read again on Clean, and put back as Clean drew
  * it if `tooLow` says the finish took it there; then every item not put back is read again, since putting back an
@@ -900,6 +968,7 @@ export function finishBody(ctx: Ctx, sc: Scene, spec: Spec, t: Time | null, rep:
   if (f === 'clean') { paint(ctx, sc, t); rep.paint = now() - t0; return null; }
   let clean: Ctx | null = null;
   if (f === 'grain' || f === 'grunge') {
+    chromeCells(sc);
     paint(ctx, sc, t, f === 'grunge' ? { spread: SPREAD * k } : {});
     rep.paint = now() - t0; t0 = now();
     const ga = f === 'grunge' ? grungeArgs(sc, v) : null, qm = f === 'grunge' ? quietMask(sc, ctx) : null;

@@ -72,11 +72,28 @@ export function textSpan(it: TextItem, pad: number): [number, number] {
   return [Math.min(...ys) - r, Math.max(...ys) + r];
 }
 
+/**
+ * Where a text item's inner outline is drawn (`stroke.inner`, Vaporwave's chrome title under Grain and Grunge; review R20
+ * E1): cells in scene px, each with the inner width it takes. Set by finish.ts (`chromeCells`), which reads every cell of
+ * the title on Clean; an item with no entry draws no inner outline, so the fill is never covered where it is not needed.
+ */
+export interface InnerCell { x: number; y: number; w: number; h: number; width: number; }
+const innerCells = new WeakMap<TextItem, InnerCell[]>();
+export const setInnerCells = (it: TextItem, cells: InnerCell[]): void => { innerCells.set(it, cells); };
+export const innerCellsOf = (it: TextItem): InnerCell[] | undefined => innerCells.get(it);
+function byWidth(cells: InnerCell[]): [number, InnerCell[]][] {
+  const m = new Map<number, InnerCell[]>();
+  for (const c of cells) if (c.width > 0) { const a = m.get(c.width); if (a) a.push(c); else m.set(c.width, [c]); }
+  return [...m.entries()].sort((a, b) => a[0] - b[0]);
+}
+
 /** spread: grunge's ink spread (spec 7.1), an outline of the fill's own colour this many px wide at part strength. */
 export function paintText(ctx: Ctx, it: TextItem, spread = 0) {
   banded(ctx, (c) => paintText1(c, it, spread), textSpan(it, spread));
 }
 function paintText1(ctx: Ctx, it: TextItem, spread: number) {
+  // the chrome title's inner outline (review R20 E1): the cells it is drawn in, clipped in scene px (T0: before place)
+  const cells = it.stroke?.inner ? innerCells.get(it) : undefined, T0 = cells?.length && typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
   ctx.save();
   place(ctx, it.xf);
   ctx.font = fontCss(it.font, it.size);
@@ -139,12 +156,23 @@ function paintText1(ctx: Ctx, it: TextItem, spread: number) {
     }
     ctx.fillStyle = style(ctx, it.fill, it.size);
     ctx.fillText(r.s, 0, 0);
-    if (it.stroke?.inner) {
-      // the stroke's inner part (R20): over the fill, centred on the contours, so it reaches no further out than the outline
-      ctx.lineWidth = (2 * Math.min(it.stroke.inner, it.stroke.width)) / Math.min(sx, sy);
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = style(ctx, it.stroke.paint, it.size);
-      ctx.strokeText(r.s, 0, 0);
+    if (cells?.length && T0 && it.stroke) {
+      // the stroke's inner part (R20, review R20 E1): over the fill, centred on the contours, so it reaches no further out
+      // than the outline; only in the cells chromeCells chose, each at its own width (clipped in scene px)
+      const m = ctx.getTransform();
+      for (const [w, cs] of byWidth(cells)) {
+        ctx.save();
+        ctx.setTransform(T0);
+        ctx.beginPath();
+        for (const c of cs) ctx.rect(c.x, c.y, c.w, c.h);
+        ctx.clip();
+        ctx.setTransform(m);
+        ctx.lineWidth = (2 * Math.min(w, it.stroke.inner ?? 0, it.stroke.width)) / Math.min(sx, sy);
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = style(ctx, it.stroke.paint, it.size);
+        ctx.strokeText(r.s, 0, 0);
+        ctx.restore();
+      }
     }
     ctx.restore();
   }

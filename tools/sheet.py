@@ -240,6 +240,34 @@ with served() as url, browser() as b:
                 rows.append(cells)
             strip(rows, h=520).save(os.path.join(OUT, f'{kind}-{v}.jpg'), quality=85)
             print('wrote', f'shots/{kind}-{v}.jpg')
+    # review R20 E1: every Vaporwave pairing, Clean against Grain, light and dark, on one design (title-sky, 3:4): the
+    # chrome title must keep its fill and inline under Grain (its inner outline only where a cell needs it)
+    vrows = []
+    for mode in ['light', 'dark']:
+        for fin in ['clean', 'grain']:
+            cells = []
+            for pid in pg.evaluate('() => window.__rstr.fonts.pairings("vapor")'):
+                spec = pg.evaluate('([p, m, f]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = "3:4"; x.mode = m; x.finish = f; x.marks = "off"; x.seeds = {layout: 7, colour: 7, graphic: 7, type: 7}; x.pick = {palette: null, pairing: p, motif: null, layout: "title-sky", dialect: null}; x.params = {}; return x; }', [pid, mode, fin])
+                cells.append((img(pg, spec), f'{pid} {mode} {fin}'))
+            vrows.append(cells)
+    strip(vrows, h=420).save(os.path.join(OUT, 'finish-vapor-pairings.jpg'), quality=85)
+    print('wrote shots/finish-vapor-pairings.jpg')
+    # review R20 S3: the title's tracking at each end of its range and at 0 (spec 10.3 Type), Brutalist Heavy, Postmodern
+    # ice cream and Vaporwave, three seed sets, 3:4 and 9:16: one row per style and value. The scripts prove the ranges
+    # legal; whether the ends look right is Pedro's eye
+    trows = []
+    for style, d, key in [('brutal', 'heavy', 'HEAVY'), ('pomo', 'icecream', 'POMO'), ('vapor', None, 'VAPOR')]:
+        R = pg.evaluate('(k) => window.__rstr.trackRanges()[k]', key)
+        for v in [R['min'], 0, R['max']]:
+            cells = []
+            for k in range(3):
+                for fmt in ['3:4', '9:16']:
+                    spec = pg.evaluate('([s, d, v, k, f]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = k % 2 ? "dark" : "light"; x.finish = "clean"; x.marks = "off"; x.seeds = {layout: 9100 + k * 7919, colour: 9200 + k * 104729, graphic: 9300 + k * 1299709, type: 9400 + k * 31}; x.pick = {palette: null, pairing: null, motif: null, layout: null, dialect: d}; x.params = v ? {"type.track": v} : {}; return x; }', [style, d, v, k, fmt])
+                    pair = pg.evaluate('(s) => window.__rstr.scene(s).pairing', spec)
+                    cells.append((img(pg, spec), f'{style} {v:+.2f} em {fmt} {pair}'))
+            trows.append(cells)
+    strip(trows, h=420).save(os.path.join(OUT, 'tracking.jpg'), quality=85)
+    print('wrote shots/tracking.jpg')
     # Postmodern per dialect (R6): 12 designs across the formats, light and dark alternating
     for d in ['icecream', 'photocopy']:
         rows = []

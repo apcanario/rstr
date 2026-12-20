@@ -54,7 +54,14 @@ R19_MIN = {'grain': 9, 'grain_each': 7, 'grunge': 14, 'grunge_mid': 0.06, 'vhs':
 # ms are 26 to 38 ms of JPEG encoding, the browser's own step: convertToBlob at quality 0.92, nothing of the engine's)
 # and 2.38 and 2.80 x for Grunge Brutalist Heavy (its Grunge effect 329 and 379 ms; the quiet mask round the type 56
 # ms of it), with no code changed between the runs. Past 2x is the machine, not the engine; over 3x still prints WARN.
+# 3x also hides a real slowdown of up to 50% on those cases; the close of R20 says so in the changelog (review R20 S2).
 EXPORT_WARN_X = 3
+# Review R20 E1: the least share of the chrome title's fill (each title, and each cell its inner outline is drawn in) that
+# Grain and Grunge's inner outline must leave as Clean drew it: finish.ts INNER_KEEP
+CHROME_KEEP = 0.6
+# Review R20 S1: the 4x-throttle 3:4 Grunge render was not timed again in R20, so its WARN stays at R19's 2x
+# (it read 2.02x in bundle 14 and 2.16x in the R20 review's run, over the line: the WARN prints).
+THROTTLE_WARN_X = 2
 # Review bundle 6 M3: the most of a style's layers the layer run may flag with real fonts, per format (spec 8.6).
 # review R27 S6: the most any one layout of Raw or Neo may take of that dialect's 300 shuffles (each draws one in three)
 DIALECT_LAYOUT_BAR = 0.45
@@ -412,15 +419,16 @@ with served() as url, browser() as b:
                         fail(f'marks {level} {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
         # R20 (Carried R20 (from R8)): every Brutalist design gets three free marks at light, with the real fonts, over N
         # seed sets per format, light and dark, unpinned and in Heavy (whose full-bleed accent bar took the edge strip
-        # from one design in 600 before R20's third round of marks); a design with fewer is named with the marks it got
-        for pick in [{}, {'dialect': 'heavy'}]:
+        # from one design in 600 before R20's third round of marks); a design with fewer is named with the marks it got.
+        # Review R20 M3: at full too (the same rounds place the free marks; the containers are not counted)
+        for level, pick in [(lv, p) for lv in ['light', 'full'] for p in [{}, {'dialect': 'heavy'}]]:
             for fmt in FORMATS:
                 r = pg.evaluate('''(o) => { const out = []; let n = 0; for (const s of window.__rstr.specs(o)) { if (n++ % 2) s.mode = 'dark';
                   const sc = window.__rstr.scene(s), k = new Set(sc.items.filter((i) => i.kind === 'graphic' && i.layer === 'mark' && !['bar', 'card', 'label'].includes(String(i.params.kind))).map((g) => g.params.mark));
-                  if (k.size < 3) out.push({ spec: s, frame: sc.frame, transform: sc.transform, kinds: [...k] }); } return { n, few: out }; }''', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'marks': 'light', 'modes': ['light'], 'pick': pick})
-                print(f'marks light brutal {fmt:4} {pick.get("dialect", "unpinned"):8}  {r["n"]} designs, {len(r["few"])} with fewer than three free marks')
+                  if (k.size < 3) out.push({ spec: s, frame: sc.frame, transform: sc.transform, kinds: [...k] }); } return { n, few: out }; }''', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'marks': level, 'modes': ['light'], 'pick': pick})
+                print(f'marks {level:5} brutal {fmt:4} {pick.get("dialect", "unpinned"):8}  {r["n"]} designs, {len(r["few"])} with fewer than three free marks')
                 for x in r['few'][:5]:
-                    fail(f'marks brutal {fmt}: {len(x["kinds"])} free marks ({", ".join(x["kinds"]) or "none"}) in {x["frame"]} {x["transform"]}', x['spec'])
+                    fail(f'marks {level} brutal {fmt}: {len(x["kinds"])} free marks ({", ".join(x["kinds"]) or "none"}) in {x["frame"]} {x["transform"]}', x['spec'])
     if part_on('track'):
         # R20 (Carried R20 (from R10), spec 10.3 Type): the title's tracking in Brutalist Heavy, Postmodern ice cream and
         # Vaporwave at each end of its range passes 9.2 over N seed sets in every format with every text variant, light
@@ -578,10 +586,33 @@ with served() as url, browser() as b:
             fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} Postmodern and Vaporwave test seeds (cases {moved[:8]})')
         else:
             print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s Postmodern and Vaporwave test seeds ({len(gcases) - len(keep)} Swiss and Brutalist cases against their own baselines, since R24 and R26), each with the pairing R7 drew')
+        # review R20 E1: Vaporwave's chrome title keeps its fill under Grain and Grunge. Its inner outline is drawn only in
+        # the cells Clean reads under INNER_TARGET, at the narrowest width that reaches it while leaving INNER_KEEP of the
+        # cell's fill as Clean drew it (finish.ts chromeCells). Read at 1x per cell (window.__rstr.chromeProof): over the
+        # R19 seeds and over every pairing (title-sky, 3:4, light and dark), every cell drawn keeps at least CHROME_KEEP of
+        # its fill and every title at least CHROME_KEEP of its whole fill; the cells raised and the lowest ratio are printed
+        tc = time.time()
+        cases = [dict(x, finish=f) for x in r19_specs(pg, 'vapor') for f in ['grain', 'grunge']]
+        cases += [pg.evaluate('([p, m, f]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = "3:4"; x.mode = m; x.finish = f; x.marks = "off"; x.seeds = {layout: 7, colour: 7, graphic: 7, type: 7}; x.pick = {palette: null, pairing: p, motif: null, layout: "title-sky", dialect: null}; x.params = {}; return x; }', [pid, m, f])
+                  for pid in pg.evaluate('() => window.__rstr.fonts.pairings("vapor")') for m in ['light', 'dark'] for f in ['grain', 'grunge']]
+        agg = {'titles': 0, 'cells': 0, 'low': 0, 'raised': 0, 'drawn': 0}
+        kmin, cmin, dmin = 1, 1, 99
+        for spec in cases:
+            c = pg.evaluate('(s) => window.__rstr.chromeProof(s)', spec)
+            if not c:
+                continue
+            agg['titles'] += 1
+            for k in ['cells', 'low', 'raised', 'drawn']:
+                agg[k] += c[k]
+            kmin, cmin, dmin = min(kmin, c['kept']), min(cmin, c['keptMin']), min(dmin, c['minDrawn'])
+            if c['kept'] < CHROME_KEEP or (c['drawn'] and c['keptMin'] < CHROME_KEEP - 0.005):
+                fail(f'R20 chrome title: keeps {100 * c["kept"]:.0f}% of its fill ({100 * c["keptMin"]:.0f}% in its worst cell) under {spec["finish"]}, under {100 * CHROME_KEEP:.0f}%', spec)
+        print(f'R20 chrome title under Grain and Grunge: {agg["titles"]} titles, {agg["cells"]} cells read, {agg["low"]} under the target on Clean, {agg["raised"]} of them raised to it, inner outline in {agg["drawn"]} cells; least fill kept {100 * kmin:.0f}% of a title, {100 * cmin:.0f}% of a cell drawn; lowest cell as drawn {dmin:.2f}:1 ({time.time() - tc:.0f} s)')
     if part_on('e4'):
         # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
         # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
-        # build's figures on this machine (R7_BENCH; R19 held them to twice, R20 to EXPORT_WARN_X times, without a changelog line); the four tiles
+        # build's figures (R7_BENCH, timed on another machine, the one R19 was built on; R19 held them to twice, R20 to
+        # EXPORT_WARN_X times for these 9:16 exports, with its reasons above and a line in the changelog); the four tiles
         # Swiss is pinned to Zurich, the design R7 timed: since R25 the layout seed draws one of four dialects, and these
         # seeds drew Programme `matrix` with twelve ridges cells, another design, not a slower engine (review R25 S8).
         # Basel, Programme and Now get a line each (Clean) with no R7 figure to compare with
@@ -615,9 +646,9 @@ with served() as url, browser() as b:
                 ts = pg.evaluate('(s) => window.__rstr.tiles(s)', spec)
                 b3 = pg.evaluate('(s) => window.__rstr.bench(s)', spec)
                 th = R7_BENCH.get('throttle4 3:4 grunge') if fin == 'grunge' else None
-                print(f'4x throttle 3:4 {fin:6}  four tiles in {sum(ts):.0f} ms (largest {max(ts):.0f}); one render {b3["total"]:.0f} ms' + (f' ({b3["total"] / th:.2f} x the R7 build\'s {th} ms on this machine; timed at {", ".join(str(r["bench"]["throttle4 3:4 grunge"]) for r in base7["benchRuns"])}; R7\'s own record 1.24 s)' if th else ''))
-                if th and b3['total'] > EXPORT_WARN_X * th:
-                    print(f'WARN 4x throttle 3:4 grunge: {b3["total"] / th:.2f} x the R7 build')
+                print(f'4x throttle 3:4 {fin:6}  four tiles in {sum(ts):.0f} ms (largest {max(ts):.0f}); one render {b3["total"]:.0f} ms' + (f' ({b3["total"] / th:.2f} x the R7 build\'s {th} ms, timed on another machine; timed at {", ".join(str(r["bench"]["throttle4 3:4 grunge"]) for r in base7["benchRuns"])}; R7\'s own record 1.24 s)' if th else ''))
+                if th and b3['total'] > THROTTLE_WARN_X * th:
+                    print(f'WARN 4x throttle 3:4 grunge: {b3["total"] / th:.2f} x the R7 build (over {THROTTLE_WARN_X}x)')
         finally:
             cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
         # 9.2 rule 6: exports are JPEG or PNG of exactly the format's pixels

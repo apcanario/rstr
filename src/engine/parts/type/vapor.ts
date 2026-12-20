@@ -41,8 +41,9 @@ const MIN = { title: 40, subtitle: 16, info: 16, caption: 16 };
  * Carried R20 (from R19), spec 7.1, 9.4: the chrome title's light fill on a light sky reads in cells only by its outline,
  * many at 3.0 to 3.4:1 on Clean, so Grain's and Grunge's texture took them under 3:1 and the guard put the title back
  * (16 and 20 of 286 text items on R19's seeds). Under those two finishes the outline also runs inside the contours, over
- * the fill, CHROME_INNER of its width (its reach outside, and so every box, unchanged), so each cell holds more ink.
- * VHS and Glitch leave every text pixel as Clean drew it (7.1), so they draw the title as Clean.
+ * the fill, at most CHROME_INNER of its width (its reach outside, and so every box, unchanged), so each cell holds more
+ * ink. Review R20 E1: only in the cells that need it, at the narrowest width that does, keeping the fill (finish.ts
+ * chromeCells); this part only marks the title as able to take it. VHS and Glitch leave every text pixel as Clean drew it (7.1), so they draw the title as Clean.
  */
 export const INNER_FINISHES: readonly string[] = ['grain', 'grunge'];
 export const CHROME_INNER = 0.75;
@@ -56,6 +57,8 @@ export const vaporType: TypePart = {
   soloOver: () => true,
   keepOff: (g) => g.name === 'sun',
   id: 'vapor', min: MIN,
+  // Tracking on any design with a title (review R20 M5): Vaporwave has no vertical title today, so every title is set in
+  // lines across; ice cream and Heavy check that, and a vertical chrome title would have to too
   controls: ({ scene }) => [capControl(), ...(scene.items.some((i) => i.kind === 'text' && i.slot === 'title') ? [trackControl(VAPOR_TRACK)] : [])],
   set(c, plan, below) {
     const { W, m, P, T } = c;

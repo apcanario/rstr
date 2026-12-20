@@ -6,7 +6,7 @@ import { bounds, contains, overlaps } from './geom';
 import type { Ctx } from './graphics/types';
 import { behind, haloOf, inkOf } from './invariants';
 import { clearTreated, knockText, paint, paintText, treatedBox } from './paint';
-import { CELL, CELL_MIN, CELL_PX, RING, paintFinished, textContrast, tooLow } from './finish';
+import { CELL, CELL_MIN, CELL_PX, RING, chromeCells, innerFor, INNER_TARGET, paintFinished, textContrast, tooLow } from './finish';
 import { contrast, needRatio, toHex } from './colour';
 import { browserMeasure, scene as sceneOf } from './index';
 import type { Use } from './layout';
@@ -189,6 +189,8 @@ export function finishProof(spec: Spec, use: Use = {}): { items: number; inkPx: 
   const [W, H] = FORMATS[spec.format];
   const sc = sceneOf(spec, browserMeasure(), use);
   const a = canvas(W, H), raw = canvas(W, H), b = canvas(W, H), mask = canvas(W, H), fillMask = canvas(W, H), ring = canvas(W, H);
+  // Clean with the same title (review R20 E1, S6): the chrome title's inner cells are part of the composed image
+  chromeCells(sc);
   paint(a, sc);
   paintFinished(raw, sc, spec, null, { guard: false });
   const rep = paintFinished(b, sc, spec);
@@ -227,6 +229,32 @@ export function finishProof(spec: Spec, use: Use = {}): { items: number; inkPx: 
     if (cb) low.push({ part, ...cb });
   }
   return { items, inkPx, inkDiff, maxDelta, ringDiff, ringMax, byPart, rawLow, low, restored: rep.restored };
+}
+
+/**
+ * Review R20 E1: the chrome title under Grain and Grunge keeps its fill. For every text item of the spec's Scene with an
+ * inner outline (`stroke.inner`), its cells read at 1x as chromeCells reads them: `cells` read (enough ink and ring),
+ * `low` those Clean with no inner outline reads under INNER_TARGET, `raised` those of them the inner outline brings to
+ * INNER_TARGET, `minDrawn` the lowest ratio as drawn, `kept` the share of the title's fill pixels left as Clean drew them
+ * (over the whole title) and `keptMin` the least share in any cell the inner outline is drawn in, `drawn` how many cells it
+ * is drawn in. Null when the Scene has no such item.
+ */
+export function chromeProof(spec: Spec, use: Use = {}): { cells: number; low: number; raised: number; minDrawn: number; kept: number; keptMin: number; drawn: number } | null {
+  const sc = sceneOf(spec, browserMeasure(), use);
+  const its = sc.items.filter((i): i is TextItem => i.kind === 'text' && !!i.stroke?.inner);
+  if (!its.length) return null;
+  let cells = 0, low = 0, raised = 0, minDrawn = Infinity, keptPx = 0, fillPx = 0, keptMin = 1, drawn = 0;
+  for (const it of its) {
+    for (const c of innerFor(sc, it).per) {
+      fillPx += c.fill; keptPx += c.kept * c.fill;
+      if (c.width > 0) { drawn++; if (c.fill) keptMin = Math.min(keptMin, c.kept); }
+      if (c.clean == null) continue;
+      cells++;
+      if (c.clean < INNER_TARGET) { low++; if (c.drawn != null && c.drawn >= INNER_TARGET) raised++; }
+      if (c.drawn != null) minDrawn = Math.min(minDrawn, c.drawn);
+    }
+  }
+  return { cells, low, raised, minDrawn: Number.isFinite(minDrawn) ? minDrawn : 0, kept: fillPx ? keptPx / fillPx : 1, keptMin, drawn };
 }
 
 /**

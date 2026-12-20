@@ -21,7 +21,7 @@ import { moodLayout, offersFor } from './engine/mood';
 import { HIDDEN_NAMES, RECIPES } from './data/moods';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
-import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
+import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, chromeProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
 import { labelsOf, markOverlaps } from './engine/marks';
 import { clearTreated } from './engine/paint';
 import { thumb } from './engine';
@@ -114,6 +114,7 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     outline: (raw: unknown) => { const s = migrate(raw); return outlineProof(s, useOf(s)); },
     /** Row R7: a finish against Clean, text ink and contrast (spec 7.1). */
     finishProof: (raw: unknown) => { const s = migrate(raw); return finishProof(s, useOf(s)); },
+    chromeProof: (raw: unknown) => { const s = migrate(raw); return chromeProof(s, useOf(s)); },
     /** Row R19 (spec 9.4): each finish against Clean at strength 1 (./engine/finishstats). */
     finishStats: (raw: unknown, fins?: Spec['finish'][]) => { const s = migrate(raw); return finishStats(s, useOf(s), fins); },
     /** Review bundle 3 M5: photocopy title words read in cells on the Clean render, copier pass included. */

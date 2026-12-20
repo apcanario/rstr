@@ -2,11 +2,11 @@
  * Brutalist title lines and the stretched block, shared by its layout part (to size the band) and its type part
  * (to set the title). Pure: reads nothing of either part.
  */
-export { HEAVY_TRACK } from './track';
 import type { Measure } from '../../measure';
 import type { FontRef } from '../../scene';
 import { upper } from './text';
 import { hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
+export { HEAVY_TRACK } from './track';
 
 /** What a hard break inside a run of Japanese costs in `balanced`, in characters of imbalance (review R32 M1). */
 const SOFT_COST = 3;
@@ -111,4 +111,3 @@ export function brutalHeightAt(m: Measure, lines: string[], face: FontRef, iw: n
   const b = blockInk(m, lines, face, iw, gap);
   return b.ink * clamp(k, KY_MIN, KY_MAX) + b.gaps;
 }
-

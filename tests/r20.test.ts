@@ -13,10 +13,8 @@ import { stubMeasure } from '../src/engine/measure';
 import { specs } from '../src/engine/proof';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import type { Finish, Spec, StyleId } from '../src/engine/spec';
-import { HEAVY_TRACK } from '../src/engine/parts/shared/brutal';
-import type { TrackRange } from '../src/engine/parts/shared/track';
-import { POMO_TRACK } from '../src/engine/parts/type/pomo';
-import { CHROME_INNER, INNER_FINISHES, VAPOR_TRACK } from '../src/engine/parts/type/vapor';
+import { HEAVY_TRACK, POMO_TRACK, VAPOR_TRACK, type TrackRange } from '../src/engine/parts/shared/track';
+import { CHROME_INNER, INNER_FINISHES } from '../src/engine/parts/type/vapor';
 import { swissType } from '../src/engine/parts/type/swiss';
 import { swissLayout } from '../src/engine/parts/layout/swiss';
 import { OUTLINE_MIN } from '../src/engine/invariants';
@@ -131,13 +129,14 @@ describe('Vaporwave\'s chrome title under a finish (spec 8.4, 9.4; Carried R20 (
   });
 });
 
-describe('light marks on Brutalist (spec 7.2; Carried R20 (from R8))', () => {
+describe('marks on Brutalist, light and full (spec 7.2; Carried R20 (from R8))', () => {
   const freeKinds = (sc: Scene) => new Set(sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer === 'mark' && !['bar', 'card', 'label'].includes(String(i.params.kind))).map((g) => g.params.mark));
-  for (const pick of [{}, { dialect: 'heavy' as const }]) {
-    test(`three or more on every design, ${pick.dialect ?? 'unpinned'}, 200 seed sets per format, light and dark; a design with fewer is named`, () => {
+  // review R20 M3: at full too (the same rounds place the free marks; full's containers are not counted)
+  for (const [marks, pick] of [['light', {}], ['light', { dialect: 'heavy' as const }], ['full', {}], ['full', { dialect: 'heavy' as const }]] as const) {
+    test(`three or more on every design, marks ${marks}, ${'dialect' in pick ? pick.dialect : 'unpinned'}, 200 seed sets per format, light and dark; a design with fewer is named`, () => {
       const few: string[] = [];
       let n = 0;
-      for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', marks: 'light', modes: ['light'], pick })) {
+      for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', marks, modes: ['light'], pick })) {
         if (n++ % 2) s.mode = 'dark';
         const sc = sceneOf(s), k = freeKinds(sc);
         if (k.size < 3) few.push(`${s.format} ${sc.frame} ${sc.transform} ${[...k].join('+') || 'none'} ${JSON.stringify(s.seeds)}`);
@@ -146,4 +145,21 @@ describe('light marks on Brutalist (spec 7.2; Carried R20 (from R8))', () => {
       expect(few).toEqual([]);
     }, 240000);
   }
+});
+
+describe('review R20 E1: the chrome inner outline is drawn only in the cells chromeCells chose', () => {
+  test('a Scene with stroke.inner has no inner cells until they are read on a canvas (none in Node), and the steps stay within stroke.inner', async () => {
+    const { chromeCells, INNER_STEPS, INNER_TARGET, INNER_KEEP } = await import('../src/engine/finish');
+    const { innerCellsOf } = await import('../src/engine/paint');
+    let n = 0;
+    for (const s of specs({ styles: ['vapor'], n: 20, variants: 'cycle' })) {
+      const sc = sceneOf({ ...s, finish: 'grain' });
+      chromeCells(sc);
+      for (const t of titles(sc)) { if (!t.stroke?.inner) continue; n++; expect(innerCellsOf(t)).toBeUndefined(); }
+    }
+    expect(n).toBeGreaterThan(5);
+    expect(Math.max(...INNER_STEPS)).toBe(1);
+    expect(INNER_TARGET).toBeGreaterThanOrEqual(3.3);
+    expect(INNER_KEEP).toBe(0.6);
+  });
 });

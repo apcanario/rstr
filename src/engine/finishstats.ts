@@ -8,10 +8,14 @@
  * - `mid`, `rest`: the share of pixels whose brightness changes by more than 24 levels in the middle 60% of the page
  *   (by width and by height) and in the rest of it;
  * - `restored`: text items the guard put back; `hash`: the finished pixels (Glitch's are held to the R7 build's).
+ * Review R20 S6: Clean is the same design with the same title. Under Grain and Grunge Vaporwave's chrome title takes
+ * an inner outline in the cells that need it (finish.ts `chromeCells`), part of the composed image the finish textures
+ * (spec 7.1), so each of those finishes is compared with a Clean render of its own Scene, inner outline included; the
+ * redraw is not counted as texture. (On the R7 build no Scene has an inner outline, so it reads as before.)
  */
 import { FORMATS } from './formats';
 import type { Ctx } from './graphics/types';
-import { heldMask, paintFinished } from './finish';
+import { chromeCells, heldMask, paintFinished } from './finish';
 import { paint } from './paint';
 import { browserMeasure, scene as sceneOf } from './index';
 import type { Use } from './layout';
@@ -40,14 +44,21 @@ export function finishStats(spec: Spec, use: Use = {}, finishes: Finish[] = ['gr
   const mx0 = Math.round(W * 0.2), mx1 = Math.round(W * 0.8), my0 = Math.round(H * 0.2), my1 = Math.round(H * 0.8);
   const stats: Record<string, FinishStat> = {};
   for (const f of finishes) {
-    const b = canvas(W, H), s = { ...base, finish: f };
-    const rep = paintFinished(b, sceneOf(s, browserMeasure(), use), s, null);
+    const b = canvas(W, H), s = { ...base, finish: f }, scF = sceneOf(s, browserMeasure(), use);
+    let ref = A;
+    if (scF.items.some((i) => i.kind === 'text' && i.stroke?.inner)) {
+      chromeCells(scF);
+      const c = canvas(W, H);
+      paint(c, scF, null);
+      ref = lumaOf(c.getImageData(0, 0, W, H).data);
+    }
+    const rep = paintFinished(b, scF, s, null);
     const raw = b.getImageData(0, 0, W, H).data, B = lumaOf(raw);
     let sum = 0, out = 0, nOut = 0, midN = 0, midC = 0, restN = 0, restC = 0;
     for (let y = 0, j = 0; y < H; y++) {
       const inY = y >= my0 && y < my1;
       for (let x = 0; x < W; x++, j++) {
-        const dv = Math.abs(B[j] - A[j]);
+        const dv = Math.abs(B[j] - ref[j]);
         sum += dv;
         if (!held[j]) { out += dv; nOut++; }
         if (inY && x >= mx0 && x < mx1) { midN++; if (dv > 24) midC++; } else { restN++; if (dv > 24) restC++; }
