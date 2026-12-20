@@ -46,6 +46,7 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Human input during the chat: "Continue" (20 Dec 2026, 09:36 Lisbon, after the rate limit stopped the builder); "How is it looking?" (20 Dec 2026, 12:23 Lisbon).
 - Stopped: (completed at the bundle close below)
 - Commits: 26c5c2d..8577821 on main, with the main chat's close commit.
+- Correction, 20 Dec 2026: the push of the close was rejected because Pedro's direct CLAUDE.md edit (d974787) had landed on main; the chat rebased its commits onto it and resolved one changelog conflict by keeping both rows. Hashes in this entry and in the changelog row are those before the rebase: 26c5c2d, a79c400, 9ad4f83 and 8577821 are now 279913e, f5a6f90, 48acc64 and ec9ce83.
 - Usage: not visible.
 - Carried out of this chat: Retouch (from R20); R20 (from R26) item 2 stays.
 
