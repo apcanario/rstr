@@ -1,6 +1,6 @@
 # RSTR
 
-A phone poster generator for Pedro: pick a style, shuffle, type, export. A web app on GitHub Pages, later wrapped in an APK. One user, one phone. Rules and seeded randomness, not AI image generation.
+A phone poster generator: pick a style, shuffle, type, export. A web app on GitHub Pages, later wrapped in an APK. Made by one user, for everybody to use, and released free (Pedro's rule for every app of his, 20 Dec 2026). Rules and seeded randomness, not AI image generation.
 
 ## Read first
 - `docs/SPEC.md` is what the app is. Decisions there are settled; do not reopen them.
