@@ -32,6 +32,23 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 17 to 20 Dec 2026 · Bundle 15 (carried engineering) · chat 1 of 1
+- Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty).
+- Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
+- Rows: 1 attempted / 1 closed (R20); bundle viewer and fixer: see the entry's last lines.
+- Agents, in order, all Opus 5.5 (run as `opus`):
+  - R20 builder: 26c5c2d, a79c400, 9ad4f83; stopped by server restarts four times (3h 16m, 3h 4m, 37m, 57m); failed once on the weekly rate limit (resets 20 Dec 06:00 Lisbon) and was resumed with a message; about 9 h to its first commit.
+  - R20 reviewer: fix, 1 error, 6 should-fix, 6 minor; stopped twice (2h 18m, 3h 18m); the main chat told it to wrap up and write its Runs section after the second stop; ran 8 of 39 test files and 5 smoke parts.
+  - R20 fixer: 8577821; applied 13 of 13; stopped twice (3h 16m, 3h 22m); full smoke 3h 19m.
+- Reviews: R20 fix (1/6/6; 13 applied, 0 rejected, 0 rebuilds).
+- Scripts: fixer's final tree 8577821: 39 test files all exit 0, 891 passed, 1 skipped; tsc and build exit 0; smoke exit 0 (0 FAIL, 0 WARN, 1 online check skipped); sheet exit 0. **The main chat ran no script.**
+- Choices taken without asking: closing date 20 Dec 2026; chrome target 3.5:1 not 3.3 (fixer); the main chat reran no script, as in bundle 14, because a full check takes over two hours and smoke over three on this machine and restarts killed running scripts; the main chat answered Pedro's mid-chat "How is it looking?" with a status and carried on.
+- Human input during the chat: "Continue" (20 Dec 2026, 09:36 Lisbon, after the rate limit stopped the builder); "How is it looking?" (20 Dec 2026, 12:23 Lisbon).
+- Stopped: (completed at the bundle close below)
+- Commits: 26c5c2d..8577821 on main, with the main chat's close commit.
+- Usage: not visible.
+- Carried out of this chat: Retouch (from R20); R20 (from R26) item 2 stays.
+
 ### 16 to 17 Dec 2026 · Bundle 14 (Japanese text) · chat 1 of 1
 - Started from: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty).
 - Main chat model: Sonnet 5.5 (claude-sonnet-5-5).
