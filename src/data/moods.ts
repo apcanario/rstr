@@ -78,6 +78,8 @@ export const energyOf = (e: Energy | null | undefined): EnergyDef => ENERGY_LIST
 /**
  * Names Simple never shows (spec 10.2: no style, dialect or movement name anywhere in Simple; tested on the DOM): the
  * styles, their dialects, and the movements of the library's Movement shelf and of spec 11. Raw, a dialect of
- * Brutalist, is also the name of a mood, which Simple shows as the mood.
+ * Brutalist, is also the name of a mood, which Simple shows as the mood. Bauhaus' Neue (R33) is left out: it is a word
+ * of a font's own name (Bebas Neue), which Simple shows on the Type lock; Simple shows no Dialect control, so it never
+ * names the dialect.
  */
-export const HIDDEN_NAMES = ['Swiss', 'Brutalist', 'Brutalism', 'Postmodern', 'Postmodernism', 'Vaporwave', 'Tiles', 'Zurich', 'Zürich', 'Basel', 'Programme', 'Now', 'Heavy', 'Neo', 'Ice cream', 'Icecream', 'Photocopy', 'Flat', 'Bauhaus', 'Dessau', 'Neue', 'New Typography', 'De Stijl', 'Constructivist', 'Constructivism', 'Art Deco', 'Punk', 'Zine', 'Memphis'];
+export const HIDDEN_NAMES = ['Swiss', 'Brutalist', 'Brutalism', 'Postmodern', 'Postmodernism', 'Vaporwave', 'Tiles', 'Zurich', 'Zürich', 'Basel', 'Programme', 'Now', 'Heavy', 'Neo', 'Ice cream', 'Icecream', 'Photocopy', 'Flat', 'Bauhaus', 'Dessau', 'New Typography', 'De Stijl', 'Constructivist', 'Constructivism', 'Art Deco', 'Punk', 'Zine', 'Memphis'];
