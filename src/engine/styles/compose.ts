@@ -85,9 +85,12 @@ export function composeBase(parts: Parts, c: PartCtx): Base | null {
   return { parts, c, plan, items, below, nGround: ground.length };
 }
 
+/** The roles the photo may take in the base's dialect (`GraphicsPart.photoRolesOf`), else every role. */
+const rolesOf = (b: Base) => (b.plan.dialect && b.parts.graphics.photoRolesOf?.[b.plan.dialect]) || undefined;
+
 /** The base's items with the photo placed at one attempt of a role (spec 8.9), in the base's form. */
 function withPhoto(b: Base, role: PhotoRole, k: number): { its: Item[]; at: number } {
-  const { c, plan, parts } = b, photo = photoOf(c.spec.photo?.id)!, ch = photoChoice(c.spec);
+  const { c, plan, parts } = b, photo = photoOf(c.spec.photo?.id)!, ch = photoChoice(c.spec, rolesOf(b));
   // its treatment (R15): the graphic stream's, from the style's list (the dialect's, where it has one)
   const treat = treatOf(c.spec, c.P, (plan.dialect && parts.graphics.treatmentsOf?.[plan.dialect]) || parts.graphics.treatments);
   // the role's placements, drawn in turn from its own stream: attempt k is the k-th
@@ -116,7 +119,7 @@ function textOver(b: Base, its: Item[], at: number, force: ReadonlySet<number>):
  * share are the same in every form. Null: no placement passes (the candidate fails; the fallback takes the first).
  */
 export function photoPick(bases: Base[]): PhotoPick | null {
-  const b0 = bases[0], ch = photoChoice(b0.c.spec);
+  const b0 = bases[0], ch = photoChoice(b0.c.spec, rolesOf(b0));
   let best: PhotoPick | null = null, first: PhotoPick | null = null;
   for (const role of ch.order) {
     for (let k = 0; k < (role === 'ground' ? 2 : PHOTO_TRIES); k++) {

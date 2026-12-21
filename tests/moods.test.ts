@@ -31,7 +31,8 @@ beforeAll(() => { registerPhoto(testPhoto(PHOTO, 3000, 4000, 5)); registerPhoto(
  */
 const V3_STY = ['swiss', 'brutal', 'pomo', 'vapor'] as const, V3_FMT = ['1:1', '3:4', '9:16', 'A'] as const;
 function v3LibrarySpec(i: number, photo: boolean): Spec {
-  const d = defaultSpec(seedSet(i)), lib = LIBRARY.filter((p) => p.shelf !== 'house');
+  // the library as it stood at R29 (R33's Bauhaus set joined the Movement shelf after it; the fixture's designs keep theirs)
+  const d = defaultSpec(seedSet(i)), lib = LIBRARY.filter((p) => p.shelf !== 'house' && !p.style);
   return { ...d, style: V3_STY[i % 4], format: V3_FMT[(i >> 2) % 4], mode: (i >> 4) % 2 ? 'dark' : 'light',
     pick: { ...d.pick, palette: lib[(mix(i, 0x5eed) >>> 0) % lib.length].id }, photo: photo ? { id: V3_PHOTO, treatment: null, place: null } : null };
 }
@@ -306,7 +307,9 @@ describe('a mood and its energy (spec 10.4, 10.2)', () => {
   });
   test('a new design in Simple starts with mood Clean, energy Bold', () => {
     const n = newDesign({ layout: 1, colour: 2, graphic: 3, type: 4 });
-    expect([n.pick.mood, n.pick.energy, n.style]).toEqual(['clean', 'bold', 'swiss']);
+    // R33: Clean draws Bauhaus Neue too (spec 10.4); seed 1 now draws it, so the style is one of Clean's lines
+    expect([n.pick.mood, n.pick.energy]).toEqual(['clean', 'bold']);
+    expect(recipeOf('clean').lines.map((l) => l.style)).toContain(n.style);
   });
 });
 
@@ -381,7 +384,8 @@ describe('proposed palettes (spec 10.2)', () => {
 
 describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
   test('Geometric and Quirky each give Tiles 20, the other lines scaled down by 0.8', () => {
-    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 32], ['swiss', 'now', 16], ['swiss', 'basel', 16], ['brutal', 'heavy', 16], ['tiles', null, 20]]);
+    // R33 then gives Bauhaus Dessau 10 and scales these by 0.9 (spec 10.4): Tiles 18 of 100
+    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 28.8], ['swiss', 'now', 14.4], ['swiss', 'basel', 14.4], ['brutal', 'heavy', 14.4], ['tiles', null, 18], ['bauhaus', 'dessau', 10]]);
     expect(recipeOf('quirky').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['pomo', 'icecream', 48], ['brutal', 'neo', 32], ['tiles', null, 20]]);
     for (const m of MOODS.filter((x) => x !== 'geometric' && x !== 'quirky')) expect(recipeOf(m).lines.some((l) => l.style === 'tiles'), m).toBe(false);
   });

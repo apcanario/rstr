@@ -77,7 +77,10 @@ describe('parts (spec 8.7)', () => {
     // fills, and its type and graphics read for each tile's text colour, so the colour stream gives all four the same
     // fields. It is pure and reads nothing of any part.
     const owned = readdirSync(join(PARTS, 'shared')).filter((f) => (STYLE_IDS as readonly string[]).includes(f.replace(/\.tsx?$/, '')));
-    expect(owned.sort()).toEqual(['brutal.ts', 'tiles.ts']);
+    // R33 adds the third: shared/bauhaus.ts holds Bauhaus' lists, its dialect pick, the plan its layout writes for its
+    // type and graphics parts (`BhPlan`, carried on the Plan) and the estimate of a text block's depth from its words
+    // (never a face, so the type seed moves no bar, 9.3). It is pure and reads nothing of any part.
+    expect(owned.sort()).toEqual(['bauhaus.ts', 'brutal.ts', 'tiles.ts']);
   });
   test('every layout composes with every type, ground and graphics part (spec 8.8)', () => {
     // parts meet only through the Plan's shared vocabulary and the Scene (review R13 S1): any mix runs, and

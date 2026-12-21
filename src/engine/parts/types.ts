@@ -14,6 +14,8 @@ import type { TreatList } from '../treat';
 import type { FormGeom } from '../graphics/form';
 import type { Seg } from '../graphics/rulings';
 import type { TilePlan } from './shared/tiles';
+import type { BhPlan } from './shared/bauhaus';
+import type { PhotoRole } from '../photo';
 
 /** What every part is called with for one candidate. */
 export interface PartCtx {
@@ -198,6 +200,8 @@ export interface Plan {
   bill?: Rect;
   /** Tiles (spec 8.12): the tiling, the module in each tile, the counts drawn; every part of the style reads it. */
   tiles?: TilePlan;
+  /** Bauhaus (spec 8.13): its bars, forms, text rooms and setting rules, which its type and graphics parts read. */
+  bh?: BhPlan;
 }
 
 /** A plan with every shared value at its neutral setting, for a layout to fill in. */
@@ -272,6 +276,8 @@ export interface GraphicsPart {
    * placement search of spec 8.9 is not run.
    */
   ownPhoto?: true;
+  /** The roles the photo may take in a dialect (spec 8.9), where narrower than every role (Bauhaus Neue: its picture box, 8.13). */
+  photoRolesOf?: Partial<Record<Dialect, PhotoRole[]>>;
 }
 /**
  * How a style sets a text layer of one level beyond the four slots (spec 8.6): face (a pairing role), case, start size

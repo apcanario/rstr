@@ -94,9 +94,10 @@ export interface RectItem {
   round?: number;
   /**
    * What the rect is in Brutalist's Raw and Neo dialects (spec 8.3, R27), for the tests: a Neo card or pill (outline and
-   * shadow), a window's title bar or one of its squares, a Raw table or frame cell, the title's underline, a full rule.
+   * shadow), a window's title bar or one of its squares, a Raw table or frame cell, the title's underline, a full rule;
+   * a Bauhaus bar (spec 8.13, R33: the layout's own geometry).
    */
-  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field';
+  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field' | 'bar';
   /** Tiles (spec 8.12): the tile it is the field of, or drawn in. */
   tile?: number;
 }

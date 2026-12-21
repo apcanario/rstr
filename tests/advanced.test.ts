@@ -63,11 +63,13 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       expect(dead, `${style}: controls shown for a design they do not change`).toEqual([]);
       // the tabs spec 10.3 asks for, where the style has them
       // Tiles has no transform (spec 8.12, 10.3): its variety is the tiling
-      expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', ...(style === 'tiles' ? [] : ['layout.transform']), 'layout.size', 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
+      expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', ...(style === 'tiles' || style === 'bauhaus' ? [] : ['layout.transform']), 'layout.size', 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
       expect([...seen]).toEqual(expect.arrayContaining(({
         // R20: the title's tracking in Brutalist Heavy, Postmodern ice cream strips and Vaporwave
         swiss: ['layout.share', 'type.track', 'graphics.second', 'graphics.cutShape'], brutal: ['graphics.second', 'graphics.cutShape', 'type.track'], vapor: ['layout.horizon', 'vapor.second', 'type.track'], pomo: ['type.track'],
         tiles: ['modules.graphic', 'modules.photo', 'modules.colour', 'type.case'],
+        // R33: Bauhaus has no transform (spec 8.13: the diagonal is a layout); its bar, margin, case and dialect
+        bauhaus: ['layout.bar', 'layout.margin', 'type.case', 'pick.dialect', 'graphics.second'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }
@@ -97,6 +99,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       expect([...shown]).toEqual(expect.arrayContaining(({
         swiss: ['pick.palette', 'pick.pairing', 'graphics.second'], brutal: ['pick.palette', 'pick.pairing', 'graphics.second'], vapor: ['pick.palette', 'vapor.first', 'vapor.second'], pomo: ['pick.palette'],
         tiles: ['pick.palette', 'pick.pairing'],
+        bauhaus: ['pick.palette', 'pick.pairing', 'graphics.second'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }

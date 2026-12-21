@@ -21,8 +21,8 @@ import json, os, re, time, urllib.parse
 from common import ROOT, idle, open_app
 
 CSS_HOST = 'https://fonts.googleapis.com'
-# every style's pairings (R38: Tiles' too, measured with their real files as R21 measured the rest)
-ALL_STYLES = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles']
+# every style's pairings (R38: Tiles' too, R33: Bauhaus' too, measured with their real files as R21 measured the rest)
+ALL_STYLES = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus']
 FILE_HOST = 'https://fonts.gstatic.com'
 FONTS = os.path.join(ROOT, 'public', 'fonts')
 STUB_FILES = {400: 'inter-tight-latin-400-normal.woff2', 500: 'inter-tight-latin-500-normal.woff2',
@@ -154,7 +154,7 @@ def never_fallback(pg, fail):
     """Layout never runs with a fallback face: every face a Scene measured or drew is loaded (by face, not family)."""
     r = pg.evaluate('''() => {
         const api = window.__rstr, out = {count: 0, bad: [], drawnAsked: 0, drawnDefault: 0};
-        for (const style of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles']) {
+        for (const style of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus']) {
             const ids = api.fonts.pairings(style);
             for (const id of [null, ...ids]) for (const format of ['1:1', '3:4', '9:16']) for (let i = 0; i < 3; i++) {
                 const s = api.spec(); s.style = style; s.format = format; s.pick.pairing = id;

@@ -102,8 +102,8 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
 /** Flagged share of the 200-list run per style, measured at the R17 fixes (stub measure), plus a margin. */
 // R38: Tiles flagged 0 of 900 layers on the stub when a statement could fall to 24 px; review R38 S1 sets none under its
 // level's least size and flags what does not fit there: 20 of 900 (2.2%, 14 Dec 2026). Review R38 M9: the ceiling sits
-// near the measurement, so growth shows
-const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.03 };
+// near the measurement, so growth shows. R33: Bauhaus flagged 6 of 900 (0.7%, 21 Dec 2026); its ceiling 2%
+const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.03, bauhaus: 0.02 };
 const texts = (sc: Scene, id: string) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.lid === id);
 const maxPx = (ts: TextItem[]) => Math.max(0, ...ts.map((t) => t.px));
 
@@ -160,7 +160,9 @@ describe('a layer that cannot fit is flagged, never dropped (spec 8.6)', () => {
       expect(JSON.stringify(s.text)).toBe(before);
       const drawn = new Set(sc.items.filter((i): i is TextItem => i.kind === 'text').map((i) => i.lid));
       // Tiles sets each headline in a tile of its own, smaller where it must (spec 8.12), so it may flag none
-      if (style !== 'tiles') expect(sc.flagged?.length ?? 0).toBeGreaterThan(0);
+      // R33: Bauhaus Neue sets a title small (spec 8.13: small and normal), so a candidate holds all eight at the lead's
+      // size (stub: `rule`, eight at 43 to 47 px on two lines each) and the solver takes it; it may flag none
+      if (style !== 'tiles' && style !== 'bauhaus') expect(sc.flagged?.length ?? 0).toBeGreaterThan(0);
       for (const L of s.text) expect(drawn.has(L.id) !== !!sc.flagged?.includes(L.id), L.id).toBe(true);
       // the lead headline is never what gives way
       expect(sc.flagged ?? []).not.toContain('t1');

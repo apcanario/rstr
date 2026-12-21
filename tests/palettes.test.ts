@@ -25,6 +25,8 @@ const NEEDS: Record<StyleId, (P: Form) => [string, number][]> = {
   ],
   // R38: Tiles sets type on every field in its text colour, ink or the paper (spec 5, 8.12)
   tiles: (P) => [['ink on paper', contrast(P.ink, P.ground)], ...(P.fields ?? []).map((f, i): [string, number] => [`text on field ${i}`, Math.max(contrast(P.ink, f), contrast(P.ground, f))])],
+  // R33: Bauhaus sets every text item in ink on the ground (spec 8.13); bars, forms and graphics never carry text
+  bauhaus: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
 };
 
 describe('palettes (spec 5)', () => {

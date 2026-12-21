@@ -8,6 +8,7 @@ import { POMO } from '../pomo';
 import { SWISS } from '../swiss';
 import { VAPOR } from '../vapor';
 import { TILES } from '../tiles';
+import { BAUHAUS } from '../bauhaus';
 import { servesTiles } from '../fields';
 import type { Palette } from '../types';
 import { CHROMOTOME } from './chromotome';
@@ -28,8 +29,15 @@ export { complete, tagsOf, oklch, chroma, TAG_RULE } from './complete';
  */
 export const HOUSE_LISTS: Record<string, Palette[]> = { swiss: SWISS, pomo: POMO, brutal: BRUTAL, vapor: VAPOR, tiles: TILES };
 const STYLE_NAME: Record<string, string> = { swiss: 'Swiss', pomo: 'Postmodern', brutal: 'Brutalist', vapor: 'Vaporwave', tiles: 'Tiles' };
-/** Every style's own list (the House shelf's, by style). */
-export const OWN_LISTS: Record<string, Palette[]> = HOUSE_LISTS;
+/**
+ * The phase 2 styles' own lists (spec 5.1, 8: R33 to R37): each is the style's own and is its set on the Movement shelf,
+ * under the palette's own id (`bauhaus-dessau`), so a pick of one is the same pick whichever list it comes from.
+ */
+export const MOVEMENT_LISTS: Record<string, Palette[]> = { bauhaus: BAUHAUS };
+/** The shelf each style's own list sits on: House for the first five, Movement for the phase 2 styles. */
+export const OWN_SHELF = (style: string): Shelf => (MOVEMENT_LISTS[style] ? 'movement' : 'house');
+/** Every style's own list (the House shelf's, by style; the Movement set of a phase 2 style). */
+export const OWN_LISTS: Record<string, Palette[]> = { ...HOUSE_LISTS, ...MOVEMENT_LISTS };
 /** A library palette a style can draw (spec 8.12: Tiles takes one whose completed roles give four fields or more). */
 const serves = (style: string, p: Palette) => style !== 'tiles' || servesTiles(p);
 
@@ -53,7 +61,11 @@ function imported(p: Imported): LibraryPalette {
 
 const HOUSE: LibraryPalette[] = Object.entries(HOUSE_LISTS).flatMap(([style, list]) =>
   list.map((p) => handWritten({ ...p, id: `${style}-${p.id}`, name: `${p.name} (${STYLE_NAME[style]})` }, 'house', `Own: src/data/palettes/${style}.ts`, { style, ownId: p.id })));
-const MOVEMENT: LibraryPalette[] = FLAT.map((p) => handWritten(p, 'movement', FLAT_SOURCE));
+const MOVEMENT: LibraryPalette[] = [
+  ...FLAT.map((p) => handWritten(p, 'movement', FLAT_SOURCE)),
+  // the phase 2 styles' sets (spec 5.1): written by hand from the movement's colours, after the Flat set
+  ...Object.entries(MOVEMENT_LISTS).flatMap(([style, list]) => list.map((p) => handWritten(p, 'movement', `Own: src/data/palettes/${style}.ts, docs/design/${style}.md 5`, { style, ownId: p.id }))),
+];
 
 /** Every palette of every shelf, shelf by shelf. */
 export const LIBRARY: LibraryPalette[] = [...HOUSE, ...MOVEMENT, ...[...WADA, ...RISO, ...CHROMOTOME].map(imported)];
@@ -69,7 +81,7 @@ export interface PickerEntry { id: string; name: string; shelf: Shelf; }
  * so a pick of one is the same pick as before. `shelf` narrows either list to one shelf (null: every shelf).
  */
 export function pickerList(style: string, any: boolean, shelf: Shelf | null = null): PickerEntry[] {
-  const own: PickerEntry[] = (OWN_LISTS[style] ?? []).map((p) => ({ id: p.id, name: p.name, shelf: 'house' }));
+  const own: PickerEntry[] = (OWN_LISTS[style] ?? []).map((p) => ({ id: p.id, name: p.name, shelf: OWN_SHELF(style) }));
   const rest: PickerEntry[] = any ? LIBRARY.filter((p) => p.style !== style && serves(style, p)).map((p) => ({ id: p.id, name: p.name, shelf: p.shelf })) : [];
   return [...own, ...rest].filter((e) => shelf === null || e.shelf === shelf);
 }

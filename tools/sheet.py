@@ -6,6 +6,7 @@ from refs import ref_specs
 from sheet_lib import blocks, img, strip
 import appcheck, fontcheck, graphicsheet
 from tiles_sheet import tiles_sheets
+from bauhaus_sheet import bauhaus_sheets
 
 OUT = os.path.join(ROOT, 'shots')
 os.makedirs(OUT, exist_ok=True)
@@ -210,6 +211,8 @@ with served() as url, browser() as b:
     # row R38: Tiles (spec 8.12): 12 designs per mode, every palette with its fields, one module list shuffled 12
     # times, and the text sheet (1, 3 and 8 title words; 1 to 8 layers)
     tiles_sheets(pg, OUT)
+    # row R33: Bauhaus (spec 8.13): 12 designs per mode, one sheet per dialect, palettes, pairings, text, variety
+    bauhaus_sheets(pg, OUT)
     # per style: 12 designs across the three formats, in light and in dark (the same seeds in both)
     for style in STYLES:
         for mode in ['light', 'dark']:

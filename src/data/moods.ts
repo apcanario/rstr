@@ -26,16 +26,21 @@ const TEXT_ONLY_HEAVY = ['title-top', 'title-bottom', 'table-first', 'split', 'b
 const TEXT_ONLY_ZURICH = ['type-only', 'vertical', 'centred-low', 'centre', 'corner', 'bands', 'split'];
 
 export const RECIPES: Recipe[] = [
-  { id: 'clean', name: 'Clean', lines: [{ style: 'swiss', dialect: 'zurich', w: 50 }, { style: 'swiss', dialect: 'programme', w: 30 }, { style: 'swiss', dialect: 'basel', w: 20 }], elements: 'own', draws: 'Grid, air, one graphic or none' },
-  // Tiles joins Geometric and Quirky at 20 each (spec 10.4, R39), the other lines scaled down in proportion (by 0.8)
-  { id: 'geometric', name: 'Geometric', lines: [{ style: 'swiss', dialect: 'zurich', w: 32 }, { style: 'swiss', dialect: 'now', w: 16 }, { style: 'swiss', dialect: 'basel', w: 16 }, { style: 'brutal', dialect: 'heavy', w: 16 }, { style: 'tiles', dialect: null, w: 20 }], elements: ['lines', 'dots', 'circles', 'shapes'], draws: 'Shapes carry the design' },
+  // R33 (spec 10.4): Bauhaus Neue joins Clean at 20, the R39 lines times 0.8
+  { id: 'clean', name: 'Clean', lines: [{ style: 'swiss', dialect: 'zurich', w: 40 }, { style: 'swiss', dialect: 'programme', w: 24 }, { style: 'swiss', dialect: 'basel', w: 16 }, { style: 'bauhaus', dialect: 'neue', w: 20 }], elements: 'own', draws: 'Grid, air, one graphic or none' },
+  // Tiles joins Geometric and Quirky at 20 each (spec 10.4, R39), the other lines scaled down in proportion (by 0.8);
+  // R33: Bauhaus Dessau joins Geometric at 10, the R39 lines times 0.9
+  { id: 'geometric', name: 'Geometric', lines: [{ style: 'swiss', dialect: 'zurich', w: 28.8 }, { style: 'swiss', dialect: 'now', w: 14.4 }, { style: 'swiss', dialect: 'basel', w: 14.4 }, { style: 'brutal', dialect: 'heavy', w: 14.4 }, { style: 'tiles', dialect: null, w: 18 }, { style: 'bauhaus', dialect: 'dessau', w: 10 }], elements: ['lines', 'dots', 'circles', 'shapes'], draws: 'Shapes carry the design' },
   // Text only draws no layout built round a graphic box, which would stay empty (review R30 S3): Heavy without
   // `screen`; Zurich without graphic-above, graphic-below, full-bleed, column and diagonal; Programme, whose manner is
   // the cell series, left out and its weight given to Zurich
   { id: 'textonly', name: 'Text only', lines: [
-    { style: 'brutal', dialect: 'heavy', w: 45, layouts: TEXT_ONLY_HEAVY },
-    { style: 'swiss', dialect: 'zurich', w: 40, layouts: TEXT_ONLY_ZURICH },
-    { style: 'brutal', dialect: 'raw', w: 15 },
+    { style: 'brutal', dialect: 'heavy', w: 38.25, layouts: TEXT_ONLY_HEAVY },
+    { style: 'swiss', dialect: 'zurich', w: 34, layouts: TEXT_ONLY_ZURICH },
+    { style: 'brutal', dialect: 'raw', w: 12.75 },
+    // R33 (spec 10.4): Bauhaus Neue at 15 in its three type layouts (not typophoto, built round a picture box), the R39
+    // lines times 0.85; its bars and rules are the layout's own geometry, not graphics, so they still draw
+    { style: 'bauhaus', dialect: 'neue', w: 15, layouts: ['axis', 'rule', 'list'] },
   ], elements: 'none', draws: 'Type and colour' },
   { id: 'quirky', name: 'Quirky', lines: [{ style: 'pomo', dialect: 'icecream', w: 48 }, { style: 'brutal', dialect: 'neo', w: 32 }, { style: 'tiles', dialect: null, w: 20 }], elements: 'own', draws: 'Scattered shapes, odd colour' },
   { id: 'raw', name: 'Raw', lines: [{ style: 'pomo', dialect: 'photocopy', w: 60 }, { style: 'brutal', dialect: 'raw', w: 25 }, { style: 'brutal', dialect: 'heavy', w: 15 }], elements: 'own', draws: 'Photocopy, tape, rough edges' },
@@ -75,4 +80,4 @@ export const energyOf = (e: Energy | null | undefined): EnergyDef => ENERGY_LIST
  * styles, their dialects, and the movements of the library's Movement shelf and of spec 11. Raw, a dialect of
  * Brutalist, is also the name of a mood, which Simple shows as the mood.
  */
-export const HIDDEN_NAMES = ['Swiss', 'Brutalist', 'Brutalism', 'Postmodern', 'Postmodernism', 'Vaporwave', 'Tiles', 'Zurich', 'Zürich', 'Basel', 'Programme', 'Now', 'Heavy', 'Neo', 'Ice cream', 'Icecream', 'Photocopy', 'Flat', 'Bauhaus', 'New Typography', 'De Stijl', 'Constructivist', 'Constructivism', 'Art Deco', 'Punk', 'Zine', 'Memphis'];
+export const HIDDEN_NAMES = ['Swiss', 'Brutalist', 'Brutalism', 'Postmodern', 'Postmodernism', 'Vaporwave', 'Tiles', 'Zurich', 'Zürich', 'Basel', 'Programme', 'Now', 'Heavy', 'Neo', 'Ice cream', 'Icecream', 'Photocopy', 'Flat', 'Bauhaus', 'Dessau', 'Neue', 'New Typography', 'De Stijl', 'Constructivist', 'Constructivism', 'Art Deco', 'Punk', 'Zine', 'Memphis'];

@@ -202,6 +202,13 @@
   "Climate Crisis": [
    400
   ],
+  "Comfortaa": [
+   300,
+   400,
+   500,
+   600,
+   700
+  ],
   "Cormorant Garamond": [
    300,
    400,
@@ -344,11 +351,53 @@
    800,
    900
   ],
+  "Josefin Sans": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700
+  ],
+  "Jost": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
   "Krona One": [
    400
   ],
+  "Kumbh Sans": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
   "League Gothic": [
    400
+  ],
+  "League Spartan": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
   ],
   "Libre Franklin": [
    100,
@@ -401,7 +450,29 @@
    600,
    700
   ],
+  "Outfit": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
   "Playfair Display": [
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
+  "Poppins": [
+   100,
+   200,
+   300,
    400,
    500,
    600,
@@ -509,6 +580,9 @@
   "Space Mono": [
    400,
    700
+  ],
+  "Staatliches": [
+   400
   ],
   "Stardos Stencil": [
    400,
@@ -2791,6 +2865,221 @@
     "from": "R38 (spec 8.12 candidates)",
     "notes": "Archivo at its narrowest width (wdth 62, the alias of sources).",
     "jp": "heavy"
+   }
+  ],
+  "bauhaus": [
+   {
+    "id": "bh-archivo-black",
+    "name": "Archivo Black + Inter Tight",
+    "display": {
+     "family": "Archivo Black",
+     "weight": 400
+    },
+    "text": {
+     "family": "Inter Tight",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "labels": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "Spec 8.13 default",
+    "notes": "Default. Core fonts only. Labels in DM Mono.",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-jost",
+    "name": "Jost",
+    "display": {
+     "family": "Jost",
+     "weight": 900
+    },
+    "text": {
+     "family": "Jost",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "Its makers describe it as inspired by 1920s German sans serifs (bauhaus.md 4).",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-josefin",
+    "name": "Josefin Sans",
+    "display": {
+     "family": "Josefin Sans",
+     "weight": 700
+    },
+    "text": {
+     "family": "Josefin Sans",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "Geometric; its heaviest is 700.",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-spartan",
+    "name": "League Spartan",
+    "display": {
+     "family": "League Spartan",
+     "weight": 900
+    },
+    "text": {
+     "family": "League Spartan",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "Geometric.",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-outfit",
+    "name": "Outfit",
+    "display": {
+     "family": "Outfit",
+     "weight": 900
+    },
+    "text": {
+     "family": "Outfit",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "Geometric.",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-poppins",
+    "name": "Poppins",
+    "display": {
+     "family": "Poppins",
+     "weight": 900
+    },
+    "text": {
+     "family": "Poppins",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "Geometric.",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-kumbh",
+    "name": "Kumbh Sans",
+    "display": {
+     "family": "Kumbh Sans",
+     "weight": 900
+    },
+    "text": {
+     "family": "Kumbh Sans",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "Geometric.",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-franklin",
+    "name": "Libre Franklin",
+    "display": {
+     "family": "Libre Franklin",
+     "weight": 900
+    },
+    "text": {
+     "family": "Libre Franklin",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "A grotesque, as the workshop used (bauhaus.md 1).",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-work",
+    "name": "Work Sans",
+    "display": {
+     "family": "Work Sans",
+     "weight": 900
+    },
+    "text": {
+     "family": "Work Sans",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "A grotesque.",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-comfortaa",
+    "name": "Comfortaa + Jost",
+    "display": {
+     "family": "Comfortaa",
+     "weight": 700
+    },
+    "text": {
+     "family": "Jost",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "Round, one-storey forms; the nearest free thing to a single-alphabet face (bauhaus.md 4).",
+    "jp": "gothic"
+   },
+   {
+    "id": "bh-staatliches",
+    "name": "Staatliches + Jost",
+    "display": {
+     "family": "Staatliches",
+     "weight": 400
+    },
+    "text": {
+     "family": "Jost",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R33 (spec 8.13 candidates)",
+    "notes": "After Bayer's title lettering of 1923 (bauhaus.md 4). Capitals only: a Dessau title shows capitals.",
+    "jp": "gothic"
    }
   ]
  }

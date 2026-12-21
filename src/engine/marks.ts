@@ -29,6 +29,8 @@ export const MARKS_OF: Record<StyleId, MarkKind[]> = {
   vapor: MARK_KINDS,
   // Tiles (spec 8.12): the marks that fit the strip round the tiling (80 px at 1080), never on a tile
   tiles: ['ruler', 'label', 'status'],
+  // Bauhaus (spec 8.13): rulers, crosshair, grid and brackets, as Swiss
+  bauhaus: ['ruler', 'crosshair', 'grid', 'brackets'],
 };
 
 /** The params key that takes one free mark out of the design (spec 10.3, Advanced: which marks are allowed). */

@@ -28,6 +28,8 @@
  * Retouch (from R26) item 4; with that limit lifted both hashes are the old ones again, checked 18 Dec 2026); Swiss,
  * Postmodern and Vaporwave held (unset, tracking draws nothing new; the chrome's inner outline is drawn only under Grain
  * and Grunge, and these Scenes are Clean).
+ * R33 adds Tiles' hash, 17b9448f, recorded on the build before it (a972fc6), so that Bauhaus, joining the shared library,
+ * the Movement shelf and the moods, moves none of the five styles with no mood set; all five held.
  */
 import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
@@ -40,6 +42,8 @@ const SNAPSHOT: Partial<Record<StyleId, string>> = {
   pomo: '1a873d7d',
   brutal: 'de4a7c9d',
   vapor: 'cabbe2a2',
+  // R33 (spec 10.4 Done when): Tiles' Scenes as the build before R33 drew them (17b9448f, recorded on a972fc6)
+  tiles: '17b9448f',
 };
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
 const SNAPSHOT_HEAVY = '8725efde';

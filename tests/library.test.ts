@@ -29,7 +29,9 @@ describe('the library (spec 5.1)', () => {
     for (const p of LIBRARY) expect(p.source.length, p.id).toBeGreaterThan(8);
     // House is every palette the styles list, each once
     // (Tiles' own palettes joined the House shelf with its mood recipes at R39: 44 at R38, 52 at R39)
-    expect(shelfOf('house').length).toBe(STYLE_IDS.reduce((n, s) => n + PALETTES[s].length, 0));
+    // (R33: Bauhaus' own palettes are its Movement set, spec 5.1, not House)
+    expect(shelfOf('house').length).toBe(STYLE_IDS.filter((s) => s !== 'bauhaus').reduce((n, s) => n + PALETTES[s].length, 0));
+    expect(shelfOf('movement').filter((p) => p.style === 'bauhaus').map((p) => p.ownId)).toEqual(PALETTES.bauhaus.map((p) => p.id));
     expect(shelfOf('house').filter((p) => p.style === 'tiles').map((p) => p.ownId)).toEqual(PALETTES.tiles.map((p) => p.id));
   });
 
@@ -167,7 +169,9 @@ describe('shelves (spec 5.1)', () => {
   });
   test('Movement starts with a Flat set of at least 6, its source named', () => {
     expect(FLAT.length).toBeGreaterThanOrEqual(6);
-    for (const p of shelfOf('movement')) expect(p.source, p.id).toMatch(/Flat UI/);
+    // R33: after the Flat set, Bauhaus' own (spec 5.1: a phase 2 style's list is its Movement set), citing its own file
+    for (const p of shelfOf('movement')) expect(p.source, p.id).toMatch(p.style === 'bauhaus' ? /src\/data\/palettes\/bauhaus\.ts/ : /Flat UI/);
+    expect(shelfOf('movement').slice(0, FLAT.length).map((p) => p.id)).toEqual(FLAT.map((p) => p.id));
   });
   test('Le Corbusier\'s Polychromie is not imported', () => {
     for (const p of LIBRARY) expect(`${p.id} ${p.name} ${p.source}`, p.id).not.toMatch(/corbusier|polychrom/i);
@@ -192,7 +196,7 @@ describe('the picker and the colour seed (spec 10.3, 5.1)', () => {
       for (const e of all) expect(choosePalette({ ...defaultSpec(), style, pick: { ...defaultSpec().pick, palette: e.id } }).id, `${style} ${e.id}`).toBe(e.id);
       for (const shelf of SHELVES) expect(pickerList(style, true, shelf).every((e) => e.shelf === shelf)).toBe(true);
       if (style !== 'tiles') expect(shelvesIn(all)).toEqual([...SHELVES]);
-      expect(shelvesIn(pickerList(style, false))).toEqual(['house']);
+      expect(shelvesIn(pickerList(style, false))).toEqual([style === 'bauhaus' ? 'movement' : 'house']);
     }
   });
   test('the colour seed still draws from the style\'s own list', () => {

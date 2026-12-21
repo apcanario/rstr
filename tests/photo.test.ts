@@ -56,7 +56,7 @@ describe('cover (spec 8.9: from fitting to 2.5 times, offset anywhere that keeps
       expect(contains(rectQuad(d), rectQuad(g!.box), 1e-6), `${style} ${format} ${role} ${id}`).toBe(true);
       n++;
     }
-    expect(n).toBe(4 * FORMAT_LIST.length * 5 * 2 * 3);
+    expect(n).toBe(STYLE_IDS.length * FORMAT_LIST.length * 5 * 2 * 3);
   });
   test('kept on import at a long edge of 5000 px at most', () => {
     expect(keptSize(8000, 6000)).toEqual([5000, 3750]);

@@ -59,10 +59,12 @@ import { network } from './network';
 import { loop } from './loop';
 import { nest } from './nest';
 import { plot } from './plot';
+import { trio } from './trio';
+import { elbow } from './elbow';
 import type { Graphic } from './types';
 
 export const GRAPHICS: Record<string, Graphic> = Object.fromEntries(
-  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst, network, loop, nest, plot].map((g) => [g.name, g]),
+  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst, network, loop, nest, plot, trio, elbow].map((g) => [g.name, g]),
 );
 export type { Graphic, Range } from './types';
 /** The ten constructed graphics of spec 8.0 (R22), in the spec's order. */
@@ -74,5 +76,7 @@ export const BRUTAL_OWN = ['hazard', 'cells', 'placeholder', 'burst'];
 export const TOPOGRAPHY = ['ridges', 'flow', 'relief', 'sections'];
 /** The four diagrams R38 adds for Tiles (spec 8.12): a network, a loop, a nest, a plot. */
 export const TILES_OWN = ['network', 'loop', 'nest', 'plot'];
+/** The two graphics R33 adds for Bauhaus (spec 8.13): the three forms together, and heavy bars meeting at right angles. */
+export const BAUHAUS_OWN = ['trio', 'elbow'];
 export { TOPO_FAMILY, LANDFORMS } from './field';
 export { RENDERS } from './topo';

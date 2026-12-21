@@ -35,7 +35,8 @@ const show = (f: { spec: Spec; facet: string }[]) => f.slice(0, 4).map((x) => `$
  * tile where the design had no colour tile; review R38 S2: with a logo the stream's counts always hold a colour module
  * and the logo tries every colour tile at every size first, so 0 of 288 (14 Dec 2026).
  */
-const LOGO_TYPE_MOVES: Record<StyleId, number> = { swiss: 4, pomo: 16, brutal: 2, vapor: 12, tiles: 0 };
+const LOGO_TYPE_MOVES: Record<StyleId, number> = { swiss: 4, pomo: 16, brutal: 2, vapor: 12, tiles: 0, bauhaus: 0 };
+// R33: Bauhaus 0 of 288 on the stub (21 Dec 2026)
 
 describe('9.3 with a logo (review R31 E1)', () => {
   for (const style of STYLE_IDS) {

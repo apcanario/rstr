@@ -2444,3 +2444,90 @@ def run_logo(b, url, fail):
         print(f'{at}: Logo page from the Photo tab, {pages} pages checked (layout and icons); a dirty SVG kept clean (as {kept_kind}) and drawn; Colour, colour tiles, By colour swatch, Place and Size write the spec; Shuffle keeps it; gradient SVG offers no By colour; PNG kept and named on the export sheet; reload brings it back; Simple has no logo control and draws it; Remove')
         pg.close()
     run_logo_store(b, url, fail)
+
+
+def run_bauhaus(b, url, fail):
+    """Row R33 (spec 8.13, 10.2, 10.3) at both phone sizes: the Bauhaus Style tile writes `style`; the Dialect control
+    (Any, Dessau, Neue) is first on the Advanced Layout tab and writes `pick.dialect`, each dialect drawing its own layouts;
+    `layout.bar`, `layout.margin` and `type.case` are at least 48 px tall and write their `params` keys; LAYOUT_JS on every
+    Advanced screen of a Bauhaus design; and no style, dialect or movement name anywhere in Simple with a Bauhaus design."""
+    import re
+    for w, h in [(360, 640), (412, 915)]:
+        at = f'app {w}x{h} bauhaus'
+        pg, errors = open_app(b, url, w, h)
+        n = 0
+        to_mode(pg, True)
+        find(pg, 'style', 'button[data-style="bauhaus"]')
+        box = pg.evaluate('() => { const r = document.querySelector(\'button[data-style="bauhaus"]\').getBoundingClientRect(); return [r.width, r.height]; }')
+        if min(box) < 48:
+            fail(f'{at}: the Bauhaus tile is {box[0]:.0f} x {box[1]:.0f} px')
+        tap(pg, 'button[data-style="bauhaus"]')
+        if spec(pg)['style'] != 'bauhaus':
+            fail(f'{at}: the Bauhaus tile did not write style')
+        n += check_layout(pg, at, fail, ADV_TABS)
+        # the Dialect control, first on the Layout tab
+        pg.click('[data-tab="layout"]')
+        goto(pg, 0)
+        first = pg.evaluate('() => { const r = document.querySelector("[data-row]"); return r ? r.dataset.row : null; }')
+        if first != 'pick.dialect':
+            fail(f'{at}: the first row of the Layout tab is {first}, not the Dialect control')
+        frames = {'dessau': ['bars', 'forms', 'diagonal', 'column'], 'neue': ['axis', 'rule', 'list', 'typophoto']}
+        for d in ['dessau', 'neue']:
+            sel = f'button[data-ctl="pick.dialect"][data-v="{d}"]'
+            if not find(pg, 'layout', sel):
+                fail(f'{at}: no Dialect option {d}')
+                continue
+            r = pg.evaluate('(s) => document.querySelector(s).getBoundingClientRect().height', sel)
+            if r < 48:
+                fail(f'{at}: Dialect {d} is {r:.0f} px tall')
+            tap(pg, sel)
+            if spec(pg)['pick'].get('dialect') != d:
+                fail(f'{at}: Dialect {d} wrote {spec(pg)["pick"].get("dialect")}')
+            for _ in range(3):
+                fr = pg.evaluate('(x) => window.__rstr.scene(x).frame', spec(pg))
+                if fr not in frames[d]:
+                    fail(f'{at}: Dialect {d} drew {fr}', spec(pg))
+                tap(pg, '[data-testid="shuffle"]')
+                if spec(pg)['pick'].get('dialect') != d:
+                    fail(f'{at}: Shuffle dropped the dialect {d}')
+            n += check_layout(pg, f'{at} {d}', fail, ['layout', 'type'])
+        # the three new controls: at least 48 px, each writes its key
+        for tab, cid, kind in [('layout', 'layout.bar', 'range'), ('layout', 'layout.margin', 'range'), ('type', 'type.case', 'choice')]:
+            sel = f'input[data-ctl="{cid}"]' if kind == 'range' else f'button[data-ctl="{cid}"][data-v="upper"]'
+            if not find(pg, tab, sel):
+                fail(f'{at}: no {cid} control on the {tab} tab')
+                continue
+            row = pg.evaluate('(s) => { const e = document.querySelector(s); const r = (e.closest("[data-row]") || e).getBoundingClientRect(); return Math.max(r.height, e.getBoundingClientRect().height); }', sel)
+            if row < 48:
+                fail(f'{at}: {cid} is {row:.0f} px tall')
+            if kind == 'range':
+                v = 40 if cid == 'layout.bar' else 1.4
+                set_range(pg, cid, v)
+                got = spec(pg)['params'].get(cid)
+                if got is None or abs(float(got) - v) > 0.06:
+                    fail(f'{at}: {cid} wrote {got}, not {v}')
+            else:
+                tap(pg, sel)
+                if spec(pg)['params'].get(cid) != 'upper':
+                    fail(f'{at}: {cid} wrote {spec(pg)["params"].get(cid)}')
+            f = pg.evaluate('(s) => window.__rstr.check(s)', spec(pg))
+            if f:
+                fail(f'{at}: {cid} set: {f[:3]}', spec(pg))
+        # Simple shows no style, dialect or movement name with a Bauhaus design (spec 10.2)
+        to_mode(pg, False)
+        hidden = pg.evaluate('() => window.__rstr.moods.hidden()')
+        rx = re.compile(r'\b(' + '|'.join(re.escape(x) for x in hidden) + r')\b', re.I)
+        bad = set()
+        for d in ['dessau', 'neue']:
+            pg.evaluate('(d) => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "bauhaus", pick: { ...x.pick, dialect: d, layout: null, mood: null } }); }', d)
+            idle(pg)
+            for v in views(pg, TABS):
+                for wd in pg.evaluate(WORDS_JS):
+                    for hit in rx.findall(wd):
+                        bad.add(f'{hit!r} in {wd[:40]!r} ({d}, {v})')
+        for x in sorted(bad)[:8]:
+            fail(f'{at}: Simple shows {x}')
+        if errors:
+            fail(f'{at}: page errors {errors[:2]}')
+        print(f'{at}: {n} screens checked; the tile, the Dialect control, layout.bar, layout.margin and type.case at 48 px or more write their keys; {len(bad)} hidden names in Simple')
+        pg.close()

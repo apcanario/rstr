@@ -162,13 +162,33 @@ Spec 8.12: a condensed heavy grotesque for the display (the title, upper case, s
 
 R38 measures every pairing as R21 measured Brutalist's: 9.2 and Tiles' tile rules with its real files, every text variant, light and dark, in every format (the smoke run, part `tiles`, "each pairing, real fonts"). League Gothic and Antonio, dropped from Brutalist by R21 because they cannot fill a full-width line, are kept here: Tiles scales the title to fit its tile and never stretches it, so that failure cannot arise. None was dropped or swapped (the R38 changelog entry has the run's figures).
 
+## Bauhaus (row R33)
+
+Spec 8.13: sans serif only, one or two families; the title in the display face at its heaviest, every other item at 400; labels in the pairing's `labels` face where it has one. Default Archivo Black with Inter Tight, labels DM Mono, all core, so the default draws offline. The other ten are the candidates of 8.13, each taken from npm as `@fontsource/<family>` (metadata type `google`) by `tools/fetch_fonts.py --from npm` on 21 Dec 2026: every one resolved with the weights below (Josefin Sans tops at 700, Comfortaa at 700, Staatliches has 400 only). Libre Franklin and Work Sans were already in the bundle from R21. Every pairing takes the gothic Japanese voice. The mono is DM Mono 400 (core), a role every pairing has.
+
+| Id | Display | Text | Labels | From |
+|---|---|---|---|---|
+| bh-archivo-black | Archivo Black 400 | Inter Tight 400 | DM Mono 400 | Spec 8.13 default |
+| bh-jost | Jost 900 | Jost 400 | (text) | 8.13 |
+| bh-josefin | Josefin Sans 700 | Josefin Sans 400 | (text) | 8.13 |
+| bh-spartan | League Spartan 900 | League Spartan 400 | (text) | 8.13 |
+| bh-outfit | Outfit 900 | Outfit 400 | (text) | 8.13 |
+| bh-poppins | Poppins 900 | Poppins 400 | (text) | 8.13 |
+| bh-kumbh | Kumbh Sans 900 | Kumbh Sans 400 | (text) | 8.13 |
+| bh-franklin | Libre Franklin 900 | Libre Franklin 400 | (text) | 8.13 |
+| bh-work | Work Sans 900 | Work Sans 400 | (text) | 8.13 |
+| bh-comfortaa | Comfortaa 700 | Jost 400 | (text) | 8.13 |
+| bh-staatliches | Staatliches 400 | Jost 400 | (text) | 8.13; capitals only, so a Dessau title shows capitals (accepted by 8.13) |
+
+R33 measures every pairing as R21 measured Brutalist's: 9.2 with its real files, every text variant, light and dark, in every format (the smoke run, part `bauhaus`, "each pairing, real fonts"). None was dropped or swapped on the stub; the real-font figures are in the R33 changelog entry.
+
 ## Japanese voices (R32, spec 8.11)
 
 Each pairing names one of four voices in `pairings.json` (`jp`); a design with Japanese sets its Japanese characters in it.
 
 | Voice | Family | Weights | Pairings |
 |---|---|---|---|
-| gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
+| gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; every Bauhaus pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
 | heavy | Dela Gothic One | 400 | every Brutalist pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
 | mincho | Shippori Mincho | 400, 800 | pm-eczar-gentium; vp-playfair, vp-cormorant-proza; ti-league, ti-fjalla |
 | rounded | M PLUS Rounded 1c | 400, 800 | pm-bricolage, pm-rubik-trirong, pm-unbounded-young; vp-audiowide, vp-monoton |

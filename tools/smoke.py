@@ -24,7 +24,9 @@ fails = []
 # eight layers of every level under its flag ceiling; 9.3; the photo on pixels; variety; the Modules, layout and Focus
 # controls in the app), japanese (R32: Japanese titles across and vertical, the line rule, no Japanese file requested
 # by a design with none), track (R20: the title's tracking at each end of its range in Brutalist Heavy, Postmodern ice
-# cream and Vaporwave, 9.2 over N seeds per format with every pairing's real fonts), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# cream and Vaporwave, 9.2 over N seeds per format with every pairing's real fonts), bauhaus (R33: Bauhaus' 9.2 per format,
+# mode and dialect, with the photo in each treatment, picked, per palette, per pairing with its real fonts, marks, a logo;
+# variety; 9.3; the mood shares; the tile, Dialect and three controls in the app), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -1196,6 +1198,64 @@ with served() as url, browser() as b:
                     fail(f'tiles over-long {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f[:4]), spec)
         tilescheck.run(b, url, fail)
         print(f'tiles: {time.time() - t9:.0f} s')
+    if part_on('bauhaus'):
+        # row R33 (spec 8.13, 9.2 to 9.4): Bauhaus with the real fonts
+        tb = time.time()
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        def bh_run(label, o, fallbacks_ok=0):
+            o = {'styles': ['bauhaus'], **o}
+            r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
+            print(f'bauhaus {label}: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
+            if r['fallbacks'] > fallbacks_ok:
+                fail(f'bauhaus {label}: {r["fallbacks"]} fallbacks', r['fallbackSpecs'][0] if r['fallbackSpecs'] else None)
+            for f in r['failures'][:5]:
+                fail(f'bauhaus {label}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
+            return r
+        for fmt in FORMATS:
+            for d in ['dessau', 'neue']:
+                # 9.2 per format, mode and dialect: N seed sets, light and dark, every text variant
+                bh_run(f'{fmt} {d}', {'formats': [fmt], 'n': N, 'pick': {'dialect': d}})
+            # the test photo in each treatment
+            for tr in TREATMENTS[:-1]:
+                bh_run(f'{fmt} photo {tr}', {'formats': [fmt], 'n': max(10, N // 10), 'variants': 'cycle', 'photo': {'id': 'test-portrait', 'treatment': tr, 'place': None}})
+            bh_run(f'{fmt} photo unpinned', {'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}})
+            bh_run(f'{fmt} picked', {'formats': [fmt], 'n': max(10, N // 10), 'picks': 'each', 'variants': 'cycle'})
+            bh_run(f'{fmt} each palette', {'formats': [fmt], 'n': max(10, N // 10), 'palettes': True, 'variants': 'cycle'})
+            # every pairing with its real files, as R21 measured (spec 8.13: a face that does not fit is swapped or dropped)
+            r = bh_run(f'{fmt} each pairing, real fonts', {'formats': [fmt], 'n': max(4, N // 10), 'pairings': True})
+            if len(r['pairings']) != len(pg.evaluate('() => window.__rstr.fonts.pairings("bauhaus")')):
+                fail(f'bauhaus {fmt}: not every pairing drew with its own fonts: {r["pairings"]}')
+            for level in ['light', 'full']:
+                bh_run(f'{fmt} marks {level}', {'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'marks': level})
+            for kind in ['svg', 'png']:
+                pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [kind, 'test-logo-' + kind])
+                bh_run(f'{fmt} logo {kind}', {'formats': [fmt], 'n': max(20, N // 4), 'variants': 'cycle', 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'm'}})
+            # the variety tests of 8.0, both dialects counted, and each dialect alone over 60
+            v = pg.evaluate('([f]) => window.__rstr.proof.variety("bauhaus", f, 300)', [fmt])
+            print(f'bauhaus {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
+            if not all(v['pass'].values()):
+                fail(f'bauhaus {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
+            for d in ['dessau', 'neue']:
+                v = pg.evaluate('([f, d]) => window.__rstr.proof.variety("bauhaus", f, 60, {dialect: d})', [fmt, d])
+                if not v['pass']['sixty']:
+                    fail(f'bauhaus {fmt} {d} alone: {v["repeats60"]} repeats in 60 shuffles')
+        # 9.3: the streams apart, light and dark, with and without the photo
+        for o in [{}, {'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}}]:
+            r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['bauhaus'], 'n': max(20, N // 4), 'variants': 'cycle', **o})
+            print(f'9.3 bauhaus {"photo " if o else ""}streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed moved text in {r["typeMoved"]}')
+            for f in r['failures'][:5]:
+                if f['facet'] in ('type moved the photo', 'type moved the logo'):
+                    continue
+                fail(f'9.3 bauhaus: {f["facet"]}', f['spec'])
+        # the mood shares (spec 10.4): the layout seed's draw over 600 shuffles per mood
+        shares = pg.evaluate("""() => { const out = {}; for (const [m, d] of [['geometric', 'dessau'], ['clean', 'neue'], ['textonly', 'neue']]) {
+            let t = 0; for (let i = 0; i < 600; i++) { const x = window.__rstr.spec(); x.style = 'swiss'; x.seeds = { layout: 77000 + i * 7919, colour: 1, graphic: 2, type: 3 }; x.pick = { ...x.pick, mood: m, energy: 'bold', dialect: null, layout: null, elements: null };
+              const s = window.__rstr.moods.layout(x); if (s.style === 'bauhaus' && s.pick.dialect === d) t++; } out[m] = 100 * t / 600; } return out; }""")
+        print(f'bauhaus mood shares in 100: Geometric Dessau {shares["geometric"]:.1f} (10), Clean Neue {shares["clean"]:.1f} (20), Text only Neue {shares["textonly"]:.1f} (15)')
+        for m, want in [('geometric', 10), ('clean', 20), ('textonly', 15)]:
+            if abs(shares[m] - want) > 6:
+                fail(f'bauhaus mood {m}: {shares[m]:.1f} in 100, want {want} within 6')
+        print(f'bauhaus: {time.time() - tb:.0f} s')
     if part_on('export'):
         exportcheck.run(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face
@@ -1231,6 +1291,9 @@ with served() as url, browser() as b:
     # row R30: Simple's Mood and Colour tabs, the names Simple never shows, an icon on every tab, action and option
     if part_on('app') or part_on('moods'):
         appcheck.run_moods(b, url, fail)
+    # row R33: the Bauhaus tile, its Dialect control and its three controls; no name of it in Simple
+    if part_on('app') or part_on('bauhaus'):
+        appcheck.run_bauhaus(b, url, fail)
 
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)
 if fails:

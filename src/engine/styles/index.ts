@@ -5,5 +5,6 @@ import { swiss } from './swiss';
 import type { Style } from './types';
 import { vapor } from './vapor';
 import { tiles } from './tiles';
-export const STYLES: Record<StyleId, Style> = { swiss, pomo, brutal, vapor, tiles };
+import { bauhaus } from './bauhaus';
+export const STYLES: Record<StyleId, Style> = { swiss, pomo, brutal, vapor, tiles, bauhaus };
 export type { Style } from './types';

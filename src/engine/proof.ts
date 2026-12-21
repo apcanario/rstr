@@ -8,7 +8,7 @@ import type { Measure } from './measure';
 import { mix, rng } from './rng';
 import type { GraphicItem, Item, Scene, TextItem } from './scene';
 import { coverOf } from './cover';
-import { contains, overlaps, rectQuad, type Rect } from './geom';
+import { contains, overlaps, rectQuad, type Quad, type Rect } from './geom';
 import { contrast } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
@@ -431,13 +431,16 @@ export interface Clumsy { spec: Spec; frame: string; transform: string; graphics
 /** The tuning run: n shuffles of a style in each format (light and dark alternating), and the ones clumsyOf flags. */
 export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve): { count: number; flagged: Clumsy[]; byRule: Record<string, number>; byGraphic: Record<string, { designs: number; flagged: number }>; byFrame: Record<string, { designs: number; flagged: number }>;
   /** Tiles (R38): the modules of each kind drawn over the run, the tiles per design (least, most), and text set at 24 px. */
-  tiles?: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } } {
+  tiles?: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number };
+  /** Bauhaus (R33): designs per dialect, bars over the run, turned items (the title in `column` apart), the least bare ground of a Neue design. */
+  bauhaus?: { dialects: Record<string, number>; bars: number; turned: number; turnedTitles: number; neueBare: number } } {
   const flagged: Clumsy[] = [], byRule: Record<string, number> = {};
   // every graphic drawn (first, cut in or second) and every layout: in how many designs, and how many of them flagged
   // (Carried Retouch from R23: the topography graphics counted in the tuning pass)
   const byGraphic: Record<string, { designs: number; flagged: number }> = {}, byFrame: Record<string, { designs: number; flagged: number }> = {};
   const count = (o: Record<string, { designs: number; flagged: number }>, k: string, f: boolean) => { const x = (o[k] ??= { designs: 0, flagged: 0 }); x.designs++; if (f) x.flagged++; };
   let tl: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } | undefined;
+  let bh: { dialects: Record<string, number>; bars: number; turned: number; turnedTitles: number; neueBare: number } | undefined;
   for (let i = 0; i < n; i++) {
     const s = defaultSpec(shuffleSeeds(1000 + i));
     s.style = style; s.format = FORMAT_LIST[i % 3]; s.mode = i % 2 ? 'dark' : 'light';
@@ -453,8 +456,37 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       tl.atMin += sc.items.filter((x) => x.kind === 'text' && x.px <= 24.5).length;
       tl.flagged += sc.flagged?.length ?? 0;
     }
+    if (style === 'bauhaus') {
+      bh ??= { dialects: {}, bars: 0, turned: 0, turnedTitles: 0, neueBare: 1 };
+      const d = STYLES.bauhaus.parts.layout.dialectOf!(s);
+      bh.dialects[d] = (bh.dialects[d] ?? 0) + 1;
+      bh.bars += sc.items.filter((x) => x.kind === 'rect' && x.part === 'bar').length;
+      const turned = sc.items.filter((x) => x.kind === 'text' && sc.frame !== 'diagonal' && x.xf && Math.abs(x.xf.rot + Math.PI / 2) < 1e-6);
+      bh.turned += turned.filter((x) => x.kind === 'text' && x.slot !== 'title').length;
+      bh.turnedTitles += turned.filter((x) => x.kind === 'text' && x.slot === 'title').length;
+      if (d === 'neue') bh.neueBare = Math.min(bh.neueBare, bareOf(sc));
+    }
   }
-  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}) };
+  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}) };
+}
+
+/** The share of the page no item covers (spec 8.13: Neue's bare ground; a photo counts as covered), on a 60-column grid. */
+export function bareOf(S: Scene): number {
+  const n = 60, m = Math.round((n * S.h) / S.w), qs = S.items.filter((i) => !(i.kind === 'graphic' && (i.layer === 'ground' || i.layer === 'mark'))).map((i) => i.quad);
+  const inQ = (q: Quad, x: number, y: number) => {
+    let sign = 0;
+    for (let i = 0; i < q.length; i++) {
+      const [ax, ay] = q[i], [bx, by] = q[(i + 1) % q.length], c = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+      if (Math.abs(c) < 1e-9) continue;
+      const k = c > 0 ? 1 : -1;
+      if (sign && k !== sign) return false;
+      sign = k;
+    }
+    return true;
+  };
+  let bare = 0;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if (!qs.some((q) => inQ(q, ((i + 0.5) * S.w) / n, ((j + 0.5) * S.h) / m))) bare++;
+  return bare / (n * m);
 }
 
 /**

@@ -21,6 +21,8 @@ import { QUARTER_RULES } from './graphics/quarter';
 import { SHADE_RENDERS, SHADE_SHAPES } from './graphics/shade';
 import { STEP_FORMS } from './graphics/steps';
 import { TRI_FORMS } from './graphics/tri';
+import { TRIO_ARRANGEMENTS } from './graphics/trio';
+import { ELBOW_FORMS } from './graphics/elbow';
 import type { Scene } from './scene';
 import { allowedOf, toggleElement } from './elements';
 import { COLOUR_ROLES, type ColourRole, type Facet, type Slot, type Spec } from './spec';
@@ -257,6 +259,10 @@ export const VALUE_NAMES: Record<string, Record<string, string[]>> = {
   cells: { form: ['Cells', 'Columns'] },
   placeholder: { fill: ['Bare', 'Filled'] },
   burst: { outline: ['Solid', 'Outline'] },
+  // R33: Bauhaus's own two
+  trio: { ...shared('trio'), arr: TRIO_ARRANGEMENTS.map((x) => (x === 'overlap' ? 'Diagonal' : x === 'nested' ? 'One in another' : human(x))), point: ['Up', 'Down', 'Left', 'Right'],
+    order: ['Square first', 'Square, circle', 'Triangle first', 'Triangle, circle', 'Circle first', 'Circle, triangle'], outline: ['Solid', 'Outline'] },
+  elbow: { ...shared('elbow'), form: ELBOW_FORMS.map((x) => (x === 'cross' ? 'Cross' : x === 'stair' ? 'Stair' : x)), turn: ['As drawn', 'Mirrored across', 'Mirrored down', 'Turned half'], cap: ['None', 'Square', 'Disc'], roles: ['One colour', 'Two colours'], steps: ['Two', 'Three'] },
 };
 
 /**

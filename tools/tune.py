@@ -19,6 +19,10 @@ with served() as url, browser() as b:
     if r.get('tiles'):
         t = r['tiles']
         print(f'  tiles: modules {json.dumps(t["modules"], sort_keys=True)}; {t["perDesign"][0]} to {t["perDesign"][1]} tiles a design; {t["atMin"]} text items at 24 px; {t["flagged"]} layers flagged')
+    # R33: Bauhaus counted (spec 8.13): designs per dialect, bars, turned items, the least bare ground of a Neue design
+    if r.get('bauhaus'):
+        t = r['bauhaus']
+        print(f'  bauhaus: dialects {json.dumps(t["dialects"], sort_keys=True)}; {t["bars"]} bars; {t["turned"]} items turned, {t["turnedTitles"]} titles turned (column); least Neue bare ground {100 * t["neueBare"]:.0f}%')
     for f in r['flagged']:
         print(f'  {f["spec"]["format"]:4} {f["spec"]["mode"]:5} {f["frame"]:13} {f["transform"]:7} {"+".join(f["graphics"][:3]):24} {f["palette"]:8} {"; ".join(f["why"])}')
         print('    spec:', json.dumps({'format': f['spec']['format'], 'mode': f['spec']['mode'], 'seeds': f['spec']['seeds']}))
