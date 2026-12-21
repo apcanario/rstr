@@ -1,6 +1,6 @@
 # RSTR spec
 
-Settled on 23 Nov 2026, revised the same evening (plug and play, variety, photo, print, text layers, mix). Revised 27 Nov 2026 by a design chat: the finishes retouched (7.1), Swiss and Brutalist as the prime styles, each with dialects (8, 8.0, 8.1, 8.3), 80 pairings with roles (6), palettes that serve every dialect (5), the Elements filter (8.0), the cropped-title waiver (8.3). Revised 29 Nov 2026 by a design chat (phase 2): the full-size preview and icons (10.1), Simple rebuilt on moods and energy (10.2, 10.4), the palette library (5.1), a logo (8.10), Japanese text (8.11), five more styles in outline (11). Revised 7 Dec 2026 by a design chat: the Tiles style (8.12, rows R38 and R39), its module counts (3, `pick.modules`), palettes with `fields` (5), the `tile` treatment and up to four photos in Tiles only (2, 8.9). A builder follows this; a reviewer checks against it. Where it is silent, take the most reasonable reading and record the choice in the changelog.
+Settled on 23 Nov 2026, revised the same evening (plug and play, variety, photo, print, text layers, mix). Revised 27 Nov 2026 by a design chat: the finishes retouched (7.1), Swiss and Brutalist as the prime styles, each with dialects (8, 8.0, 8.1, 8.3), 80 pairings with roles (6), palettes that serve every dialect (5), the Elements filter (8.0), the cropped-title waiver (8.3). Revised 29 Nov 2026 by a design chat (phase 2): the full-size preview and icons (10.1), Simple rebuilt on moods and energy (10.2, 10.4), the palette library (5.1), a logo (8.10), Japanese text (8.11), five more styles in outline (11). Revised 7 Dec 2026 by a design chat: the Tiles style (8.12, rows R38 and R39), its module counts (3, `pick.modules`), palettes with `fields` (5), the `tile` treatment and up to four photos in Tiles only (2, 8.9). Revised 21 Dec 2026 by a design chat: the five phase 2 styles, Bauhaus / New Typography, De Stijl, Constructivist, Art Deco and Punk / Zine (8, 8.13 to 8.17, rows R33 to R37), with the centred layout family (8.16), eleven graphics for the shared library, their style and dialect ids (3), palette roles and Movement sets (5, 5.1), pairing roles (6), Grunge and marks on them (7.1, 7.2), Mix parents (8.8), their proof lines (9.4), their controls (10.3) and their moods (10.4); section 11 brought up to date. A builder follows this; a reviewer checks against it. Where it is silent, take the most reasonable reading and record the choice in the changelog.
 
 ## 1. What it is
 
@@ -52,6 +52,7 @@ A design is one JSON document, the **spec**. The image is never stored; it is dr
 - From row R30 the spec is `"v": 4` (built 12 Dec 2026): `pick` gains `mood` (null, or `clean`, `geometric`, `textonly`, `quirky`, `raw`, `dreamy`) and `energy` (null, or `soft`, `bold`, `wild`), both settings like the dialect: Shuffle keeps them. With a mood set, Shuffle's new layout seed also draws `style`, `pick.dialect` and `pick.elements` from the mood's recipe (10.4) and writes them into the spec, so the document always names a real style and draws the same in Advanced. Locking Layout holds all three. `pick.elements` may be an empty list: no graphic is drawn. A v3 design migrates with both null and draws the same pixels, with one exception (review R30 E1): a v3 design with a library palette (Advanced's Any style switch, R29) and a photo, where R29 fell back. R30 picks the photo's place over the style's own forms only (5.1), so those designs draw a layout of their own: 13 of 60 such designs on the stub measure, every one of them a fallback at R29; the other 47 with a photo and all 60 without one draw R29's Scene (tested against Scenes recorded at R29's build).
 - From row R31 the spec may carry `"logo": null | { "id": "...", "colour": null, "place": null, "size": "m" }` (8.10). It needs no version step: an older build ignores the field.
 - From row R38 `style` may be `tiles` and `pick` may carry `modules` (null, or `{ "graphic": n, "photo": n, "colour": n }`, 8.12), a setting like the dialect: Shuffle keeps it, a style change clears it. From row R39 `photo` may carry `"more": [ { "id": "...", "treatment": null, "focus": null }, ... ]`, up to three further photos, read by Tiles only, and `"focus": { "x": 0.5, "y": 0.5 }`. Neither needs a version step: an older build ignores the fields, and reads a style it does not know as its default.
+- From rows R33 to R37 `style` may be `bauhaus`, `destijl`, `constructivist`, `artdeco` or `punk` (8.13 to 8.17), each from the row that builds it, and `pick.dialect` may be `dessau` or `neue` (Bauhaus). New `params` keys are listed in 10.3. None needs a version step: an older build reads a style it does not know as its default and an unknown dialect as null.
 - A spec with an unknown field or an older `v` is migrated or the unknown part ignored; it never crashes the app.
 
 ### Formats
@@ -98,6 +99,7 @@ A **palette** is roles, not colours in fixed places:
 - The prime styles list at least 14 each (Swiss at R24, Brutalist at R26). Swiss gains among others a black and white with the accent equal to ink, a red ground, a black ground with one colour, and two ink pairs chosen to overprint well; Brutalist a plain black on white, a newsprint, a link blue on white, a terminal green on black, and three clashing sets for Neo.
 - **A palette serves every dialect of its style**, so the colour seed never depends on the dialect (9.3). Every Swiss palette carries `accent2` and a `gradient` of two or three stops (used by the Now dialect only, 8.1); every Brutalist palette carries `accent2` and `accent3` (used by Neo only, 8.3). A dialect ignores the roles it does not use.
 - **Fields (Tiles, R38).** A Tiles palette also carries `fields`, a list of five to eight flat colours in each form, as a Vaporwave palette carries `gradient`. `ground` is the paper and counts as one more field; `accent`, `accent2` and `accent3` are the first three of the list, so the per-design edit below and every other reader of roles work unchanged. Each field takes one text colour, `ink` where ink reaches 4.5:1 on it and `ground` where only that does; a colour on which neither passes is not listed (tested on the data). At most two fields of a form take `ground`. What the style does with them is 8.12.
+- **The phase 2 styles (R33 to R37)** list at least 8 palettes each, their Movement sets (5.1). Roles they read: Bauhaus `accent`, `accent2`, `accent3` (Dessau: the square, the triangle and the circle; Neue uses `accent` alone, 8.13); De Stijl `accent`, `accent2`, `accent3` as its three primaries, and a grey mixed from ground and ink (8.14); Constructivist `accent` and, on one shape at most, `accent2` (8.15); Art Deco `accent` and `accent2` (8.16); Punk / Zine `accent` as the spot colour and `accent2` (8.17). A role a palette lacks is filled by the completion rule of 5.1.
 - **Mixed and blended colour.** Where the `overprint` graphic overlaps two flat shapes, the overlap is the two roles multiplied, as two inks would print; a `shade` runs between two roles. Both are mixed again from edited roles, like every mixed colour (below). Text over a blend, an overprint or a graded grid is read on pixels as text over a photo is (8.9), or set on a plate.
 - **Palettes are a fixed list.** Nothing is added, saved or deleted by the user. From R29 the list is the library of 5.1; what a style lists itself is its default.
 - **Edit for this design (Advanced):** the three to five colours of the design on screen can be changed one by one. The edit is stored in that design's spec as `pick.colours` and nowhere else. Shuffle clears it unless Colour is locked. Kept designs keep theirs.
@@ -111,7 +113,7 @@ Pedro, 28 Nov 2026: "instead of having them choose colors, we propose color pale
 | Shelf | Source | In the source | Licence | Forms |
 |---|---|---|---|---|
 | House | The palettes each style lists (5) | 32 at R10; 14 each for Swiss and Brutalist after R24 and R26 | Own | By hand |
-| Movement | Written by hand from a movement's posters, one set per style, plus a Flat set (flat design of 2010 to 2014: bright, fully saturated, no shading) | Grows with each style row | Own | By hand |
+| Movement | Written by hand from a movement's posters, one set per style, plus a Flat set (flat design of 2010 to 2014: bright, fully saturated, no shading) | Grows with each style row: 8 Flat at R29; at least 8 more from each of R33 to R37 (Bauhaus, De Stijl, Constructivist, Art Deco, Punk / Zine) | Own | By hand |
 | Wada | Sanzo Wada, *A Dictionary of Colour Combinations*, as the npm package `dictionary-of-colour-combinations` 1.0.2 | 348 combinations of 159 colours: 120 pairs, 120 threes, 108 fours (counted 28 Nov 2026) | Dataset MIT | By tool |
 | Riso | Risograph inks, as the npm package `riso-colors` 1.0.1 (from stencil.wiki) | 78 inks with hex and Pantone match (counted 28 Nov 2026) | List MIT | By tool |
 | Chromotome | Kjetil Golid's `chromotome` 1.21.4 on npm | About 170 palettes, most with a background and a stroke colour (172 names counted in one build file; R29 prints the exact count) | MIT | By tool |
@@ -125,6 +127,7 @@ Pedro, 28 Nov 2026: "instead of having them choose colors, we propose color pale
 - **Text on a library palette** (R29, review R29 M6; written into the spec at R30). A style sets its text where its own palettes read; on a palette the style does not list, a text item under the contrast of 5 is repaired as an edited colour is (5, Advanced): another of the palette's own colours as its ink, ink and ground first, else a plate of one of them under it (`src/engine/recolour.ts`, `repairForm`), on every candidate and on the fallback. A repair plate is not a box of the layout: 9.3 compares boxes without it.
 - **Both modes of a library palette** (R30, Carried R29 from review R29 M3). A candidate passes only if it passes for the drawn form, the same palette's other mode (both repaired as above) and every form of the style's own palettes, so Light/Dark on a library palette moves no box, as on a palette of the style's own.
 - **Who draws from what.** In Advanced the colour seed draws from the style's own list (House and its Movement set) as before, and the palette picker can show every shelf (10.3). With a mood set (10.4) the colour seed draws from the whole library by the energy's tags. **Anachronism is allowed** (Pedro, 28 Nov 2026: "that's the whole beauty of this, is to mix and match"): any palette may sit on any style.
+- **The Movement sets of the phase 2 styles** (21 Dec 2026). Each of the five lists its palettes in `src/data/palettes/<style>.ts`; that list is the style's own (what the colour seed draws from in Advanced) and is its set on the Movement shelf, so with a mood set every style may draw it by its tags. The starting values are in the five design files and are the design chat's own: the sources name colours and give no values. A fluorescent sheet of Punk / Zine is a palette whose ground is the loud colour; its tags are computed like any other's.
 - **Pedro's eyes are the last filter.** R29 writes a contact sheet per shelf. Pedro strikes palettes out (H9); a struck palette is switched off in the data with a changelog line, as a dropped dialect is.
 - **What the movements used, as sourced on 28 Nov 2026.** Swiss: black and white, or one or two colours added, red recurring, photographs mostly in black and white (Swiss National Library, "The International style 1950-1970"; International Poster Gallery). The 1950s brutalism carried no colour; neo-brutalism is bright flat colour, thick black outlines, hard offset shadows, no gradients (Envato Tuts+ and two other trade blogs: weaker sources than the first two). Flat design: Microsoft's Metro in 2010, iOS 7 in 2013 (Wikipedia, The Next Web). Vaporwave: pink and cyan pastels, pink-to-teal gradients (AIGA Eye on Design); it and flat design appeared in the same years and it takes its colour from 1980s interiors, Memphis and 1990s web pages, not from flat design, so the Flat set and Vaporwave's palettes are written separately. Exact values for Flat UI Colors and the 2014 Material palette were not read in a source; R29 reads them before using any.
 
@@ -142,6 +145,7 @@ A **pairing** is `{ id, name, display, text, mono, notes }` naming font families
 - **A pairing serves every dialect of its style** (27 Nov 2026), so the type seed never depends on the dialect (9.3). A Swiss pairing may add `labels` (a mono, or the grotesque itself), `narrow` and `wide` (a second width of the same design, a companion family or a point on a width axis) and `serif`. A Brutalist pairing adds `plain`, the Raw dialect's face: Tinos, Arimo or Cousine (the free metric stand-ins for Times New Roman, Arial and Courier New), or a core face. A dialect uses the roles it needs; where a pairing lacks an optional role the dialect's rule says what stands in (8.1, 8.3). Only the faces the drawn dialect uses are fetched.
 - **Weights on offer (R21).** `pairings.json` lists, per display family, every weight the family has. The title weight control (10.3, `type.weight`) offers them where the type part reads a weight (Swiss); a weight is fetched when picked, with the 4 s wait above.
 - **Font files for the tools.** Google Fonts is not reachable from the build workspace; the npm registry is. From R21, `tools/fetch_fonts.py --from npm` takes the same faces from the `@fontsource/<family>` packages (the Google Fonts files, republished), accepting only packages whose metadata says `type: google`, and writes them where the app already looks (`public/fonts/gf/`, not committed). Check, smoke and sheet then run with every pairing's real fonts. The app itself still fetches from Google at run time, and the offline check against Google itself stays a by-hand item (H3). Nothing from npm ships in the web app; this is a tool, not a runtime dependency.
+- **Roles for the phase 2 styles** (21 Dec 2026). A Bauhaus, De Stijl, Constructivist or Art Deco pairing is `display` and `text`, with `labels` where it has one. A Punk / Zine pairing adds `cut`, a list of six families the ransom lettering cuts its letters from (8.17); only a design drawn in that lettering fetches them, all six before it is laid out. The candidates are named in 8.13 to 8.17; each row writes the ones it keeps into `docs/design/pairings.md` and `src/data/pairings.json`.
 - The type seed picks the pairing; `pick.pairing` overrides it.
 - Pairing lists found on the web (Typewolf and the like) are reading for whoever curates the file. The app fetches font files, never pairing data.
 
@@ -180,7 +184,7 @@ A pass over the composed image. A finish is not a style: any style takes any fin
 - **Where Grunge holds back on type (R19):** on and round every text item (its ink and the guard's ring, grown by 2 px) there is no uneven toner (step 2), and on and round text under the large-text size there is no speck, pinhole, dust or hair either (steps 4 and 5); everything else, and every step on large type, lands on the letters. Measured reason: without it the guard put back 8% of Swiss text items and 6.8% of Brutalist's, over the 5% of 9.4 (uneven toner lifted black type on a mid-dark plate under 3:1; blemishes broke small type). So step 7's speckle and pinholes inside the letters are on large type only.
 
 - Grunge marks the inside of the page, not only its edge (tested, 9.4).
-- **On the photocopy dialect**, which has its own copier pass (8.2), Grunge is the second generation of the copy: steps 1, 3 and 6 as written, steps 2, 4 and 5 at half. (R19 as first written said Grunge must not double the dialect's pass; settled 27 Nov 2026 as a second, lighter copy, since copying a copy is what the dialect is.)
+- **On the photocopy dialect**, which has its own copier pass (8.2), Grunge is the second generation of the copy: steps 1, 3 and 6 as written, steps 2, 4 and 5 at half. (R19 as first written said Grunge must not double the dialect's pass; settled 27 Nov 2026 as a second, lighter copy, since copying a copy is what the dialect is.) The same holds on Punk / Zine (8.17), whose ground carries the same copier pass.
 
 **VHS.** R7's figures in brackets.
 1. Colour: the colour of the picture, not its brightness, blurred 8 px sideways and shifted 4 px (red and blue moved 2 px apart, no blur).
@@ -206,7 +210,7 @@ A layer of small technical graphics over any style: brackets, tick rulers, a cro
 - Placed by the layout stream after text and graphics, in free space only. A mark never sits on a text item.
 - Built at R20: where the bare spots and then the least inked ones leave a design with fewer than three free marks, a third round also tries the spots flush beside every text item, plate, rule and mark, the barcode at its shortest strip (Brutalist Heavy's full-bleed accent bar had taken the edge strip of about one design in 600). Every Brutalist design gets three, at light and at full (tested on the stub and with the real fonts). The third round runs in every style, not only Brutalist, wherever the first two leave fewer than three; in it a mark may sit 19 px beside a text item in mid-page rather than in a free corner or edge, the one exception to the first bullet (review R20 M4).
 - Micro labels carry only what the spec knows (seed, format, style, palette, date, counter). Nothing invented that reads as a fact.
-- Colours come from the palette roles. Each style may restrict which marks suit it; Swiss takes rulers, crosshair, grid and brackets, Brutalist takes barcode, status cells and slashes, Vaporwave and Postmodern take all.
+- Colours come from the palette roles. Each style may restrict which marks suit it; Swiss takes rulers, crosshair, grid and brackets, Brutalist takes barcode, status cells and slashes, Vaporwave and Postmodern take all. The phase 2 styles: Bauhaus as Swiss; De Stijl status cells, micro labels and the underline bar; Constructivist slashes, brackets, rulers and micro labels; Art Deco brackets and a micro label, placed in mirrored pairs or on the axis (8.16), the one style where a mark's place is not free; Punk / Zine all.
 
 ## 8. Styles
 
@@ -216,9 +220,23 @@ A style is a rule set: its layouts, the graphics it allows, how it sets type, it
 
 Approved by Pedro on 23 Nov 2026: Swiss and ice-cream Postmodern as first shown, then the variety pass on Swiss and the photocopy dialect of Postmodern (`refs/v2-*.jpg`, "this is it"). Those files are the target. Brutalist and Vaporwave refs are a first pass he has seen but not judged.
 
+**The phase 2 styles** (rows R33 to R37, specified 21 Dec 2026 by a design chat): Bauhaus / New Typography (8.13), De Stijl (8.14), Constructivist (8.15), Art Deco (8.16), Punk / Zine (8.17). What each movement is and where each rule comes from: `docs/design/bauhaus.md`, `destijl.md`, `constructivist.md`, `artdeco.md`, `punkzine.md`. None has a reference image: the first sheets of each row are the first look, and Pedro judges them (H16). These rules bind all five; a section says where its style differs.
+
+- **Ids and order.** `style` is `bauhaus`, `destijl`, `constructivist`, `artdeco` or `punk`. On the Style tab they follow Tiles in that order, each added by its row. None is a prime style.
+- **Five parts** (8.7), every text level of 8.6, 9.2 in every format and mode with and without a photo, and Advanced controls through the parts' parameter lists (10.3).
+- **8.0 binds them:** at least 8 layouts and at least 12 graphics from the shared library, every graphic with three parameters or more, the progression rule, the Elements filter, and the proof of variety. (The backlog outline of 29 Nov 2026 asked for 6 layouts and 8 graphics; every section here meets 8.0's higher figures.) Where a style has no transform, or no second graphic cut into the first, its section says what its variety test compares instead.
+- **Palettes.** At least 8, each with a light and a dark form written by hand (5), in `src/data/palettes/<style>.ts`. That list is the style's own and is its set on the Movement shelf (5.1): these styles list no House palette. The light forms start from the values in the style's design file; a value may be moved, with a changelog line.
+- **Text on a colour.** A text item on a field, bar or shape of an accent takes the first of ink and ground that meets the contrast rule of 5 at its size. Where neither does, the item gets a plate of ground or ink, or the layout does not set that text there. This is tested by rule 4 of 9.2 like every other text.
+- **Pairings.** At least 8 (6). The default pairing uses only core fonts. Every other family is taken from npm and measured as R21 did; a face that does not fit is swapped or dropped with a changelog line. The candidates in each section were checked on npm on 21 Dec 2026 (`type: google`); none was rendered.
+- **Minimum text size:** 22 px at 1080 (9.2, rule 5).
+- **Photo, logo, Japanese, finish, marks.** Each section lists its photo treatments and its favourite (8.9). The logo (8.10), Japanese text (8.11: across only, since vertical setting is Swiss's and Brutalist's), finishes (7.1) and marks (7.2) apply as to every style.
+- **9.3.** The colour seed moves no box and the type seed moves no graphic, as for every style. The two known exceptions of 9.3, the photo's "It shows" placement and the logo's spot, are bounded per style: each row measures its style's `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, writes them into the tests and records them in the changelog.
+- **Mix.** None is a parent in Mix until pairs are chosen for it in phase 3 (8.8, 11).
+- **Simple.** A style joins the moods its section names (10.4) in the row that builds it. Simple shows no name of a style, dialect or movement (10.2), these included (tested, 9.4).
+
 ### 8.0 Variety, every style, every level
 
-The first spike drew one kind of composition per style. That is not enough. These rules bind all four styles.
+The first spike drew one kind of composition per style. That is not enough. These rules bind the four first styles, and the phase 2 styles as the paragraph above says; Tiles as 8.12 says.
 
 **Layout**
 - At least 8 named layouts per style. A prime style has at least 18 across its dialects and at least 3 in each dialect (R24 to R27: Swiss 21, Brutalist 18 with `cropped`).
@@ -327,7 +345,7 @@ Two dialects in one style. The layout stream picks one unless `pick.dialect` is 
 - Subtitle in serif italic on a highlight plate, tilted the other way. Info in mono inside a bordered box with a shadow. Caption in mono running up the left edge.
 - Three accents plus ink and ground. Shapes may sit behind text plates; they never sit on top of text.
 
-**Photocopy.** Nineties magazine grunge: cut, paste, copy, copy again. `refs/v2-grunge-*.jpg`, spike function `grunge`.
+**Photocopy.** Nineties magazine grunge: cut, paste, copy, copy again. `refs/v2-grunge-*.jpg`, spike function `grunge`. From R37 Punk / Zine (8.17) is a style of its own that takes this dialect's copier pass and found graphics; the dialect stays here unchanged until Pedro rules (H11).
 
 - Paper, ink and one spot colour (or none).
 - **Every title word gets its own face, size and case** from the pairing's display, serif and heavy faces. Negative leading so words collide. One word is sliced and its halves offset, one sits in an ink box, one has a ghost copy in the spot colour. Words may run a little off the canvas.
@@ -443,6 +461,7 @@ A cross of two styles: each part comes from one parent.
 - Advanced, Style tab: Mix on or off, the second style, and a parent switch per part. Labelled Experimental. Not in Simple.
 - The solver and invariants apply. A cross that cannot be drawn legally falls back to parent A's part for whichever part failed.
 - A parent with dialects gives its parts in one dialect: parent A's is `pick.dialect`, parent B's is `mix.dialect` (null: the layout stream decides).
+- Parents are the four first styles: Swiss, Postmodern, Brutalist, Vaporwave (six pairs). Tiles and the five phase 2 styles are not parents until pairs are chosen for them in phase 3 (11); the second-style picker does not list them.
 - Each pair gets a tuning pass. A pair that only makes mud is switched off in a table in the data, with a line in the changelog saying why.
 
 ### 8.9 Photo (rows R14, R15)
@@ -574,6 +593,261 @@ Not a prime style. One manner, no dialects. Five parts like every style (8.7).
 
 **Left out, on purpose.** Engravings and any other figurative illustration (2). Content that crosses a tile edge. Locks per module, gutters and margins as a second manner: raised in the design chat, not asked for; Pedro rules after the first sheets (H13).
 
+### 8.13 Bauhaus / New Typography (row R33)
+
+Blocks, bars and the three basic forms; nothing centred. Two dialects in one style; the layout stream picks one (Dessau 55, Neue 45 in 100) unless `pick.dialect` is set (`dessau`, `neue`). The Look tab shows the Dialect control (Any, Dessau, Neue). Swiss (8.1) descends from this movement and Bauhaus must not read as a second Swiss: it has no column grid, its structure is heavy bars and forms, and it sets text a quarter turn.
+
+**Every dialect**
+- **Asymmetric.** No text line is centred, on the page or in its box (tested). Text is flush left; a label may be flush right against an axis (Neue `axis`).
+- **Sans serif only.** A pairing is one or two sans-serif families.
+- **Bars** are the layout's own geometry, not library graphics: `rect` items in ink or the accent, level or upright, 14 to 64 px thick at 1080 (Advanced `layout.bar`), one base weight per design and its double. A bar may bleed off one edge.
+- One margin, 64 px at 1080 (Advanced `layout.margin`, 0.5 to 1.5 of it).
+- Colour is flat: no blend, no `shade`. Graded grids are allowed (8.0).
+- **Turned text.** On about one roll in four, one text item that is not the title (subtitle, caption or a label) is set a quarter turn, reading upward. There is no tilt and no quarter turn of the page (8.0): the diagonal is a layout (Dessau `diagonal`).
+- Title size classes: Dessau normal and oversize, Neue small and normal.
+- Graphics, 16: two new ones, `trio` and `elbow` (below), and `disc`, `rings`, `arcs`, `quarter`, `tri`, `squares`, `blocks`, `bars`, `rules`, `lines`, `steps`, `gradgrid`, `arrow`, `numeral`. A dialect lists the ones it allows. In the Elements families (8.0) `trio` is a shape and `elbow` a line.
+- Photo: mono (the favourite), duotone in ink and accent, halftone, threshold. Japanese voice: gothic.
+- Marks (7.2): rulers, crosshair, grid and brackets, as Swiss.
+
+**Two graphics join the shared library**
+
+| Graphic | What it draws | Ranges |
+|---|---|---|
+| `trio` | A circle, a square and a triangle together: in a row, stacked, overlapping or one inside the other; solid or in outline | The step between their sizes by a progression (8.0); the triangle's point up, down, left or right; overlap from none to half |
+| `elbow` | Heavy bars meeting at right angles: an L, a T, a cross or a stair of two or three; a small square or disc may end an arm | Weight 0.03 to 0.2 of the box's short side; arm lengths by a progression; one or two roles |
+
+**Dessau.** The workshop's print: bars, forms, lower case.
+- **Lower case by rule:** every text item is set in lower case (Advanced `type.case`: lower, as typed, upper). A face with capitals only (Staatliches) shows capitals; that is accepted.
+- Title in the display face at its heaviest, tracking tight (0 to -0.03 em), leading 0.9 to 1.0. Everything else at regular weight.
+- **The forms take fixed colours:** the square is `accent`, the triangle `accent2`, the circle `accent3` (Kandinsky's pairing: red, yellow, blue on the style's first palette), in `trio` and wherever a layout draws one of the three alone. On a palette with fewer accents the completion rule of 5.1 fills them.
+- Layouts. `bars`: two or three bars, at least one level and one upright, cross or meet off centre and divide the page into three to five unequal fields; the title stands on the main level bar or hangs under it, the other layers sit in the smallest field, and the largest free field takes a graphic or stays empty. `forms`: one `trio`, its box 60 to 95% of the page width, bleeding off up to two edges; the text block in the corner the forms leave free. `diagonal`: the whole composition, bars, forms and text, turned 45 degrees either way about the centre of the page; a bar on the diagonal carries the title along it, a form stands at one or both of its ends, the other layers run at text size along the same angle; every text item stays on the canvas (9.2, rule 1). `column`: one upright bar the full height of the page, 0.12 to 0.3 of the width in from the left or the right, with the title set a quarter turn along it, reading upward (the one layout that turns the title); the other layers level in the wide field, flush to the bar; a graphic at the head or foot of the wide field.
+- Graphics: `trio`, `elbow`, `disc`, `rings`, `arcs`, `quarter`, `tri`, `squares`, `blocks`, `bars`, `steps`, `gradgrid`. Cut-ins as 8.0.
+
+**Neue.** The New Typography: the order of the text is the design.
+- Ground, ink and one accent; `accent2` and `accent3` are not used. The accent is on one thing: a rule, a bar, a disc or the title.
+- **Two sizes and two weights:** the title's size and the text size (0.024 to 0.03 of the width); bold and regular. Title as typed, or upper case on about one roll in four (the type stream; Advanced `type.case`).
+- **Bare ground** is at least 30% of the page (tested on the Scene; a photo counts as covered).
+- Layouts. `axis`: one upright axis a third of the width in from either side; the title starts on it, flush left; the info labels and the caption sit on its other side, flush right against it; one accent rule or disc. `rule`: one heavy rule across at 0.3 to 0.7 of the height, bleeding off one edge and stopping short of the other; the title stands on it, the other layers hang under it at text size, and everything above the title is bare. `list`: the data layer leads: each pair a row, a heavy rule over the first and hairlines between, the label at the left and every value on one tab; the title small and bold at the head or large at the foot; with no data layer it gives way to `rule`. `typophoto`: a picture box, a disc or a rectangle 40 to 70% of the width and off centre, holding the photo, or a graphic where the design has no photo, with one accent bar or disc over its edge; the type beside and under it, flush to its edge; with no photo and an empty Elements list it gives way to `axis`.
+- Graphics: `rules`, `bars`, `elbow`, `lines`, `disc`, `blocks`, `steps`, `squares`, `arrow`, `numeral`. The quiet dialect: a second graphic is cut in about three rolls in ten, never a third (an exception to 8.0).
+
+**Type.** Pairings, 11 candidates: `bh-archivo-black` (Archivo Black with Inter Tight, labels DM Mono; the default, core only), `bh-jost`, `bh-josefin` (Josefin Sans), `bh-spartan` (League Spartan), `bh-outfit`, `bh-poppins`, `bh-kumbh` (Kumbh Sans), `bh-franklin` (Libre Franklin), `bh-work` (Work Sans), each one family at its heaviest and at 400; `bh-comfortaa` (Comfortaa 700 with Jost 400); `bh-staatliches` (Staatliches with Jost 400).
+
+**Levels (8.6).** Headline: the title rule of the dialect. Subhead: the text face, regular, 1.4 to 2 times text size (Neue: text size, bold). Body and label: the shared placer, on a plate of ground. Caption: text size, tracked 0.08 em. Data: label and value pairs in a column, the label in the `labels` face where the pairing has one.
+
+**Proof.** The tests of 8.0 count both dialects, and each dialect alone passes the 60-shuffle test. Moods (10.4): Dessau joins Geometric; Neue joins Clean and Text only.
+
+### 8.14 De Stijl (row R34)
+
+Black bars, horizontal and vertical, divide the page into rectangles; a few are red, yellow or blue, most are white. One manner, no dialects. The lattice is the layout, as the tiling is in Tiles (8.12), and De Stijl must not read as a second Tiles: it has bars between its fields, most of its page is white, a field may hold nothing, and its colours are three.
+
+**The lattice.**
+- **Bars** are the layout's own geometry: `rect` items in ink, one weight per design, 10 to 28 px at 1080 (Advanced `layout.bar`). A bar runs level or upright from one edge of the page to the other, or stops at a crossing with another bar. A design has 2 to 7 bars and 4 to 12 fields.
+- **Right angles only.** Every bar, field, graphic and text item is level or upright: no tilt, no quarter turn of the page, no curve (tested on the Scene: every item's angle is 0 or 90 degrees, and no graphic of a round kind is drawn). The one exception is the lattice inside the `counter` layout.
+- **No symmetry.** A lattice whose bars are their own mirror image, left to right or top to bottom, is rejected and drawn again (tested).
+- **Fields.** Each field is ground, grey, or one of the three accents. Grey is ground mixed with ink (78 to 22) and is mixed again from edited roles (5). The layout stream decides which fields are colour fields, which are grey and which hold what; the colour stream decides only which accent each colour field takes, and the palette. So the colour seed moves no box (9.3).
+- **Mostly white.** One to four colour fields; none larger than a fifth of the page; colour covers at most 35% of the page and ground at least 40%; at most two grey fields (tested). Two fields that share a bar never have the same accent (tested).
+- With marks on, the lattice is drawn inside the strip the marks need (7.2), as the tiling of 8.12 is.
+
+**Layouts.** Eight, each a rule for the first bars; the layout stream then adds bars along free positions until the design has a field for everything it holds.
+
+| Layout | First bars |
+|---|---|
+| `lattice` | Two to four bars each way, some stopping at a crossing; the title in the largest ground field |
+| `cross` | One bar across and one down, both full length, crossing off centre; one or two of the four fields cut again |
+| `corner` | One ground field takes about two thirds of the page from a corner; short bars and colour fields crowd the two far edges |
+| `column` | Two upright bars make a narrow column at the left or the right, cut across into colour and grey fields; the text in the wide field, which one or two level bars divide |
+| `band` | Level bars make three to five bands whose depths step by a progression (8.0); one band is cut by short upright bars into colour fields; the title in the deepest band |
+| `frame` | A bar near each of the four edges, each a different distance in, none meeting the next at a corner; colour fields in two of the corners; the text inside |
+| `open` | No lattice: the page is ground, and two to four boxes clear of the text hold the `planes` graphic, separate rectangles that never touch (van der Leck's manner) |
+| `counter` | A square panel, framed by bars, holds a lattice turned 45 degrees and cut by the panel's edges; every text layer stays level in the fields beside the panel |
+
+- **Room for the words.** The layout reads the words, never the faces (9.3): a need per text layer from its level and its letter count on the stub measure, as Tiles does (8.12). A lattice that cannot give every layer a ground or grey field with room is rejected and the next is tried; where none can, the one that misses least is drawn and the layer is flagged on its row (8.6).
+- **9:16:** text sits only in fields inside the text zone (3). Fields wholly in the story zones take colour, grey or a graphic.
+- **What 8.0 asks and De Stijl does not do:** no tilt, no quarter turn, no depth, no bleed, no second graphic cut into the first. A field holds one thing, and nothing overlaps (the movement's planes do not cut one another, `destijl.md` 1).
+
+**Type.**
+- A pairing is a square-built display face and a grotesque for text. Title in the display face, **upper case by rule**, flush left at the top of its field, one to four lines, the largest size that fits inside the field's padding (1.5 bar weights, at least 24 px at 1080). In a field more than twice as tall as it is wide, the title may be set a quarter turn, reading upward.
+- A title may take a colour field only where "Text on a colour" (8, the phase 2 rules) is met with no plate. Every other layer sits in a ground or grey field, in the text face, as typed, flush left at the top.
+- Pairings, 12 candidates: `ds-silkscreen` (Silkscreen with Inter Tight; the default, core only), `ds-tiny5` (Tiny5 with Work Sans), `ds-jersey` (Jersey 10 with Public Sans), `ds-pixelify` (Pixelify Sans 700 with Inter), `ds-tektur`, `ds-oxanium`, `ds-chakra` (Chakra Petch), `ds-rajdhani`, `ds-teko` (each one family, heavy and regular), `ds-squada` (Squada One with Archivo), `ds-unica` (Unica One with Work Sans), `ds-big-shoulders` (Big Shoulders Display 900 with Archivo). None is van Doesburg's alphabet (`destijl.md` 4).
+- **Levels (8.6).** Headline: the title rule. Subhead: 1.4 to 2 times text size, bold. Body, label and caption: text size (0.024 to 0.03 of the width), each in a field of its own or under the layer before it in the same field. Data: rows of label and value with a hairline in ink between rows.
+
+**Graphics.** A graphic takes one whole ground or grey field, inside the padding, in ink and the accents. A design draws none to three, each in its own field: the second and third graphic of 8.0 are separate fields, not cut-ins.
+- Two graphics join the shared library:
+
+| Graphic | What it draws | Ranges |
+|---|---|---|
+| `partition` | A box cut by bars into rectangles, some filled: the lattice in small | 2 to 6 bars; bar weight 0.01 to 0.06 of the box; one to three fields filled, in one to three roles |
+| `planes` | Separate rectangles and short bars, level and upright, that never touch; sizes by a progression (8.0) | 4 to 14 pieces; the gap between two at least a quarter of the smaller one's short side; ink and one to three roles |
+
+- The style's list, 12: those two and `bars`, `blocks`, `rules`, `lines`, `steps`, `squares`, `grid`, `cells`, `gradgrid`, `checker`. Each is held to right angles: lines and steps at 0 or 90 degrees, squares nested and not turned, the graded grid in squares or bars. The parameters this fixes show no control. In the Elements families (8.0) `partition` and `planes` are shapes.
+- Photo: it fills one field, cropped to cover it, with nothing over it; mono (the favourite), duotone, halftone, threshold. A photo field is left out of the shares above and counts as an accent for the neighbour rule. Logo (8.10): inside one ground or grey field, never across a bar. Japanese voice: gothic.
+- Marks (7.2): status cells, micro labels and the underline bar; no slashes, crosshair or brackets.
+
+**Colour.** `accent`, `accent2` and `accent3` are the three primaries on the style's own palettes; three of the eight leave one out and put a grey in its role (`destijl.md` 5). A library palette (Any style, 5.1) is completed by the rule of 5.1 and drawn as it comes.
+
+**Advanced.** `layout.bar`; `layout.colours` (how many colour fields, 1 to 4); the layout picker; no transform, margin, columns or cut-in control.
+
+**Proof of variety** (in place of 8.0's test on transform and cut-ins): in 60 consecutive shuffles in one format no two designs share the layout, the set of bars, the kind of every field and the palette; in 300, every layout, graphic, palette and pairing appears, and no layout takes more than 25%. Moods (10.4): Geometric.
+
+### 8.15 Constructivist (row R35)
+
+One fixed angle, the wedge and the circle, red and black on paper, capitals in two sizes. One manner, no dialects.
+
+**The angle.**
+- The layout stream picks one angle per design: 15, 30, 45 or 60 degrees (weights 20, 30, 30, 20), leaning either way (Advanced `layout.angle`). Every slanted bar, field, graphic and text line of the design is on that angle or square to it; everything else is level or upright (tested on the Scene).
+- This is not the tilt of 8.0, which turns the whole page 9 to 14 degrees: here level things stay level beside slanted ones. The style has no tilt and no quarter turn of the page.
+- Bars, wedges and fields bleed off the canvas. No text item does (9.2, rule 1).
+
+**Type.**
+- **Upper case by rule,** every level but body text.
+- **Two sizes that clash.** A title of two words or more is split in two at a word break the layout stream picks; one part is set 1.6 to 2.4 times the size of the other. A one-word title is one size. Each line is scaled whole to its measure or its bar; nothing is stretched one way (that is Brutalist Heavy's, 8.3).
+- A title line is ink on ground, or reversed out of a bar (ground on ink, or on the accent where "Text on a colour" is met). At most one line takes the accent as its own colour, and only where it meets the large-text rule of 5.
+- Subtitle: the text face, bold, tracked 0.06 em, in a bar or under a heavy rule. Info: a level table at the foot, a heavy rule over each row, the label small and tracked, the value bold. Caption: small, tracked 0.1 em, level, or a quarter turn up an edge on about one roll in three.
+- Pairings, 11 candidates, each a heavy condensed display face: `cv-anton` (Anton with Inter Tight; the default, core only), `cv-oswald`, `cv-bebas` (Bebas Neue with Work Sans), `cv-league` (League Gothic with Public Sans), `cv-fjalla` (Fjalla One with Archivo), `cv-staatliches` (Staatliches with Jost), `cv-russo` (Russo One with Golos Text), `cv-roboto-c` (Roboto Condensed 900 and 400), `cv-big-shoulders` (Big Shoulders Display 900 with Archivo), `cv-archivo-xc` (Archivo ExtraCondensed 900 with Archivo), `cv-passion` (Passion One 900 with Work Sans).
+- **Levels (8.6).** Headline: the title rule; a second headline is a second block on the same angle. Subhead and data as above. Body and label: the shared placer, level, on a plate of ground. Japanese voice: heavy.
+
+**Layouts.** Eight. In the first five the title runs along the angle; in the last three it is level.
+
+| Layout | What it is |
+|---|---|
+| `wedge` | A huge wedge in the accent drives from one edge into a disc or ring; the title along the wedge's upper side; info level at the foot |
+| `diagonal` | One cut on the angle splits the page into two fields, ground and ink or accent; the title along the cut, the other layers level in the lower field |
+| `fan` | A disc at one side, holding the photo or a graphic, and a wedge-shaped field opening from it; the title's lines in the field, growing toward its wide end |
+| `bars` | Three to five heavy bars on the angle, ink and accent in turn, bleeding off both sides; one title line reversed out of each; info level at the foot |
+| `cross` | Two bars, one on the angle and one square to it, cross off centre; the title in one arm, the subtitle in the other, a disc at the crossing |
+| `tower` | Level: a stack of blocks, bars and one disc piled up the page with `struts` between them; the title in the blocks |
+| `poster` | Level: heavy rules at the head and the foot, the title between them in its two sizes, one disc with the photo or a graphic, an arrow |
+| `corner` | Level text in one corner; `rays` or `struts` on the angle grow from the opposite corner |
+
+- Title size classes: normal and oversize. Depth, bleed and cut-ins as 8.0.
+
+**Graphics.**
+- Two graphics join the shared library:
+
+| Graphic | What it draws | Ranges |
+|---|---|---|
+| `wedge` | A wedge and a disc or ring: the point inside the circle, touching it or short of it | The point's angle 10 to 40 degrees; the wedge 0.5 to 3 times the disc's diameter long; its direction on the angular module (8.0); solid or ring |
+| `struts` | Straight members joined at nodes into an open frame: a mast, a tripod or a truss, with cross-braces; a small disc or square may sit on a node | 3 to 9 members, one to three of them thick beams; every member on the module; weight from hairline to 0.06 of the box |
+
+- The style's list, 14: those two and `disc`, `rings`, `arcs`, `rays`, `tri`, `bars`, `lines`, `blocks`, `steps`, `arrow`, `hazard`, `dots`. A graphic with an angle takes the design's angle. In the Elements families (8.0) `wedge` is a shape and `struts` a line.
+- Photo: duotone in ink and accent (the favourite), mono, halftone, threshold; cut into a disc, a band on the angle or a box.
+- Marks (7.2): slashes, brackets, rulers and micro labels.
+
+**Colour.** Ground is the paper, ink the black, the accent the loud colour (a red on six of the eight palettes, `constructivist.md` 5); `accent2` on one shape at most.
+
+**Advanced.** `layout.angle` (15, 30, 45, 60, each way), `layout.size`, `layout.split` (where the title is split), the layout picker, the graphic controls of 10.3.
+
+**Proof.** The tests of 8.0, with the angle in the place of the transform. Moods (10.4): Geometric. Not Raw: these are flat lithographs, and Raw is the photocopy (`constructivist.md` 6).
+
+### 8.16 Art Deco (row R36)
+
+Symmetry on a centre axis: sunburst, stepped forms, chevrons, tall capitals set wide, a metal on a deep colour. One manner, no dialects. Every layout belongs to the centred family, which this row builds.
+
+**The centred family.** New at R36, built as a shared piece (`src/engine/parts/shared/centred.ts`) so a later style or a Mix pair can use it. Until now every style set text from a side (8.1: "Never centred"); Vaporwave centres its title alone (8.4).
+- **The axis** is the upright line at half the width of the page.
+- **Text.** Every line of every text item is centred on the axis: the centre of the line's ink lies within 2 px of it at 1080 (tested). A block of lines breaks so that no line is under 0.45 of the longest (where the words allow).
+- **Graphics are mirrored.** A library graphic is made symmetrical by the painter: it draws the part of the graphic's box left of the axis and then the same pixels reflected to the right (`mirror: true` on the item). So every graphic of the library can serve, whatever its seed draws. A graphic's box is centred on the axis, or the graphic is one of a pair whose boxes are each other's reflection (tested on the Scene).
+- **On pixels:** a design drawn Clean with its text off, marks off, and no photo or logo has a left half equal to its right half reflected, in at least 99.5% of pixels within 8 levels of 255 (tested in smoke).
+- **What is not mirrored:** the letters themselves, the inside of a photo and the inside of a logo. Their boxes are centred.
+- **No transform:** no tilt and no quarter turn of the page or of any item. With energy Wild (10.4), twice nothing is nothing.
+- A finish (7.1) lies over the page and is not mirrored.
+
+**Frame and ornament.** The layout's own geometry, not library graphics.
+- A frame one margin (56 px at 1080) in from the edges: none, one line, two lines (a hairline inside a heavier one), or two lines with stepped corners (Advanced `layout.frame`).
+- Ornaments between text layers: a diamond, three chevrons, or a short rule with a dot, each centred, in ink or the accent. They belong to the text block and move with it.
+
+**Type.**
+- **Upper case by rule** for the title, the subtitle, the labels and the caption. Body text as typed.
+- Title tracked 0.06 to 0.30 em (Advanced `type.track`), in one to four lines. Two shapes (the type stream; Advanced `type.shape`): `centred`, every line at the same tracking; `measure`, every line tracked out to the width of the widest, where that needs no more than 0.30 em, else that line stays at 0.30 em. Size classes: normal, and oversize, where the title spans the frame.
+- Subtitle in the text face, tracked 0.2 em. Info: one line per pair, the label small and tracked, then the value, a small diamond between them. Caption small and tracked at the foot.
+- Pairings, 14 candidates: `ad-anton` (Anton with Instrument Serif; the default, core only), `ad-limelight` (Limelight with Josefin Sans), `ad-poiret` (Poiret One with Josefin Sans), `ad-gruppo` (Gruppo with Raleway), `ad-julius` (Julius Sans One with Jost), `ad-federo` (Federo with Tenor Sans), `ad-cinzel` (Cinzel 700 with Raleway), `ad-marcellus` (Marcellus with Jost), `ad-forum` (Forum with Tenor Sans), `ad-italiana` (Italiana with Raleway), `ad-bodoni` (Bodoni Moda 800 with Josefin Sans), `ad-abril` (Abril Fatface with Raleway), `ad-monoton` (Monoton with Josefin Sans), `ad-sixcaps` (Six Caps with Josefin Sans). The three hairline faces may be dropped by measurement (`artdeco.md` 4).
+- **Levels (8.6).** Headline: the title rule; a second headline is a second centred block. Subhead and data as above. Body and label: centred lines on a plate of ground, by the centred family's setter, not the shared placer (which sets from a side). Japanese voice: mincho.
+
+**Layouts.** Eight, all in the centred family.
+
+| Layout | What it is |
+|---|---|
+| `sunrise` | A sunburst, `rays` as a fan with its centre on the axis at 0.55 to 0.7 of the height, fills the page above it; the title on a band or plate across it or beneath it; info at the foot |
+| `marquee` | Type first: a frame, the title in the middle third at oversize, rules and ornaments between the layers, one small graphic on the axis or none |
+| `tower` | A `ziggurat` rises on the axis from the foot to 0.5 to 0.8 of the height; the title in a band across it or over it |
+| `medallion` | A disc, ring or octagon on the axis in the upper half holds a graphic or the photo; the title beneath; a pair of fans in the lower corners |
+| `arch` | A panel with a round or stepped head, on the axis, holds the photo or a graphic; the title beneath it; a pair of stepped bars at its sides |
+| `chevrons` | Chevrons stacked on the axis fill the page from head to foot; the title on a framed plate over them |
+| `fan` | A field of `scallop` in the lower half, the title in a band across the middle, a pair of quarter fans in the upper corners |
+| `pylons` | Two stepped columns the height of the page, one at each side; between them the layers in one stack with ornaments between |
+
+**Graphics.**
+- Three graphics join the shared library:
+
+| Graphic | What it draws | Ranges |
+|---|---|---|
+| `scallop` | Rows of overlapping half discs or of concentric arcs, each row set half a step across from the last: fish-scale | 3 to 14 across; one to five arcs in a scale; line weight from hairline to solid |
+| `ziggurat` | A stepped form: setbacks rising to a top step, steps by a progression (8.0); solid, in outline, or with upright lines inside | 3 to 9 steps; the top step 0.08 to 0.4 of the base; rising or hanging |
+| `zigzag` | Rows of zigzag line, or one row as a band | Pitch and height from fine to a few huge teeth; weight from hairline to slab; 1 to 20 rows |
+
+- The style's list, 14: those three and `rays`, `tri`, `steps`, `arcs`, `rings`, `disc`, `lines`, `quarter`, `squares`, `gradgrid`, `bars`. Every one is drawn mirrored. Cut-ins as 8.0, each on the axis. `shade` is not listed: a metal is a flat colour here, not a blend. In the Elements families (8.0) `scallop` is a circle, `ziggurat` a shape and `zigzag` a line.
+- Photo: in a panel on the axis (an arch, a disc, an octagon or a rectangle), cropped to cover it; duotone in ink and accent (the favourite), mono, posterise, colour.
+- Logo (8.10): on the axis. `corner` reads as the head of the page and `footer` as the foot.
+- Marks (7.2): in mirrored pairs or on the axis: brackets in the four corners, one micro label centred at the foot; at full, the title's underline bar centred.
+
+**Colour.** Ground, ink, `accent` and `accent2`; on six of the eight palettes one of the two is a metal, gold or silver. The gold is under 3:1 on the light grounds, so in the light form it is for shapes, frames and ornaments, and for type only where "Text on a colour" is met (`artdeco.md` 5).
+
+**Advanced.** `layout.frame`, `type.track`, `type.shape`, `layout.size`, the layout picker, the graphic controls of 10.3. No transform control.
+
+**Proof of variety** (8.0, with the frame in the place of the transform): in 60 consecutive shuffles no two designs share layout, frame, first graphic, second graphic and palette. Moods (10.4): Geometric.
+
+### 8.17 Punk / Zine (row R37)
+
+Scissors, glue and a photocopier: a title cut letter by letter from print, or scrawled; everything else typed; one colour, or a fluorescent sheet. One manner, no dialects. It takes the copier pass and the found graphics of Postmodern's photocopy dialect (8.2). That dialect stays in Postmodern until Pedro rules (H11); what separates the two while both exist is in `punkzine.md` 2.
+
+**Ground.** Paper, and the copier pass of 8.2 as part of the style, over everything including type: grain, dust, streaks, dark edges, raised contrast. The contrast rule of 5 is checked before the pass, and the pass never takes a text item under 3:1 (tested, as 7.1). On this style Grunge is a second, lighter copy (7.1).
+
+**The title: two letterings.** The type stream picks one from those the layout allows (ransom six rolls in ten where both are allowed; Advanced `type.lettering`).
+- **`ransom`.** Every letter is cut from print: its own face, from the pairing's `cut` list of six families, no two neighbours alike; its own size, 0.8 to 1.25 of the row's; its case as typed, or flipped on about one letter in four (Advanced `type.flip`, 0 to 0.5); its own scrap, a four-sided piece with its corners up to 6% out of square, turned up to 6 degrees either way, in paper, ink or the spot colour. The letter takes whichever of ink and paper meets the rule of 5 on its scrap, so a title is readable by construction. Rows: one to five, each scaled to fill 70 to 100% of the measure; a word space is at least 0.35 of the row's size.
+- The scraps and letters of a title all belong to the title item, as Vaporwave's echoes do (8.4). Two neighbouring scraps may overlap by up to 15% of the narrower one's width; no scrap covers any part of another letter's ink (tested). No letter leaves the canvas: rule 1 of 9.2 has no waiver here, unlike photocopy's run-off.
+- **`scrawl`.** The pairing's display face, a marker, a stencil or a sprayed face, upper case, the largest size that fits, each line turned up to 3 degrees either way; on about one roll in two a `scribble` stroke underlines the last line, clear of its ink.
+- Jitter is asked for here (8.0 allows it only where a style asks).
+
+**Other text.** The pairing's `text` face, a typewriter.
+- Subtitle: typed, upper case, on a strip of paper with a `tape` at one end. Body and label: typed, as typed, in a column on paper. Info: one typed row per pair, the label, a row of dots, the value. Caption: typed, small, level, or a quarter turn up an edge on about one roll in three.
+- Every text item sits on its own scrap, strip or plate of paper, ink or spot. So the graphics need not keep off the type, and the type seed moves none of them (9.3).
+- **Levels (8.6).** Headline: the lettering; a second headline takes the other lettering where the layout allows both. The rest as above. Japanese voice: heavy.
+- Pairings, 12 candidates. Each names a `display` face (for `scrawl`), a `text` face and six `cut` faces. `pk-core` (display Anton; text DM Mono; cut Anton, Archivo Black, Instrument Serif, Bricolage Grotesque, Unbounded, DM Mono; the default, core only); `pk-marker` (Permanent Marker; Special Elite); `pk-rocksalt` (Rock Salt; Cutive Mono); `pk-grace` (Covered By Your Grace; Courier Prime); `pk-gochi` (Gochi Hand; Special Elite); `pk-reenie` (Reenie Beanie; Cutive Mono); `pk-sedgwick` (Sedgwick Ave Display; Space Mono); `pk-stardos` (Stardos Stencil 700; Courier Prime); `pk-allerta` (Allerta Stencil; Special Elite); `pk-blackops` (Black Ops One; Cutive Mono); `pk-saira` (Saira Stencil One; Cousine); `pk-spray` (Rubik Spray Paint; Courier Prime). Each of the eleven takes its six `cut` faces from this pool, already in `pairings.json`, so that the six differ in kind (a fat face, a slab, a heavy grotesque, a condensed face, a serif, a typewriter): Anton, Archivo Black, Abril Fatface, Alfa Slab One, Bowlby One, Ultra, Playfair Display, Libre Baskerville, League Gothic, Oswald, Rubik Mono One, Courier Prime, Tinos, Cousine, Space Mono. A ransom title waits for all six (6: the 4 s rule).
+
+**Layouts.** Eight. Each names the letterings it allows.
+
+| Layout | Lettering | What it is |
+|---|---|---|
+| `flyer` | Either | The title in the top third; a picture box in the middle (the photo, or `scraps`), taped and turned up to 4 degrees; the info typed on a strip at the foot |
+| `sleeve` | Ransom | One flat field over the whole page, the spot colour (or the sheet itself on a fluorescent palette); the title in two blocks, the first half of its words at the head and the rest at the foot; the other layers on one strip between |
+| `page` | Scrawl | A fanzine page: the head scrawled across the top over a thick rule, two typed columns under it holding the other layers in reading order, a picture box with a thick border in one column |
+| `torn` | Either | A `torn` edge splits the page at 0.35 to 0.65 of its height: one part ink, the other paper; the title on the ink, the rest typed on the paper |
+| `strips` | Either | Each title word on its own torn strip, the strips stepping down the page, each turned 2 to 7 degrees, over a full-bleed picture or the found graphics; the other layers on a label at the foot |
+| `blackmail` | Ransom | The title's letters fill the page in three to five rows, a 24 px margin; every other layer in one typed block on a plate in a corner |
+| `collage` | Either | Three to five `scraps` and the picture, scattered and taped; the title over the largest clear area; the typed text on a strip |
+| `banner` | Scrawl | One band of ink or spot across the page, up to 8 degrees off level, the title reversed out of it; found graphics above and below; the info typed at the foot |
+
+- Transform: the tilt of 8.0 on about one roll in six, except in `page` and `blackmail`. No quarter turn.
+- Title size classes: normal and oversize (`blackmail` is always oversize).
+
+**Graphics.** Four to six found graphics under everything, as photocopy lays them (8.2); that takes the place of 8.0's cut-ins. The first and second drawn are the first and second graphic of the variety test.
+- Two graphics join the shared library:
+
+| Graphic | What it draws | Ranges |
+|---|---|---|
+| `scraps` | Pieces of cut or torn paper, overlapping, some with a `tape` at a corner; each a flat tint, ink, the spot, or a coarse halftone | 2 to 6 pieces; size 0.15 to 0.6 of the box; edges cut straight or torn |
+| `spray` | One stencilled shape (disc, bar, cross, block or arrow) with overspray past its edge and up to three drips | Overspray 4 to 12% of the size; density from thin to solid; ink or spot |
+
+- The style's list, 12: those two and the ten of photocopy's found set, `dots` (the halftone disc), `slab`, `scribble`, `tape`, `xmarks`, `topo` (faint contours), `lines`, `torn`, `register`, `redact`. No crossing-out, redacted bar or scribble is drawn over a text item (9.2, rule 3). In the Elements families (8.0) `scraps` and `spray` fall under More with the other found graphics.
+- Photo: threshold (the favourite), halftone, dither, mono; as a taped scrap, or full-bleed under `strips`. Text over a photo is on its scrap or strip.
+- Marks (7.2): all.
+
+**Colour.** Ground is the paper, ink the toner, the accent the spot colour (on Xerox it equals ink: no spot), `accent2` a second spot or a grey. Two of the eight palettes are a fluorescent sheet with black on it (`punkzine.md` 5).
+
+**Advanced.** `type.lettering` (ransom, scrawl), `type.flip`, `layout.transform` (none, tilt), `layout.size`, the layout picker, the Elements switches.
+
+**Proof.** The tests of 8.0. Moods (10.4): Raw.
+
 ## 9. Proof
 
 ### 9.1 Scripts
@@ -614,6 +888,7 @@ Any failure prints the spec that caused it, so it can be opened in the app.
 - Moods (R30): the same seeds, mood and energy give the same design (tested); the colour seed and the type seed move no box and the layout seed changes no palette, with a mood set (tested, as 9.3); Text only draws no graphic over 300 seeds (tested); no style, dialect or movement name is in Simple's DOM (tested).
 - Logo (R31): 9.2 passes with a test logo in every style over 300 seeds; an SVG with a script draws with the script gone (tested); a two-colour logo set to one colour has pixels of that colour only wherever it is fully opaque (tested).
 - Tiles (R38, R39): the tiles of every design cover the canvas exactly and none overlaps another (tested); nothing a module draws lies outside its tile (tested on the Scene, and on pixels for a photo); no two tiles that share an edge share a field (tested); the lead title's tile is at least as large as every other (tested); with `pick.modules` and the text layers held, 60 shuffles give 60 designs with the same count of each kind (tested); the variety tests in the form 8.12 gives them.
+- Phase 2 styles (R33 to R37), each in its own row: the style passes 9.2 over 200 seeds in every format and mode, with and without a photo; 9.3 holds; the variety tests in the form its section gives; every palette passes the rule of 5 in both forms and every kept pairing draws with its real fonts. And per style: Bauhaus, no text line is centred, every Dessau text item is lower case, Neue keeps 30% of the page bare (8.13). De Stijl, every item is at 0 or 90 degrees, no lattice is its own mirror image, the colour and ground shares hold, no two fields on one bar share an accent (8.14). Constructivist, every slanted item is on the design's angle or square to it, and a title of two words or more has two sizes at least 1.6 apart (8.15). Art Deco, every text line is centred on the axis within 2 px, every graphic is mirrored or one of a mirrored pair, and the pixel test of the centred family passes (8.16). Punk / Zine, no scrap covers another letter's ink, no letter leaves the canvas, every ransom letter meets the rule of 5 on its scrap, and the copier pass takes no text item under 3:1 (8.17).
 - Japanese (R32): mixed Latin and Japanese titles fit their boxes over 200 seeds in every format (tested); the line-break rule holds (tested); no Japanese font is requested for a design with no Japanese (tested).
 
 ### 9.5 What the scripts cannot say
@@ -707,6 +982,7 @@ Everything Simple has, plus the parameters. Seven tabs: Style, Layout, Graphic, 
 | Photo | Role, scale, offset, treatment and its parameters (duotone roles, halftone screen, threshold level); from R31 a second page, Logo: add or replace, remove, Colour (Original, One colour, By colour), the role tiles, Place (Auto, Corner, Footer), Size (S, M, L) (8.10; reference `refs/ui-p2-4-advanced-logo.jpg`) |
 
 - **Tiles (R38, R39).** The Layout tab shows the layout picker (the eight tilings), Modules (three steppers: Graphic, Photo, Colour, each with its count; the line under them says how many modules the design has with its text layers, of 9) and title size (small, normal). The steppers and the line come first, so the line shares a page with the Colour stepper at both phone sizes (review R38 S3). New layout sits at the end of the line's row, so no page holds it alone (review bundle 13 M7). A stepper shows the count of its kind after the rule on nine (8.12); a photo module with no photo to draw counts as a photo module there, though it is drawn as a graphic module, because it is the slot a photo goes in (review R38 M2, tested); no transform, margin, columns or graphic share. The Graphic tab has no second-graphic picker and no cut-in. The Type tab has the pairing and title case. From R39 the Photo tab shows one slot per photo module, up to four: add or replace, remove, treatment, and Focus (tap the point of the photo that must stay in view; the pad is two rows tall, so the photo in it is not a 48 px stamp, review bundle 13 M5).
+- **The phase 2 styles (R33 to R37).** The Style tab lists each once built, after Tiles. Controls come from the parts' parameter lists as for every style; the keys each row adds: Bauhaus `layout.bar` (14 to 64 px at 1080), `layout.margin`, `type.case` (lower, as typed, upper), and the Dialect control (Any, Dessau, Neue) on the Look tab and first on the Layout tab; De Stijl `layout.bar` (10 to 28 px), `layout.colours` (1 to 4), no transform, margin, columns or cut-in control; Constructivist `layout.angle` (15, 30, 45, 60 degrees, each way), `layout.split`; Art Deco `layout.frame` (none, line, double, stepped), `type.track` (0.06 to 0.30 em), `type.shape` (centred, measure), no transform control; Punk / Zine `type.lettering` (ransom, scrawl), `type.flip` (0 to 0.5), `layout.transform` (none, tilt). `layout.*` belongs to the Layout facet and `type.*` to Type, as in the list below.
 - Every Advanced control writes a `pick` or a `params` value. A value set by hand survives Shuffle only if its facet is locked; otherwise Shuffle clears it.
 - A style shows only the controls it has. Controls are generated from the parts' parameter lists, not written per style.
 - Built at R10. Keys: `layout.transform`, `layout.size`, Swiss `layout.axis` and `layout.flag` (where the layout reads them), Swiss `layout.share` (the graphic's share in graphic-above and graphic-below, 0.6 to 1 of the style's own; Brutalist's band is set by its size class, 8.3), Vaporwave `layout.horizon` (with a horizon, 0.56 to 0.64 of the height), Postmodern's dialect; `pick.motif` (the first graphic), Vaporwave `vapor.first`, `vapor.second`, `vapor.extras`, `graphics.cut`, Swiss and Brutalist `graphics.second` and `graphics.cutShape` (the first cut-in's graphic and its shape; picking one cuts one in), and `g.<graphic>.<param>` for each graphic the design draws (a Tune stepper picks whose); `pick.pairing` by full name, `type.case` (Swiss), `type.track` (the title's tracking: Swiss -0.06 to 0.04 em; from R20 Brutalist Heavy -0.04 to 0.08, Postmodern ice cream strips -0.08 to 0.12 (not a title on letter tiles, not photocopy), Vaporwave's chrome -0.06 to 0.04 (the low end can join letters in a face whose letters already touch at 0 or are set tight: Monoton and Playfair at -0.06 run the letters of a word into one another and nearly close the word space, "ANDNOISE" on `shots/tracking.jpg`; legal, since 9.2 reads boxes per item, not letters; kept for Pedro to veto, review R20 M6, Playfair from review bundle 15 M3); each range passes 9.2 at both ends over 200 seeds in every format with every pairing's real fonts and drops no design to the fallback), `type.cap` (0.6 to 1, every style whose type reads the size cap: not Brutalist), the Paper edge (photocopy); `pick.palette` and `pick.colours`; `text.<slot>.pos` (Swiss, Postmodern); `finish.<name>.strength` and `marks.no.<kind>` (which marks are allowed); from R15 `photo.treatment` and the treatment's parameters `photo.duo` (the two roles), `photo.contrast` (mono), `photo.screen` and `photo.angle` (halftone), `photo.level` (threshold), `photo.levels` (posterise) and `photo.dot` (dither), each offered for the treatment drawn. Facets: `layout.*` and the positions are Layout's, `g.*`, `graphics.*`, `vapor.*`, `photo.treatment` and the `photo.*` treatment parameters Graphic's (the photo's role, scale and offset are Layout's), and a style change clears the treatment and its parameters, `type.*` and the Paper edge Type's, the colours Colour's. The finish strength and the marks allowed belong to no facet: Shuffle keeps them, as it keeps the finish and the marks (spec 3). A choice of up to four options is a row of segments with Auto first; a longer one is a stepper, which shows what the design draws while it is unset. A control is shown only on a design it changes: a part names the ones its design ignores, and the size class and size cap, whose effect hangs on how the text fits, are tried with the fonts in use. A transform a layout's rules refuse is not offered there. Open items of this table are in Carried (`docs/BACKLOG.md`).
@@ -742,16 +1018,29 @@ A mood is a recipe in data, `src/data/moods.ts`: weights over style and dialect,
 - **Tiles joins two recipes at R39**, as the first paragraph of this section provides: Geometric at 20 and Quirky at 20, the other weights of those two moods scaled down in proportion. A first pick, Pedro's call on the phone (H13). Built: Geometric Zurich 32, Now 16, Basel 16, Heavy 16, Tiles 20; Quirky ice cream 48, Neo 32, Tiles 20. Tiles' own palettes joined the House shelf (5.1) at the same time.
 - **A Tiles design under a mood** (R39, the builder's reading) draws only palettes that serve Tiles (8.12: three fields besides the paper in both forms; about one in eight of each pool), since a palette with fewer cannot keep two neighbouring tiles apart. Every other style draws from the whole pool as before. A library palette picked that does not serve Tiles reads as unpicked there.
 - **The held palette under a mood** (review R39 S3, 15 Dec 2026; the fixer's safest reading, Pedro rules at H13). The colour seed's draw over the energy's pool is one order for every style; Tiles takes, in that order, the palettes that serve it (its five offers too), so where the first palette of the draw serves Tiles, Tiles draws it as the other styles do. Where it does not, a new layout seed that draws Tiles, or leaves it, changes the palette: that is the one exception to "the layout seed changes no palette" (9.3), and it happens only when the colour seed is not held. A Shuffle with Colour locked (and Layout unlocked) and New layout, under a mood whose recipe draws Tiles or on a Tiles design, first pin the palette the design draws in `pick.palette`, as Layout locked pins the photo's role (8.9); a pinned library palette is drawn by every style. Under a mood, a design whose picked palette does not serve Tiles never draws Tiles: a draw of Tiles is drawn again from the recipe's other lines by the next number of the same stream, so every other draw is unchanged. So a held palette never moves (tested in `runMoodIndependence` and `tests/moods.test.ts`: 0 moves), Tiles always has a palette that serves it (8.12, review R38 E1), and with Colour locked Tiles is drawn only where the held palette serves it (with Colour unlocked the 20 in 100 of Geometric and Quirky is unchanged). The other two readings the review offered, for Pedro: accept that a locked Shuffle into Tiles changes the palette (about one locked Shuffle in six under Geometric and Quirky at the build), or let Tiles draw a palette that does not serve it with the fields it has (needs a bound on R38 E1's fallback).
+- **The phase 2 styles join the recipes** (21 Dec 2026), each in the row that builds it. Each holds the weight below; the lines a recipe had at R39 share the rest in the proportions they had then. Weights are relative and need not be whole numbers. They are a first pick, Pedro's call on the phone (H10, H16).
+
+| Row | Mood | Line added | The R39 lines after it |
+|---|---|---|---|
+| R33 | Geometric | Bauhaus Dessau 10 | Times 0.9: Zurich 28.8, Now 14.4, Basel 14.4, Heavy 14.4, Tiles 18 |
+| R33 | Clean | Bauhaus Neue 20 | Times 0.8: Zurich 40, Programme 24, Basel 16 |
+| R33 | Text only | Bauhaus Neue 15 (layouts: axis, rule, list) | Times 0.85: Heavy 38.25, Zurich 34, Raw 12.75; their layout lists unchanged |
+| R34 | Geometric | De Stijl 10 | Times 0.8: Zurich 25.6, Now 12.8, Basel 12.8, Heavy 12.8, Tiles 16 |
+| R35 | Geometric | Constructivist 10 | Times 0.7: Zurich 22.4, Now 11.2, Basel 11.2, Heavy 11.2, Tiles 14 |
+| R36 | Geometric | Art Deco 10 | Times 0.6: Zurich 19.2, Now 9.6, Basel 9.6, Heavy 9.6, Tiles 12 |
+| R37 | Raw | Punk / Zine 30 | Times 0.7: photocopy 42, Brutalist Raw 17.5, Heavy 10.5 |
+
+- Under Text only the bars and rules of Bauhaus Neue are still drawn: they are the layout's own geometry, not graphics (8.13), and `typophoto` is left out because it is built round a picture box (the rule of review R30 S3, above). Geometric's Elements list narrows each new style to its lines, dots, circles and shapes as it does the others; De Stijl lists no circle. Punk / Zine joins Raw beside the photocopy dialect, not in its place (H11).
 
 ## 11. Later, outline only
 
-Each needs a Fable chat to specify before it is built.
+Each item still in outline needs a Fable chat to specify before it is built.
 
 - **Motion:** a device test of MP4 export first (WebCodecs with an MP4 muxer; MediaRecorder as the fallback), then entrances and loops per style, 6 s default, 30 fps, silent. The motion vocabulary to start from is at the end of `docs/design/elements.md`.
 - **The APK.**
-- **More styles, phase 2** (Pedro, 28 Nov 2026: "everything looks good. We just need more"): Bauhaus and the New Typography, De Stijl, Constructivist, Art Deco, Punk / Zine (rows R33 to R37). Each needs its design chat first, which writes `docs/design/<style>.md` with sources, as `swiss-brutalist.md` was written, and the style's section of 8. Starting notes, from general design history and not sourced: *Bauhaus / New Typography*: circle, square and triangle; heavy rules and bars; lower case; red and black on paper; asymmetry. *De Stijl*: right angles only; black bars dividing the page; primaries with white and grey. *Constructivist*: diagonals at fixed angles; wedge and circle; red, black and cream; condensed capitals; a duotone photo cut into shapes. *Art Deco*: symmetry on a centre axis; sunburst rays; stepped forms; chevrons; tall capitals; gold and black. *Punk / Zine*: cut-out letters in mixed faces; torn paper; tape; typewriter text; black and white with one fluorescent. Pedro: what he had in mind as postmodern is this cut-and-paste look, so Punk / Zine becomes its own style and takes the copier pass and the photocopy graphics; Postmodern keeps its photocopy dialect until he has seen Punk on the phone (H11).
+- **More styles, phase 2** (Pedro, 28 Nov 2026: "everything looks good. We just need more"): Bauhaus and the New Typography, De Stijl, Constructivist, Art Deco, Punk / Zine. No longer an outline: their design chat ran on 21 Dec 2026 and wrote `docs/design/bauhaus.md`, `destijl.md`, `constructivist.md`, `artdeco.md` and `punkzine.md` with sources, sections 8.13 to 8.17, and rows R33 to R37 (bundles 16 to 18). The starting notes that stood here (29 Nov 2026, from general design history, not sourced) are replaced by those sections. Pedro: what he had in mind as postmodern is the cut-and-paste look, so Punk / Zine is its own style and takes the copier pass and the photocopy graphics; Postmodern keeps its photocopy dialect until he has seen Punk on the phone (H11). Left for a later design chat, raised in the five design files and not specified: a streamlined second manner for Art Deco; whether Bauhaus keeps two dialects.
 - **Tiles** (8.12, rows R38 and R39) was added on 7 Dec 2026 ahead of these five. It is a current hybrid, not a movement (`docs/design/tiles.md`), and it is not a parent in Mix until Mix pairs are chosen for it in phase 3.
 - **Neo-brutalism** needs no new style: it is Brutalist's Neo dialect (8.3, R27).
-- **Styles, phase 3:** Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for the phase 2 styles.
+- **Styles, phase 3:** Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for Tiles and the phase 2 styles (8.8), which may use the centred family of 8.16.
 - **Illustration-led movements** (the Polish school, Push Pin, psychedelia): out, because the engine draws no figures (2). A shapes-only imitation may be tried in a later phase; psychedelia, through warped type and vibrating colour pairs, is the most reachable.
 - **Scripts:** Latin and, from R32, Japanese. No other script and no other non-Western canon for now (Pedro, 28 Nov 2026).

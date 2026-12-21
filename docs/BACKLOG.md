@@ -19,9 +19,9 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 13 | R38, R39 | Tiles, a fifth style: the page cut into flat-colour tiles, one thing in each (title, text, list, figure, graphic, photo, colour); you set how many of each, Shuffle changes their order, size and colour; photos drawn black and white into their tile's colour, then up to four photos, one per module. Added 7 Dec 2026. R38 closed 15 Dec 2026, R39 closed 15 Dec 2026 (first written as 16 Dec; corrected 16 Dec 2026, bundle 13 viewer S2); viewer and fixer done 16 Dec 2026 (bundle closed) |
 | 14 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist. Was bundle 16. R32 closed 17 Dec 2026; viewer and fixer done 17 Dec 2026 (bundle closed) |
 | 15 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12, then 14, then 15. Was bundle 16 until 17 Dec 2026. R20 closed 20 Dec 2026; viewer and fixer done 21 Dec 2026 (bundle closed) |
-| 16 | R33, R34 | Bauhaus / New Typography, De Stijl. Needs a Fable design chat first (spec 11, H12) |
-| 17 | R35, R36 | Constructivist, Art Deco. Needs a Fable design chat first |
-| 18 | R37 | Punk / Zine. Needs a Fable design chat first |
+| 16 | R33, R34 | Bauhaus / New Typography in two dialects (Dessau: bars, the three forms, lower case; Neue: the New Typography); De Stijl: black bars, right angles, three primaries on white. Specified 21 Dec 2026 (spec 8.13, 8.14); ready to build |
+| 17 | R35, R36 | Constructivist: one fixed angle, wedge and circle, capitals in two sizes; Art Deco: symmetry on a centre axis, built on a centred layout family the app gains here. Specified 21 Dec 2026 (spec 8.15, 8.16); ready to build |
+| 18 | R37 | Punk / Zine: a ransom-note or scrawled title, typed text, the copier pass, one spot colour or a fluorescent sheet. Specified 21 Dec 2026 (spec 8.17); ready to build |
 | 19 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11, then 13, then 14, then 15 until 17 Dec 2026. Last by Pedro's call |
 | later | M | Motion, then the APK. Needs a Fable chat first (spec 11) |
 | later | | Styles, phase 3: Dutch modernism, Y2K, acid graphics, corporate Memphis; Mix pairs for the phase 2 styles (spec 11) |
@@ -37,6 +37,8 @@ Bundle numbers changed a fourth time on 7 Dec 2026 (design chat, Fable 5.2; the 
 Bundle numbers changed a fifth time on 10 Dec 2026 (a claude.ai chat, Opus 5.5; Pedro: "let's delete the app redesign from the backlog. It doesn't look good, let's focus on the features"). R40, the signature-look design chat that sat before bundle 11, was dropped with H14; no build row had been written from it. Bundles 11 to 13 are untouched. Japanese text (R32) moves from 16 to 14: it is a feature, stands alone and needs no design chat. Mix (R18) moves from 14 to 15 and the carried engineering (R20) from 15 to 16, behind the features; R20's items are engineering with no Pedro gate and wait no harm. Bundles 17 to 19 are untouched. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
 
 Bundle numbers changed a sixth time on 17 Dec 2026 (Pedro: move bundle 15, Mix, to the end). Mix (R18) is now 19, behind the three style bundles that wait for H12; the carried engineering (R20) is now 15, so the next bundle that can run is R20; old 17, 18 and 19 are now 16, 17 and 18 (H12 now reads "before bundle 16"). No row changed. Row ids did not change. Closed entries of the changelog, the process log and the reviews keep the bundle numbers they were written with.
+
+On 21 Dec 2026 a design chat (Fable 5.2; H12) specified bundles 16 to 18: spec 8.13 to 8.17, five design files, and full rows in place of the outlines of R33 to R37. No bundle number and no row id changed; bundle 19 (Mix) stays last. The next bundle to run is 16.
 
 Row ids are never reused or renumbered: R5 to R10 and R12 keep the meaning they had when bundle 1's reviews and Carried items named them; R11 (my palettes, own fonts, spec in and out) was dropped on 23 Nov 2026; R13 to R18 are new; R19 and R20 were added by bundles 3 and 6; R21 to R27 were added on 27 Nov 2026; R28 to R37 on 29 Nov 2026; R38 and R39 on 7 Dec 2026; R40 on 7 Dec 2026, dropped on 10 Dec 2026 before it ran (the signature look; Pedro: "It doesn't look good").
 
@@ -92,8 +94,8 @@ Items named **Retouch** were targeted at R12, closed 27 Nov 2026 (review bundle 
 - **H7. Judge the new dialects.** They have no reference image (spec 8). After bundle 9: `shots/sheet-swiss-zurich.jpg`, `-basel`, `-programme`, `-now`, and each on the phone through the Dialect control. After bundle 10: `sheet-brutal-heavy`, `-raw`, `-neo`. Say which to keep, which to change and which to drop; a dropped dialect is switched off in the data with a changelog line. Open until Pedro says done.
 - **H9. Strike palettes out.** After bundle 11: look at `shots/palettes-wada.jpg`, `-riso.jpg`, `-chromotome.jpg`, `-movement.jpg` and send the ids to drop in the bundle 12 starter's `Notes:` line; R30 switches them off before it builds the offers. No note means none dropped. Open until Pedro says done.
 - **H10. Judge the moods.** After bundle 12, on the phone in Simple: each of the six moods at each energy for a dozen shuffles. Say which mood draws the wrong thing, which name is wrong, and whether the five palette offers are any good; the recipe weights are data and are changed from the note. Open until Pedro says done.
-- **H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 19, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 11).
-- **H12. Start the design chat for the phase 2 styles** before bundle 16: a Fable chat (RUN 6) that researches the five movements, writes `docs/design/<style>.md` for each with sources, writes their sections of spec 8 and rewrites R33 to R37 with scope and Done-when lines. Until it has run, bundles 17 to 19 cannot start.
+- **H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 18, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 8.17, 11). (This line said bundle 19 until 21 Dec 2026: Punk / Zine was bundle 19 until the renumbering of 17 Dec, which did not correct it.)
+- **H16. Judge the phase 2 styles.** They have no reference image (spec 8). After bundle 16: `shots/sheet-bauhaus-*.jpg` and `sheet-destijl-*.jpg`; after bundle 17: `sheet-constructivist-*.jpg` and `sheet-artdeco-*.jpg`; after bundle 18: `sheet-punk-*.jpg`; each with its `palettes-`, `pairings-` and `variety-` sheets, and on the phone in Advanced. Say which layouts, palettes and pairings to drop, and rule on what the design chat left open: section 6 of `docs/design/bauhaus.md`, `destijl.md`, `constructivist.md`, `artdeco.md` and `punkzine.md`. Veto any decision of that chat (changelog entry of 21 Dec 2026, Choices D1 to D18); a veto that changes the spec goes in the next starter's `Notes:` line. Open until Pedro says done.
 - **H13. Tiles.** (1) Before bundle 13, change one rule in `CLAUDE.md` (agents may not edit it): after H11 it reads "text, one photo and one logo"; add "in Tiles, up to four photos" (spec 8.12). (2) After R38: `shots/sheet-tiles-light.jpg`, `-dark`, `modules-tiles.jpg`, and on the phone in Advanced: set the Modules steppers, type into the layers, add a photo, shuffle. Say whether it is what the sketch promised, which tilings, palettes and pairings to drop, and whether photos read well in their tile's colour. (3) After R39, with your own photos, four in one design. (4) Rule on what the design chat left open (`docs/design/tiles.md` 6): locks per module; whether the title may leave the top; a second manner with gutters and a margin; the name "Tiles"; Tiles in the Geometric and Quirky moods at 20 each. (5) Rule on what R39 left open (changelog entry R39, Choices): the S3 rule (with Colour locked a mood draws Tiles only when the held palette serves it; the alternatives were to let the palette change or to let Tiles draw a palette that does not serve it); whether Remove clears every photo outside Tiles (review R39 M2); whether treatment settings are shared by every photo in a treatment (M8); the House change that moved most mood palette offers (S2). Open until Pedro says done.
 - **H15. Judge the Japanese faces.** After bundle 14: `shots/japanese.jpg` (each of the four voices, mixed and all-Japanese titles, horizontal and vertical, every style) and on the phone in Advanced: type 東京の夜 or a mixed title into a layer, shuffle, and set the Layout tab's Vertical control in Swiss and Brutalist. Say which voice looks wrong, which pairings to move to another voice, whether the vertical titles read, and whether Postmodern and Vaporwave keep turning Japanese titles on their side (Retouch from bundle 14). Open until Pedro says done.
 - **H8. Add the font-bundle step to `CLAUDE.md`.** (R21; agents may not edit `CLAUDE.md`.) Under Stack and Commands: the tools need `pip install fonttools brotli`, and `python3 tools/fetch_fonts.py --from npm` must have run once (it fills `public/fonts/gf/`; `check` fails and `smoke` and `sheet` stop with a banner without it). README "How it is built" and RUN.md section 1 already say it. Open until done.
@@ -145,39 +147,236 @@ R20 closed 20 Dec 2026 (see Done and `docs/CHANGELOG.md`); its Done-when lines a
 
 ## Bundle 16: Bauhaus / New Typography, De Stijl
 
-**Not ready to build.** A Fable design chat comes first (H12, RUN 6): it writes `docs/design/bauhaus.md` and `docs/design/destijl.md` with sources, the two sections of spec 8, and replaces the outlines below with rows that have scope and Done-when lines. A build chat that finds this paragraph still here stops and says so.
+Read spec 3, 5, 5.1, 6, 8 (the phase 2 rules), 8.0, 8.6, 8.7, 8.13, 8.14, 9, 10.3 and 10.4, and `docs/design/bauhaus.md` and `docs/design/destijl.md`. Specified by the design chat of 21 Dec 2026 (H12, closed). Neither style has a reference image: build from the spec and say in the reply what you were unsure of. For De Stijl also read 8.12: its lattice is cut and filled much as the Tiles tiling is, and it must not read as Tiles. Pedro judges each style on its sheets and on the phone (H16); the bundle does not wait for him.
 
-### R33. Bauhaus / New Typography (outline)
+### R33. Bauhaus / New Typography
 
-- Five parts; at least 8 palettes on the Movement shelf, 8 pairings, 6 layouts, 8 graphics; joins the recipes of Clean, Geometric and Text only. Starting notes in spec 11.
+**Scope**
+- The style `bauhaus` as five parts (8.7, 8.13) in two dialects, Dessau and Neue, the layout stream picking one (55 to 45) unless `pick.dialect` is set. Ground: paper. Layout: bars as `rect` items of the layout; Dessau's `bars`, `forms`, `diagonal`, `column`; Neue's `axis`, `rule`, `list`, `typophoto`, with the two fallbacks 8.13 names; the one turned text item; the size classes. Type: lower case for every item in Dessau; two sizes and two weights in Neue; every level of 8.6. Graphics: the list per dialect, the fixed colours of the three forms, cut-ins. Palette.
+- Two graphics in the shared library, `trio` and `elbow`, each with three parameters or more (8.0), in the Elements families 8.13 gives.
+- At least 8 palettes in a light and a dark form, starting from `docs/design/bauhaus.md` 5, as the style's own list and its set on the Movement shelf; tags computed (5.1).
+- At least 8 pairings from the 11 candidates of 8.13, taken from npm and measured as R21 did; the kept ones in `docs/design/pairings.md` and `src/data/pairings.json`; a dropped face named in the changelog.
+- The style id and the dialect ids in the spec type (3), no version step; the Style tile after Tiles; the Dialect control (Look tab; first on Advanced's Layout tab); `layout.bar`, `layout.margin`, `type.case` (10.3).
+- Photo treatments with mono the favourite; the logo; marks as Swiss; the gothic Japanese voice.
+- Moods (10.4): Dessau in Geometric at 10, Neue in Clean at 20 and in Text only at 15 (layouts `axis`, `rule`, `list`), the R39 lines scaled as the table of 10.4 says.
+- `tools/tune.py` counts Bauhaus. Sheets: 12 designs per mode, one sheet per dialect, palettes, pairings, text (1, 3 and 8 title words; 1 to 8 layers), variety.
 
-### R34. De Stijl (outline)
+**Files** (expected; the builder may split them otherwise): `src/engine/styles/bauhaus.ts` and `index.ts`; `src/engine/parts/{ground,layout,type,graphics,palette}/bauhaus.ts`; `src/engine/graphics/trio.ts`, `elbow.ts`, `index.ts`; `src/engine/elements.ts`; `src/engine/spec.ts`; `src/data/palettes/bauhaus.ts` and the Movement shelf under `src/data/palettes/library/`; `src/data/pairings.json`; `docs/design/pairings.md`; `src/data/moods.ts`; `tests/bauhaus.test.ts`; the snapshot recorder and fixtures under `tests/`; `tools/smoke.py`, `tools/sheet.py`, `tools/tune.py`; `README.md`.
 
-- Five parts, the same floors; joins Geometric. Starting notes in spec 11.
+**Tests** (`tests/bauhaus.test.ts`, on the stub measure): the Done-when lines marked tested, each with a test that fails if the line is false (RUN 4c); the data tests of 5 on the palettes; `trio` and `elbow` at the ends of every parameter.
+
+**Smoke** (a part `bauhaus`, run alone with `RSTR_SMOKE_PARTS=bauhaus` and in the full run): 9.2 per format, mode and dialect; with the test photo in each treatment; each palette; each pairing with its real fonts; marks light and full; a test logo; the streams of 9.3; variety over 300; the mood shares; in `app`, the Style tile, the Dialect control and the three new controls at 48 px or more, and no new name in Simple's DOM.
+
+**Done when:**
+- Bauhaus passes 9.2 over 200 seeds in every format and mode, in each dialect alone, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone (tested).
+- No text item of any Bauhaus design is centred (tested). Every text item of a Dessau design is lower case unless `type.case` says otherwise (tested). A Neue design draws text at two sizes and two weights only, and at least 30% of its page is bare ground on the Scene (tested).
+- Every bar is level or upright and 14 to 64 px thick at 1080, except in `diagonal`, where every item is at 45 degrees and every text item is on the canvas (tested).
+- In a Dessau design the square is drawn in `accent`, the triangle in `accent2` and the circle in `accent3` (tested).
+- `list` with no data layer draws `rule`; `typophoto` with no photo and an empty Elements list draws `axis` (tested).
+- Changing only the colour seed or only the type seed moves no graphic and no bar; changing the dialect changes neither palette nor pairing (tested, 9.3, 9.4). The photo's and the logo's place may move with the type seed only within `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, which the row measures for this style, writes into the tests and records in the changelog (spec 9.3).
+- The variety tests of 8.0 pass counting both dialects, and each dialect alone passes the 60-shuffle test (tested).
+- Each of `trio` and `elbow` draws inside its box at the ends of its parameters and holds no text item (tested).
+- At least 8 palettes pass the contrast rule of 5 in both forms with their roles completed, and each carries its computed tags (tested). At least 8 pairings pass 9.2 with their real fonts; the default draws offline from the core fonts (tested).
+- With mood Geometric, Dessau is drawn within 6 points of 10 in 100 over 600 shuffles; with Clean, Neue within 6 of 20; with Text only, Neue within 6 of 15 and no graphic item is drawn in 300 designs (tested). No style, dialect or movement name is in Simple's DOM (tested).
+- With no mood set, Swiss, Postmodern, Brutalist, Vaporwave and Tiles draw the Scenes they drew before the row: their snapshot hashes hold (tested).
+- The Style tile, the Dialect control and `layout.bar`, `layout.margin` and `type.case` are at least 48 px and write `style`, `pick.dialect` and their `params` keys (tested in smoke).
+- `shots/sheet-bauhaus-light.jpg`, `sheet-bauhaus-dark.jpg`, `sheet-bauhaus-dessau.jpg`, `sheet-bauhaus-neue.jpg`, `palettes-bauhaus.jpg`, `pairings-bauhaus.jpg`, `text-bauhaus.jpg` and `variety-bauhaus.jpg` exist. Whether it looks like Bauhaus, and not like Swiss, is Pedro's call (H16).
+
+**Prompt** (the bundle starter; it works this row first):
+
+```
+Clone apcanario/rstr (shallow, push access).
+RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
+Notes:
+```
+
+### R34. De Stijl
+
+**Scope**
+- The style `destijl` as five parts (8.7, 8.14), one manner. Ground: paper; the lattice inset for marks. Layout: bars as `rect` items, the eight layouts, the rule for further bars, which fields are colour, grey and ground (the layout stream), a need per text layer from its words on the stub measure, the rejection of a mirror-symmetrical lattice, 9:16's text zone, `counter`'s panel. Type: the title in upper case in the display face, the quarter-turned title in a tall field, every level of 8.6. Graphics: none to three, each in a field of its own, every one held to right angles. Palette: three accents and the mixed grey; which accent a colour field takes is the colour stream's.
+- Two graphics in the shared library, `partition` and `planes`, each with three parameters or more, both Shapes in the Elements families.
+- At least 8 palettes in both forms, starting from `docs/design/destijl.md` 5, as the style's own list and its Movement set; tags computed.
+- At least 8 pairings from the 12 candidates of 8.14, measured from npm; kept ones in `pairings.md` and `pairings.json`.
+- The style id (3); the Style tile after Bauhaus (after Tiles if R33 has not landed); `layout.bar`, `layout.colours`; no transform, margin, columns or cut-in control (10.3).
+- The photo in one field (mono the favourite); the logo inside one ground or grey field, never across a bar; the marks 8.14 names; the gothic Japanese voice.
+- Moods (10.4): Geometric at 10, the R39 lines scaled as the table says.
+- `tools/tune.py` counts De Stijl. Sheets: 12 designs per mode, palettes, pairings, text, variety.
+
+**Files** (expected): `src/engine/styles/destijl.ts` and `index.ts`; `src/engine/parts/{ground,layout,type,graphics,palette}/destijl.ts`; `src/engine/graphics/partition.ts`, `planes.ts`, `index.ts`; `src/engine/elements.ts`; `src/engine/spec.ts`; `src/data/palettes/destijl.ts` and the Movement shelf; `src/data/pairings.json`; `docs/design/pairings.md`; `src/data/moods.ts`; `tests/destijl.test.ts`; the snapshot recorder and fixtures; `tools/smoke.py`, `tools/sheet.py`, `tools/tune.py`; `README.md`.
+
+**Tests** (`tests/destijl.test.ts`, on the stub measure): the Done-when lines marked tested, each with a test that fails if the line is false; the palette data tests; the two graphics at the ends of every parameter.
+
+**Smoke** (a part `destijl`): 9.2 per format and mode; with the test photo in each treatment; each palette; each pairing with its real fonts; marks light and full; a test logo; the streams of 9.3; variety over 300; the mood share; eight layers of every level with the flagged share printed; in `app`, the Style tile and the two controls.
+
+**Done when:**
+- De Stijl passes 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone (tested).
+- Every bar, field, graphic and text item is at 0 or 90 degrees, in every layout but inside `counter`'s panel, and no graphic outside the style's list is drawn (tested). In `counter` the panel's lattice is at 45 degrees and every text item is level (tested).
+- No design's lattice is its own mirror image, left to right or top to bottom (tested over 300 seeds per format).
+- A design has 1 to 4 colour fields, none over a fifth of the page; colour covers at most 35% of the page and ground at least 40%; at most two fields are grey; no two fields that share a bar have the same accent (tested).
+- Nothing overlaps: no two fields, and no graphic, photo or text item leaves its field (tested on the Scene, and on pixels for a photo).
+- Every text item sits in a ground or grey field, or is a title in a colour field that meets the contrast rule with no plate (tested).
+- Changing only the colour seed moves no bar and no box: it changes only the palette and which accent a colour field takes. Changing only the type seed moves no bar and no graphic (tested, 9.3). The photo's and the logo's place may move with the type seed only within `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, which the row measures for this style, writes into the tests and records in the changelog (spec 9.3).
+- Eight layers of every level draw with the flagged share under a ceiling the row measures and writes into the smoke run; no text is set under 22 px at 1080 (tested).
+- The variety tests in the form 8.14 gives: 60 shuffles, 300 shuffles, no layout over 25% (tested).
+- Each of `partition` and `planes` draws inside its box at the ends of its parameters; no two pieces of `planes` touch (tested).
+- At least 8 palettes pass the rule of 5 in both forms; at least 8 pairings pass 9.2 with their real fonts; the default draws offline from the core fonts (tested).
+- With mood Geometric, De Stijl is drawn within 6 points of 10 in 100 over 600 shuffles (tested). No style or movement name is in Simple's DOM (tested).
+- With no mood set, the styles built before this row draw the Scenes they drew before it (snapshot hashes hold, tested).
+- `layout.bar` and `layout.colours` are at least 48 px and write their keys; the Layout tab shows no transform, margin, columns or cut-in control for this style (tested in smoke).
+- `shots/sheet-destijl-light.jpg`, `sheet-destijl-dark.jpg`, `palettes-destijl.jpg`, `pairings-destijl.jpg`, `text-destijl.jpg` and `variety-destijl.jpg` exist. Whether it reads as De Stijl, and not as Tiles with lines, is Pedro's call (H16).
+
+**Prompt** (the same starter; it resumes at this row when R33 is Done):
+
+```
+Clone apcanario/rstr (shallow, push access).
+RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
+Notes:
+```
 
 ## Bundle 17: Constructivist, Art Deco
 
-**Not ready to build**, as bundle 16.
+Read spec 3, 5, 5.1, 6, 8 (the phase 2 rules), 8.0, 8.6, 8.7, 8.9, 8.15, 8.16, 9, 10.3 and 10.4, and `docs/design/constructivist.md` and `docs/design/artdeco.md`. Specified by the design chat of 21 Dec 2026. Neither style has a reference image. R36 builds a centred layout family the app does not have (8.16, "The centred family"): build it as a shared piece under `src/engine/parts/shared/`, not inside the style. Pedro judges each style on its sheets and on the phone (H16); the bundle does not wait for him.
 
-### R35. Constructivist (outline)
+### R35. Constructivist
 
-- Five parts, the same floors; joins Geometric, and Raw if the design chat says so. Starting notes in spec 11.
+**Scope**
+- The style `constructivist` as five parts (8.7, 8.15), one manner. Ground: paper. Layout: one angle per design (15, 30, 45 or 60 degrees, either way; `layout.angle`), every slanted item on it or square to it; the eight layouts, five with the title along the angle and three level; bleed; size classes; the split of the title (`layout.split`). Type: upper case; the two sizes of a title; lines scaled whole to a measure or a bar; lines reversed out of bars; every level of 8.6. Graphics: the list of 14, each on the design's angle, cut-ins as 8.0. Palette.
+- Two graphics in the shared library, `wedge` and `struts`, each with three parameters or more, in the Elements families 8.15 gives.
+- At least 8 palettes in both forms, starting from `docs/design/constructivist.md` 5, as the style's own list and its Movement set; tags computed.
+- At least 8 pairings from the 11 candidates of 8.15, measured from npm.
+- The style id (3); the Style tile after De Stijl; `layout.angle`, `layout.split`, `layout.size` (10.3).
+- The photo as duotone in ink and accent by favour, cut into a disc, a band on the angle or a box; the logo; the marks 8.15 names; the heavy Japanese voice.
+- Moods (10.4): Geometric at 10, the R39 lines scaled as the table says. Not Raw.
+- `tools/tune.py` counts Constructivist. Sheets: 12 designs per mode, palettes, pairings, text, variety.
 
-### R36. Art Deco (outline)
+**Files** (expected): `src/engine/styles/constructivist.ts` and `index.ts`; `src/engine/parts/{ground,layout,type,graphics,palette}/constructivist.ts`; `src/engine/graphics/wedge.ts`, `struts.ts`, `index.ts`; `src/engine/elements.ts`; `src/engine/spec.ts`; `src/data/palettes/constructivist.ts` and the Movement shelf; `src/data/pairings.json`; `docs/design/pairings.md`; `src/data/moods.ts`; `tests/constructivist.test.ts`; the snapshot recorder and fixtures; `tools/smoke.py`, `tools/sheet.py`, `tools/tune.py`; `README.md`.
 
-- Five parts, the same floors, and a centred layout family the app does not have yet; joins Geometric. Starting notes in spec 11.
+**Tests** (`tests/constructivist.test.ts`, on the stub measure): the Done-when lines marked tested, each with a test that fails if the line is false; the palette data tests; the two graphics at the ends of every parameter.
+
+**Smoke** (a part `constructivist`): 9.2 per format and mode, and at each of the four angles each way; with the test photo in each role and treatment; each palette; each pairing with its real fonts; marks light and full; a test logo; the streams of 9.3; variety over 300; the mood share; in `app`, the Style tile and the controls.
+
+**Done when:**
+- Constructivist passes 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone, and at every value of `layout.angle` (tested).
+- In every design each item's angle is 0, 90, the design's angle or that angle plus 90 degrees (tested). The angle drawn unpinned is 15, 30, 45 or 60 degrees, and each of the four appears in 300 shuffles (tested).
+- No text item leaves the canvas at any angle, and in 9:16 none enters the story zones (tested).
+- Every title is upper case; a title of two words or more is drawn at two sizes at least 1.6 apart and a one-word title at one (tested). No line is scaled unevenly: its width and height scales are equal (tested).
+- At most one title line takes the accent as its colour, and every line reversed out of a bar meets the contrast rule of 5 (tested).
+- In `wedge`, `diagonal`, `fan`, `bars` and `cross` the title's lines are on the angle; in `tower`, `poster` and `corner` they are level (tested).
+- Changing only the colour seed moves no box; changing only the type seed moves no graphic and no bar (tested, 9.3). The photo's and the logo's place may move with the type seed only within `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, which the row measures for this style, writes into the tests and records in the changelog (spec 9.3).
+- The variety tests of 8.0 pass, with the angle counted in the place of the transform (tested).
+- Each of `wedge` and `struts` draws inside its box at the ends of its parameters and holds no text item; every member of `struts` is on the angular module (tested).
+- At least 8 palettes pass the rule of 5 in both forms; at least 8 pairings pass 9.2 with their real fonts; the default draws offline from the core fonts (tested).
+- With mood Geometric, Constructivist is drawn within 6 points of 10 in 100 over 600 shuffles; with mood Raw it is never drawn (tested). No style or movement name is in Simple's DOM (tested).
+- With no mood set, the styles built before this row draw the Scenes they drew before it (snapshot hashes hold, tested).
+- `layout.angle`, `layout.split` and `layout.size` are at least 48 px and write their keys (tested in smoke).
+- `shots/sheet-constructivist-light.jpg`, `sheet-constructivist-dark.jpg`, `palettes-constructivist.jpg`, `pairings-constructivist.jpg`, `text-constructivist.jpg` and `variety-constructivist.jpg` exist. Whether a title on the angle still reads on a phone is Pedro's call (H16).
+
+**Prompt** (the bundle starter; it works this row first):
+
+```
+Clone apcanario/rstr (shallow, push access).
+RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
+Notes:
+```
+
+### R36. Art Deco
+
+**Scope**
+- **The centred family** (8.16), as a shared piece: the axis; a setter that centres every line of a text block on it and balances its lines; the mirror, by which the painter draws the left half of a graphic's box and reflects it (`mirror` on the item); mirrored pairs of boxes; the centred setter for body and label layers. `src/engine/parts/shared/centred.ts`, with what `scene.ts`, `items.ts` and `paint.ts` need for `mirror`. No existing style uses it.
+- The style `artdeco` as five parts (8.7, 8.16), one manner, every layout in the centred family. Ground: paper and the frame (`layout.frame`). Layout: the eight layouts; ornaments between layers as part of the text block; no transform. Type: upper case; tracking 0.06 to 0.30 em (`type.track`); the shapes `centred` and `measure` (`type.shape`); size classes; every level of 8.6. Graphics: the list of 14, every one mirrored, cut-ins on the axis. Palette.
+- Three graphics in the shared library, `scallop`, `ziggurat` and `zigzag`, each with three parameters or more, in the Elements families 8.16 gives.
+- At least 8 palettes in both forms, starting from `docs/design/artdeco.md` 5, as the style's own list and its Movement set; tags computed.
+- At least 8 pairings from the 14 candidates of 8.16, measured from npm; a hairline face that does not hold as a title under a finish is dropped, with a changelog line.
+- The style id (3); the Style tile after Constructivist; `layout.frame`, `type.track`, `type.shape`, `layout.size`; no transform control (10.3).
+- The photo in a panel on the axis (duotone the favourite); the logo on the axis, `corner` as the head and `footer` as the foot; marks in mirrored pairs or on the axis; the mincho Japanese voice.
+- Moods (10.4): Geometric at 10, the R39 lines scaled as the table says.
+- `tools/tune.py` counts Art Deco. Sheets: 12 designs per mode, palettes, pairings, text, variety.
+
+**Files** (expected): `src/engine/parts/shared/centred.ts`; `src/engine/scene.ts`, `items.ts`, `paint.ts` (the `mirror` flag); `src/engine/styles/artdeco.ts` and `index.ts`; `src/engine/parts/{ground,layout,type,graphics,palette}/artdeco.ts`; `src/engine/graphics/scallop.ts`, `ziggurat.ts`, `zigzag.ts`, `index.ts`; `src/engine/elements.ts`; `src/engine/marks.ts` (mirrored places); `src/engine/logo.ts` (the axis); `src/engine/spec.ts`; `src/data/palettes/artdeco.ts` and the Movement shelf; `src/data/pairings.json`; `docs/design/pairings.md`; `src/data/moods.ts`; `tests/centred.test.ts`, `tests/artdeco.test.ts`; the snapshot recorder and fixtures; `tools/smoke.py`, `tools/sheet.py`, `tools/tune.py`; `README.md`.
+
+**Tests** (`tests/centred.test.ts` for the family, `tests/artdeco.test.ts` for the style, on the stub measure): the Done-when lines marked tested, each with a test that fails if the line is false; the palette data tests; the three graphics at the ends of every parameter.
+
+**Smoke** (a part `artdeco`): 9.2 per format and mode; the pixel test of the centred family over 100 seeds per format; with the test photo in each panel and treatment; each palette; each pairing with its real fonts; marks light and full; a test logo; the streams of 9.3; variety over 300; the mood share; in `app`, the Style tile and the controls.
+
+**Done when:**
+- Art Deco passes 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone (tested).
+- The centre of the ink of every line of every text item lies within 2 px of the axis at 1080 (tested with the real fonts in smoke, and on the stub in check).
+- Every graphic item is `mirror` with its box centred on the axis, or is one of a pair whose boxes are each other's reflection about the axis (tested on the Scene).
+- A design drawn Clean with its text off, marks off and no photo or logo has a left half equal to its right half reflected in at least 99.5% of pixels within 8 levels, over 100 seeds per format (tested in smoke).
+- No design carries a tilt or a quarter turn, on the page or on any item, with any energy (tested).
+- Every title, subtitle, label and caption is upper case; the title's tracking is 0.06 to 0.30 em; in the shape `measure` every line's width is within 2% of the widest, or its tracking is 0.30 em (tested).
+- A photo's panel, a logo and every mark are centred on the axis or one of a mirrored pair (tested).
+- Changing only the colour seed moves no box; changing only the type seed moves no graphic and no frame (tested, 9.3). The photo's and the logo's place may move with the type seed only within `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, which the row measures for this style, writes into the tests and records in the changelog (spec 9.3).
+- The variety tests in the form 8.16 gives: layout, frame, first graphic, second graphic and palette (tested).
+- Each of `scallop`, `ziggurat` and `zigzag` draws inside its box at the ends of its parameters and holds no text item (tested).
+- At least 8 palettes pass the rule of 5 in both forms; no text item is drawn in a colour under the contrast rule on its ground (the gold on a light ground is for shapes) (tested). At least 8 pairings pass 9.2 with their real fonts; the default draws offline from the core fonts (tested).
+- With mood Geometric, Art Deco is drawn within 6 points of 10 in 100 over 600 shuffles (tested). No style or movement name is in Simple's DOM (tested).
+- With no mood set, the styles built before this row draw the Scenes they drew before it: the `mirror` flag changes no pixel of a design that does not set it (snapshot hashes hold, tested; and one export per older style compared on pixels in smoke).
+- `layout.frame`, `type.track`, `type.shape` and `layout.size` are at least 48 px and write their keys; the Layout tab shows no transform control for this style (tested in smoke).
+- `shots/sheet-artdeco-light.jpg`, `sheet-artdeco-dark.jpg`, `palettes-artdeco.jpg`, `pairings-artdeco.jpg`, `text-artdeco.jpg` and `variety-artdeco.jpg` exist. Whether it reads as Art Deco, and whether the light form is worth having, is Pedro's call (H16).
+
+**Prompt** (the same starter; it resumes at this row when R35 is Done):
+
+```
+Clone apcanario/rstr (shallow, push access).
+RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
+Notes:
+```
 
 ## Bundle 18: Punk / Zine
 
-**Not ready to build**, as bundle 16.
+Read spec 3, 5, 5.1, 6, 7.1, 8 (the phase 2 rules), 8.0, 8.2 (Photocopy), 8.6, 8.7, 8.9, 8.17, 9, 10.3 and 10.4, and `docs/design/punkzine.md`. Look at `docs/design/refs/v2-grunge-*.jpg`: they are the photocopy dialect's refs and show the copier pass and the found graphics this style takes; they are not its target, and it has no reference image of its own. Specified by the design chat of 21 Dec 2026. Change nothing in Postmodern: its photocopy dialect stays as it is until Pedro rules (H11). Pedro judges the style on its sheets and on the phone (H16).
 
-### R37. Punk / Zine (outline)
+### R37. Punk / Zine
 
-- Five parts, the same floors; takes the copier pass and the photocopy graphics; joins Raw. Postmodern keeps its photocopy dialect until Pedro rules (H11). Starting notes in spec 11.
+**Scope**
+- The style `punk` as five parts (8.7, 8.17), one manner. Ground: paper and the copier pass of 8.2, shared with the photocopy dialect and not copied (`src/engine/graphics/copier.ts`); Grunge on it as a second, lighter copy (7.1). Layout: the eight layouts, each naming the letterings it allows; the tilt on about one roll in six except in `page` and `blackmail`; size classes. Type: the two letterings, `ransom` and `scrawl` (`type.lettering`, `type.flip`); the typed levels on their strips and plates; every level of 8.6. Graphics: four to six found graphics under everything, from the list of 12; nothing over a text item. Palette: paper, toner, the spot.
+- **Ransom:** per letter a face from the pairing's `cut` list (no two neighbours alike), a size, a case, and a scrap of paper, ink or spot whose letter colour meets the rule of 5; the scraps and letters all part of the title item; the overlap limit; no letter off the canvas.
+- The pairing role `cut` (6): six families, all fetched before a ransom design is laid out, with the 4 s rule; the default cuts from the core set.
+- Two graphics in the shared library, `scraps` and `spray`, each with three parameters or more; under More in the Elements families.
+- At least 8 palettes in both forms, starting from `docs/design/punkzine.md` 5, as the style's own list and its Movement set; tags computed.
+- At least 8 pairings from the 12 candidates of 8.17, measured from npm; the Apache-2.0 licence text in `public/LICENSES.txt` for the faces that carry it.
+- The style id (3); the Style tile last; `type.lettering`, `type.flip`, `layout.transform`, `layout.size` (10.3).
+- The photo as a taped scrap or full-bleed under `strips`, threshold the favourite; the logo; every mark; the heavy Japanese voice.
+- Moods (10.4): Raw at 30 beside the photocopy dialect, the R39 lines scaled as the table says.
+- `tools/tune.py` counts Punk. Sheets: 12 designs per mode, one sheet per lettering, palettes, pairings, text, variety, and Grunge on it.
+
+**Files** (expected): `src/engine/styles/punk.ts` and `index.ts`; `src/engine/parts/{ground,layout,type,graphics,palette}/punk.ts`; `src/engine/graphics/scraps.ts`, `spray.ts`, `index.ts` (and `found.ts`, `copier.ts` read, not changed in what Postmodern draws); `src/engine/elements.ts`; `src/engine/finish.ts` (Grunge's second copy on this style); `src/engine/spec.ts`; `src/data/pairings.ts` and `src/fonts.ts` (the `cut` role); `src/data/palettes/punk.ts` and the Movement shelf; `src/data/pairings.json`; `docs/design/pairings.md`; `src/data/moods.ts`; `public/LICENSES.txt`; `tests/punk.test.ts`; the snapshot recorder and fixtures; `tools/smoke.py`, `tools/sheet.py`, `tools/tune.py`, `tools/fetch_fonts.py` if the `cut` role needs it; `README.md`.
+
+**Tests** (`tests/punk.test.ts`, on the stub measure): the Done-when lines marked tested, each with a test that fails if the line is false; the palette data tests; the two graphics at the ends of every parameter.
+
+**Smoke** (a part `punk`): 9.2 per format, mode and lettering; with the test photo in each treatment; each palette; each pairing with its real fonts, the six `cut` faces loaded; marks light and full; a test logo; each finish, with the guard's share printed; the streams of 9.3; variety over 300; the mood share; a ransom design with its `cut` faces blocked for 4 s draws the default pairing with the note of spec 6; in `app`, the Style tile and the controls.
+
+**Done when:**
+- Punk passes 9.2 over 200 seeds in every format and mode, in each lettering, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone (tested).
+- In a ransom title no two neighbouring letters share a face, every letter's size is 0.8 to 1.25 of its row's, and every letter meets the contrast rule of 5 on its own scrap (tested).
+- No scrap covers any part of another letter's ink; two neighbouring scraps overlap by at most 15% of the narrower one's width (tested).
+- No letter and no other text item leaves the canvas (tested); the style has no waiver of rule 1.
+- With `type.flip` unset, between 10 and 40% of ransom letters over 300 designs are drawn in the other case; at 0 none is (tested).
+- Every layout draws only the letterings 8.17 gives it; `page` and `blackmail` are never tilted; no design is quarter-turned (tested).
+- No found graphic, crossing-out or redacted bar lies over a text item (tested, rule 3 of 9.2).
+- The copier pass takes no text item under 3:1, and under each finish the guard puts back fewer than 5% of text items over 100 seeds (tested, as 7.1 and 9.4).
+- Changing only the colour seed moves no box; changing only the type seed moves no graphic (tested, 9.3). The photo's and the logo's place may move with the type seed only within `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, which the row measures for this style, writes into the tests and records in the changelog (spec 9.3).
+- The variety tests of 8.0 pass (tested).
+- Each of `scraps` and `spray` draws inside its box at the ends of its parameters and holds no text item (tested).
+- At least 8 palettes pass the rule of 5 in both forms, the two fluorescent sheets included; at least 8 pairings pass 9.2 with their real fonts; the default draws a ransom title offline from the core fonts (tested).
+- A design with no ransom lettering requests none of its pairing's `cut` faces (tested).
+- With mood Raw, Punk is drawn within 6 points of 30 in 100 over 600 shuffles (tested). No style or movement name is in Simple's DOM (tested).
+- With no mood set, the styles built before this row, Postmodern's photocopy dialect among them, draw the Scenes they drew before it (snapshot hashes hold, tested).
+- `type.lettering`, `type.flip`, `layout.transform` and `layout.size` are at least 48 px and write their keys (tested in smoke).
+- `shots/sheet-punk-light.jpg`, `sheet-punk-dark.jpg`, `sheet-punk-ransom.jpg`, `sheet-punk-scrawl.jpg`, `palettes-punk.jpg`, `pairings-punk.jpg`, `text-punk.jpg`, `variety-punk.jpg` and `finish-punk.jpg` exist. Whether this is the cut-and-paste look he meant, and what becomes of the photocopy dialect, is Pedro's call (H11, H16).
+
+**Prompt** (the bundle starter):
+
+```
+Clone apcanario/rstr (shallow, push access).
+RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
+Notes:
+```
 
 ## Bundle 19: mix
 
-Read spec 8.7 and 8.8.
+Read spec 8.7 and 8.8. Last by Pedro's call (17 Dec 2026). Its parents are the four first styles; Tiles and the phase 2 styles are not parents (spec 8.8, 21 Dec 2026).
 
 ### R18. Mix (experimental)
 
@@ -187,10 +386,19 @@ Read spec 8.7 and 8.8.
 
 **Done when:** every allowed pair passes 9.2 over 200 seeds in every format (tested); a failed part falls back and the design still draws (tested); Mix is unreachable in Simple (tested); a sheet per pair exists. Which crosses are worth keeping is Pedro's call.
 
+**Prompt** (the bundle starter):
+
+```
+Clone apcanario/rstr (shallow, push access).
+RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
+Notes:
+```
+
 ## Done
 
 One line per closed row: id, title, date closed, chats it took, review file.
 
+- **H12. The design chat for the phase 2 styles.** Done 21 Dec 2026, 1 chat (Fable 5.2, no agents; it built nothing). Five movements researched with sources; `docs/design/bauhaus.md`, `destijl.md`, `constructivist.md`, `artdeco.md`, `punkzine.md`; spec 8.13 to 8.17 and the edits round them; R33 to R37 written in full; H16 added. No review file: nothing was built. See `docs/CHANGELOG.md` and `docs/PROCESS.md`.
 - **Bundle 15 viewer and fixer.** 21 Dec 2026, 1 chat (viewer and fixer ran as separate Opus 5.5 agents). Viewer: pass, 0 errors, 0 should-fix, 7 minor (`docs/reviews/bundle-15.md`); every Done-when line of R20 held on 3ba95e6. Fixer applied M1 to M6 (M1: six pinned marks designs in `tests/r20.test.ts` that fail without the third round, none found for full unpinned; M2 the Heavy Advanced design in `tools/appcheck.py` and a Heavy Type screen in `tools/sheet.py`; M3 Playfair named in spec 10.3 and Retouch (from R20) 2, range kept; M4 a Grunge row on `finish-vapor-pairings.jpg`; M5 the finding id; M6 dated hash corrections); M7 (`docs/plan.html`) is the main chat's; 0 rejected. Added to Carried: R20 (from bundle 15). See `docs/CHANGELOG.md`.
 - **R20. Carried engineering.** 20 Dec 2026, 1 chat (bundle 15; builder, reviewer and fixer ran as separate Opus 5.5 agents; the server stopped the builder four times, the reviewer twice and the fixer twice, the builder also failed once on a weekly rate limit and was resumed after it reset). Review R20: fix, 1 error, 6 should-fix, 6 minor; the fixer applied all 13, 0 rejected, 0 rebuilds; `docs/reviews/R20.md`. Cleared from Carried: R20 (from R8), (from R10), (from R19), (from R23), (from R24), (from R32), R20 (from R26) item 1, Retouch (from R26) item 4. Left: R20 (from R26) item 2 (the `app` timeout); added: Retouch (from R20). See `docs/CHANGELOG.md`.
 - **Bundle 14 viewer and fixer.** 17 Dec 2026, 1 chat (viewer and fixer ran as separate Opus 5.5 agents; the server stopped the viewer once and the fixer twice, and each was resumed from its transcript). Viewer: fix, 0 errors, 3 should-fix, 4 minor (`docs/reviews/bundle-14.md`, dab5ad9); every Done-when line of R32 held. Fixer (f2d1ead) applied 5 of 7 in full (S1 to S3, M3, M4), M1 in part, M2 not changed (legal under spec 8.11, Pedro's call at H15); the rest is in Retouch (from bundle 14); 0 rejected; see `docs/CHANGELOG.md`.
