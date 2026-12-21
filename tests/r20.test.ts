@@ -145,6 +145,28 @@ describe('marks on Brutalist, light and full (spec 7.2; Carried R20 (from R8))',
       expect(few).toEqual([]);
     }, 240000);
   }
+  // review bundle 15 M1: with the third round taken out, the four runs above still pass on the stub except full Heavy
+  // (seed set 21): the seeds of the light runs no longer reach the defect on the stub. A search on the stub with the
+  // third round removed and then put back (seed sets 0 to 1999 at every level, 2000 to 7999 at light; every format,
+  // light and dark) found these designs, which get fewer than three free marks without the round and three with it.
+  // None was found for full unpinned. The search also found designs with two free marks even with the round (seed
+  // sets 245, 819, 875, 962, 1317, 1372, 1487, 1596 and more, past the 200 the runs above read): Carried
+  // R20 (from bundle 15). The layout seed is checked too, so a change to seedSet shows here.
+  const PINNED: { marks: 'light' | 'full'; pick: Partial<Spec['pick']>; i: number; format: Spec['format']; mode: Spec['mode']; layout: number }[] = [
+    { marks: 'light', pick: {}, i: 7000, format: '3:4', mode: 'light', layout: 396488785 },
+    { marks: 'light', pick: { dialect: 'heavy' }, i: 7000, format: '3:4', mode: 'dark', layout: 396488785 },
+    { marks: 'full', pick: { dialect: 'heavy' }, i: 21, format: '3:4', mode: 'light', layout: 1479392985 },
+    { marks: 'full', pick: { dialect: 'heavy' }, i: 21, format: 'A', mode: 'light', layout: 1479392985 },
+    { marks: 'full', pick: { dialect: 'heavy' }, i: 588, format: '1:1', mode: 'light', layout: 103227390 },
+    { marks: 'full', pick: { dialect: 'heavy' }, i: 1799, format: '1:1', mode: 'dark', layout: 3293135293 },
+  ];
+  for (const p of PINNED)
+    test(`pinned: marks ${p.marks}, ${p.pick.dialect ?? 'unpinned'}, seed set ${p.i}, ${p.format} ${p.mode}: three or more (fewer without the third round)`, () => {
+      const [s] = [...specs({ styles: ['brutal'], start: p.i, n: 1, variants: 'cycle', marks: p.marks, formats: [p.format], modes: [p.mode], pick: p.pick })];
+      expect(s.seeds.layout).toBe(p.layout);
+      const sc = sceneOf(s), k = freeKinds(sc);
+      expect(k.size, `${sc.frame} ${sc.transform} ${[...k].join('+')}`).toBeGreaterThanOrEqual(3);
+    });
 });
 
 describe('review R20 E1: the chrome inner outline is drawn only in the cells chromeCells chose', () => {

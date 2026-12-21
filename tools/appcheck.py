@@ -298,7 +298,7 @@ def run_advanced(pg, at, fail):
     pg.click('[data-testid="advanced"]')
     s0 = spec(pg)
     n = 0
-    designs = [('swiss', {}), ('pomo', {'dialect': 'icecream'}), ('pomo', {'dialect': 'photocopy'}), ('brutal', {}), ('vapor', {'layout': 'title-sky'}), ('vapor', {'layout': 'windows'})]
+    designs = [('swiss', {}), ('pomo', {'dialect': 'icecream'}), ('pomo', {'dialect': 'photocopy'}), ('brutal', {}), ('brutal', {'dialect': 'heavy'}), ('vapor', {'layout': 'title-sky'}), ('vapor', {'layout': 'windows'})]
     for style, pk in designs:
         pal, par = longest(pg, style)
         for mode in ['light', 'dark']:

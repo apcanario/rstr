@@ -240,11 +240,12 @@ with served() as url, browser() as b:
                 rows.append(cells)
             strip(rows, h=520).save(os.path.join(OUT, f'{kind}-{v}.jpg'), quality=85)
             print('wrote', f'shots/{kind}-{v}.jpg')
-    # review R20 E1: every Vaporwave pairing, Clean against Grain, light and dark, on one design (title-sky, 3:4): the
-    # chrome title must keep its fill and inline under Grain (its inner outline only where a cell needs it)
+    # review R20 E1: every Vaporwave pairing, Clean against Grain and Grunge (Grunge from review bundle 15 M4), light
+    # and dark, on one design (title-sky, 3:4): the chrome title must keep its fill and inline under Grain and Grunge
+    # (its inner outline only where a cell needs it)
     vrows = []
     for mode in ['light', 'dark']:
-        for fin in ['clean', 'grain']:
+        for fin in ['clean', 'grain', 'grunge']:
             cells = []
             for pid in pg.evaluate('() => window.__rstr.fonts.pairings("vapor")'):
                 spec = pg.evaluate('([p, m, f]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = "3:4"; x.mode = m; x.finish = f; x.marks = "off"; x.seeds = {layout: 7, colour: 7, graphic: 7, type: 7}; x.pick = {palette: null, pairing: p, motif: null, layout: "title-sky", dialect: null}; x.params = {}; return x; }', [pid, mode, fin])
@@ -590,8 +591,8 @@ with served() as url, browser() as b:
         # each design as the app reaches it (review bundle 4 S3): the Swiss ref's picks, params and positions cleared,
         # as a tap on the style tile clears them, so every row shows what that style draws; every style
         # and the Type and Layout tabs of a Raw `frames` design (Case, Underline, columns) and a Heavy `cropped` one (its
-        # crop controls) (review bundle 10 M3)
-        for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}'), ('brutal-raw', '{"dialect": "raw", "layout": "frames"}'), ('brutal-cropped', '{"dialect": "heavy", "layout": "cropped"}')]:
+        # crop controls) (review bundle 10 M3), and a Heavy one for its Tracking row (review bundle 15 M2)
+        for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}'), ('brutal-raw', '{"dialect": "raw", "layout": "frames"}'), ('brutal-cropped', '{"dialect": "heavy", "layout": "cropped"}'), ('brutal-heavy', '{"dialect": "heavy"}')]:
             st = name.split('-')[0]
             pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...JSON.parse(pk) }; for (const k of Object.keys(x.text)) x.text[k].pos = null; window.__rstr.app.load(x); }', [cur, st, pk])
             idle(pg)
