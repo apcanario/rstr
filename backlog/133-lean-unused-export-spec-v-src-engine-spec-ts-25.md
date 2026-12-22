@@ -1,0 +1,17 @@
+---
+id: 133-lean-unused-export-spec-v-src-engine-spec-ts-25
+type: code
+size: S
+state: ready
+blocked_by: []
+touches: src/engine/spec.ts
+needs_pedro:
+place: C-cloud
+model:
+done_when: the name is no longer exported from src/engine/spec.ts (its declaration deleted if nothing in the file uses it), or the row's close says what reads it; npm run gate passes
+claim:
+---
+
+# Lean: unused export SPEC_V (src/engine/spec.ts:25)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
