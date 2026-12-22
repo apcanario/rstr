@@ -1,0 +1,142 @@
+# Gate config (toolkit gate/README.md; .agent/gate.py is gate/gate.py of apcanario/toolkit at commit
+# b3b8bbae93439d4f7b10b7f85da3ffad6ce54d7a, v0.22.0, unchanged). Paths are from the repo root. `npm run gate` runs it against origin/main.
+# The row gate runs every step with GATE_TIER=small, the nightly (.github/workflows/full-nightly.yml) with full.
+
+[gate]
+# changed files that are only these need nothing; docs/design/pairings.md is in unit.map (a test reads it), so it does
+docs = ["**/*.md", "docs/**", "portfolio/**", ".agent/**", ".agents/**", ".claude/**", ".github/**", ".gitignore", "LICENSE",
+  # the sheets and the bench tools: `npm run sheet` and a person's eyes test them, no script does
+  "tools/*sheet.py", "tools/sheet_lib.py", "tools/tune.py", "tools/refs.*", "tools/palettes.py", "tools/palette_counts.mjs",
+  "tools/r7pairings.py", "tools/finishbase.py", "tools/glitchbase.py"]
+# a change here runs the full unit suite (at small) and every smoke part: the toolchain, which can break anything
+force = ["package-lock.json", "vite.config.*", "vitest.config.*", "tsconfig.json"]
+# changed source files go to `vitest related`, which follows static imports; the test helpers are imported by the tests.
+# package.json is one of vitest's own forceRerunTriggers: a change there runs every test file
+source = ["src/**", "tests/*.ts", "package.json"]
+# hashed into every part's fingerprint: what the build and the smoke read beside src/
+shared = ["index.html", "public/**", "tools/smoke.py", "tools/common.py", "tools/*check.py", "tools/finishcases.py", "tools/keptpixels.py", "tests/fixtures/**",
+  # what a unit test reads by its path (unit.map): in the fingerprint, so a second edit is not called green
+  "tools/fetch_fonts.py", "tools/fontsource.py", "docs/design/pairings.md"]
+
+[unit]
+typecheck = "npx tsc --noEmit"
+# (vitest leaves one core idle unless told; the row gate has the machine to itself)
+related = "npx vitest related --run --maxWorkers=100%"
+full = "npx vitest run --maxWorkers=100%"
+# slow test files not on GATE_TIER: none, every file that loops over seeds was converted (B4)
+slow = []
+
+# tests that read a file by path (vitest related cannot see these); glob -> test files
+[unit.map]
+"src/**" = ["tests/literals.test.ts", "tests/random.test.ts", "tests/fonts.test.ts"]
+"src/engine/**" = ["tests/parts.test.ts"]
+"src/app/App.tsx" = ["tests/advanced.test.ts"]
+"src/app/state.ts" = ["tests/advanced.test.ts"]
+"index.html" = ["tests/literals.test.ts"]
+"public/*.js" = ["tests/random.test.ts"]
+"public/LICENSES.txt" = ["tests/library.test.ts"]
+"public/fonts/**" = ["tests/fonts.test.ts"]
+"package-lock.json" = ["tests/fonts.test.ts"]
+"tests/fixtures/v1-kept.json" = ["tests/layers.test.ts"]
+"tests/fixtures/v3-library-r29.json" = ["tests/moods.test.ts"]
+"tests/fixtures/fontsource-*" = ["tests/fonts.test.ts"]
+"tools/fetch_fonts.py" = ["tests/fonts.test.ts"]
+"tools/fontsource.py" = ["tests/fonts.test.ts"]
+"docs/design/pairings.md" = ["tests/fonts.test.ts"]
+
+[smoke]
+build = "npx vite build"
+command = "python3 tools/smoke.py"
+parts_env = "RSTR_SMOKE_PARTS"
+# every part of tools/smoke.py (its R25 comment says what each one is)
+parts = ["e1", "e2", "track", "e3", "e4", "e5", "library", "moods", "logo", "tiles", "bauhaus", "export", "strips", "japanese", "fonts", "bench", "app"]
+# a changed file that matches default_for and no entry of smoke.map runs the part nearest the core rules (spec 9.2)
+default = ["e1"]
+default_for = ["src/**", "index.html", "public/**"]
+# for one part; the full tier's longest part has to fit too
+timeout_minutes = 300
+
+# changed file glob -> the smoke parts nearest it; an empty list: no part (and no default)
+[smoke.map]
+"public/LICENSES.txt" = []
+"public/sw.js" = ["fonts"]
+"public/fonts/**" = ["fonts"]
+"package.json" = ["e1"]
+"src/app/**" = ["app"]
+"src/engine/finish*.ts" = ["e3"]
+"src/engine/export.ts" = ["export", "strips"]
+"src/engine/png.ts" = ["export"]
+# what draws through the view of an export (view.ts): only the strips part compares a strip with the whole canvas.
+# A file has the parts of every line it matches, so these come beside the lines below. A new file that imports view.ts
+# gets a line here
+"src/engine/view.ts" = ["export", "strips"]
+"src/engine/paint.ts" = ["e1", "strips"]
+"src/engine/formats.ts" = ["e1", "export"]
+"src/engine/finish.ts" = ["strips"]
+"src/engine/pixels.ts" = ["e3", "strips"]
+"src/engine/treat.ts" = ["e5", "strips"]
+"src/engine/graphics/copier.ts" = ["strips"]
+"src/engine/graphics/grid.ts" = ["strips"]
+"src/engine/graphics/horizon.ts" = ["strips"]
+"src/engine/graphics/mountains.ts" = ["strips"]
+"src/engine/graphics/sphere.ts" = ["strips"]
+"src/engine/graphics/stars.ts" = ["strips"]
+"src/engine/graphics/tunnel.ts" = ["strips"]
+"src/engine/preview.ts" = ["app"]
+"src/engine/advanced.ts" = ["e4"]
+"src/engine/controls.ts" = ["e4"]
+"src/engine/photo*.ts" = ["e5"]
+"src/photos.ts" = ["app"]
+"src/engine/logo*.ts" = ["logo"]
+"src/engine/svg.ts" = ["logo"]
+"src/logos.ts" = ["logo"]
+"src/engine/mood.ts" = ["moods"]
+"src/engine/energy.ts" = ["moods"]
+"src/data/moods.ts" = ["moods"]
+"src/data/palettes/library/**" = ["library"]
+"src/data/palettes/tiles.ts" = ["tiles"]
+"src/data/palettes/fields.ts" = ["tiles"]
+"src/data/palettes/bauhaus.ts" = ["bauhaus"]
+"src/engine/recolour.ts" = ["library"]
+"src/engine/styles/tiles.ts" = ["tiles"]
+"src/engine/styles/bauhaus.ts" = ["bauhaus"]
+"src/engine/parts/**/tiles*.ts" = ["tiles"]
+"src/engine/parts/**/bauhaus.ts" = ["bauhaus"]
+"src/engine/graphics/trio.ts" = ["bauhaus"]
+"src/engine/graphics/elbow.ts" = ["bauhaus"]
+"src/engine/japanese.ts" = ["japanese"]
+"src/engine/vertical.ts" = ["japanese"]
+"src/engine/parts/shared/vertical.ts" = ["japanese"]
+"src/engine/parts/shared/track.ts" = ["track"]
+"src/fonts.ts" = ["fonts"]
+"src/fontcss.ts" = ["fonts"]
+"src/data/pairings*" = ["fonts"]
+"src/engine/measure.ts" = ["fonts"]
+"src/engine/marks.ts" = ["e2"]
+"src/engine/markdraw.ts" = ["e2"]
+"src/engine/graphics/**" = ["e2"]
+"src/engine/parts/graphics/swiss*.ts" = ["e2"]
+"src/engine/parts/graphics/pomo*.ts" = ["e2"]
+"src/engine/parts/graphics/brutal*.ts" = ["e2"]
+"src/engine/parts/graphics/vapor*.ts" = ["e2"]
+"tools/smoke.py" = ["e1"]
+"tools/common.py" = ["e1"]
+"tools/appcheck.py" = ["app"]
+"tools/exportcheck.py" = ["export", "strips"]
+"tools/fontcheck.py" = ["fonts"]
+"tools/jpcheck.py" = ["japanese"]
+"tools/tilescheck.py" = ["tiles"]
+"tools/finishcases.py" = ["e3"]
+"tools/keptpixels.py" = ["library"]
+"tests/fixtures/finish-r7.json" = ["e3"]
+"tests/fixtures/v1-kept.json" = ["library"]
+"tests/fixtures/*-pixels.json" = ["library"]
+
+[seed]
+# nothing beside GATE_TIER=small, which gate.py sets: tests/tier.ts and tools/common.py read it
+small = {}
+
+[quarantine]
+# a part or test file goes here only with a dated line and two failing runs (toolkit workflows/quarantine.md)
+parts = []
+tests = []

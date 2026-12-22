@@ -16,6 +16,7 @@ import { mix } from '../src/engine/rng';
 import { parseHex } from '../src/engine/colour';
 import { LOGO_TEST, LOGO_WHITE } from '../src/data/palettes/system';
 import type { GraphicItem, Scene } from '../src/engine/scene';
+import { floor, FULL, seeds } from './tier';
 
 const [RED, BLUE] = LOGO_TEST;
 const SVG = 'logo-svg', PNG = 'logo-png', GRAD = 'logo-grad', DIRTY = 'logo-dirty';
@@ -134,7 +135,7 @@ const logoOfScene = (sc: Scene) => logoItem(sc);
 
 describe('placing it (spec 8.10, 9.2)', () => {
   test('a v3 design with no logo, or with a logo not on this phone, draws the same Scene as before R31', () => {
-    for (const s of specs({ n: 6, variants: 'cycle' })) {
+    for (const s of specs({ n: seeds(6, 2), variants: 'cycle' })) {
       const a = JSON.stringify(solve(s, stubMeasure).scene);
       const b = solve({ ...s, logo: L('not-here') }, stubMeasure).scene;
       expect(JSON.stringify(b)).toBe(a);
@@ -144,13 +145,13 @@ describe('placing it (spec 8.10, 9.2)', () => {
   test('9.2 and the logo rules with a test SVG and PNG, every style and format, both modes: inside the margins, over no text box', () => {
     let n = 0, drawn = 0, plated = 0;
     for (const id of [SVG, PNG]) for (const style of STYLE_IDS) for (const format of FORMAT_LIST) {
-      const r = runInvariants(stubMeasure, { styles: [style], formats: [format], n: 10, variants: 'cycle', logo: L(id, { size: (['s', 'm', 'l'] as const)[n % 3] }) });
+      const r = runInvariants(stubMeasure, { styles: [style], formats: [format], n: seeds(10, 3), variants: 'cycle', logo: L(id, { size: (['s', 'm', 'l'] as const)[n % 3] }) });
       n += r.count;
       drawn += r.logos!.drawn;
       plated += r.logos!.plated;
       expect(r.failures.map((f) => f.failures), `${id} ${style} ${format}`).toEqual([]);
     }
-    for (const id of [SVG, PNG]) for (const style of STYLE_IDS) for (const format of FORMAT_LIST) for (let i = 0; i < 4; i++) {
+    for (const id of [SVG, PNG]) for (const style of STYLE_IDS) for (const format of FORMAT_LIST) for (let i = 0; i < seeds(4, 2); i++) {
       const s = { ...defaultSpec(seedSet(900 + i)), style, format, logo: L(id, { place: i % 2 ? 'corner' : 'footer', size: 'l' }) };
       const sc = solve(s, stubMeasure).scene, g = logoOfScene(sc);
       expect(check(sc), `${style} ${format}`).toEqual([]);
@@ -160,7 +161,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       for (const t of sc.items) if (t.kind === 'text') expect(overlaps(t.quad, g.quad)).toBe(false);
     }
     // nearly every design finds room for the logo
-    expect(drawn / n).toBeGreaterThan(0.95);
+    if (FULL) expect(drawn / n).toBeGreaterThan(0.95);
     expect(plated).toBeLessThan(n);
   }, 600000);
   test('the logo rules fail a logo over text, outside the margins, or under 3:1 with no plate (the check can fail)', () => {
@@ -186,7 +187,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       if (g.plate) { plates++; continue; }
       expect(worstContrast(g.fills, behindQuad(sc.items, at, rectQuad({ x: P.x, y: P.y, w: P.w, h: P.h }), sc.ground))).toBeGreaterThanOrEqual(LOGO_RATIO - 1e-9);
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
     expect(plates).toBeLessThan(n);
   });
   test('pinned: Corner keeps to a corner and Footer to the foot of the margins where there is room; sizes S, M, L', () => {
@@ -203,8 +204,8 @@ describe('placing it (spec 8.10, 9.2)', () => {
         expect(Math.abs(g.box.y + g.box.h - (safe.y + safe.h))).toBeLessThan(1e-6);
       }
     }
-    expect(corner / tries).toBeGreaterThan(0.6);
-    expect(footer / tries).toBeGreaterThan(0.4);
+    if (FULL) expect(corner / tries).toBeGreaterThan(0.6);
+    if (FULL) expect(footer / tries).toBeGreaterThan(0.4);
     const sizes = (['s', 'm', 'l'] as const).map((size) => solve({ ...defaultSpec(seedSet(7)), logo: L(SVG, { size }) }, stubMeasure).scene).map((sc) => logoOfScene(sc)!);
     for (const [k, g] of sizes.entries()) if (g && !sizes[k].params.share) throw new Error('no share');
     for (const g of sizes) if (g) expect(Math.max(+g.params.w, +g.params.h)).toBeCloseTo(+g.params.share * 1080, 6);
@@ -222,7 +223,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       const c = { ...a, seeds: { ...a.seeds, layout: mix(a.seeds.layout, 5) } }, gc = logoOfScene(solve(c, stubMeasure).scene);
       if (JSON.stringify(gc?.box) !== JSON.stringify(ga?.box)) moved++;
     }
-    expect(moved).toBeGreaterThan(10);
+    expect(moved).toBeGreaterThan(floor(10));
   });
   test('the logo goes before the copier pass (the pass applies to it), after every text item', () => {
     let seen = 0;

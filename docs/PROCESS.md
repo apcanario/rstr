@@ -32,6 +32,67 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 22 Dec 2026 · Restructure run, step B4 (the row gate) · chat 1 of 1
+- Started from: a prompt written by another session of the same run (the conductor), not typed by Pedro. It quotes Pedro, 22 Dec 2026, verbatim: "Rstr is done and a open, you can do whatever you need, all repos open". Its aim, verbatim: "`npm run gate` checks one change in 10 minutes or less, and keeps what each check means." No starter, no `Notes:` line.
+- Main chat model: Opus 5.6 (claude-opus-5-6). Started 09:13 UTC by the container's clock.
+- Rows: no product row. R34 not started.
+- Agents: none.
+- Reviews: the pull request, by another session of the run, on a96fc6f: fix first; 1 blocking, 6 later. The blocking one and five of the six are fixed: (1) `view.ts` ran `e1` only, so a fault in the export's strips passed the gate; (3) the unit fingerprint missed three files; (4) `some` could empty a list; (5) one Brutalist rule met no case at small; (6) the deploy gate's base after a force push; (7) the nightly checked out a second repository. (2) is a line in `docs/RUN.md`: a change of `tools/smoke.py` runs `e1` only, and the chat runs the part it changed.
+- Scripts, all in a 4-core cloud container:
+  - Whole unit suite at full on `main` (bd14c8e): 960 passed, 1 skipped, 40 files, exit 0, 4766 s with other work on the machine.
+  - Whole unit suite at small on the branch: 960 passed, 1 skipped, 40 files, 191 s on a quiet machine.
+  - Whole unit suite at full on the branch: 960 passed, 1 skipped, 40 files, exit 0, 2895 s on a quiet machine; every file has the test count of `main`.
+  - `npm run gate` over the whole branch, as one run: types 1, unit 201, build 1, `e1` 89, `library` 19, `tiles` 66, `export` 262, `japanese` 24, `fonts` 54, `app` 373; 1090 s, pass. After the review, again: types 1, unit 210, build 1, `e1` 87, `library` 19, `tiles` 67, `export` 168, `strips` 106, `japanese` 23, `fonts` 52, `app` 381; 1114 s, pass.
+  - Per file, test seconds added up (not wall time; `main`'s run had other work on the machine):
+
+    | Test file | Tests | Seeds or cases a loop, full | small | Seconds, main at full | small |
+    |---|---|---|---|---|---|
+    | `advanced.test.ts` | 29 | 80 | 7 | 1953 | 78 |
+    | `graphics.test.ts` | 36 | 12 to 300 | 1 to 60 | 1530 | 43 |
+    | `moods.test.ts` | 47 | 4 to 600 | 1 to 40 | 1335 | 42 |
+    | `construct.test.ts` | 39 | 8 to 300 | 2 to 40 | 1255 | 24 |
+    | `rawneo.test.ts` | 33 | 10 to 600 | 0 to 60 | 1252 | 37 |
+    | `proof.test.ts` | 50 | 3 to 40 | 1 to 7 | 916 | 70 |
+    | `dialects.test.ts` | 38 | 10 to 600 | 0 to 60 | 836 | 36 |
+    | `marks.test.ts` | 24 | 4 to 200 | 1 to 40 | 773 | 33 |
+    | `pomo.test.ts` | 27 | 6 to 400 | 2 to 40 | 515 | 31 |
+    | `heavy.test.ts` | 30 | 12 to 600 | 1 to 60 | 453 | 24 |
+    | `zurich.test.ts` | 29 | 40 to 300 | 3 to 60 | 438 | 19 |
+    | `treat.test.ts` | 26 | 3 to 80 | 1 to 20 | 307 | 38 |
+    | `photo.test.ts` | 24 | 2 to 100 | 1 to 40 | 290 | 31 |
+    | `bauhaus.test.ts` | 33 | 10 to 400 | 2 to 60 | 288 | 23 |
+    | `japanese.test.ts` | 49 | 20 to 200 | 6 to 20 | 240 | 20 |
+    | `layers.test.ts` | 36 | 24 to 200 | 6 to 40 | 174 | 21 |
+    | `logofix.test.ts` | 23 | 12 to 24 | 1 to 6 | 160 | 15 |
+    | `tiles.test.ts` | 50 | 4 to 600 | 1 to 150 | 155 | 26 |
+    | `topo.test.ts` | 28 | 12 to 3000 | 1 to 300 | 146 | 19 |
+    | `app.test.ts` | 18 | 40 to 200 | 6 to 40 | 102 | 13 |
+    | `library.test.ts` | 49 | 8 to 200 | 2 to 40 | 93 | 6 |
+    | `brutal.test.ts` | 19 | 12 to 300 | 2 to 40 | 91 | 8 |
+    | `swiss.test.ts` | 17 | 40 to 200 | 2 to 40 | 82 | 5 |
+    | `weight.test.ts` | 6 | 12 | 1 | 58 | 3 |
+    | `r20.test.ts` | 20 | 20 to 200 | 7 | 55 | 9 |
+    | `logo.test.ts` | 18 | 4 to 10 | 2 to 3 | 36 | 12 |
+    | `vapor.test.ts` | 13 | 12 to 400 | 7 | 31 | 7 |
+    | `engine.test.ts` | 21 | 120 | 24 | 12 | 6 |
+    | 12 files not converted | 128 | as before | as before | 44 | 28 |
+    | **All 40** | 960 | | | 13619 | 727 |
+
+  - Smoke at small, by part, seconds: `app` 389 (525 with other work on the machine), `export` 250, `e2` 177, `e3` 139, `e4` 97, `e1` 81, `tiles` 80, `e5` 80, `logo` 73, `fonts` 67, `moods` 57, `bench` 56, `bauhaus` 43, `track` 29, `japanese` 28, `library` 22; each exit 0. Most ran with other work on the machine.
+  - Smoke at full on the branch: not run. The tools were compared with `main`'s by a script that takes the tier out: the counts are the same.
+  - `sheet`: not run; no drawing changed.
+  - `dist` of the branch and of `main`: `diff -r` finds nothing (1603 files).
+- The gate, measured: a docs-only change 0 s; a change of `app.css` 391 s (types 1, 3 unit files 1, build 1, `app` 389); the change of c910ea5 to `src/engine/logo.ts` and `tools/smoke.py` 359 s (types 1, 40 unit files 203, build 1, `e1` 81, `logo` 73). That last change took 3509 s before, by the conductor's figure.
+- After the review, one comment line added to a file, whole gate: `view.ts` 538 s (unit 239, `export` 180, `strips` 117), `copier.ts` 563 s (unit 269, `e2` 170, `strips` 122), `finish.ts` 502 s (unit 251, `e3` 124, `strips` 126). The reviewer's fault in `view.ts` (0.999 of the strip's offset) now fails `export` and `strips`, 590 s.
+- Planted faults, in scratch copies, at small: a type error, `Math.random` in `rng.ts`, an ink that fails contrast, a changed constant in the generator, a title pushed over the margin, a 40 px control: each caught (the first by `tsc`, the next four by unit tests, the last by `app`). An overflow on one Swiss seed only (seed set 150) passed the row gate and fails `tests/zurich.test.ts` at full. The Bauhaus dialect odds moved from 55/45 to 95/5 passed the row gate (298 s) and fails `tests/bauhaus.test.ts` at full (a share).
+- Failures: (1) Taking seed counts down by a pattern first broke tests whose loop was not over seeds (finishes, logo clean-up, Constructivist geometry) and coverage checks that need many seeds (Tiles, moods, text layers, graphics, engine, Zurich); each went back to its full count, starts at another list, or is asserted at full only. (2) The first `dist` comparison differed in 16 font files: the two copies had fetched the bundle at different times and fontTools writes the time into each file. With one set of fonts there is no difference. (3) The first `pages.yml` took the previous push as the gate's base; a failed or cancelled run would then have left its files unchecked for good. It now takes the last commit that deployed. (4) `export` took over five minutes at small in its first form; it was put on the tier too. (5) The first repair after the review sent the drawing files to the whole of `export`: `copier.ts` took 724 s and `finish.ts` 657 s, over the aim, so the strip comparison became the part `strips`. The branch's own gate run was stopped in part `export` for that and run again.
+- Choices taken without asking: see the changelog entry.
+- Human input during the chat: none.
+- Stopped: finished the step.
+- Commits: on branch `restructure/B4`, from 8a262f3; the pull request holds the list.
+- Usage: not visible.
+- Carried out of this chat: B4. H8 answered in `CLAUDE.md`.
+
 ### 21 to 22 Dec 2026 · Bundle 16 (Bauhaus, De Stijl) · chat 1 of 1, stopped after R33
 - Started from, verbatim: "Clone apcanario/rstr (shallow, push access).\nRSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.\nNotes:" (Notes empty).
 - Main chat model: Sonnet 5.5 (claude-sonnet-5-5). Started Mon 21 Dec 08:36 Lisbon by the message clock.

@@ -12,15 +12,16 @@ A phone poster generator: pick a style, shuffle, type, export. A web app on GitH
 TypeScript, Vite, Preact, Canvas 2D. Vitest for unit tests, Python + Playwright for the tools. No other runtime dependency without a changelog line saying why.
 
 ## Commands
-- `npm ci` installs.
-- `npm run check` type-checks, runs the unit tests and builds. It must pass before any commit.
-- `npm run smoke` builds, opens the app in headless Chrome, and runs the invariants of spec 9 over many seeds. It must pass before any push.
+- `npm ci` installs. The tools also need `pip install fonttools brotli playwright pillow psutil`, then `python3 tools/fetch_fonts.py --from npm` once (the font bundle, git-ignored).
+- `npm run gate` is what a chat runs: from the files changed since `origin/main` it runs the type check, the unit tests and the smoke parts they can break, at the small seed counts (`GATE_TIER=small`). `python3 .agent/gate.py plan --base origin/main` prints the plan and runs nothing. It must pass before any commit and any push.
+- `npm run check` (types, every unit test, build) and `npm run smoke` (headless Chrome, the invariants of spec 9 over many seeds) are the full run, hours long. The nightly runs them (`.github/workflows/full-nightly.yml`); nobody in a chat does.
 - `npm run sheet` builds and writes contact sheets to `shots/`. A person or a reviewer looks at them.
 - `npm run dev` serves locally.
 
 ## Rules
 - Work on `main`. A push to `main` deploys to GitHub Pages.
-- Never push with `check` or `smoke` failing.
+- Never push with the gate failing.
+- A test or smoke check that loops over seeds or cases takes its count from `tests/tier.ts` or `few` in `tools/common.py`: a small count for the gate, the full one for the nightly. A share over many seeds is asserted at the full tier only. Never lower a full count. A new source file, tool or smoke part gets its line in `.agent/gate.toml`.
 - Every push that changes the app also updates `docs/BACKLOG.md` and `docs/CHANGELOG.md` in the same commit. Backlog: done rows leave the queue, nothing is worked that is not a row, Carried holds every known fix. Changelog: one line per row, newest first, no essays.
 - `README.md` says what the app is and does. A row that changes what the app does updates its "What it does today" and "Status" in the same commit.
 - The scripts prove a design is legal (nothing overflows, overlaps or fails contrast). They cannot judge whether it looks good. Only Pedro's eyes do that, so never claim a design is good.

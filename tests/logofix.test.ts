@@ -15,6 +15,7 @@ import { PHOTO_FLOOR, photoShare, registerPhoto, testPhoto } from '../src/engine
 import { LOGO_TEST } from '../src/data/palettes/system';
 import { palettePicker, stepChoice } from '../src/engine/controls';
 import type { GraphicItem } from '../src/engine/scene';
+import { floor, seeds } from './tier';
 
 const [RED, BLUE] = LOGO_TEST;
 const SVG = 'fix-svg';
@@ -44,7 +45,7 @@ describe('9.3 with a logo (review R31 E1)', () => {
       let moved = 0, count = 0, gmoved = 0;
       const per: string[] = [];
       for (const place of [null, 'corner', 'footer'] as const) {
-        const r = runIndependence(stubMeasure, { styles: [style], n: 12, variants: 'cycle', logo: L({ place }) });
+        const r = runIndependence(stubMeasure, { styles: [style], n: seeds(12, 1), variants: 'cycle', logo: L({ place }) });
         // the colour seed and the mode move no box, the graphic seed no text box; the type seed moves no graphic but the logo
         const f = r.failures.filter((x) => x.facet !== 'type moved the logo');
         expect(f, `${place ?? 'auto'}\n${show(f)}`).toEqual([]);
@@ -52,7 +53,7 @@ describe('9.3 with a logo (review R31 E1)', () => {
         count += r.count;
         per.push(`${place ?? 'auto'} ${r.failures.length - f.length}/${r.count}`);
         // the graphic seed moves no logo: Layout locked holds it (spec 8.10: it moves with the layout seed)
-        for (const s of specs({ styles: [style], n: 12, variants: 'cycle', logo: L({ place }) })) {
+        for (const s of specs({ styles: [style], n: seeds(12, 1), variants: 'cycle', logo: L({ place }) })) {
           const v = structuredClone(s);
           v.seeds.graphic = mix(v.seeds.graphic, 77);
           const a = logoItem(solve(s, stubMeasure).scene), b = logoItem(solve(v, stubMeasure).scene);
@@ -187,7 +188,7 @@ describe('no room: Shuffle draws again (review R31 S5)', () => {
 describe('the logo and the photo (review R31 M7, spec 8.9)', () => {
   test('with a logo over it, the photo still shows PHOTO_FLOOR of its box, or what it showed without the logo', () => {
     let over = 0, n = 0;
-    for (const style of STYLE_IDS) for (let i = 0; i < 24; i++) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(24, 6); i++) {
       const s: Spec = { ...defaultSpec(seedSet(700 + i)), style, format: FORMAT_LIST[i % 4], photo: { id: 'fix-photo', treatment: null, place: null }, logo: L({ size: i % 2 ? 'l' : 'm', place: i % 3 ? null : 'corner' }) };
       const sc = solve(s, stubMeasure).scene, g = logoItem(sc);
       const pi = sc.items.findIndex((x) => x.kind === 'graphic' && x.name === 'photo');
@@ -202,7 +203,7 @@ describe('the logo and the photo (review R31 M7, spec 8.9)', () => {
       expect(b, `${style} ${i}`).toBeGreaterThanOrEqual(Math.min(PHOTO_FLOOR, a) - 1e-9);
     }
     process.stdout.write(`logo over photo: ${over} of ${n} designs with both\n`);
-    expect(n).toBeGreaterThan(40);
+    expect(n).toBeGreaterThan(floor(40));
     expect(over).toBeGreaterThan(0);
   }, 600000);
 });

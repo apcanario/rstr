@@ -7,6 +7,7 @@ import { stubMeasure } from '../src/engine/measure';
 import { picksOf, runIndependence, runInvariants, seedSet, specs, textVariants } from '../src/engine/proof';
 import { resolvePairing, solve, unloadedFaces } from '../src/engine/layout';
 import { defaultSpec, STYLE_IDS, type Spec, type StyleId } from '../src/engine/spec';
+import { floor, FULL, seeds, some } from './tier';
 
 const show = (fs: { spec: unknown }[]) => fs.slice(0, 3).map((f) => JSON.stringify(f)).join('\n');
 /** The specs that fell back, for the message when a fallback was not expected. */
@@ -22,8 +23,8 @@ const PICKED_FALLBACKS: Record<StyleId, number> = { swiss: 0, pomo: 0, brutal: 0
 describe('9.2 on the stub measure, every style x format x mode, every text variant on every seed set', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 10 });
-      expect(r.count).toBe(10 * textVariants().length * FORMAT_LIST.length * 2);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(10, 2) });
+      expect(r.count).toBe(seeds(10, 2) * textVariants().length * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
     });
@@ -33,8 +34,8 @@ describe('9.2 on the stub measure, every style x format x mode, every text varia
 describe('9.2 with every value of pick.layout and pick.motif', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 9, picks: 'each', variants: 'cycle' });
-      expect(r.count).toBe(picksOf(style).length * 9 * FORMAT_LIST.length * 2);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(9, 1), picks: 'each', variants: 'cycle' });
+      expect(r.count).toBe(picksOf(style).length * seeds(9, 1) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBeLessThanOrEqual(PICKED_FALLBACKS[style]);
     });
@@ -45,10 +46,10 @@ describe('9.2 with every value of pick.layout and pick.motif', () => {
   });
   test('a picked Vaporwave sky title passes at every format with no fallback (row R9, Carried R9: 44 of 160 fell back at 1:1 as of R2)', () => {
     for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const r = runInvariants(stubMeasure, { styles: ['vapor'], formats: [f], n: 40, pick: { layout: 'title-sky' }, variants: 'cycle' });
+      const r = runInvariants(stubMeasure, { styles: ['vapor'], formats: [f], n: seeds(40), pick: { layout: 'title-sky' }, variants: 'cycle' });
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
-      expect(r.count).toBe(40 * 2);
+      expect(r.count).toBe(seeds(40) * 2);
     }
   });
 });
@@ -56,8 +57,8 @@ describe('9.2 with every value of pick.layout and pick.motif', () => {
 describe('9.2 with every palette picked, in both modes', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 9, palettes: true, variants: 'cycle' });
-      expect(r.count).toBe(PALETTES[style].length * 9 * FORMAT_LIST.length * 2);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(9, 1), palettes: true, variants: 'cycle' });
+      expect(r.count).toBe(PALETTES[style].length * seeds(9, 1) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
     });
@@ -72,10 +73,10 @@ describe('9.2 with every palette picked, in both modes', () => {
 describe('9.3 stream independence on the stub measure, light and dark', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runIndependence(stubMeasure, { styles: [style], n: 30, variants: 'cycle' });
-      expect(r.count).toBe(30 * FORMAT_LIST.length * 2);
+      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(30, 3), variants: 'cycle' });
+      expect(r.count).toBe(seeds(30, 3) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
-      const p = runIndependence(stubMeasure, { styles: [style], n: 6, picks: 'each', variants: 'cycle' });
+      const p = runIndependence(stubMeasure, { styles: [style], n: seeds(6, 1), picks: 'each', variants: 'cycle', formats: some(FORMAT_LIST, 4, STYLE_IDS.indexOf(style)) });
       expect(p.failures, show(p.failures)).toEqual([]);
     }, 240000);
   }
@@ -100,9 +101,9 @@ describe('9.3 with a test photo in every role, and unpinned (review R12 E1)', ()
     test(style, () => {
       const type: string[] = [];
       let moved = 0, count = 0;
-      for (const role of [null, ...PHOTO_ROLES]) {
+      for (const role of some([null, ...PHOTO_ROLES], 3, STYLE_IDS.indexOf(style))) {
         const photo = { id: 'proof-photo', treatment: null, place: role ? { role } : null };
-        const r = runIndependence(stubMeasure, { styles: [style], n: role ? 4 : 12, variants: 'cycle', photo });
+        const r = runIndependence(stubMeasure, { styles: [style], n: seeds(role ? 4 : 12, 1), variants: 'cycle', photo });
         // the colour seed, the graphic seed and the mode: the photo's place is chosen over every form, so none moves
         // it; the type seed moves no graphic but the photo (review bundle 6 M2: 'type moved a graphic' fails here)
         const f = r.failures.filter((x) => x.facet !== 'type moved the photo');
@@ -126,10 +127,10 @@ describe('9.3 type seed over the real pairings (review R1 M2): the type seed mov
   for (const style of STYLE_IDS) {
     test(style, () => {
       expect(PAIRINGS[style].length).toBeGreaterThan(1);
-      const r = runIndependence(stubMeasure, { styles: [style], n: 20, variants: 'cycle' });
+      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(20, 3), variants: 'cycle' });
       expect(r.failures, show(r.failures)).toEqual([]);
       // the test means something only if the type seed did change the pairing and moved text for some specs
-      expect(r.typeMoved).toBeGreaterThan(10);
+      expect(r.typeMoved).toBeGreaterThan(floor(10));
     });
   }
 });
@@ -137,8 +138,9 @@ describe('9.3 type seed over the real pairings (review R1 M2): the type seed mov
 describe('9.2 with every pairing picked (stub measure; the smoke run does it with the real fonts)', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 3, pairings: true, variants: 'all' });
-      expect(r.count).toBe(PAIRINGS[style].length * 3 * textVariants().length * FORMAT_LIST.length * 2);
+      // at small one seed set a pairing, with the title of eight words
+      const r = runInvariants(stubMeasure, { styles: [style], pairings: true, ...(FULL ? { n: 3, variants: 'all' as const } : { n: 1, start: 2, variants: 'cycle' as const }) });
+      expect(r.count).toBe(PAIRINGS[style].length * seeds(3, 1) * seeds(textVariants().length, 1) * FORMAT_LIST.length * 2);
       expect(r.pairings).toEqual(PAIRINGS[style].map((p) => p.id).sort());
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
@@ -151,7 +153,7 @@ describe('layout never measures with a face that is not loaded', () => {
   const resolve = (s: Spec) => resolvePairing(s, core);
   test('with only the core faces loaded, every Scene is drawn and measured with core families', () => {
     for (const style of STYLE_IDS) {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 12, variants: 'cycle' }, resolve);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(12, 3), variants: 'cycle' }, resolve);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fonts.filter((f) => !CORE_FAMILIES.includes(f))).toEqual([]);
       expect(r.faces.filter((k) => !CORE_FONTS.some((c) => faceKey(c) === k))).toEqual([]);
@@ -197,7 +199,7 @@ describe('layout never measures with a face that is not loaded', () => {
     }
   });
   test('the Brutalist band is measured with bundled faces only', () => {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < seeds(20, 3); i++) {
       for (const p of PAIRINGS.brutal) {
         const s = defaultSpec(seedSet(i));
         s.style = 'brutal';

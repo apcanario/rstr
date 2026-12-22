@@ -1,0 +1,366 @@
+name: Full nightly gate
+
+# From apcanario/toolkit workflows/full-nightly.yml (v0.22.0, commit b3b8bbae93439d4f7b10b7f85da3ffad6ce54d7a). It runs
+# this repo's own copy of the gate, .agent/gate.py (the same commit), so no job needs a second repository. The full
+# tier: the type check, every unit test and every smoke part of tools/smoke.py at GATE_TIER=full, one job per part
+# (.agent/gate.toml). A chat runs `npm run gate` only (docs/RUN.md); this is where the full counts run. It deploys
+# nothing. When a step fails it opens or updates one issue, "Full run failed".
+# rstr's setup beside the template's: the Python packages of tools/, Chromium for them, and the font bundle
+# (tools/fetch_fonts.py), without which the unit tests of the bundle fail and the smoke stops.
+
+on:
+  schedule:
+    # 03:30 UTC daily
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 'Optional single smoke part to run (blank runs unit + all parts)'
+        required: false
+        default: ''
+      fresh:
+        description: 'Ignore any cached ledger for this run'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # what tools/ imports beside the standard library
+  PIP_PACKAGES: fonttools==4.69.1 brotli==1.2.1 playwright==1.63.0 pillow==13.0.0 psutil==7.2.2
+  NODE_VERSION: '22'
+  PYTHON_VERSION: '3.12'
+  GATE_CONFIG: .agent/gate.toml
+
+jobs:
+  plan:
+    name: Plan full run
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+      has_parts: ${{ steps.plan.outputs.has_parts }}
+      has_unit: ${{ steps.plan.outputs.has_unit }}
+      started: ${{ steps.clock.outputs.started }}
+      budget: ${{ steps.plan.outputs.budget }}
+    steps:
+      - name: Start the clock
+        id: clock
+        run: echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Compute full gate plan
+        id: plan
+        env:
+          INPUT_PART: ${{ github.event_name == 'workflow_dispatch' && inputs.part || '' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, tomllib
+
+          profile = pathlib.Path(".agent/profile.toml")
+          budget = tomllib.loads(profile.read_text()).get("budget", {}).get("full_minutes", 0) if profile.is_file() else 0
+          cmd = ["python3", ".agent/gate.py", "plan", "--full", "--config", os.environ["GATE_CONFIG"]]
+          part = os.environ.get("INPUT_PART", "").strip()
+          if part:
+              cmd += ["--part", part]
+          out = subprocess.check_output(cmd, text=True)
+          print(out)
+          plan = json.loads(out)
+          parts = plan.get("parts", [])
+          has_unit = bool(plan.get("typecheck") or plan.get("unit")) and not part
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"parts={json.dumps(parts)}\n")
+              fh.write(f"has_parts={'true' if parts else 'false'}\n")
+              fh.write(f"has_unit={'true' if has_unit else 'false'}\n")
+              fh.write(f"budget={budget}\n")
+          PY
+
+  unit:
+    name: Full typecheck and unit tests
+    needs: plan
+    if: needs.plan.outputs.has_unit == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          pip install $PIP_PACKAGES
+          python3 tools/fetch_fonts.py --from npm
+
+      - name: Restore gate ledger for this run
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .gate
+          key: gate-ledger-unit-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-ledger-unit-${{ github.run_id }}-
+
+      - name: Run full typecheck and unit suite (GATE_TIER=full)
+        env:
+          FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh || false }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, ".agent")
+          import gate
+
+          cfg = gate.load_config(os.environ["GATE_CONFIG"])
+          plan = gate.make_plan(cfg, [], full=True)
+          plan["parts"] = []
+          plan["build"] = None
+          report = gate.run(".", cfg, plan, fresh=os.environ.get("FRESH") == "true")
+          print(json.dumps(report, indent=2))
+          sys.exit(0 if report["passed"] else 1)
+          PY
+
+      - name: Upload unit ledger
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-ledger-unit
+          path: .gate/ledger.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+  parts:
+    name: Full smoke (${{ matrix.part }})
+    needs: plan
+    if: needs.plan.outputs.has_parts == 'true'
+    runs-on: ubuntu-latest
+    # over smoke.timeout_minutes (300) and the setup, under GitHub's six hours
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          pip install $PIP_PACKAGES
+          python3 -m playwright install --with-deps chromium
+          python3 tools/fetch_fonts.py --from npm
+
+      - name: Restore gate ledger for this run
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .gate
+          key: gate-ledger-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-ledger-${{ matrix.part }}-${{ github.run_id }}-
+
+      - name: Run gate part (GATE_TIER=full)
+        env:
+          PART: ${{ matrix.part }}
+          FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh || false }}
+        run: |
+          EXTRA=""
+          if [ "$FRESH" = "true" ]; then
+            EXTRA="--fresh"
+          fi
+          python3 .agent/gate.py run --full --part "$PART" --config "$GATE_CONFIG" $EXTRA
+
+      - name: Upload part ledger
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-ledger-${{ matrix.part }}
+          path: .gate/ledger.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+  report:
+    name: Merge ledger and report failures
+    needs: [plan, unit, parts]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write # the issue "Full run failed"
+    steps:
+      - name: Download part ledgers
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: gate-ledger-*
+          path: .gate-parts
+
+      - name: Merge ledgers and inspect results
+        id: summarize
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          UNIT_RESULT: ${{ needs.unit.result }}
+          PARTS_RESULT: ${{ needs.parts.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+          STARTED: ${{ needs.plan.outputs.started }}
+          BUDGET: ${{ needs.plan.outputs.budget }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, time
+
+          merged = {}
+          for path in sorted(glob.glob(".gate-parts/**/ledger.json", recursive=True)):
+              try:
+                  with open(path) as fh:
+                      data = json.load(fh)
+                  if isinstance(data, dict):
+                      merged.update(data)
+              except (OSError, ValueError):
+                  pass
+
+          os.makedirs(".gate", exist_ok=True)
+          with open(".gate/ledger.json", "w") as fh:
+              json.dump(merged, fh, indent=2, sort_keys=True)
+
+          failed_steps = sorted(
+              [(name, info) for name, info in merged.items() if info.get("result") != "pass"]
+          )
+          job_results = {
+              "plan": os.environ["PLAN_RESULT"],
+              "unit": os.environ["UNIT_RESULT"],
+              "parts": os.environ["PARTS_RESULT"],
+          }
+          any_job_failed = any(v in ("failure", "cancelled") for v in job_results.values())
+          failed = any_job_failed or bool(failed_steps)
+          started, budget = int(os.environ["STARTED"] or 0), int(os.environ["BUDGET"] or 0)   # budget.full_minutes
+          minutes = round((time.time() - started) / 60) if started else 0
+          over = budget > 0 and minutes > budget
+
+          date = time.strftime("%Y-%m-%d", time.gmtime())
+          lines = [
+              f"## Full nightly gate ({date})",
+              "",
+              f"- **Commit:** `{os.environ['SHA'][:7]}` on `{os.environ['REF_NAME']}`",
+              f"- **Run:** {os.environ['RUN_URL']}",
+              f"- **Jobs:** plan={job_results['plan']}, unit={job_results['unit']}, parts={job_results['parts']}",
+              "",
+          ]
+          if merged:
+              lines += ["| Step | Result | Seconds |", "|---|---|---|"]
+              for name in sorted(merged):
+                  info = merged[name]
+                  lines.append(f"| `{name}` | {info.get('result', '?')} | {info.get('seconds', '?')} |")
+              lines.append("")
+
+          if over:
+              slowest = max(merged, key=lambda n: merged[n].get("seconds", 0), default="unknown")
+              lines += [f"**Over budget:** {minutes} min, `budget.full_minutes` is {budget}. Slowest step: `{slowest}`.",
+                        "The next session writes the prune item: "
+                        f'`python3 .agent/board.py add "Prune the full run: {slowest}" --size S '
+                        f'--done-when "full run under {budget} minutes"`', ""]
+
+          summary_md = "\n".join(lines)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.write(summary_md + "\n")
+
+          failed_names = ", ".join(f"`{name}` ({info.get('result', '?')})" for name, info in failed_steps)
+          if not failed_names and any_job_failed:
+              failed_names = ", ".join(f"{k}={v}" for k, v in job_results.items() if v in ("failure", "cancelled"))
+
+          issue_body = summary_md + (
+              "Quarantine rule (`toolkit/workflows/quarantine.md`): a check goes into `[quarantine]` "
+              "in `.agent/gate.toml` only with a dated line and two failing runs.\n"
+          )
+          what = f"failed {failed_names}" if failed else ""
+          if over:
+              what = "; ".join(filter(None, [what, f"took {minutes} min, over the budget of {budget}"]))
+          comment_body = f"- **{date}** (`{os.environ['SHA'][:7]}`): {what} — {os.environ['RUN_URL']}\n"
+
+          with open(".gate/issue-body.md", "w") as fh:
+              fh.write(issue_body)
+          with open(".gate/comment-body.md", "w") as fh:
+              fh.write(comment_body)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"failed={'true' if failed or over else 'false'}\n")
+          PY
+
+      - name: Upload merged ledger
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-ledger
+          path: .gate/ledger.json
+          include-hidden-files: true
+          retention-days: 30
+
+      - name: Open or update "Full run failed" issue
+        if: steps.summarize.outputs.failed == 'true'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const fs = require('fs');
+            const title = 'Full run failed';
+            const body = fs.readFileSync('.gate/issue-body.md', 'utf8');
+            const comment = fs.readFileSync('.gate/comment-body.md', 'utf8');
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = issues.find((i) => !i.pull_request && i.title === title);
+
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: comment,
+              });
+              core.info(`Updated issue #${existing.number}: ${title}`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+              core.info(`Created issue #${created.data.number}: ${title}`);
+            }

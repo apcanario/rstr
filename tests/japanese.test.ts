@@ -20,8 +20,9 @@ import { columnsOf, fitVertical, stretchVertical } from '../src/engine/vertical'
 import { fontCss } from '../src/engine/scene';
 import { verticalOf } from '../src/engine/parts/shared/vertical';
 import { advancedOf } from '../src/engine/advanced';
+import { FULL, seeds } from './tier';
 
-const N = 200;
+const N = seeds(200, 20);
 const F = { family: 'Inter Tight', weight: 800 };
 
 describe('the line rule of 8.11', () => {
@@ -106,7 +107,7 @@ describe('the four voices (spec 8.11)', () => {
     expect(voiceFace('heavy', 100).weight).toBe(400);
   });
   test('a design with no Japanese sets no Japanese face and asks for none (spec 8.11: fetched only when needed)', () => {
-    for (const style of STYLE_IDS) for (let i = 0; i < 40; i++) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(40, 6); i++) {
       const s = { ...defaultSpec({ layout: i, colour: i + 1, graphic: i + 2, type: i + 3 }), style };
       const p = choosePairing(s);
       expect(p.jpChars, style).toBeUndefined();
@@ -159,7 +160,7 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
       expect(r.breaks.map((b) => b.why + ' ' + b.line).slice(0, 3)).toEqual([]);
       // set vertically but where the layout has no room for the columns in its first ten candidates (then across,
       // shared/vertical.ts ACROSS_FROM) and Raw's clash, which sets its longest word alone across (spec 8.3)
-      expect(r.vertical + r.inert, `${r.vertical} of ${N} vertical, ${r.inert} inert`).toBeGreaterThanOrEqual(STUB_VERTICAL[`${style} ${format}`]);
+      if (FULL) expect(r.vertical + r.inert, `${r.vertical} of ${N} vertical, ${r.inert} inert`).toBeGreaterThanOrEqual(STUB_VERTICAL[`${style} ${format}`]);
       expect(r.fallbacks, `${r.fallbacks} fallbacks`).toBeLessThanOrEqual(STUB_FALLBACKS[`${style} ${format} vertical`] ?? 0);
     }, 600_000);
   }
@@ -192,7 +193,7 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
   });
   test('a vertical title is never under a quarter turn; a quarter turn pinned in Advanced sets it across (review R32 S1)', () => {
     let turned = 0;
-    for (const style of ['swiss', 'brutal'] as const) for (const format of ['3:4', '9:16'] as const) for (let i = 0; i < 200; i++) {
+    for (const style of ['swiss', 'brutal'] as const) for (const format of ['3:4', '9:16'] as const) for (let i = 0; i < seeds(200, 16); i++) {
       const sc = solve(jpSpec(style, format, i, { kind: 'all', vertical: true }), stubMeasure).scene;
       const v = sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && t.vertical);
       expect(v && sc.transform === 'quarter', `${style} ${format} ${i}`).toBe(false);
@@ -200,7 +201,7 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
       if (sc.transform !== 'quarter' && solve(jpSpec(style, format, i, { kind: 'all', vertical: false }), stubMeasure).scene.transform === 'quarter') turned++;
     }
     expect(turned, 'quarter turns given up for a vertical title').toBeGreaterThan(0);
-    for (const style of ['swiss', 'brutal'] as const) for (let i = 0; i < 20; i++) {
+    for (const style of ['swiss', 'brutal'] as const) for (let i = 0; i < seeds(20, 8); i++) {
       const s = jpSpec(style, '3:4', i, { kind: 'all', vertical: true });
       s.params = { ...s.params, 'layout.transform': 'quarter' };
       const sc = solve(s, stubMeasure).scene;
@@ -232,7 +233,7 @@ describe('review bundle 14', () => {
   test('S1: an all-Japanese title is never on its side in Swiss or Brutalist unless Across or the turn is pinned', () => {
     const side = (sc: ReturnType<typeof solve>['scene']) => sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && !t.vertical && onSide(t));
     let pinnedSide = 0;
-    for (const style of ['swiss', 'brutal'] as const) for (const format of ['1:1', '9:16'] as const) for (let i = 0; i < 100; i++) {
+    for (const style of ['swiss', 'brutal'] as const) for (const format of ['1:1', '9:16'] as const) for (let i = 0; i < seeds(100, 16); i++) {
       const s = jpSpec(style, format, i, { kind: 'all' });
       expect(side(solve(s, stubMeasure).scene), `${style} ${format} ${i}`).toBe(false);
       // pinned Across, the layout's own turn stays
@@ -240,7 +241,7 @@ describe('review bundle 14', () => {
     }
     expect(pinnedSide, 'Across pinned keeps the turn somewhere').toBeGreaterThan(0);
     // Swiss's title strip up the edge sets an all-Japanese title in upright columns, unpinned
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < seeds(20, 8); i++) {
       const s = jpSpec('swiss', '3:4', i * 2, { kind: 'all' });
       s.pick = { ...s.pick, layout: 'vertical', dialect: 'zurich' };
       const sc = solve(s, stubMeasure).scene;

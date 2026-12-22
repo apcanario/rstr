@@ -18,6 +18,7 @@ import { RISO } from '../src/data/palettes/library/riso';
 import { FLAT } from '../src/data/palettes/library/movement';
 import { WADA } from '../src/data/palettes/library/wada';
 import { CHROMOTOME } from '../src/data/palettes/library/chromotome';
+import { seeds } from './tier';
 
 const ROLES = ['ground', 'ink', 'accent', 'accent2', 'accent3', 'gradient'] as const;
 
@@ -202,7 +203,7 @@ describe('the picker and the colour seed (spec 10.3, 5.1)', () => {
   test('the colour seed still draws from the style\'s own list', () => {
     for (const style of STYLE_IDS) {
       const own = new Set(OWN_LISTS[style].map((p) => p.id));
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < seeds(200, 40); i++) {
         const s = defaultSpec(seedSet(i)); s.style = style;
         expect(own.has(choosePalette(s).id), `${style} ${i}`).toBe(true);
       }
@@ -219,12 +220,13 @@ describe('the picker and the colour seed (spec 10.3, 5.1)', () => {
 describe('9.2 with Any style on: every library palette on every style (stub measure)', () => {
   for (const style of STYLE_IDS) for (const shelf of SHELVES) {
     test(`${style}, ${shelf}`, () => {
-      const n = Math.max(100, pickerList(style, true, shelf).length);
+      // at small ten palettes spread over the shelf, one design each
+      const n = seeds(Math.max(100, pickerList(style, true, shelf).length), 10);
       const r = runLibrary(stubMeasure, { style, shelf, n });
       // (a shelf with no palette Tiles can draw offers it none, spec 8.12)
       expect(r.count).toBe(pickerList(style, true, shelf).length ? n : 0);
       // every palette of the shelf was drawn at least once
-      expect(r.palettes).toBe(pickerList(style, true, shelf).length);
+      expect(r.palettes).toBe(seeds(pickerList(style, true, shelf).length, 10));
       // review R29 M1: a fallback passes 9.2 by shortening the text, so none is allowed
       expect(r.fallbacks, `${style} ${shelf}`).toBe(0);
       expect(r.failures.map((f) => `${f.spec.pick.palette} ${f.spec.format} ${f.spec.mode}: ${f.failures.map((x) => `${x.rule} ${x.part} ${x.msg}`).join('; ')}`)).toEqual([]);
@@ -239,7 +241,7 @@ describe('Tiles on a library palette: the tile rules (review R38 E1, spec 8.12)'
     const pals = LIBRARY.filter(servesTiles), V = textVariants(), fails: string[] = [];
     expect(pals.some((p) => fieldsOfForm(p.light).length !== fieldsOfForm(p.dark).length)).toBe(true);
     let n = 0;
-    for (const p of pals) for (let i = 0; i < 8; i++) {
+    for (const p of pals) for (let i = 0; i < seeds(8, 2); i++) {
       const s = defaultSpec(seedSet(i * 13 + 1));
       s.style = 'tiles'; s.format = FORMAT_LIST[i % 4]; s.mode = Math.floor(i / 4) % 2 ? 'dark' : 'light';
       s.text = structuredClone(V[i % 3].text);
@@ -248,7 +250,7 @@ describe('Tiles on a library palette: the tile rules (review R38 E1, spec 8.12)'
       n++;
       for (const f of tileFailures(s, sc)) fails.push(`${p.id} ${s.format} ${s.mode}: ${f}`);
     }
-    expect(n).toBe(pals.length * 8);
+    expect(n).toBe(pals.length * seeds(8, 2));
     expect(fails.slice(0, 10)).toEqual([]);
   }, 600000);
 });

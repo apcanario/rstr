@@ -26,6 +26,7 @@ import { COPY_LAYOUTS, ICE_LAYOUTS } from '../src/engine/parts/layout/pomo';
 import { PALETTES } from '../src/data/palettes';
 import { formOf } from '../src/data/palettes/types';
 import type { GraphicItem, Scene } from '../src/engine/scene';
+import { floor, seeds, some } from './tier';
 
 const PORTRAIT = 'test-portrait', LANDSCAPE = 'test-landscape';
 beforeAll(() => {
@@ -81,9 +82,9 @@ describe('every treatment is deterministic (spec 8.9, R15 Done when)', () => {
 describe('duotone and posterise use only palette colours (spec 8.9, R15 Done when)', () => {
   test('duotone: its two colours are palette colours, and every pixel lies between them', () => {
     let n = 0;
-    for (const style of STYLE_IDS) for (const p of PALETTES[style]) for (const mode of ['light', 'dark'] as const) {
+    for (const style of STYLE_IDS) for (const p of some(PALETTES[style], 5, STYLE_IDS.indexOf(style))) for (const mode of ['light', 'dark'] as const) {
       const P = formOf(p, mode), pal = paletteColours(P).map((c) => c.hex.toLowerCase());
-      for (let g = 0; g < 3; g++) {
+      for (let g = 0; g < seeds(3, 1); g++) {
         const s = withTreat({ ...defaultSpec({ graphic: 500 + g }), style, mode, pick: { ...defaultSpec().pick, palette: p.id } }, 'duotone');
         const it = treated(s), cols = treatColours(it);
         expect(cols.length).toBe(2);
@@ -102,13 +103,13 @@ describe('duotone and posterise use only palette colours (spec 8.9, R15 Done whe
         n++;
       }
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
   });
   test('posterise: three to five palette colours (as many as the palette has), and every pixel is one of them', () => {
     let n = 0;
-    for (const style of STYLE_IDS) for (const p of PALETTES[style]) for (const mode of ['light', 'dark'] as const) {
+    for (const style of STYLE_IDS) for (const p of some(PALETTES[style], 5, STYLE_IDS.indexOf(style))) for (const mode of ['light', 'dark'] as const) {
       const P = formOf(p, mode), pal = paletteColours(P).map((c) => c.hex.toLowerCase());
-      for (const levels of [undefined, 3, 4, 5]) {
+      for (const levels of some([undefined, 3, 4, 5], 2, PALETTES[style].indexOf(p))) {
         const s0 = withTreat({ ...defaultSpec({ graphic: 77 }), style, mode, pick: { ...defaultSpec().pick, palette: p.id } }, 'posterise');
         const s = levels ? { ...s0, params: { 'photo.levels': levels } } : s0;
         const it = treated(s), cols = treatColours(it);
@@ -126,7 +127,7 @@ describe('duotone and posterise use only palette colours (spec 8.9, R15 Done whe
         n++;
       }
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
   });
   test('posterise is not offered where the palette has fewer than three colours; the stream and a pick by hand draw another', () => {
     // no House palette has fewer than three colours since R24 gave every Swiss palette a second accent (spec 5): the
@@ -169,11 +170,11 @@ describe('duotone takes an accent where one pairs at 3:1 (review R15 M1)', () =>
   test('the stream\'s duotone pair has an accent in it wherever the palette has such a pair; by hand any pair', () => {
     const NEUTRAL = ['ground', 'ink', 'paper', 'toner', 'window', 'windowInk'];
     let withAccent = 0;
-    for (const style of STYLE_IDS) for (const p of PALETTES[style]) for (const mode of ['light', 'dark'] as const) {
+    for (const style of STYLE_IDS) for (const p of some(PALETTES[style], 5, STYLE_IDS.indexOf(style))) for (const mode of ['light', 'dark'] as const) {
       const P = formOf(p, mode), all = treatPairs(P), acc = duoPairs(P);
       const hasAcc = all.some((id) => id.split('+').some((r) => !NEUTRAL.includes(r)));
       for (const id of acc) expect(all).toContain(id);
-      for (let g = 0; g < 6; g++) {
+      for (let g = 0; g < seeds(6, 2); g++) {
         const s = withTreat({ ...defaultSpec({ graphic: 700 + g }), style, mode, pick: { ...defaultSpec().pick, palette: p.id } }, 'duotone');
         const duo = String(treated(s).params.duo);
         expect(acc).toContain(duo);
@@ -185,7 +186,7 @@ describe('duotone takes an accent where one pairs at 3:1 (review R15 M1)', () =>
         expect(treated(s).params.duo).toBe('ground+ink');
       }
     }
-    expect(withAccent).toBeGreaterThan(50);
+    expect(withAccent).toBeGreaterThan(floor(50));
   });
 });
 
@@ -206,14 +207,14 @@ describe('picked by the graphic stream from the style\'s list, or by hand (spec 
   });
   test('Postmodern draws from its dialect\'s list', () => {
     const G = STYLES.pomo.parts.graphics;
-    for (const d of ['icecream', 'photocopy'] as const) for (let i = 0; i < 40; i++) {
+    for (const d of ['icecream', 'photocopy'] as const) for (let i = 0; i < seeds(40, 10); i++) {
       const s: Spec = { ...withTreat({ ...defaultSpec({ graphic: 900 + i, layout: 50 + i }), style: 'pomo' }, null), pick: { ...defaultSpec().pick, dialect: d } };
       expect(G.treatmentsOf![d]!.allow).toContain(treated(s).params.treat);
     }
   });
   test('Postmodern unpinned: every scene\'s treatment is in the list of the dialect it drew (review R15 M4)', () => {
     const G = STYLES.pomo.parts.graphics, seen = new Set<string>();
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < seeds(80, 20); i++) {
       const s = withTreat({ ...defaultSpec({ graphic: 1900 + i * 31, layout: 2900 + i * 17 }), style: 'pomo' }, null);
       const sc = solve(s, stubMeasure).scene, d = COPY_LAYOUTS.includes(sc.frame) ? 'photocopy' : 'icecream';
       if (d === 'icecream') expect(ICE_LAYOUTS).toContain(sc.frame);
@@ -250,7 +251,7 @@ describe('Advanced: the treatment and its parameters (spec 10.3 Photo)', () => {
   test('the drawn treatment\'s parameters are offered, each changes what is drawn, and they are Graphic\'s', () => {
     const want: Record<Treatment, string[]> = { colour: [], mono: ['photo.contrast'], duotone: ['photo.duo'], halftone: ['photo.duo', 'photo.screen', 'photo.angle'], threshold: ['photo.duo', 'photo.level'], posterise: ['photo.levels'], dither: ['photo.duo', 'photo.dot'], tile: [] };
     const seen = new Set<string>();
-    for (const style of STYLE_IDS) for (const t of TREATMENTS) {
+    for (const style of STYLE_IDS) for (const t of some(TREATMENTS, 3, STYLE_IDS.indexOf(style))) {
       const s = withTreat({ ...defaultSpec({ colour: 11 }), style, mode: 'light' }, t), sc = solve(s, stubMeasure).scene;
       const cs = advancedOf(s, sc).tabs.photo, ids = cs.map((c) => c.id);
       expect(ids).toContain('photo.treatment');
@@ -321,14 +322,15 @@ describe('text over a treated photo (spec 8.9, 9.4)', () => {
   });
   test('9.2 with the test photo in every treatment, every style (stub measure)', () => {
     for (const style of STYLE_IDS) for (const t of TREATMENTS) {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 7, variants: 'cycle', photo: { id: t.length % 2 ? PORTRAIT : LANDSCAPE, treatment: t, place: null } });
+      // at small one format for each treatment, the next for the next
+      const r = runInvariants(stubMeasure, { styles: [style], n: 7, formats: some(FORMAT_LIST, 4, TREATMENTS.indexOf(t) + STYLE_IDS.indexOf(style)), variants: 'cycle', photo: { id: t.length % 2 ? PORTRAIT : LANDSCAPE, treatment: t, place: null } });
       expect(r.failures.map((f) => [style, t, f.failures[0], JSON.stringify(f.spec)])).toEqual([]);
       expect(r.fallbacks, `${style} ${t}: fallbacks`).toBe(0);
     }
   }, 600000);
   test('every text item over a treated photo passes rule 4, on a plate or measured; both happen', () => {
     let measured = 0, over = 0;
-    for (const style of STYLE_IDS) for (const t of TREATMENTS) for (let i = 0; i < 4; i++) {
+    for (const style of STYLE_IDS) for (const t of TREATMENTS) for (let i = 0; i < seeds(4, 1); i++) {
       const s: Spec = { ...defaultSpec({ layout: 60 + i, colour: 70 + i, graphic: 80 + i, type: 90 + i }), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: i % 2 ? 'dark' : 'light', photo: { id: PORTRAIT, treatment: t, place: { role: 'ground', scale: 2.5, x: 0.5, y: i / 2 } } };
       const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((x) => x.kind === 'graphic' && x.name === 'photo'), g = sc.items[at] as GraphicItem;
       sc.items.forEach((x, k) => {

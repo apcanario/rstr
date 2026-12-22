@@ -24,6 +24,7 @@ import { runInk } from '../src/engine/items';
 import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } from '../src/data/pairings';
 import type { Item, RectItem, Scene, TextItem } from '../src/engine/scene';
 import { contrast, mixOf, type Mix } from '../src/engine/colour';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -47,8 +48,8 @@ describe('the two dialects\' layouts through 9.2 (spec 8.3, 9.2)', () => {
   for (const d of NEW) for (const layout of BRUTAL_LAYOUTS_OF[d]!) {
     test(`${d} ${layout}: 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words`, () => {
       for (const photo of [null, { id: 'test-portrait', treatment: null, place: null }]) {
-        const r = runInvariants(stubMeasure, { styles: ['brutal'], n: 200, variants: 'cycle', pick: { layout, dialect: d }, ...(photo ? { photo } : {}) });
-        expect(r.count).toBe(200 * 4 * 2);
+        const r = runInvariants(stubMeasure, { styles: ['brutal'], n: seeds(200), variants: 'cycle', pick: { layout, dialect: d }, ...(photo ? { photo } : {}) });
+        expect(r.count).toBe(seeds(200) * 4 * 2);
         expect(r.failures.slice(0, 2), `${layout} ${photo ? 'with' : 'without'} a photo`).toEqual([]);
         // review R27 M2: none (the stub gives 0; smoke demands 0 unpinned with the real fonts)
         expect(r.fallbacks, `${layout} fallbacks`).toBe(0);
@@ -59,23 +60,24 @@ describe('the two dialects\' layouts through 9.2 (spec 8.3, 9.2)', () => {
 
 describe('variety (spec 8.0, 8.3)', () => {
   test('each dialect alone passes the 60-shuffle test in 10 windows per format and shows its whole lists in 300', () => {
-    for (const d of DIALECTS) for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
-      const v = runVariety(stubMeasure, 'brutal', f, 300, undefined, { dialect: d });
+    // at small each dialect in one format of the four, a different one each, and no further window
+    for (const d of DIALECTS) for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4, DIALECTS.indexOf(d))) {
+      const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60), undefined, { dialect: d });
       console.log(`variety brutal ${d} ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty, `${d} ${f}`).toBe(true);
-      expect(v.missing, `${d} ${f}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
+      if (FULL) expect(v.missing, `${d} ${f}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
       // review R27 S6: each of a dialect's layouts is drawn one in three; through Shuffle's repeat guard none takes over 45%
-      if (d !== 'heavy') expect(v.top.share, `${d} ${f}: ${JSON.stringify(v.shares)}`).toBeLessThanOrEqual(0.45);
-      for (let w = 0; w < 10; w++) expect(runVariety(stubMeasure, 'brutal', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 41) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
+      if (FULL && d !== 'heavy') expect(v.top.share, `${d} ${f}: ${JSON.stringify(v.shares)}`).toBeLessThanOrEqual(0.45);
+      for (let w = 0; w < seeds(10, 0); w++) expect(runVariety(stubMeasure, 'brutal', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 41) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
     }
   }, 1800000);
   test('Brutalist unpinned passes the three variety tests counting all three dialects', () => {
-    for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
-      const v = runVariety(stubMeasure, 'brutal', f, 300);
+    for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4)) {
+      const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60));
       console.log(`variety brutal any ${f} (stub): repeats ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty).toBe(true);
-      expect(v.missing).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
-      expect(v.top.share).toBeLessThanOrEqual(0.25);
+      if (FULL) expect(v.missing).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
+      if (FULL) expect(v.top.share).toBeLessThanOrEqual(0.25);
     }
   }, 900000);
   test('the dialects\' lists: Raw 13 and Neo 15 of the Brutalist list, Heavy every one', () => {
@@ -89,21 +91,21 @@ describe('variety (spec 8.0, 8.3)', () => {
   });
   test('in 600 unpinned shuffles the dialects fall within 6 points of 50, 25 and 25 in 100, and each draws its own layouts', () => {
     const n: Record<string, number> = {};
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < seeds(600, 40); i++) {
       const s = brutal(i, null, 0x600d), sc = solve(s, stubMeasure).scene, d = brutalDialectOf(s);
       n[d] = (n[d] ?? 0) + 1;
       expect(BRUTAL_LAYOUTS_OF[d], `${d} drew ${sc.frame}`).toContain(sc.frame);
     }
     console.log('brutal dialects in 600 unpinned shuffles:', JSON.stringify(n));
     const want: Record<string, number> = { heavy: 50, raw: 25, neo: 25 };
-    for (const d of DIALECTS) expect(Math.abs((100 * (n[d] ?? 0)) / 600 - want[d]), `${d}: ${n[d]} of 600`).toBeLessThanOrEqual(6);
+    if (FULL) for (const d of DIALECTS) expect(Math.abs((100 * (n[d] ?? 0)) / 600 - want[d]), `${d}: ${n[d]} of 600`).toBeLessThanOrEqual(6);
   }, 600000);
 });
 
 describe('9.3 with the dialect unpinned', () => {
   test('changing the layout seed changes neither the palette nor the pairing; the colour and type seeds move no box', () => {
     const ds = new Set<string>();
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 12); i++) {
       const s = brutal(i, null, 0x9393), sc = solve(s, stubMeasure).scene;
       ds.add(brutalDialectOf(s));
       for (const salt of [1, 2, 3]) {
@@ -115,16 +117,16 @@ describe('9.3 with the dialect unpinned', () => {
       }
     }
     expect([...ds].sort()).toEqual([...DIALECTS].sort());
-    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: 120, variants: 'cycle' });
+    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(120, 2), variants: 'cycle' });
     expect(r.failures.slice(0, 3)).toEqual([]);
     for (const d of NEW) {
-      const q = runIndependence(stubMeasure, { styles: ['brutal'], n: 60, variants: 'cycle', pick: { dialect: d } });
+      const q = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(60, 1), variants: 'cycle', pick: { dialect: d } });
       expect(q.failures.slice(0, 3), d).toEqual([]);
     }
   }, 900000);
 });
 
-const N = 300;
+const N = seeds(300, 40);
 const designs = (d: Dialect, base: number) => Array.from({ length: N }, (_, i) => { const s = brutal(i, d, base); s.marks = 'off'; return { s, sc: solve(s, stubMeasure).scene }; });
 /** Every colour an item names: what it paints with (a graphic's colours and fills, a rect's fill, outline and shadow, a text's fill, ink, outline, echoes). */
 function colours(it: Item): string[] {
@@ -148,7 +150,7 @@ describe('Raw (spec 8.3)', () => {
       const big = Math.max(...ts.map((t) => t.px));
       for (const t of texts(sc)) if (t.slot !== 'title') expect(t.px, `${t.slot}.${t.part} ${sc.frame} ${JSON.stringify(s.seeds)}`).toBeLessThanOrEqual(big / 4 + 1e-6);
     }
-    expect(n).toBeGreaterThan(200);
+    expect(n).toBeGreaterThan(floor(200));
   }, 300000);
   test('with a photo, the accent is on two items at most; the plates under text over the photo do not count (spec 8.3, 8.9; review R27 M3)', () => {
     let some = 0, plated = 0;
@@ -163,7 +165,7 @@ describe('Raw (spec 8.3)', () => {
       if (sc.items.some((it) => it.kind === 'rect' && it.plate)) plated++;
     }
     console.log(`raw with a photo: ${some} designs with the accent, ${plated} with plates`);
-    expect(some).toBeGreaterThan(30);
+    expect(some).toBeGreaterThan(floor(30));
   }, 300000);
   test('every table cell has its border in the Scene (2 to 6 px); the accent is on two items at most', () => {
     let tables = 0, some = 0;
@@ -189,8 +191,8 @@ describe('Raw (spec 8.3)', () => {
       expect(hit.length, `${sc.frame} ${JSON.stringify(s.seeds)}: ${hit.map((h) => (h.kind === 'graphic' ? h.name : h.kind + ' ' + (h.kind === 'rect' ? h.part : ''))).join(', ')}`).toBeLessThanOrEqual(2);
       if (hit.length) some++;
     }
-    expect(tables).toBeGreaterThan(100);
-    expect(some).toBeGreaterThan(50);
+    expect(tables).toBeGreaterThan(floor(100));
+    expect(some).toBeGreaterThan(floor(50));
   }, 300000);
   test('no tilt; a quarter turn about one roll in six; an underline about one roll in three', () => {
     let q = 0, u = 0, t = 0;
@@ -200,8 +202,8 @@ describe('Raw (spec 8.3)', () => {
       // (`clash` sets its title as one huge word and the rest at text size: no underline there)
       if (sc.frame !== 'clash' && texts(sc).some((x) => x.slot === 'title')) { t++; if (rects(sc).some((r) => r.part === 'underline')) u++; }
     }
-    expect(Math.abs(q / N - 1 / 6)).toBeLessThan(0.06);
-    expect(Math.abs(u / t - 1 / 3)).toBeLessThan(0.08);
+    if (FULL) expect(Math.abs(q / N - 1 / 6)).toBeLessThan(0.06);
+    if (FULL) expect(Math.abs(u / t - 1 / 3)).toBeLessThan(0.08);
   }, 300000);
 });
 
@@ -248,8 +250,8 @@ describe('Neo (spec 8.3)', () => {
       });
     }
     expect(cards).toBeGreaterThan(N * 2);
-    expect(pills).toBeGreaterThan(30);
-    expect(offsets.size).toBeGreaterThan(10);
+    expect(pills).toBeGreaterThan(floor(30));
+    expect(offsets.size).toBeGreaterThan(floor(10));
   }, 300000);
   test('cards: three to six cards, the title\'s the largest; the billboard\'s title outlined with an echo in ink', () => {
     let cardsN = 0, bills = 0, echoed = 0;
@@ -275,9 +277,9 @@ describe('Neo (spec 8.3)', () => {
         if (cs.length) echoed++;
       }
     }
-    expect(cardsN).toBeGreaterThan(50);
-    expect(bills).toBeGreaterThan(50);
-    expect(echoed).toBeGreaterThan(30);
+    expect(cardsN).toBeGreaterThan(floor(50));
+    expect(bills).toBeGreaterThan(floor(50));
+    expect(echoed).toBeGreaterThan(floor(30));
   }, 300000);
   // review bundle 10 S2: an ink close to the accent (Link, Blackout, Klein, Terminal, Acid dark) lost the outlines and shadows
   test('every card\'s outline and window bar reach 3:1 on its fill and every shadow and echo 3:1 on the field under it', () => {
@@ -309,7 +311,7 @@ describe('Neo (spec 8.3)', () => {
   test('on the billboard no title line\'s echo meets the next line\'s letters', () => {
     let pairs = 0;
     const variants = textVariants().filter((v) => v.name.startsWith('all-'));
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       // the billboard pinned, with one, three and eight title words (a long title is set small: the bundle's case)
       const s = brutal(i, 'neo', 0x7e11); s.marks = 'off'; s.pick.layout = 'billboard'; s.text = variants[i % 3].text;
       const sc = solve(s, stubMeasure).scene;
@@ -323,12 +325,12 @@ describe('Neo (spec 8.3)', () => {
         expect(overlaps(rectQuad(echo), rectQuad(gb)), `${a.runs[0].s} / ${b.runs[0].s} at ${a.size} px, echo ${e.dy} (${JSON.stringify(s.seeds)})`).toBe(false);
       }
     }
-    expect(pairs).toBeGreaterThan(100);
+    expect(pairs).toBeGreaterThan(floor(100));
   }, 300000);
   test('no quarter turn; a tilt of the whole about one roll in six', () => {
     let t = 0;
     for (const { sc } of designs('neo', 0x7e03)) { expect(sc.transform).not.toBe('quarter'); if (sc.transform === 'tilt') t++; }
-    expect(Math.abs(t / N - 1 / 6)).toBeLessThan(0.06);
+    if (FULL) expect(Math.abs(t / N - 1 / 6)).toBeLessThan(0.06);
   }, 300000);
 });
 
@@ -365,11 +367,11 @@ describe('colour (spec 8.3: two colours and one accent bind Heavy and Raw)', () 
 const BRUTAL_CEILING = 0.12;
 describe('text layers in each dialect (spec 8.6)', () => {
   for (const d of DIALECTS) test(`${d}: 1 to 8 layers of every level over 200 lists, 9.2 holds, every layer drawn or flagged, under ${BRUTAL_CEILING * 100}% flagged`, () => {
-    const r = runLayers(stubMeasure, { styles: ['brutal'], n: 200, dialect: d });
+    const r = runLayers(stubMeasure, { styles: ['brutal'], start: LISTS, n: seeds(200, 24), dialect: d });
     console.log(`layers brutal ${d} (stub): ${r.flagged} of ${r.layers} flagged, ${r.fallbacks} fallbacks`);
     expect(r.failures, show(r.failures)).toEqual([]);
     expect(r.drawnOrFlagged).toEqual([]);
-    expect(r.flagged / r.layers).toBeLessThan(BRUTAL_CEILING);
+    if (FULL) expect(r.flagged / r.layers).toBeLessThan(BRUTAL_CEILING);
   }, 900000);
 });
 
@@ -410,7 +412,7 @@ describe('review R27 fixes', () => {
   test('E1: a graphic picked on an unpinned Raw or Neo design keeps the dialect; one only Heavy lists draws Heavy', () => {
     const lists: Record<string, string[]> = { raw: RAW_GRAPHICS, neo: NEO_GRAPHICS };
     const seen: Record<string, number> = { raw: 0, neo: 0 };
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < seeds(120, 40); i++) {
       const s = brutal(i, null, 0x5150), d = brutalDialectOf(s);
       if (d === 'heavy') continue;
       const sc = solve(s, stubMeasure).scene, g = sc.graphics[0];
@@ -428,8 +430,8 @@ describe('review R27 fixes', () => {
       expect(brutalDialectOf(h)).toBe('heavy');
       expect(BRUTAL_LAYOUTS_OF.heavy).toContain(solve(h, stubMeasure).scene.frame);
     }
-    expect(seen.raw).toBeGreaterThan(10);
-    expect(seen.neo).toBeGreaterThan(10);
+    expect(seen.raw).toBeGreaterThan(floor(10));
+    expect(seen.neo).toBeGreaterThan(floor(10));
   }, 300000);
 
   // a Raw or Neo design with a second headline layer (spec 8.6) set by the same setter as the lead
@@ -444,7 +446,7 @@ describe('review R27 fixes', () => {
   };
   test('S1: a second headline\'s title lines are a group apart from the lead\'s, so rule 2 holds between them', () => {
     let n = 0;
-    for (const d of NEW) for (let i = 0; i < 40; i++) {
+    for (const d of NEW) for (let i = 0; i < seeds(40, 15); i++) {
       const sc = solve(twoHeads(i, d), stubMeasure).scene;
       const lead = texts(sc).filter((t) => t.slot === 'title' && !t.extra), extra = texts(sc).filter((t) => t.slot === 'title' && t.extra && t.group);
       if (!lead.length || !extra.length) continue;
@@ -455,7 +457,7 @@ describe('review R27 fixes', () => {
       const hand: Scene = { ...sc, items: [...sc.items, moved] };
       expect(check(hand, [2]).some((f) => f.rule === 2), `${d} ${sc.frame}`).toBe(true);
     }
-    expect(n).toBeGreaterThan(20);
+    expect(n).toBeGreaterThan(floor(20));
   }, 300000);
   test('S1: in clash the rest of the title is held to rule 2 against the huge word', () => {
     let n = 0;
@@ -487,7 +489,7 @@ describe('review R27 fixes', () => {
   }, 300000);
   test('S6: a billboard with the subtitle and the info both on draws a graphic card', () => {
     let n = 0, drawn = 0;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const s = brutal(i, 'neo', 0x5155);
       s.pick.layout = 'billboard';
       const sc = solve(s, stubMeasure).scene;
@@ -496,11 +498,11 @@ describe('review R27 fixes', () => {
       if (sc.graphics.length) drawn++;
     }
     console.log(`billboard with the default text: ${drawn} of ${n} draw a graphic`);
-    expect(drawn / n).toBeGreaterThan(0.6);
+    if (FULL) expect(drawn / n).toBeGreaterThan(0.6);
   }, 300000);
   test('S3: Neo window: where the big window stands aside from a corner, a graphic card sits in that corner', () => {
     let offset = 0, square = 0;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < seeds(400, 40); i++) {
       const s = brutal(i, 'neo', 0x5153);
       s.marks = 'off'; s.pick.layout = 'window';
       const sc = solve(s, stubMeasure).scene;
@@ -520,6 +522,6 @@ describe('review R27 fixes', () => {
       expect(corner.length, `window offset with no corner card ${JSON.stringify(s.seeds)} ${s.format}`).toBeGreaterThan(0);
     }
     console.log(`neo window: ${offset} offset, ${square} square`);
-    expect(offset).toBeGreaterThan(50);
+    expect(offset).toBeGreaterThan(floor(50));
   }, 300000);
 });

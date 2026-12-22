@@ -19,6 +19,7 @@ import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { seedSet, shuffleSeeds, specs, textVariants } from '../src/engine/proof';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { lead, slotsOf, defaultSpec, migrate, type Dialect, type Slot, type Spec } from '../src/engine/spec';
+import { floor, FULL, seeds } from './tier';
 
 const show = (fs: unknown[]) => fs.slice(0, 3).map((f) => JSON.stringify(f)).join('\n');
 const texts = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text');
@@ -31,12 +32,12 @@ const pomo = (i: number, dialect: Dialect | null, f: Spec['format'] = '3:4', mod
 describe('the two dialects (spec 8.2)', () => {
   test('the layout stream picks either about half the time; pick.dialect, a picked layout or a picked motif fixes it', () => {
     let copy = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 24); i++) {
       const sc = solve(pomo(i, null), stubMeasure).scene;
       if (COPY_LAYOUTS.includes(sc.frame)) copy++;
       else expect(ICE_LAYOUTS).toContain(sc.frame);
     }
-    expect(Math.abs(copy / 300 - 0.5)).toBeLessThan(0.08);
+    if (FULL) expect(Math.abs(copy / 300 - 0.5)).toBeLessThan(0.08);
     for (let i = 0; i < 40; i++) {
       expect(ICE_LAYOUTS).toContain(solve(pomo(i, 'icecream'), stubMeasure).scene.frame);
       expect(COPY_LAYOUTS).toContain(solve(pomo(i, 'photocopy'), stubMeasure).scene.frame);
@@ -71,7 +72,7 @@ describe('ice cream (spec 8.2)', () => {
     expect(PATTERN_KINDS).toBe(5);
     const shapes = new Set<string>(), kinds = new Set<number>();
     let tiles = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const sc = solve(pomo(i, 'icecream'), stubMeasure).scene;
       const gs = sc.items.filter((g): g is GraphicItem => g.kind === 'graphic' && g.name === 'shape');
       expect(gs.length).toBeGreaterThanOrEqual(5);
@@ -80,14 +81,14 @@ describe('ice cream (spec 8.2)', () => {
       sc.items.forEach((g) => { if (g.kind === 'graphic' && g.name === 'pattern') kinds.add(Number(g.params.kind)); });
       if (texts(sc).some((t) => t.part.startsWith('tile'))) tiles++;
     }
-    expect([...shapes].sort()).toEqual([...SHAPE_NAMES].sort());
-    expect(kinds.size).toBe(5);
+    if (FULL) expect([...shapes].sort()).toEqual([...SHAPE_NAMES].sort());
+    if (FULL) expect(kinds.size).toBe(5);
     // the second title treatment (letters on tiles) is drawn
-    expect(tiles).toBeGreaterThan(20);
+    expect(tiles).toBeGreaterThan(floor(20));
   });
   test('no shape or found graphic is drawn over text: every graphic comes before every text item, rule 3 passes', () => {
     const bad: unknown[] = [];
-    for (const s of specs({ styles: ['pomo'], n: 100, variants: 'cycle', pick: { dialect: 'icecream' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(100), variants: 'cycle', pick: { dialect: 'icecream' } })) {
       const sc = solve(s, stubMeasure).scene;
       const firstText = sc.items.findIndex((i) => i.kind === 'text');
       const late = sc.items.slice(Math.max(0, firstText)).filter((i) => i.kind === 'graphic');
@@ -98,7 +99,7 @@ describe('ice cream (spec 8.2)', () => {
   });
   test('the subtitle: one line where it fits at 0.75 of its start size; on two lines never one word alone on the last (review bundle 3 S1)', () => {
     let one = 0, two = 0;
-    for (const s of specs({ styles: ['pomo'], n: 200, variants: 'cycle', pick: { dialect: 'icecream' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(200), variants: 'cycle', pick: { dialect: 'icecream' } })) {
       const subs = texts(solve(s, stubMeasure).scene).filter((t) => t.slot === 'subtitle');
       if (!subs.length) continue;
       if (subs.length === 1) { one++; continue; }
@@ -106,7 +107,7 @@ describe('ice cream (spec 8.2)', () => {
       if (slotsOf(s.text).subtitle.v.trim().split(/\s+/).length >= 3) expect(subs[subs.length - 1].runs[0].s.trim().split(/\s+/).length, JSON.stringify(s)).toBeGreaterThanOrEqual(2);
     }
     console.log(`ice cream subtitle: ${one} on one line, ${two} on two`);
-    expect(one).toBeGreaterThan(two);
+    if (FULL) expect(one).toBeGreaterThan(two);
     // the case the greedy wrap gets wrong: "system" alone on the second line
     const font = { family: 'Gentium Book Plus', weight: 400, italic: true }, w = (x: string, px: number) => inkW(stubMeasure(x, font, px));
     const text = 'A modular identity system', maxW = w('A modular identity', 100) + 1;
@@ -121,7 +122,7 @@ describe('ice cream (spec 8.2)', () => {
   });
   test('the shapes keep off the caption by one shadow offset (review bundle 3 M4)', () => {
     let caps = 0;
-    for (const s of specs({ styles: ['pomo'], n: 60, variants: 'cycle', pick: { dialect: 'icecream' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(60), variants: 'cycle', pick: { dialect: 'icecream' } })) {
       const sc = solve(s, stubMeasure).scene, cap = texts(sc).find((t) => t.slot === 'caption');
       if (!cap) continue;
       caps++;
@@ -132,18 +133,18 @@ describe('ice cream (spec 8.2)', () => {
         expect(ok, JSON.stringify({ spec: s, g: g.name })).toBe(true);
       }
     }
-    expect(caps).toBeGreaterThan(20);
+    expect(caps).toBeGreaterThan(floor(20));
   });
   test('3:4 shapes reach the lower 40% of the page (bundle 1 M1, carried to R6)', () => {
     let low = 0;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < seeds(100, 40); i++) {
       const s = pomo(i, 'icecream');
       const sc = solve(s, stubMeasure).scene;
       if (sc.transform !== 'none') { low++; continue; }
       const gs = sc.items.filter((g): g is GraphicItem => g.kind === 'graphic' && g.name === 'shape');
       if (gs.some((g) => g.xf!.y > 1440 * 0.6)) low++;
     }
-    expect(low).toBe(100);
+    expect(low).toBe(seeds(100, 40));
   });
 });
 
@@ -152,7 +153,7 @@ describe('photocopy (spec 8.2)', () => {
     expect(FOUND.length).toBeGreaterThanOrEqual(10);
     for (const f of FOUND) expect(GRAPHICS[f]).toBeDefined();
     const seen = new Set<string>();
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const sc = solve(pomo(i, 'photocopy'), stubMeasure).scene;
       expect(sc.graphics.length).toBeGreaterThanOrEqual(4);
       expect(sc.graphics.length).toBeLessThanOrEqual(6);
@@ -163,10 +164,10 @@ describe('photocopy (spec 8.2)', () => {
       const firstText = sc.items.findIndex((x) => x.kind === 'text');
       expect(sc.items.slice(firstText).filter((x) => x.kind === 'graphic' && !x.pass)).toEqual([]);
     }
-    expect([...seen].sort()).toEqual([...FOUND].sort());
+    if (FULL) expect([...seen].sort()).toEqual([...FOUND].sort());
   });
   test('every title word its own face: at least two faces where there are two words or more (size and case: the next test)', () => {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const sc = solve(pomo(i, 'photocopy', (['1:1', '3:4', '9:16'] as const)[i % 3]), stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
       const words = texts(sc).filter((t) => t.slot === 'title');
@@ -179,7 +180,7 @@ describe('photocopy (spec 8.2)', () => {
     let many = 0, oneSize = 0;
     const same: unknown[] = [], oneCase: unknown[] = [];
     const caseOf = (t: string) => (t === t.toUpperCase() ? (t === t.toLowerCase() ? '' : 'U') : t === t.toLowerCase() ? 'L' : 'M');
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const sc = solve(pomo(i, 'photocopy', (['1:1', '3:4', '9:16'] as const)[i % 3]), stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
       const words = texts(sc).filter((t) => t.slot === 'title' && !t.part.endsWith('b'));
@@ -190,14 +191,14 @@ describe('photocopy (spec 8.2)', () => {
       if (cs.size === 1 && !cs.has('M')) oneCase.push({ i, words: words.map((w) => w.runs[0].s) });
     }
     if (same.length) console.log('photocopy designs with one title size:', JSON.stringify(same));
-    expect(many).toBeGreaterThan(150);
-    expect(oneSize / many).toBeLessThanOrEqual(0.1);
+    expect(many).toBeGreaterThan(floor(150));
+    if (FULL) expect(oneSize / many).toBeLessThanOrEqual(0.1);
     expect(oneCase, show(oneCase)).toEqual([]);
   });
   test('one word sliced, one boxed, one ghosted in every design of two words or more; the slice never on the boxed word, nor on the ghost from three words (review R6 S4)', () => {
     const bad: unknown[] = [];
     let n = 0;
-    for (const s of specs({ styles: ['pomo'], n: 200, variants: 'cycle', pick: { dialect: 'photocopy' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(200), variants: 'cycle', pick: { dialect: 'photocopy' } })) {
       const sc = solve(s, stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
       const P = choosePalette(s), ws = texts(sc).filter((t) => t.slot === 'title');
@@ -207,12 +208,12 @@ describe('photocopy (spec 8.2)', () => {
       const cut = ws.filter((t) => t.part.endsWith('b')), boxed = words.filter((t) => t.fill === P.paper && !haloOf(t)), hot = words.filter((t) => t.echoes?.length);
       if (cut.length !== 1 || boxed.length !== 1 || hot.length !== 1 || boxed[0].part + 'b' === cut[0].part || (words.length >= 3 && hot[0].part + 'b' === cut[0].part)) bad.push({ spec: s, cut: cut.length, boxed: boxed.length, hot: hot.length });
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
     expect(bad, show(bad)).toEqual([]);
   });
   test('the ghost sits clear of the paper halo: offset 0.10 to 0.16 em on each axis, with its own paper halo while the edge is on (review R6 E1)', () => {
     let n = 0;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < seeds(100, 40); i++) {
       const sc = solve(pomo(i, 'photocopy'), stubMeasure).scene;
       for (const t of texts(sc)) for (const e of t.echoes ?? []) {
         n++;
@@ -221,7 +222,7 @@ describe('photocopy (spec 8.2)', () => {
         expect(e.halo).toBe(choosePalette(pomo(i, 'photocopy')).paper);
       }
     }
-    expect(n).toBeGreaterThan(50);
+    expect(n).toBeGreaterThan(floor(50));
   });
   test('inksMeet on known pairs: apart, touching, overlapping, grown, and a 45 degree box by a corner (review R12 M1)', () => {
     // a: the square x 0..10, y -10..0 (baseline origin at its bottom left)
@@ -246,7 +247,7 @@ describe('photocopy (spec 8.2)', () => {
   test('the boxed word\'s toner box meets no earlier title word\'s paper halo or ghost, over 400 designs in every format (Carried R12 from bundle 3)', () => {
     const bad: unknown[] = [];
     let n = 0;
-    for (const s of specs({ styles: ['pomo'], n: 400, variants: 'cycle', pick: { dialect: 'photocopy' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(400), variants: 'cycle', pick: { dialect: 'photocopy' } })) {
       const sc = solve(s, stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
       const P = choosePalette(s), ws = texts(sc).filter((t) => t.slot === 'title');
@@ -261,7 +262,7 @@ describe('photocopy (spec 8.2)', () => {
         if (inksMeet(inkOf(t), reach, inkOf(box), box.size * BOX_PAD)) bad.push({ spec: s, word: t.part, boxed: box.part });
       }
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
     expect(bad, show(bad)).toEqual([]);
   });
   test('no later title word\'s paper halo or ghost meets the boxed word\'s letters, over 400 designs in every format and the bundle 6 S1 photo spec (review bundle 6 S1)', () => {
@@ -270,7 +271,7 @@ describe('photocopy (spec 8.2)', () => {
     const s1 = (t: string) => migrate({ v: 2, style: 'pomo', format: '9:16', mode: 'light', finish: 'clean', marks: 'off', seeds: { layout: 6137, colour: 6201, graphic: 6301, type: 6401 }, pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: 'photocopy' }, photo: { id: 'test-landscape', treatment: t, place: { role: 'box' } }, params: {} });
     const bad: unknown[] = [];
     let n = 0, later = 0;
-    for (const s of [s1('mono'), s1('posterise'), ...specs({ styles: ['pomo'], n: 400, variants: 'cycle', pick: { dialect: 'photocopy' } })]) {
+    for (const s of [s1('mono'), s1('posterise'), ...specs({ styles: ['pomo'], n: seeds(400), variants: 'cycle', pick: { dialect: 'photocopy' } })]) {
       const sc = solve(s, stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
       const P = choosePalette(s), ws = texts(sc).filter((t) => t.slot === 'title');
@@ -286,13 +287,13 @@ describe('photocopy (spec 8.2)', () => {
         if (inksMeet(inkOf(box), BOX_CLEAR, inkOf(t), reach)) bad.push({ spec: s, word: t.part, boxed: box.part });
       }
     }
-    expect(n).toBeGreaterThan(100);
-    expect(later).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
+    expect(later).toBeGreaterThan(floor(100));
     expect(bad, show(bad)).toEqual([]);
   });
   test('no title word has more than 40% of its ink box under later title words, over 200 designs (review R6 S1)', () => {
     const bad: unknown[] = [];
-    for (const s of specs({ styles: ['pomo'], n: 200, variants: 'cycle', pick: { dialect: 'photocopy' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(200), variants: 'cycle', pick: { dialect: 'photocopy' } })) {
       const sc = solve(s, stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
       const ws = texts(sc).filter((t) => t.slot === 'title');
@@ -309,7 +310,7 @@ describe('photocopy (spec 8.2)', () => {
   });
   test('a title word runs past the page on one side only, by at most 0.3 em (review bundle 3 M3)', () => {
     let words = 0, over = 0;
-    for (const s of specs({ styles: ['pomo'], n: 100, variants: 'cycle', pick: { dialect: 'photocopy' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(100), variants: 'cycle', pick: { dialect: 'photocopy' } })) {
       const sc = solve(s, stubMeasure).scene;
       for (const t of texts(sc).filter((x) => x.slot === 'title' && /^word\d+$/.test(x.part))) {
         words++;
@@ -327,7 +328,7 @@ describe('photocopy (spec 8.2)', () => {
     expect(over).toBeGreaterThan(0);
   });
   test('the copier pass: its dark edges keep off every text item (review R6 S3)', () => {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < seeds(60, 40); i++) {
       const s = pomo(i, 'photocopy', (['1:1', '3:4', '9:16'] as const)[i % 3]);
       const sc = solve(s, stubMeasure).scene;
       const g = sc.items[sc.items.length - 1] as GraphicItem;
@@ -353,7 +354,7 @@ describe('photocopy (spec 8.2)', () => {
   test('paper edge on: every title word passes contrast (its fill on its paper halo, or paper on its toner box), over 200 seed sets', () => {
     const bad: unknown[] = [];
     let words = 0, haloed = 0, boxed = 0, ghosts = 0, sliced = 0;
-    for (const s of specs({ styles: ['pomo'], n: 200, variants: 'cycle', pick: { dialect: 'photocopy' } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(200), variants: 'cycle', pick: { dialect: 'photocopy' } })) {
       const sc = solve(s, stubMeasure).scene;
       const P = choosePalette(s);
       for (const t of texts(sc).filter((x) => x.slot === 'title')) {
@@ -369,14 +370,14 @@ describe('photocopy (spec 8.2)', () => {
       if (f.length) bad.push({ spec: s, f });
     }
     expect(bad, show(bad)).toEqual([]);
-    expect(haloed).toBeGreaterThan(words / 2);
-    expect(boxed).toBeGreaterThan(50);
-    expect(ghosts).toBeGreaterThan(50);
-    expect(sliced).toBeGreaterThan(50);
+    if (FULL) expect(haloed).toBeGreaterThan(words / 2);
+    expect(boxed).toBeGreaterThan(floor(50));
+    expect(ghosts).toBeGreaterThan(floor(50));
+    expect(sliced).toBeGreaterThan(floor(50));
   });
   test('paper edge off (Advanced): no halo, rule 4 waived for the title words only, every other rule still holds', () => {
     const bad: unknown[] = [];
-    for (const s of specs({ styles: ['pomo'], n: 30, variants: 'cycle', pick: { dialect: 'photocopy' }, params: { 'pomo.paperEdge': false } })) {
+    for (const s of specs({ styles: ['pomo'], n: seeds(30), variants: 'cycle', pick: { dialect: 'photocopy' }, params: { 'pomo.paperEdge': false } })) {
       const sc = solve(s, stubMeasure).scene;
       for (const t of texts(sc)) {
         if (t.slot === 'title' && !t.waive) expect(t.stroke).toBeUndefined();
@@ -401,7 +402,7 @@ describe('photocopy (spec 8.2)', () => {
     expect(f.some((x) => x.rule === 5 && x.part === 'title.' + w.part)).toBe(true);
   });
   test('the caption: three copies fading, the faintest still 4.5:1 on the paper; graphics keep off it', () => {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < seeds(60, 40); i++) {
       for (const mode of ['light', 'dark'] as const) {
         const s = pomo(i, 'photocopy', '1:1', mode), P = choosePalette(s);
         const sc = solve(s, stubMeasure).scene;
@@ -432,7 +433,7 @@ describe('positions per slot (spec 8.5): text.<slot>.pos overrides the stream', 
   test('9.2 holds with each position forced, both dialects', () => {
     const bad: unknown[] = [];
     for (const [slot, list] of Object.entries(POMO_POS)) for (const p of list) for (const d of ['icecream', 'photocopy'] as const) {
-      for (let i = 0; i < 6; i++) for (const f of ['1:1', '3:4', '9:16'] as const) {
+      for (let i = 0; i < seeds(6, 2); i++) for (const f of ['1:1', '3:4', '9:16'] as const) {
         const s = { ...pomo(i, d, f), seeds: seedSet(i) };
         lead(s.text, slot as Slot).pos = p;
         const sc = solve(s, stubMeasure).scene;
@@ -462,7 +463,7 @@ describe('review R21 M5: the fourth title strip (spec 8.2)', () => {
   const run = (K: number) => {
     const all8 = textVariants().find((v) => v.name === 'all-eight')!.text, counts: Record<number, number> = {};
     let fallbacks = 0;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const s = defaultSpec(seedSet(i));
       s.style = 'pomo'; s.format = '9:16'; s.pick = { ...s.pick, dialect: 'icecream' }; s.text = structuredClone(all8);
       const disp = choosePairing(s).display.family;
@@ -477,7 +478,7 @@ describe('review R21 M5: the fourth title strip (spec 8.2)', () => {
   test('a wide face takes four strips where three cannot hold it; never five, never a fallback', () => {
     const wide = run(1.5);
     expect(wide.fallbacks).toBe(0);
-    expect(wide.counts[4] ?? 0).toBeGreaterThan(0);
+    if (FULL) expect(wide.counts[4] ?? 0).toBeGreaterThan(0);
     expect(Object.keys(wide.counts).map(Number).every((n) => n <= 4)).toBe(true);
     const own = run(1);
     expect(own.counts[4] ?? 0).toBe(0);

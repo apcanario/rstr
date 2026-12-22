@@ -12,6 +12,7 @@ import { rng } from '../src/engine/rng';
 import type { GraphicItem } from '../src/engine/scene';
 import { STYLES } from '../src/engine/styles';
 import { STYLE_IDS, type StyleId } from '../src/engine/spec';
+import { FULL, seeds, some } from './tier';
 
 const RENDERS: Partial<Record<StyleId, number[]>> = { swiss: SWISS_RENDERS, brutal: BRUTAL_RENDERS };
 const show = (fs: unknown[]) => fs.slice(0, 3).map((f) => JSON.stringify(f)).join('\n');
@@ -53,7 +54,7 @@ describe('the shared graphics library (spec 8.0)', () => {
 describe('Advanced offers only the shade renders a style draws (review R22 S2)', () => {
   for (const style of ['swiss', 'brutal'] as const) test(style, () => {
     let seen = 0;
-    for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: 12, variants: 'cycle', pick: pickForGraphic(style, 'shade') })) {
+    for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: seeds(12), variants: 'cycle', pick: pickForGraphic(style, 'shade') })) {
       const sc = solve(s, stubMeasure).scene, c = allControls(advancedOf(s, sc)).find((x) => x.id === paramKey('shade', 'render'));
       if (!c || c.kind !== 'range') continue;
       seen++;
@@ -87,11 +88,13 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
       // a parameter's ends as the style draws it: its own range where it draws less than the library (review R22 S2)
       const own = STYLES[style].parts.graphics.ranges ?? {};
       for (const name of uses) for (const [k, R0] of Object.entries(GRAPHICS[name].params)) for (const v of own[name]?.[k] ?? [R0.min, R0.max]) {
+        // at small one design in each mode an end: the next format, and a title of one, three or eight words, for the next end
+        const formats = some(FORMAT_LIST, 4, ends), o = FULL ? { n: 2, start: 40 } : { n: 1, start: 42 + (ends % 3), variants: 'cycle' as const };
         ends++;
         const pick = pickForGraphic(style, name);
         let reached = 0, absent = 0, n = 0, fallbacks = 0;
         const fails: unknown[] = [];
-        for (const s of specs({ styles: [style], n: 2, start: 40, params: { [paramKey(name, k)]: v, 'graphics.cut': 2 }, pick })) {
+        for (const s of specs({ styles: [style], ...o, formats, params: { [paramKey(name, k)]: v, 'graphics.cut': 2 }, pick })) {
           n++;
           const sc = solve(s, stubMeasure).scene;
           if (sc.layout === 'fallback') fallbacks++;
@@ -108,7 +111,7 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
         expect(reached, label + ': Scenes with the graphic but not the value').toBe(n - absent);
         expect(absent, label + ': never placed').toBeLessThan(n);
         if (absent) missing.push(`${name}.${k}=${v}: ${absent}/${n}`);
-        expect(n).toBe(2 * FORMAT_LIST.length * 2 * textVariants().length);
+        expect(n).toBe(o.n * formats.length * 2 * seeds(textVariants().length, 1));
       }
       // every style places its graphic (Brutalist's band too since R8: a picked motif takes the small title)
       expect(missing, style).toEqual([]);
@@ -136,47 +139,50 @@ describe('the variety tests of spec 8.0', () => {
     expect(varietyOf([...ok, { ...ok[0] }], lists).repeats60).toBe(0);
   });
   test('Swiss passes all three in every format on the stub measure (row R5, Carried R13 item 4)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const v = runVariety(stubMeasure, 'swiss', f, 300);
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 0)) {
+      const v = runVariety(stubMeasure, 'swiss', f, seeds(300, 60));
       console.log(`variety swiss ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
-      expect(v.count).toBe(300);
-      expect(v.pass, `swiss ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
+      expect(v.count).toBe(seeds(300, 60));
+      expect(v.repeats60, f).toBe(0);
+      if (FULL) expect(v.pass, `swiss ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
     }
   }, 120000);
   test('Postmodern passes all three in every format counting both dialects, and each dialect alone meets the 60-shuffle test (row R6)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const v = runVariety(stubMeasure, 'pomo', f, 300);
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 1)) {
+      const v = runVariety(stubMeasure, 'pomo', f, seeds(300, 60));
       console.log(`variety pomo ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
-      expect(v.pass, `pomo ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
+      if (FULL) expect(v.pass, `pomo ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
       for (const dialect of ['icecream', 'photocopy'] as const) {
-        const d = runVariety(stubMeasure, 'pomo', f, 300, undefined, { dialect });
+        const d = runVariety(stubMeasure, 'pomo', f, seeds(300, 60), undefined, { dialect });
         console.log(`variety pomo ${f} ${dialect} (stub): repeats in 60 ${d.repeats60}; missing ${JSON.stringify(d.missing)}; top layout ${d.top.layout} ${(d.top.share * 100).toFixed(0)}%`);
         expect(d.pass.sixty, `pomo ${f} ${dialect}: ${d.repeats60} repeats`).toBe(true);
-        expect(d.missing, `pomo ${f} ${dialect}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
+        if (FULL) expect(d.missing, `pomo ${f} ${dialect}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
       }
     }
   }, 240000);
   test('Brutalist passes all three in every format on the stub measure (row R8, Carried R8 from R13)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const v = runVariety(stubMeasure, 'brutal', f, 300);
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 2)) {
+      const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60));
       console.log(`variety brutal ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
-      expect(v.count).toBe(300);
-      expect(v.pass, `brutal ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
+      expect(v.count).toBe(seeds(300, 60));
+      expect(v.repeats60, f).toBe(0);
+      if (FULL) expect(v.pass, `brutal ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
     }
   }, 120000);
   test('Vaporwave passes all three in every format on the stub measure (row R9, Carried R9 from R13)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const v = runVariety(stubMeasure, 'vapor', f, 300);
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 0)) {
+      const v = runVariety(stubMeasure, 'vapor', f, seeds(300, 60));
       console.log(`variety vapor ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
-      expect(v.count).toBe(300);
-      expect(v.pass, `vapor ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
+      expect(v.count).toBe(seeds(300, 60));
+      expect(v.repeats60, f).toBe(0);
+      if (FULL) expect(v.pass, `vapor ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
     }
   }, 240000);
   test('the 60-shuffle rule holds in 20 windows of 60 from different seed bases, every style and format, through Shuffle\'s guard (review R9 S1)', () => {
-    for (const st of STYLE_IDS) for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const w = varietyWindows(stubMeasure, st, f, 20);
+    for (const st of STYLE_IDS) for (const f of some(['1:1', '3:4', '9:16'] as const, 3, STYLE_IDS.indexOf(st))) {
+      const w = varietyWindows(stubMeasure, st, f, seeds(20, 1));
       console.log(`variety windows ${st} ${f} (stub, guarded): ${JSON.stringify(w)}`);
-      expect(w, `${st} ${f}`).toEqual(Array(20).fill(0));
+      expect(w, `${st} ${f}`).toEqual(Array(seeds(20, 1)).fill(0));
     }
   }, 600000);
   test('the format runs are independent: each format has its own seed base (review R9 S1)', () => {
@@ -188,9 +194,9 @@ describe('the variety tests of spec 8.0', () => {
   }, 120000);
   test('Vaporwave\'s own spread, without the guard: about 1.5 repeats in 60 or fewer on average over 20 windows (review R9 S1, measured)', () => {
     for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const w = varietyWindows(stubMeasure, 'vapor', f, 20, true), mean = w.reduce((a, b) => a + b, 0) / w.length;
+      const w = varietyWindows(stubMeasure, 'vapor', f, seeds(20, 1), true), mean = w.reduce((a, b) => a + b, 0) / w.length;
       console.log(`variety windows vapor ${f} (stub, raw): ${JSON.stringify(w)}, mean ${mean.toFixed(2)}, clean ${w.filter((x) => x === 0).length} of 20`);
-      expect(mean, `vapor ${f}`).toBeLessThan(2.2);
+      if (FULL) expect(mean, `vapor ${f}`).toBeLessThan(2.2);
     }
   }, 300000);
   test('freshDraw redraws a repeated key, at most the given number of times, and the recent list keeps 59', () => {

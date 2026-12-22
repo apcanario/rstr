@@ -11,6 +11,7 @@ import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { HORIZON, SKY_TEXT, VAPOR_LAYOUTS, vaporLayout } from '../src/engine/parts/layout/vapor';
 import { VAPOR_GRAPHICS } from '../src/engine/parts/graphics/vapor';
 import type { Spec } from '../src/engine/spec';
+import { floor, FULL, seeds } from './tier';
 
 const texts = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text');
 const sunOf = (sc: Scene) => sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'sun');
@@ -31,7 +32,7 @@ describe('Vaporwave (spec 8.4)', () => {
 
   test('a sky title sits above 47% of the horizon and never on the sun, for every palette form (Carried R9)', () => {
     let n = 0;
-    for (const s of specs({ styles: ['vapor'], n: 12, pick: { layout: 'title-sky' }, palettes: true, variants: 'cycle' })) {
+    for (const s of specs({ styles: ['vapor'], n: seeds(12), pick: { layout: 'title-sky' }, palettes: true, variants: 'cycle' })) {
       const sc = solve(s, stubMeasure).scene;
       expect(sc.layout, show(s, 'fell back')).not.toBe('fallback');
       expect(sc.frame).toBe('title-sky');
@@ -44,15 +45,15 @@ describe('Vaporwave (spec 8.4)', () => {
         if (sun) expect(overlaps(sun.quad, t.quad), show(s, `${t.slot} on the sun`)).toBe(false);
       }
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
   });
 
   test('the info window never covers the sun (Carried R9, the 1:1 lagoon seeds among them)', () => {
-    const seeds = [{ layout: 48514, colour: 630374, graphic: 7801254, type: 4186 }];
-    const all = [...specs({ styles: ['vapor'], n: 30, variants: 'cycle' })];
+    const lagoon = [{ layout: 48514, colour: 630374, graphic: 7801254, type: 4186 }];
+    const all = [...specs({ styles: ['vapor'], n: seeds(30), variants: 'cycle' })];
     for (const md of ['light', 'dark'] as const) for (const lay of HORIZON) {
       const s = structuredClone(all[0]);
-      s.format = '1:1'; s.mode = md; s.seeds = seeds[0]; s.pick = { ...s.pick, palette: 'lagoon', layout: lay };
+      s.format = '1:1'; s.mode = md; s.seeds = lagoon[0]; s.pick = { ...s.pick, palette: 'lagoon', layout: lay };
       all.push(s);
     }
     for (const s of all) {
@@ -65,34 +66,34 @@ describe('Vaporwave (spec 8.4)', () => {
 
   test('a long title leaves no last word alone when it can be balanced (Carried R9: the 8-word 1:1 orphan)', () => {
     let multi = 0, orphans = 0;
-    for (const s of specs({ styles: ['vapor'], formats: ['1:1', '3:4', '9:16'], n: 20, variants: 'all' })) {
+    for (const s of specs({ styles: ['vapor'], formats: ['1:1', '3:4', '9:16'], n: seeds(20), variants: 'all' })) {
       if (slotsOf(s.text).title.v !== TITLES.eight || !slotsOf(s.text).title.on) continue;
       const sc = solve(s, stubMeasure).scene, t = texts(sc).find((x) => x.slot === 'title');
       if (!t || t.runs.length < 2) continue;
       multi++;
       if (!t.runs[t.runs.length - 1].s.trim().includes(' ')) orphans++;
     }
-    expect(multi).toBeGreaterThan(20);
+    expect(multi).toBeGreaterThan(floor(20));
     expect(orphans, `${orphans} of ${multi} end on one word`).toBe(0);
   });
 
   test('a horizon stays level; the layouts without one take a tilt or a quarter turn on about one roll in six each', () => {
     const count: Record<string, number> = {};
     let field = 0;
-    for (const s of specs({ styles: ['vapor'], formats: ['3:4'], modes: ['light'], n: 400, variants: 'cycle' })) {
+    for (const s of specs({ styles: ['vapor'], formats: ['3:4'], modes: ['light'], n: seeds(400), variants: 'cycle' })) {
       const sc = solve(s, stubMeasure).scene;
       if (HORIZON.includes(sc.frame)) { expect(sc.transform).toBe('none'); continue; }
       field++;
       count[sc.transform] = (count[sc.transform] ?? 0) + 1;
     }
     for (const tr of ['tilt', 'quarter']) {
-      expect(count[tr] / field, tr).toBeGreaterThan(0.1);
-      expect(count[tr] / field, tr).toBeLessThan(0.25);
+      if (FULL) expect(count[tr] / field, tr).toBeGreaterThan(0.1);
+      if (FULL) expect(count[tr] / field, tr).toBeLessThan(0.25);
     }
   });
 
   test('the caption keeps clear of the subtitle at 1:1 (Carried R9) and every text item keeps off the sun', () => {
-    for (const s of specs({ styles: ['vapor'], formats: ['1:1'], n: 30, variants: 'cycle' })) {
+    for (const s of specs({ styles: ['vapor'], formats: ['1:1'], n: seeds(30), variants: 'cycle' })) {
       const sc = solve(s, stubMeasure).scene, T = texts(sc);
       const cap = T.find((t) => t.slot === 'caption'), sub = T.find((t) => t.slot === 'subtitle'), sun = sunOf(sc);
       if (cap && sub) {
@@ -113,7 +114,7 @@ describe('Vaporwave (spec 8.4)', () => {
     for (const s of vap({ layouts: HORIZON, params: { 'vapor.second': 'checker' } })) expect(solve(s, stubMeasure).scene.graphics[1], show(s, 'second')).toBe('checker');
     let extras = 0;
     for (const s of vap({ layouts: HORIZON })) extras += gs(solve(s, stubMeasure).scene).filter((g) => g.name === 'mountains' || g.name === 'gradbars').length;
-    expect(extras, 'unpinned, some designs carry mountains or bars').toBeGreaterThan(10);
+    expect(extras, 'unpinned, some designs carry mountains or bars').toBeGreaterThan(floor(10));
     for (const s of vap({ layouts: HORIZON, params: { 'vapor.extras': 0, 'vapor.first': 'sun', 'graphics.cut': 0 } })) {
       const names = gs(solve(s, stubMeasure).scene).map((g) => g.name);
       expect(names, show(s, 'extras 0')).not.toContain('mountains');
@@ -122,19 +123,19 @@ describe('Vaporwave (spec 8.4)', () => {
   });
 
   test('graphics.cut 0, 1 and 2 draw that many cut-ins in every layout; unpinned about six in ten cut one in, one in ten two (spec 8.0, review R9 S2, S4)', () => {
-    for (const k of [0, 1, 2]) for (const s of vap({ params: { 'graphics.cut': k }, n: 20 })) expect(cutIns(solve(s, stubMeasure).scene).length, show(s, `graphics.cut ${k}`)).toBe(k);
-    const all = vap({ n: 60 }), n = [0, 0, 0];
+    for (const k of [0, 1, 2]) for (const s of vap({ params: { 'graphics.cut': k }, n: seeds(20) })) expect(cutIns(solve(s, stubMeasure).scene).length, show(s, `graphics.cut ${k}`)).toBe(k);
+    const all = vap({ n: seeds(60) }), n = [0, 0, 0];
     for (const s of all) n[Math.min(2, cutIns(solve(s, stubMeasure).scene).length)]++;
     const one = (n[1] + n[2]) / all.length, two = n[2] / all.length;
-    expect(one, `share with a cut-in ${n}`).toBeGreaterThan(0.5);
-    expect(one, `share with a cut-in ${n}`).toBeLessThan(0.7);
-    expect(two, `share with two ${n}`).toBeGreaterThan(0.04);
-    expect(two, `share with two ${n}`).toBeLessThan(0.18);
+    if (FULL) expect(one, `share with a cut-in ${n}`).toBeGreaterThan(0.5);
+    if (FULL) expect(one, `share with a cut-in ${n}`).toBeLessThan(0.7);
+    if (FULL) expect(two, `share with two ${n}`).toBeGreaterThan(0.04);
+    if (FULL) expect(two, `share with two ${n}`).toBeLessThan(0.18);
   });
 
   test('gradient bars behind the sun run across, at most one set of bars; rings and dots floors lie flat; the orb\'s second keeps off its upper sphere (review R9 S3, M1, M3, M4)', () => {
     let behind = 0, floors = 0, orbs = 0;
-    for (const s of vap({ n: 60 })) {
+    for (const s of vap({ n: seeds(60) })) {
       const sc = solve(s, stubMeasure).scene, G = gs(sc);
       expect(G.filter((g) => g.name === 'gradbars').length, show(s, 'gradbars twice')).toBeLessThanOrEqual(1);
       if (HORIZON.includes(sc.frame)) {
@@ -147,9 +148,9 @@ describe('Vaporwave (spec 8.4)', () => {
         if (sec) { orbs++; expect(sec.box.y, show(s, 'orb second over the sphere')).toBeGreaterThanOrEqual(Number(sph.params.y) + Number(sph.params.r) * 0.8 - 1); }
       }
     }
-    expect(behind).toBeGreaterThan(5);
-    expect(floors).toBeGreaterThan(5);
-    expect(orbs).toBeGreaterThan(5);
+    expect(behind).toBeGreaterThan(floor(5));
+    expect(floors).toBeGreaterThan(floor(5));
+    expect(orbs).toBeGreaterThan(floor(5));
   });
 
   test('a star that meets a text hole is left out, not clipped (review R9 M2)', () => {
@@ -166,7 +167,7 @@ describe('Vaporwave (spec 8.4)', () => {
 
   test('the sun runs off a side by a third of itself at most; the huge sun gives way to the text (review R9 M8)', () => {
     let suns = 0, huge = 0;
-    for (const s of vap({ n: 40, formats: ['1:1', '3:4', '9:16'] })) {
+    for (const s of vap({ n: seeds(40), formats: ['1:1', '3:4', '9:16'] })) {
       const sc = solve(s, stubMeasure).scene, sun = sunOf(sc), W = FORMATS[s.format][0];
       if (sun && HORIZON.includes(sc.frame)) {
         suns++;
@@ -182,13 +183,13 @@ describe('Vaporwave (spec 8.4)', () => {
         expect(Math.hypot(dx, dy), show(s, 'title box on the huge sun')).toBeGreaterThanOrEqual(r);
       }
     }
-    expect(suns).toBeGreaterThan(50);
-    expect(huge).toBeGreaterThan(10);
+    expect(suns).toBeGreaterThan(floor(50));
+    expect(huge).toBeGreaterThan(floor(10));
   });
 
   test('title size classes at title-floor: oversize over normal over small (review R9 M8)', () => {
     const med = (size: string) => {
-      const px = vap({ layouts: ['title-floor'], params: { 'layout.size': size }, n: 30 }).map((s) => texts(solve(s, stubMeasure).scene).find((t) => t.slot === 'title')?.px ?? 0).filter((x) => x > 0).sort((a, b) => a - b);
+      const px = vap({ layouts: ['title-floor'], params: { 'layout.size': size }, n: seeds(30) }).map((s) => texts(solve(s, stubMeasure).scene).find((t) => t.slot === 'title')?.px ?? 0).filter((x) => x > 0).sort((a, b) => a - b);
       return px[px.length >> 1];
     };
     const sm = med('small'), no = med('normal'), ov = med('oversize');
@@ -197,7 +198,7 @@ describe('Vaporwave (spec 8.4)', () => {
   });
 
   test('a sky title sits at the foot of its box, close over the sun, in every format (review R9 S5)', () => {
-    for (const s of vap({ layouts: ['title-sky'], n: 30, formats: ['1:1', '3:4', '9:16'], params: { 'vapor.first': 'sun' } })) {
+    for (const s of vap({ layouts: ['title-sky'], n: seeds(30), formats: ['1:1', '3:4', '9:16'], params: { 'vapor.first': 'sun' } })) {
       const sc = solve(s, stubMeasure).scene, sun = sunOf(sc), W = FORMATS[s.format][0];
       const T = texts(sc).filter((t) => t.slot === 'title' || t.slot === 'subtitle');
       if (!sun || !T.length) continue;

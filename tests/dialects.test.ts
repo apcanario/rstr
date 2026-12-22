@@ -31,6 +31,7 @@ import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } fr
 import { formOf } from '../src/data/palettes';
 import type { GraphicItem, Item, Scene, TextItem } from '../src/engine/scene';
 import { Raster } from './raster';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -57,11 +58,11 @@ describe('the three dialects\' layouts through 9.2 (spec 8.1, 9.2)', () => {
     test(`${d} ${layout}: 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words`, () => {
       for (const photo of [null, { id: 'test-portrait', treatment: null, place: null }]) {
         // the cycle of text variants gives every seed set one of: all slots with 1, 3 or 8 title words, each slot alone
-        const r = runInvariants(stubMeasure, { styles: ['swiss'], n: 200, variants: 'cycle', pick: { layout, dialect: d }, ...(photo ? { photo } : {}) });
-        expect(r.count).toBe(200 * 4 * 2);
+        const r = runInvariants(stubMeasure, { styles: ['swiss'], n: seeds(200), variants: 'cycle', pick: { layout, dialect: d }, ...(photo ? { photo } : {}) });
+        expect(r.count).toBe(seeds(200) * 4 * 2);
         expect(r.failures.slice(0, 2), `${layout} ${photo ? 'with' : 'without'} a photo`).toEqual([]);
         // it is drawn: no more than one design in ten falls back to the layout's fallback form
-        expect(r.fallbacks / r.count, `${layout} fallbacks`).toBeLessThan(0.1);
+        if (FULL) expect(r.fallbacks / r.count, `${layout} fallbacks`).toBeLessThan(0.1);
       }
     }, 600000);
   }
@@ -70,15 +71,17 @@ describe('the three dialects\' layouts through 9.2 (spec 8.1, 9.2)', () => {
 describe('variety (spec 8.0, 8.1)', () => {
   test('each dialect alone passes the 60-shuffle test in 10 windows per format and shows its whole lists in 300', () => {
     // every format, A included (spec 8.0: each format from its own base; review R25 M1)
-    for (const d of DIALECTS) for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
-      const v = runVariety(stubMeasure, 'swiss', f, 300, undefined, { dialect: d });
+    // at small each dialect in one format of the four, a different one each, and no further window
+    for (const d of DIALECTS) for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4, DIALECTS.indexOf(d))) {
+      const v = runVariety(stubMeasure, 'swiss', f, seeds(300, 60), undefined, { dialect: d });
       console.log(`variety swiss ${d} ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty, `${d} ${f}`).toBe(true);
-      expect(v.missing, `${d} ${f}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
+      // the lists and the top layout's share are of 300 shuffles
+      if (FULL) expect(v.missing, `${d} ${f}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
       // R24 Done-when: none of Zurich's 12 layouts takes more than 25% of 300 (review bundle 9 S5: the unpinned Swiss
       // variety test reads 21 layouts of four dialects since R25)
-      if (d === 'zurich') expect(v.top.share, `zurich ${f} top layout ${v.top.layout}`).toBeLessThanOrEqual(0.25);
-      for (let w = 0; w < 10; w++) expect(runVariety(stubMeasure, 'swiss', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 31) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
+      if (FULL && d === 'zurich') expect(v.top.share, `zurich ${f} top layout ${v.top.layout}`).toBeLessThanOrEqual(0.25);
+      for (let w = 0; w < seeds(10, 0); w++) expect(runVariety(stubMeasure, 'swiss', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 31) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
     }
   }, 900000);
   test('the dialects\' lists: Basel 10 graphics and Now 16 of the Swiss list, Programme every Swiss graphic', () => {
@@ -92,7 +95,7 @@ describe('variety (spec 8.0, 8.1)', () => {
   });
   test('in 600 unpinned shuffles the dialects fall within 6 points of 40, 25, 20 and 15 in 100, and each draws its own layouts', () => {
     const n: Record<string, number> = {};
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < seeds(600, 40); i++) {
       const s = swiss(i, null, 0x600d), sc = solve(s, stubMeasure).scene, d = swissDialectOf(s);
       n[d] = (n[d] ?? 0) + 1;
       expect(SWISS_LAYOUTS_OF[d], `${d} drew ${sc.frame}`).toContain(sc.frame);
@@ -101,14 +104,14 @@ describe('variety (spec 8.0, 8.1)', () => {
     console.log('dialects in 600 unpinned shuffles:', JSON.stringify(n));
     // the spec's shares (8.1), written out here so the test fails if the code's odds are wrong (review R25 S9)
     const want: Record<string, number> = { zurich: 40, now: 25, basel: 20, programme: 15 };
-    for (const d of DIALECTS) expect(Math.abs((100 * (n[d] ?? 0)) / 600 - want[d]), `${d}: ${n[d]} of 600`).toBeLessThanOrEqual(6);
+    if (FULL) for (const d of DIALECTS) expect(Math.abs((100 * (n[d] ?? 0)) / 600 - want[d]), `${d}: ${n[d]} of 600`).toBeLessThanOrEqual(6);
   }, 300000);
 });
 
 describe('9.3 with the dialect unpinned', () => {
   test('changing the layout seed changes neither the palette nor the pairing; the colour and type seeds move no box', () => {
     const ds = new Set<string>();
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 12); i++) {
       const s = swiss(i, null, 0x9393), sc = solve(s, stubMeasure).scene;
       ds.add(swissDialectOf(s));
       for (const salt of [1, 2, 3]) {
@@ -121,18 +124,18 @@ describe('9.3 with the dialect unpinned', () => {
     }
     // the layout seeds above drew every dialect
     expect([...ds].sort()).toEqual([...DIALECTS].sort());
-    const r = runIndependence(stubMeasure, { styles: ['swiss'], n: 120, variants: 'cycle' });
+    const r = runIndependence(stubMeasure, { styles: ['swiss'], n: seeds(120, 2), variants: 'cycle' });
     expect(r.failures.slice(0, 3)).toEqual([]);
     // and in each dialect pinned
     for (const d of NEW) {
-      const q = runIndependence(stubMeasure, { styles: ['swiss'], n: 40, variants: 'cycle', pick: { dialect: d } });
+      const q = runIndependence(stubMeasure, { styles: ['swiss'], n: seeds(40, 1), variants: 'cycle', pick: { dialect: d } });
       expect(q.failures.slice(0, 3), d).toEqual([]);
     }
   }, 600000);
 });
 
 describe('Basel (spec 8.1)', () => {
-  const N = 300;
+  const N = seeds(300, 40);
   const designs = () => Array.from({ length: N }, (_, i) => { const s = swiss(i, 'basel', 0xba5e); s.marks = 'off'; return { s, sc: solve(s, stubMeasure).scene }; });
   test('the glyph is the title\'s first letter or figure and does not change with the type seed', () => {
     let letters = 0;
@@ -152,7 +155,7 @@ describe('Basel (spec 8.1)', () => {
       expect(g!.params.size).toBeGreaterThanOrEqual(0.9);
       expect(g!.params.size).toBeLessThanOrEqual(1.6);
     }
-    expect(letters).toBeGreaterThan(60);
+    expect(letters).toBeGreaterThan(floor(60));
   }, 300000);
   test('the accent is on one Scene item at most, none where the ground is the loud colour; no design has a third graphic', () => {
     let some = 0, loud = 0;
@@ -169,8 +172,8 @@ describe('Basel (spec 8.1)', () => {
       const gs = graphics(sc).filter((g) => g.name !== 'rulings');
       expect(gs.length, `${sc.frame} ${gs.map((g) => g.name).join('+')}`).toBeLessThanOrEqual(2);
     }
-    expect(some).toBeGreaterThan(30);
-    expect(loud).toBeGreaterThan(20);
+    expect(some).toBeGreaterThan(floor(30));
+    expect(loud).toBeGreaterThan(floor(20));
   }, 300000);
   test('counter: no text item but the title meets the form grown to its drawn size; the form draws no cut unless Advanced sets one (review R25 S5, S6)', () => {
     let counters = 0;
@@ -187,7 +190,7 @@ describe('Basel (spec 8.1)', () => {
         expect(rectClearOf(f, bounds(q), 3), `${t.slot}.${t.part} in the form, ${JSON.stringify(s.seeds)}`).toBe(true);
       }
     }
-    expect(counters).toBeGreaterThan(60);
+    expect(counters).toBeGreaterThan(floor(60));
   }, 300000);
   test('no tilt; a quarter turn about one roll in six; contrast sets the title oversize, the others no oversize class', () => {
     let quarter = 0;
@@ -197,12 +200,12 @@ describe('Basel (spec 8.1)', () => {
       const p = planOf(s, sc);
       expect(p.size === 'oversize', sc.frame).toBe(sc.frame === 'contrast');
     }
-    expect(Math.abs(quarter / N - 1 / 6)).toBeLessThan(0.06);
+    if (FULL) expect(Math.abs(quarter / N - 1 / 6)).toBeLessThan(0.06);
   }, 300000);
 });
 
 describe('Programme (spec 8.1)', () => {
-  const N = 300;
+  const N = seeds(300, 40);
   test('the cells of a series differ in one parameter only and that parameter follows its progression; the accent marks one cell', () => {
     let series = 0, stepped = 0, read = 0;
     const progs = new Set<number>(), same: string[] = [];
@@ -247,11 +250,11 @@ describe('Programme (spec 8.1)', () => {
       if (P.accent !== P.ink) expect(cells.filter((c) => c.colours.a === P.accent).length).toBe(1);
     }
     console.log(`Programme: ${series} series, ${stepped} stepped, ${read} read on pixels, ${same.length} with the first and last cell alike: ${same.slice(0, 8).join('; ')}`);
-    expect(series).toBeGreaterThan(250);
-    expect(stepped).toBeGreaterThan(200);
-    expect(read).toBeGreaterThan(stepped * 0.8);
+    expect(series).toBeGreaterThan(floor(250));
+    expect(stepped).toBeGreaterThan(floor(200));
+    if (FULL) expect(read).toBeGreaterThan(stepped * 0.8);
     expect(same, same.slice(0, 5).join('\n')).toEqual([]);
-    expect([...progs].sort()).toEqual([0, 1, 2, 3]);
+    if (FULL) expect([...progs].sort()).toEqual([0, 1, 2, 3]);
     // the terms of each progression
     expect([0, 1, 2, 3].map((k) => progTerm(0, k, 4))).toEqual([0, 1 / 3, 2 / 3, 1]);
     expect([0, 1, 2, 3].map((k) => progTerm(1, k, 4))).toEqual([0, 1 / 7, 3 / 7, 1]);
@@ -277,19 +280,19 @@ describe('Programme (spec 8.1)', () => {
         expect(t.px).toBeLessThanOrEqual(Math.round(1080 * 0.15 * 0.58));
       }
     }
-    expect(titles).toBeGreaterThan(150);
+    expect(titles).toBeGreaterThan(floor(150));
   }, 300000);
   test('every text item is lower case: the slots and the layers beyond them (spec 8.1 "all lower case"; review bundle 9 S3)', () => {
     let items = 0, layered = 0;
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < seeds(160, 48); i++) {
       const s = swiss(i, 'programme', 0x5c35);
       // every other design takes a list of one to eight layers of mixed levels, in capitals where the words have them
       if (i % 2) { s.text = layerMix(i); layered++; }
       const sc = solve(s, stubMeasure).scene;
       for (const t of texts(sc)) for (const r of t.runs) { items++; expect(r.s, `${t.slot}.${t.part}${t.extra ? ' (layer)' : ''} ${JSON.stringify(s.seeds)}`).toBe(r.s.toLocaleLowerCase()); }
     }
-    expect(layered).toBe(80);
-    expect(items).toBeGreaterThan(800);
+    expect(layered).toBe(seeds(160, 48) / 2);
+    expect(items).toBeGreaterThan(floor(800, 100));
   }, 300000);
 });
 
@@ -367,7 +370,7 @@ function blendLow(sc: Scene, g: GraphicItem, t: TextItem): { n: number; low: num
 }
 
 describe('Now (spec 8.1)', () => {
-  const N = 300;
+  const N = seeds(300, 40);
   test('no ground item is a blend; every blend sits inside a shape in a box of the layout\'s, never the whole page; text over a blend passes contrast on pixels', () => {
     let blends = 0, over = 0, turned = 0;
     const lows: string[] = [];
@@ -397,12 +400,12 @@ describe('Now (spec 8.1)', () => {
       }
     }
     console.log(`Now: ${blends} blends in ${N} designs, ${over} text items over one (${turned} on a turned or framed page), read on pixels`);
-    expect(blends).toBeGreaterThan(40);
+    expect(blends).toBeGreaterThan(floor(40));
     expect(lows, lows.slice(0, 3).join('\n')).toEqual([]);
   }, 300000);
   test('edge: the title set to the measure or as deep as its box allows; the gradient or graded grid inks most of its box. orbit: the construction large and mostly on the page. A quarter turn about one roll in six (review R25 S3, S4, M2). the edge gradient runs to the labels; the orbit hairlines start at their pairs (review bundle 9 S4, M2)', () => {
     let edges = 0, orbits = 0, quarter = 0, wideLabels = 0, hairlines = 0;
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < seeds(600, 24); i++) {
       const s = swiss(i, 'now', 0x7072), sc = solve(s, stubMeasure).scene;
       if (sc.transform === 'quarter') quarter++;
       if (sc.layout === 'fallback') continue;
@@ -457,16 +460,16 @@ describe('Now (spec 8.1)', () => {
       }
     }
     console.log(`Now: ${edges} edge, ${orbits} orbit (${wideLabels} with the labels across the measure), ${quarter} of 600 turned`);
-    expect(edges).toBeGreaterThan(120);
-    expect(orbits).toBeGreaterThan(100);
-    expect(hairlines).toBeGreaterThan(200);
-    expect(Math.abs(quarter / 600 - 1 / 6)).toBeLessThan(0.04);
+    expect(edges).toBeGreaterThan(floor(120));
+    expect(orbits).toBeGreaterThan(floor(100));
+    expect(hairlines).toBeGreaterThan(floor(200));
+    if (FULL) expect(Math.abs(quarter / 600 - 1 / 6)).toBeLessThan(0.04);
   }, 300000);
   test('a title of two words or more uses the pairing\'s narrow and wide where it has them (the display weight against the text weight where it has neither)', () => {
     const both = PAIRINGS.swiss.filter((p) => p.narrow && p.wide), none = PAIRINGS.swiss.filter((p) => !p.narrow && !p.wide);
     expect(both.length).toBeGreaterThanOrEqual(4);
     let n = 0, m = 0;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < seeds(120, 32); i++) {
       const s = swiss(i, 'now', 0x7171);
       const p = i % 2 ? both[i % both.length] : none[i % none.length];
       s.pick.pairing = p.id;
@@ -477,15 +480,15 @@ describe('Now (spec 8.1)', () => {
       if (i % 2) { n++; expect([...fams].sort(), JSON.stringify(s.seeds)).toEqual([`${p.narrow!.family}|${p.narrow!.weight}`, `${p.wide!.family}|${p.wide!.weight}`].sort()); }
       else { m++; expect([...fams].sort()).toEqual([`${p.display.family}|${p.display.weight}`, `${p.text.family}|${p.text.weight}`].sort()); }
     }
-    expect(n).toBeGreaterThan(20);
-    expect(m).toBeGreaterThan(20);
+    expect(n).toBeGreaterThan(floor(20));
+    expect(m).toBeGreaterThan(floor(20));
   }, 300000);
 });
 
 describe('no blend outside Now (spec 8.0, 8.1)', () => {
   for (const d of ['zurich', 'basel', 'programme'] as Dialect[]) test(`${d} draws no blend in 300 shuffles`, () => {
     let shades = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 48); i++) {
       const s = swiss(i, d, 0xb1e0);
       // shade asked for by hand where the dialect takes a hand pick, so the renders are seen
       if (i % 3 === 0) s.pick.motif = 'shade';
@@ -496,7 +499,7 @@ describe('no blend outside Now (spec 8.0, 8.1)', () => {
         if (it.kind === 'graphic' && it.name === 'shade') shades++;
       }
     }
-    expect(shades).toBeGreaterThan(20);
+    expect(shades).toBeGreaterThan(floor(20));
   }, 300000);
 });
 
@@ -533,9 +536,10 @@ describe('the lowest levels give way first in each dialect (spec 8.6, review R25
   // Basel, Programme and Now (Zurich's own share on these lists is older than R25 and Carried). Programme and Now flag
   // nothing on these lists today, so their runs hold only while that is so
   for (const d of NEW) test(`${d}: a lower layer keeps a higher one out in a tenth of the crowded lists of 120 at most`, () => {
-    const r = crowdedRun(d, 120);
+    const r = crowdedRun(d, seeds(120, 20));
     console.log(`crowded swiss ${d} (stub): ${r.fixed} of ${r.crowded} freed by turning the lower layers off: ${r.which.join(', ')}`);
-    expect(r.fixed, r.which.join(', ')).toBeLessThanOrEqual(Math.ceil(r.crowded * 0.1));
+    // a share of the crowded lists of 120
+    if (FULL) expect(r.fixed, r.which.join(', ')).toBeLessThanOrEqual(Math.ceil(r.crowded * 0.1));
   }, 300000);
 });
 
@@ -543,12 +547,12 @@ describe('the lowest levels give way first in each dialect (spec 8.6, review R25
 const SWISS_CEILING = 0.09;
 describe('text layers in each dialect (spec 8.6)', () => {
   for (const d of DIALECTS) test(`${d}: 1 to 8 layers of every level over 200 lists, 9.2 holds, every layer drawn or flagged, under ${SWISS_CEILING * 100}% flagged`, () => {
-    const r = runLayers(stubMeasure, { styles: ['swiss'], n: 200, dialect: d });
+    const r = runLayers(stubMeasure, { styles: ['swiss'], start: LISTS, n: seeds(200, 24), dialect: d });
     console.log(`layers swiss ${d} (stub): ${r.flagged} of ${r.layers} flagged, ${r.fallbacks} fallbacks`);
     expect(r.failures, show(r.failures)).toEqual([]);
     expect(r.drawnOrFlagged).toEqual([]);
     expect(r.layerFallbacks).toEqual([]);
-    expect(r.flagged / r.layers).toBeLessThan(SWISS_CEILING);
+    if (FULL) expect(r.flagged / r.layers).toBeLessThan(SWISS_CEILING);
   }, 600000);
 });
 

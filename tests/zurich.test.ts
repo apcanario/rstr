@@ -26,6 +26,7 @@ import { contrast } from '../src/engine/colour';
 import { caseOf } from '../src/engine/parts/type/swiss';
 import { FORMAT_LIST } from '../src/engine/formats';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -126,7 +127,7 @@ describe('the Elements filter (spec 8.0)', () => {
       for (const f of filters[style]) {
         const out: string[] = [];
         let drawn = 0;
-        for (let i = 0; i < 200; i++) {
+        for (let i = 0; i < seeds(200, 24); i++) {
           const s = unpinned(i, style);
           s.pick.elements = f;
           const sc = solve(s, stubMeasure).scene;
@@ -140,7 +141,7 @@ describe('the Elements filter (spec 8.0)', () => {
           }
         }
         expect(out, `${style} ${f.join(',')}`).toEqual([]);
-        expect(drawn, `${style} ${f.join(',')} draws something`).toBeGreaterThan(100);
+        expect(drawn, `${style} ${f.join(',')} draws something`).toBeGreaterThan(floor(100));
       }
     }, 300000);
   }
@@ -148,7 +149,7 @@ describe('the Elements filter (spec 8.0)', () => {
     for (const style of STYLE_IDS) {
       const list = filterable(STYLES[style].parts.graphics);
       let tried = 0;
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < seeds(50, 10); i++) {
         const s = unpinned(i, style), sc = solve(s, stubMeasure).scene, first = sc.graphics[0];
         // a graphic the layout fixes is drawn whatever the filter says (spec 8.0), and has no switch
         if (!first || !list.includes(first) || fixedBy(style, sc).includes(first)) continue;
@@ -159,7 +160,7 @@ describe('the Elements filter (spec 8.0)', () => {
         const left = sc2.items.filter((g) => g.kind === 'graphic' && g.layer !== 'ground' && g.layer !== 'mark' && !g.pass && (g.tag ?? g.name) === first && !fixed2.includes(first));
         expect(left.length, `${style} ${first} ${JSON.stringify(s.seeds)}`).toBe(0);
       }
-      expect(tried, style).toBeGreaterThan(20);
+      expect(tried, style).toBeGreaterThan(floor(20));
     }
   }, 300000);
   test('a motif picked by hand outside the filter wins for that design', () => {
@@ -179,7 +180,7 @@ describe('the grid (spec 8.1)', () => {
   test('all four column counts appear in 300 shuffles, 6 about half the time; every text item\'s left edge sits on a column line within 1 px', () => {
     const n = new Map<number, number>(), off: string[] = [];
     let items = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 60); i++) {
       const s = unpinned(i), sc = solve(s, stubMeasure).scene, plan = planOf(s, sc);
       n.set(plan.cols!, (n.get(plan.cols!) ?? 0) + 1);
       const lines = Array.from({ length: plan.cols! + 1 }, (_, k) => plan.margin + k * plan.module);
@@ -192,17 +193,18 @@ describe('the grid (spec 8.1)', () => {
         if (!lines.some((x) => Math.abs(x - left) <= 1)) off.push(`${t.slot}.${t.part} at ${left.toFixed(1)} in ${sc.frame} ${sc.transform} cols ${plan.cols} ${JSON.stringify(s.seeds)} ${s.format}`);
       }
     }
-    expect([...n.keys()].sort((a, b) => a - b)).toEqual(SWISS_COLS);
-    expect(Math.abs(n.get(6)! / 300 - 0.5)).toBeLessThan(0.1);
-    expect(items).toBeGreaterThan(2000);
+    // the coverage and the share are of 300 shuffles
+    if (FULL) expect([...n.keys()].sort((a, b) => a - b)).toEqual(SWISS_COLS);
+    if (FULL) expect(Math.abs(n.get(6)! / 300 - 0.5)).toBeLessThan(0.1);
+    expect(items).toBeGreaterThan(floor(2000, 200));
     expect(off.slice(0, 5)).toEqual([]);
   }, 120000);
   test('with text layers beyond the four slots, every text item\'s left edge sits on a column line within 1 px, the layers placed by the shared placer included (review R24 E1)', () => {
     const off: string[] = [];
     let items = 0, extra = 0;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 32); i++) {
       const s = unpinned(i);
-      s.text = layerMix(i);
+      s.text = layerMix(i + LISTS);
       const sc = solve(s, stubMeasure).scene, plan = planOf(s, sc);
       const lines = Array.from({ length: plan.cols! + 1 }, (_, k) => plan.margin + k * plan.module);
       for (const t of sc.items) {
@@ -214,8 +216,8 @@ describe('the grid (spec 8.1)', () => {
         if (!lines.some((x) => Math.abs(x - left) <= 1)) off.push(`${t.extra ? 'extra ' : ''}${t.slot}.${t.part} at ${left.toFixed(1)} in ${sc.frame} ${sc.transform} cols ${plan.cols} ${JSON.stringify(s.seeds)} ${s.format}`);
       }
     }
-    expect(items).toBeGreaterThan(800);
-    expect(extra).toBeGreaterThan(200);
+    expect(items).toBeGreaterThan(floor(800, 100));
+    expect(extra).toBeGreaterThan(floor(200));
     expect(off.length, off.slice(0, 5).join('\n')).toBe(0);
   }, 300000);
   test('layout.cols pins the count', () => {
@@ -227,8 +229,8 @@ describe('the grid (spec 8.1)', () => {
   });
   for (const margin of [0.5, 1.5]) {
     test(`layout.margin at ${margin} passes 9.2 over 200 seeds in every format`, () => {
-      const r = runInvariants(stubMeasure, { styles: ['swiss'], n: 200, variants: 'cycle', params: { 'layout.margin': margin } });
-      expect(r.count).toBe(200 * 4 * 2);
+      const r = runInvariants(stubMeasure, { styles: ['swiss'], n: seeds(200), variants: 'cycle', params: { 'layout.margin': margin } });
+      expect(r.count).toBe(seeds(200) * 4 * 2);
       expect(r.failures.slice(0, 2)).toEqual([]);
       // the margin is the one asked for
       const s = unpinned(1);
@@ -242,17 +244,17 @@ describe('the four constructive layouts (spec 8.1)', () => {
   for (const layout of SWISS_CONSTRUCTIVE) {
     test(`${layout} passes 9.2 over 200 seeds in every format and mode, with and without a photo`, () => {
       for (const photo of [null, { id: 'test-portrait', treatment: null, place: null }]) {
-        const r = runInvariants(stubMeasure, { styles: ['swiss'], n: 200, variants: 'cycle', pick: { layout }, ...(photo ? { photo } : {}) });
-        expect(r.count).toBe(200 * 4 * 2);
+        const r = runInvariants(stubMeasure, { styles: ['swiss'], n: seeds(200), variants: 'cycle', pick: { layout }, ...(photo ? { photo } : {}) });
+        expect(r.count).toBe(seeds(200) * 4 * 2);
         expect(r.failures.slice(0, 2), `${layout} ${photo ? 'with' : 'without'} a photo`).toEqual([]);
         // it is drawn: no more than one design in ten falls back to the layout's fallback form
-        expect(r.fallbacks / r.count, `${layout} fallbacks`).toBeLessThan(0.1);
+        if (FULL) expect(r.fallbacks / r.count, `${layout} fallbacks`).toBeLessThan(0.1);
       }
     }, 600000);
   }
   test('in diagonal no text item is turned, and the graphic runs at 30, 45 or 60 degrees', () => {
     const angles = new Set<number>();
-    for (const s of specs({ styles: ['swiss'], n: 60, variants: 'cycle', pick: { layout: 'diagonal' } })) {
+    for (const s of specs({ styles: ['swiss'], n: seeds(60), variants: 'cycle', pick: { layout: 'diagonal' } })) {
       const sc = solve(s, stubMeasure).scene;
       expect(sc.frame).toBe('diagonal');
       expect(sc.transform).toBe('none');
@@ -264,7 +266,7 @@ describe('the four constructive layouts (spec 8.1)', () => {
   }, 120000);
   test('diagonal: the graphic\'s side of the axis holds at least 45% of the page, the block at most two thirds of the measure, three columns of four (review R24 S1)', () => {
     const low: string[] = [];
-    for (const format of FORMAT_LIST) for (let i = 0; i < 200; i++) {
+    for (const format of FORMAT_LIST) for (let i = 0; i < seeds(200, 24); i++) {
       const s = unpinned(i);
       s.format = format;
       s.pick = { ...s.pick, layout: 'diagonal' };
@@ -284,7 +286,7 @@ describe('the four constructive layouts (spec 8.1)', () => {
   test('centre: on an upright page of 6 columns or more the construction\'s box covers at least 0.35 of the page in 90% of seeds per format, and no less than 0.3 in any; the block at most half the measure (review R24 S2)', () => {
     for (const format of FORMAT_LIST) {
       let ok = 0, n = 0, least = 1;
-      for (let i = 0; i < 400 && n < 200; i++) {
+      for (let i = 0; i < 400 && n < seeds(200, 24); i++) {
         const s = unpinned(i);
         s.format = format;
         s.pick = { ...s.pick, layout: 'centre' };
@@ -297,13 +299,13 @@ describe('the four constructive layouts (spec 8.1)', () => {
         least = Math.min(least, a);
         expect(plan.boxes.text.w, JSON.stringify(s.seeds)).toBeLessThanOrEqual(0.5 * (pg.w - 2 * plan.margin) + 1);
       }
-      expect(n).toBe(200);
-      expect(ok / n, format).toBeGreaterThanOrEqual(0.9);
+      expect(n).toBe(seeds(200, 24));
+      if (FULL) expect(ok / n, format).toBeGreaterThanOrEqual(0.9);
       expect(least, format).toBeGreaterThanOrEqual(0.3);
     }
   }, 300000);
   test('centre, corner and diagonal keep their graphic off the text block', () => {
-    for (const layout of ['centre', 'corner', 'diagonal']) for (const s of specs({ styles: ['swiss'], n: 40, variants: 'cycle', pick: { layout } })) {
+    for (const layout of ['centre', 'corner', 'diagonal']) for (const s of specs({ styles: ['swiss'], n: seeds(40, 3), variants: 'cycle', pick: { layout } })) {
       const sc = solve(s, stubMeasure).scene;
       // rule 4 holds over everything behind the text, so no text reads over the construction's colours
       expect(check(sc), `${layout} ${JSON.stringify(s.seeds)}`).toEqual([]);
@@ -317,8 +319,11 @@ describe('Zurich: layouts, graphics, palettes, case (spec 8.1, 5)', () => {
     expect(SWISS_GRAPHICS).toHaveLength(27);
     expect(SWISS_GRAPHICS).toContain('arrow');
     expect(PALETTES.swiss).toHaveLength(14);
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const v = runVariety(stubMeasure, 'swiss', f, 300);
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3)) {
+      const v = runVariety(stubMeasure, 'swiss', f, seeds(300, 60));
+      expect(v.repeats60, f).toBe(0);
+      // the coverage and the shares are of 300 shuffles
+      if (!FULL) continue;
       expect(v.top.share, f).toBeLessThanOrEqual(0.25);
       expect(v.missing, f).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
       expect(v.pass, f).toEqual({ sixty: true, coverage: true, share: true });
@@ -344,7 +349,7 @@ describe('Zurich: layouts, graphics, palettes, case (spec 8.1, 5)', () => {
   });
   test('between 15% and 25% of 300 unpinned shuffles set the title in lower case; type.case wins', () => {
     let lower = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 60); i++) {
       const s = unpinned(i);
       // the roll is Zurich's (spec 8.1); the dialect pinned, its stream left to the seed (R25)
       s.pick.dialect = 'zurich';
@@ -354,8 +359,8 @@ describe('Zurich: layouts, graphics, palettes, case (spec 8.1, 5)', () => {
       if (words === words.toLowerCase()) { lower++; expect(caseOf(s)).toBe('lower'); }
       else expect(words.replace(/\s+/g, ' ')).toBe('Signal and Noise');
     }
-    expect(lower / 300).toBeGreaterThanOrEqual(0.15);
-    expect(lower / 300).toBeLessThanOrEqual(0.25);
+    if (FULL) expect(lower / 300).toBeGreaterThanOrEqual(0.15);
+    if (FULL) expect(lower / 300).toBeLessThanOrEqual(0.25);
     for (const k of ['typed', 'upper', 'lower']) for (let i = 0; i < 20; i++) expect(caseOf({ seeds: shuffleSeeds(i), params: { 'type.case': k } })).toBe(k);
   }, 120000);
 });

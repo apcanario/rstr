@@ -36,6 +36,7 @@ import { apply } from '../src/engine/controls';
 import { NO_LOCKS, shuffle, withStyle, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, withPhoto as stateWithPhoto } from '../src/app/state';
 import { Raster } from './raster';
 import { PAIRINGS } from '../src/data/pairings';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 const T = (s: Partial<Spec> = {}, seeds?: Partial<Spec['seeds']>): Spec => ({ ...defaultSpec(seeds), style: 'tiles', ...s });
 const sceneOf = (s: Spec) => solve(s, stubMeasure).scene;
@@ -104,14 +105,14 @@ describe('Tiles: 9.2 and the tile rules (spec 8.12)', () => {
     expect(Object.values(TITLES).map((t) => t.split(' ').length)).toEqual([1, 3, 8]);
     const fails: string[] = [];
     let n = 0, fb = 0;
-    for (const s of specs({ styles: ['tiles'], n: 200 })) {
+    for (const s of specs({ styles: ['tiles'], n: seeds(200, 10) })) {
       n++;
       const sc = sceneOf(s);
       if (sc.layout === 'fallback') fb++;
       const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...tileFailures(s, sc)];
       if (f.length && fails.length < 5) fails.push(f.slice(0, 3).join('; ') + ' ' + show(s));
     }
-    expect(n).toBe(200 * 4 * 2 * 7);
+    expect(n).toBe(seeds(200, 10) * 4 * 2 * 7);
     expect(fails).toEqual([]);
     expect(fb).toBe(0);
   }, 240000);
@@ -119,9 +120,9 @@ describe('Tiles: 9.2 and the tile rules (spec 8.12)', () => {
     const fails: string[] = [];
     let n = 0, drawn = 0;
     const runs: [Partial<Parameters<typeof specs>[0]>, (s: Spec) => Spec][] = [
-      [{ n: 40 }, (s) => withPhoto(s)], [{ n: 20, start: 300 }, (s) => withPhoto(s, 'tiles-wide')],
-      [{ n: 20, start: 500, marks: 'light' }, (s) => s], [{ n: 20, start: 600, marks: 'full' }, (s) => withPhoto(s)],
-      ...TILE_LAYOUTS.map((layout) => [{ n: 8, start: 700, pick: { layout } }, (s: Spec) => s] as [Partial<Parameters<typeof specs>[0]>, (s: Spec) => Spec]),
+      [{ n: seeds(40) }, (s) => withPhoto(s)], [{ n: seeds(20), start: 300 }, (s) => withPhoto(s, 'tiles-wide')],
+      [{ n: seeds(20), start: 500, marks: 'light' }, (s) => s], [{ n: seeds(20), start: 600, marks: 'full' }, (s) => withPhoto(s)],
+      ...TILE_LAYOUTS.map((layout) => [{ n: seeds(8, 2), start: 700, pick: { layout } }, (s: Spec) => s] as [Partial<Parameters<typeof specs>[0]>, (s: Spec) => Spec]),
     ];
     for (const [o, f] of runs) for (const s0 of specs({ styles: ['tiles'], variants: 'cycle', ...o })) {
       const s = f(s0), sc = sceneOf(s);
@@ -137,8 +138,8 @@ describe('Tiles: 9.2 and the tile rules (spec 8.12)', () => {
       if (x.length && fails.length < 5) fails.push(x.slice(0, 3).join('; ') + ' ' + show(s));
     }
     expect(fails).toEqual([]);
-    expect(drawn).toBeGreaterThan(100);
-    expect(n).toBeGreaterThan(900);
+    expect(drawn).toBeGreaterThan(floor(100));
+    expect(n).toBeGreaterThan(floor(900, 200));
   }, 240000);
   test('the default pairing and every other: 9.2 and the tile rules (real fonts: the smoke run)', () => {
     const ids = PAIRINGS.tiles.map((p) => p.id);
@@ -265,10 +266,12 @@ describe('Tiles: module counts (spec 3, 8.12)', () => {
 
 describe('Tiles: the variety tests of 8.12', () => {
   test('60 shuffles with no repeat in 20 windows per format; 300 shuffles draw every layout, graphic, palette and pairing; no layout over 25%', () => {
-    for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
-      const v = runVariety(stubMeasure, 'tiles', f, 300);
-      expect(v.pass, `tiles ${f}: ${JSON.stringify({ missing: v.missing, top: v.top, rep: v.repeats60 })}`).toEqual({ sixty: true, coverage: true, share: true });
-      expect(varietyWindows(stubMeasure, 'tiles', f, 20, true), `${f} raw windows`).toEqual(Array(20).fill(0));
+    for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 2)) {
+      // the coverage and the top layout's share are of 300 shuffles
+      const v = runVariety(stubMeasure, 'tiles', f, seeds(300, 60));
+      if (!FULL) expect(v.repeats60, f).toBe(0);
+      else expect(v.pass, `tiles ${f}: ${JSON.stringify({ missing: v.missing, top: v.top, rep: v.repeats60 })}`).toEqual({ sixty: true, coverage: true, share: true });
+      expect(varietyWindows(stubMeasure, 'tiles', f, seeds(20, 1), true), `${f} raw windows`).toEqual(Array(seeds(20, 1)).fill(0));
     }
   }, 240000);
 });
@@ -294,17 +297,19 @@ describe('Tiles: the photo (spec 8.9, 8.12)', () => {
   });
   test('the drawn photo takes the tile treatment about six rolls in ten, else halftone, threshold or dither, in its tile\'s two colours', () => {
     const n: Record<string, number> = {};
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 60); i++) {
       const s = withPhoto(T({ format: '3:4' }, seedSet(i))), sc = sceneOf(s), g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && x.name === 'photo')!;
       n[String(g.params.treat)] = (n[String(g.params.treat)] ?? 0) + 1;
     }
+    // shares of 300 designs
+    if (!FULL) return;
     expect(Object.keys(n).sort()).toEqual(['dither', 'halftone', 'threshold', 'tile']);
     expect(n.tile / 300).toBeGreaterThan(0.5);
     expect(n.tile / 300).toBeLessThan(0.7);
   });
   test('focus: the focus point is inside the middle half of the photo\'s tile in every tiling of 200 seeds where the photo\'s size allows', () => {
     let seen = 0, allowed = 0;
-    for (const id of [PHOTO, 'tiles-wide']) for (let i = 0; i < 200; i++) {
+    for (const id of [PHOTO, 'tiles-wide']) for (let i = 0; i < seeds(200, 40); i++) {
       const focus = { x: [0.1, 0.9, 0.3, 0.7][i % 4], y: [0.85, 0.15, 0.6, 0.4][(i >> 2) % 4] };
       const s: Spec = { ...withPhoto(T({ format: FORMAT_LIST[i % 4] }, seedSet(i)), id) };
       s.photo = { ...s.photo!, focus };
@@ -322,8 +327,8 @@ describe('Tiles: the photo (spec 8.9, 8.12)', () => {
       expect(fy, `y ${show(s)}`).toBeGreaterThanOrEqual(b.y + b.h / 4 - 0.5);
       expect(fy).toBeLessThanOrEqual(b.y + (3 * b.h) / 4 + 0.5);
     }
-    expect(seen).toBe(400);
-    expect(allowed).toBeGreaterThan(100);
+    expect(seen).toBe(2 * seeds(200, 40));
+    expect(allowed).toBeGreaterThan(floor(100));
   });
   test('focusCrop covers the tile at every scale and focus', () => {
     for (const [iw, ih] of [[3000, 4000], [4000, 1600]]) for (const sc of [1, 1.3, 1.6]) for (const fx of [0, 0.5, 1]) for (const fy of [0, 0.5, 1]) {
@@ -369,7 +374,7 @@ describe('Tiles: text layers (spec 8.6, 8.12)', () => {
   const words: Record<Level, string> = { headline: 'Systems thinking', subhead: 'A revolution of the theoretical perspective', body: 'Content stays and the arrangement moves on every shuffle.', label: 'Edition one', caption: 'Generated, not drawn', data: '' };
   test('eight layers of every level: each drawn or flagged, nothing under 24 px, 9.2 and the tile rules hold', () => {
     let layers = 0, flagged = 0;
-    for (const level of LEVELS) for (let i = 0; i < 24; i++) {
+    for (const level of LEVELS) for (let i = 0; i < seeds(24, 4); i++) {
       const text: TextLayer[] = Array.from({ length: 8 }, (_, j) => ({ id: 't' + (j + 1), level, v: level === 'data' ? [{ k: 'Doors', v: '21:00' }, { k: 'Entry', v: 'Free' }, { k: 'Where', v: 'Porto' }].slice(0, 1 + (j % 3)) : words[level], on: true, pos: null }));
       const s = T({ format: FORMAT_LIST[i % 4], mode: i % 2 ? 'dark' : 'light', text }, seedSet(i)), sc = sceneOf(s);
       expect(check(sc)).toEqual([]);
@@ -379,7 +384,7 @@ describe('Tiles: text layers (spec 8.6, 8.12)', () => {
       layers += 8; flagged += sc.flagged?.length ?? 0;
     }
     // the stub measure's share; the smoke run holds the real fonts' share under its measured ceiling
-    expect(flagged / layers).toBeLessThan(0.25);
+    if (FULL) expect(flagged / layers).toBeLessThan(0.25);
   }, 120000);
   test('a figure: one or two values large, keys small beneath, a hairline between two', () => {
     const text: TextLayer[] = [{ id: 'h', level: 'headline', v: 'Doors', on: true, pos: null }, { id: 'd', level: 'data', v: [{ k: 'Doors', v: '21' }, { k: 'Close', v: '04' }], on: true, pos: null }];
@@ -427,7 +432,7 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
   test('S1: every figure value at 120 px or more, or the figure set as a list; every statement at its level\'s least size or more; else the layer is flagged', () => {
     let figs = 0, asList = 0, sts = 0;
     const bad: string[] = [];
-    for (const s of specs({ styles: ['tiles'], n: 60, variants: 'cycle', layers: true })) {
+    for (const s of specs({ styles: ['tiles'], start: LISTS, n: seeds(60, 14), variants: 'cycle', layers: true })) {
       const sc = sceneOf(s);
       for (const [ti, t] of (sc.tiles ?? []).entries()) {
         const L = s.text.find((l) => l.id === t.lid);
@@ -448,8 +453,8 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
       }
     }
     expect(bad.slice(0, 5)).toEqual([]);
-    expect(figs).toBeGreaterThan(50);
-    expect(sts).toBeGreaterThan(300);
+    expect(figs).toBeGreaterThan(floor(50));
+    expect(sts).toBeGreaterThan(floor(300));
     process.stdout.write(`R38 S1: ${figs} figures (${asList} set as a list), ${sts} statement items\n`);
   }, 600000);
 
@@ -457,7 +462,7 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
     registerLogo(svgLogo('tiles-logo', cleanSvg(testSvg(LOGO_TEST[0], LOGO_TEST[1])).svg));
     let drawn = 0, inColour = 0, n = 0;
     const fails: string[] = [];
-    for (const s0 of specs({ styles: ['tiles'], n: 40, variants: 'cycle', logo: { id: 'tiles-logo', colour: null, place: null, size: 'm' } })) {
+    for (const s0 of specs({ styles: ['tiles'], n: seeds(40, 14), variants: 'cycle', logo: { id: 'tiles-logo', colour: null, place: null, size: 'm' } })) {
       const s = n++ % 2 ? withPhoto(s0) : s0, sc = sceneOf(s);
       expect(sc.tiles!.some((t) => t.kind === 'colour'), show(s)).toBe(true);
       for (const f of [...check(sc).map((x) => `${x.rule} ${x.part} ${x.msg}`), ...tileFailures(s, sc)]) fails.push(`${show(s)}: ${f}`);
@@ -467,10 +472,10 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
       if (sc.tiles!.some((t) => t.kind === 'colour' && L.box.x >= t.r.x - 0.5 && L.box.x + L.box.w <= t.r.x + t.r.w + 0.5 && L.box.y >= t.r.y - 0.5 && L.box.y + L.box.h <= t.r.y + t.r.h + 0.5)) inColour++;
     }
     expect(fails.slice(0, 5)).toEqual([]);
-    expect(n).toBe(320);
-    expect(drawn).toBeGreaterThan(300);
+    expect(n).toBe(8 * seeds(40, 14));
+    expect(drawn).toBeGreaterThan(floor(300));
     // the rest found no colour tile with room (in 9:16 a colour tile may lie in a story zone): tileFailures holds that
-    expect(inColour / drawn).toBeGreaterThan(0.9);
+    if (FULL) expect(inColour / drawn).toBeGreaterThan(0.9);
     process.stdout.write(`R38 S2: ${n} designs with a logo, ${drawn} drew it, ${inColour} in a colour tile\n`);
     // counts picked with no colour module: the logo still lies inside one tile and keeps off the text
     for (let i = 0; i < 40; i++) {
@@ -483,7 +488,7 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
   test('S4: the 16 library graphics as Tiles draws them stay whole inside their box, drawn with no clip', () => {
     const lib = TILES_GRAPHICS.filter((n) => !TILES_OWN.includes(n));
     expect(lib.length).toBe(16);
-    for (const name of lib) for (const f of ['1:1', '9:16'] as const) for (let i = 0; i < 4; i++) {
+    for (const name of lib) for (const f of ['1:1', '9:16'] as const) for (let i = 0; i < seeds(4, 1); i++) {
       const s = T({ format: f, pick: { ...defaultSpec().pick, motif: name, modules: { graphic: 1, photo: 0, colour: 1 } } }, seedSet(i * 5 + 2)), sc = sceneOf(s);
       const g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && x.name === name);
       expect(g, `${name} ${f} ${i}: not drawn`).toBeDefined();
@@ -515,7 +520,7 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
     for (const tr of all) {
       const fails: string[] = [];
       let drew = 0;
-      for (const s0 of specs({ styles: ['tiles'], n: 15, variants: 'cycle' })) {
+      for (const s0 of specs({ styles: ['tiles'], n: seeds(15, 4), variants: 'cycle' })) {
         const s = { ...s0, photo: { id: PHOTO, treatment: tr, place: null } }, sc = sceneOf(s);
         for (const f of [...check(sc).map((x) => `${x.rule} ${x.part} ${x.msg}`), ...tileFailures(s, sc)]) fails.push(`${tr} ${show(s)}: ${f}`);
         const g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && x.name === 'photo');
@@ -523,7 +528,7 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
       }
       expect(fails.slice(0, 5)).toEqual([]);
       // posterise needs three colours (review R15 S1): a palette with fewer gives the favourite; every other is drawn as picked
-      expect(drew, tr).toBeGreaterThan(tr === 'posterise' ? 0 : 110);
+      expect(drew, tr).toBeGreaterThan(tr === 'posterise' ? 0 : floor(110));
     }
   }, 600000);
 
@@ -556,7 +561,7 @@ describe('R39: up to four photos, one per photo module (spec 3, 8.9, 8.12)', () 
   test('with four test photos, 9.2 and the Tiles lines of 9.4 hold over 200 seeds in every format and mode; four photos drawn in each; the same spec and photos give the same Scene', () => {
     const fails: string[] = [];
     let n = 0, fb = 0, drawn = 0;
-    for (const s0 of specs({ styles: ['tiles'], n: 200, variants: 'cycle' })) {
+    for (const s0 of specs({ styles: ['tiles'], n: seeds(200, 14), variants: 'cycle' })) {
       const s = four(s0, [null, s0.seeds.layout % 3 ? null : 'threshold', null, 'halftone'], [undefined, { x: 0.2, y: 0.9 }]), sc = sceneOf(s);
       n++;
       if (sc.layout === 'fallback') fb++;
@@ -565,7 +570,7 @@ describe('R39: up to four photos, one per photo module (spec 3, 8.9, 8.12)', () 
       if (f.length && fails.length < 5) fails.push(f.slice(0, 3).join('; ') + ' ' + show(s));
       if (n % 40 === 0) expect(JSON.stringify(sceneOf(structuredClone(s))), 'the same spec and photos, the same Scene').toBe(JSON.stringify(sc));
     }
-    expect(n).toBe(200 * 4 * 2);
+    expect(n).toBe(seeds(200, 14) * 4 * 2);
     expect(fails).toEqual([]);
     expect(fb).toBe(0);
     expect(drawn).toBe(4 * n);
@@ -740,7 +745,7 @@ describe('bundle 13 viewer M4: graphics read at their extremes in a tile (spec 8
 
   test('over 600 Tiles designs: squares fill in the text colour and the field, with no inset under the floor unless the count was set; loop and disc in range', () => {
     let sq = 0, lp = 0, dc = 0;
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < seeds(600, 150); i++) {
       const sc = sceneOf(T({ format: FORMAT_LIST[i % 4], mode: i % 2 ? 'dark' : 'light', pick: { ...defaultSpec().pick, modules: { graphic: 3, photo: 0, colour: 1 } } }, seedSet(i + 900)));
       for (const g of sc.items) {
         if (g.kind !== 'graphic') continue;

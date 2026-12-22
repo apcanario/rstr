@@ -29,6 +29,7 @@ import { rng, skip } from '../src/engine/rng';
 import type { GraphicItem } from '../src/engine/scene';
 import { defaultSpec } from '../src/engine/spec';
 import { Raster } from './raster';
+import { floor, FULL, seeds, some } from './tier';
 
 const W = 270, H = 360, BOX = { x: 15, y: 20, w: 240, h: 320 }, OUT = '#FFFFFF';
 const C = { a: '#E4002B', ink: '#1B3FAB', bg: '#F2EFE8' };
@@ -68,7 +69,7 @@ describe('topo: seven renders, seven landforms, interval and crop (R23, spec 8.0
     }
     expect(seen.size).toBe(49);
     // and at the closest crop, at the fewest and the most lines (review R23 S3): every pair still paints
-    for (const iv of [4, 60]) for (let r = 0; r < 7; r++) for (let l = 0; l < 7; l++) {
+    for (const iv of some([4, 60], 2)) for (let r = 0; r < 7; r++) for (let l = 0; l < 7; l++) {
       const R = draw(item('topo', { render: r, interval: iv, ...fieldParams(FS(l, 1)) })), w = where(R), id = `${RENDERS[r]} / ${LANDFORMS[l]} at crop 1, interval ${iv}`;
       expect(w.out, id + ': pixels outside the box').toBe(0);
       expect(w.in, id + ': draws (almost) nothing').toBeGreaterThan(MIN_CLOSE);
@@ -79,7 +80,7 @@ describe('topo: seven renders, seven landforms, interval and crop (R23, spec 8.0
     expect(at({ interval: 4 })).not.toBe(at({ interval: 60 }));
     expect(at({ crop: 0 })).not.toBe(at({ crop: 1 }));
     // the close-up: three to five lines cross the box (spec: "a close-up of three or four lines"; review R23 E2, M5)
-    for (let l = 0; l < 7; l++) for (let s = 0; s < 20; s++) for (const iv of [4, 16, 60]) {
+    for (let l = 0; l < 7; l++) for (let s = 0; s < seeds(20, 5); s++) for (const iv of [4, 16, 60]) {
       const g = topoGeom(BOX, { ...paramsOf(item('topo', { render: 0, interval: iv }), GRAPHICS.topo), ...fieldParams(FS(l, 1, 100 + s)) }, rng(1));
       const n = g.lines.filter((x) => x.paths.length).length;
       expect(n, `${LANDFORMS[l]} seed ${s} interval ${iv}: lines at the closest crop`).toBeGreaterThanOrEqual(3);
@@ -141,7 +142,7 @@ describe('one height field per design (R23, spec 8.0)', () => {
   }, 60000);
   test('in Swiss designs every topo family graphic carries the same field, made from the graphic seed alone', () => {
     let both = 0;
-    for (const s of specs({ styles: ['swiss'], formats: ['3:4', '9:16'], n: 30, variants: 'cycle', pick: { motif: 'topo' }, params: { 'graphics.second': 'relief', 'graphics.cut': 1 } })) {
+    for (const s of specs({ styles: ['swiss'], formats: ['3:4', '9:16'], n: seeds(30), variants: 'cycle', pick: { motif: 'topo' }, params: { 'graphics.second': 'relief', 'graphics.cut': 1 } })) {
       const sc = solve(s, stubMeasure).scene, fam = sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && isTopoFamily(i.name));
       if (fam.length < 2) continue;
       both++;
@@ -159,7 +160,7 @@ describe('one height field per design (R23, spec 8.0)', () => {
       const t2 = solve(s2, stubMeasure).scene.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'topo');
       if (t2) { expect(t2.params.fs).toBe(t.params.fs); expect(t2.params.land).toBe(t.params.land); expect(t2.params.render).toBe(t.params.render); }
     }
-    expect(both).toBeGreaterThan(10);
+    expect(both).toBeGreaterThan(floor(10));
   }, 120000);
 });
 
@@ -172,7 +173,7 @@ describe('Swiss draws the topography (R23)', () => {
   test('in 300 Swiss shuffles every render and every landform appears at least once (tested, on the Scene)', () => {
     const renders = new Set<number>(), lands = new Set<number>();
     let topos = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const s = defaultSpec(shuffleSeeds(i));
       s.style = 'swiss'; s.format = (['1:1', '3:4', '9:16'] as const)[i % 3];
       for (const g of solve(s, stubMeasure).scene.items) {
@@ -181,6 +182,8 @@ describe('Swiss draws the topography (R23)', () => {
         if (g.name === 'topo') { topos++; renders.add(g.params.render as number); expect(g.params.landform).toBe(g.params.land); }
       }
     }
+    // the coverage is of 300 shuffles
+    if (!FULL) return;
     expect([...renders].sort(), `renders in ${topos} topos`).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect([...lands].sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
   }, 120000);
@@ -274,7 +277,7 @@ describe('review R23 fixes', () => {
   test('E1: Swiss Yellow light, each topo family graphic picked: its ink is not its ground, and it paints ink', () => {
     for (const motif of TOPO_FAMILY) {
       let n = 0;
-      for (const s of specs({ styles: ['swiss'], formats: ['3:4'], n: 12, variants: 'cycle', pick: { motif, palette: 'yellow' } })) {
+      for (const s of specs({ styles: ['swiss'], formats: ['3:4'], n: seeds(12, 3), variants: 'cycle', pick: { motif, palette: 'yellow' } })) {
         s.mode = 'light';
         const sc = solve(s, stubMeasure).scene;
         for (const g of sc.items) {
@@ -289,7 +292,7 @@ describe('review R23 fixes', () => {
           n++;
         }
       }
-      expect(n, motif).toBeGreaterThan(5);
+      expect(n, motif).toBeGreaterThan(floor(5));
     }
   }, 240000);
   /** The levels a topo item draws (as lines: the bands' rings are counted where they cross the box), and its shoreline. */
@@ -301,7 +304,7 @@ describe('review R23 fixes', () => {
   };
   test('E2: in 3000 Swiss shuffles every topo draws at least three levels; at crop 1 three to five, at intervals 4, 16 and 60', () => {
     let items = 0;
-    for (let i = 0; i < 3000; i++) {
+    for (let i = 0; i < seeds(3000, 300); i++) {
       const s = defaultSpec(shuffleSeeds(777 + i));
       s.style = 'swiss'; s.pick.dialect = 'zurich'; s.format = (['1:1', '3:4', '9:16', 'A'] as const)[i % 4];
       const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), 0), d = swissDraw(c, swissLayout.plan(c)!);
@@ -313,10 +316,10 @@ describe('review R23 fixes', () => {
         expect(n.lines + n.shore, `shuffle ${i}: levels drawn at interval ${n.iv}, crop ${n.crop}`).toBeGreaterThanOrEqual(3);
       }
     }
-    expect(items).toBeGreaterThan(250);
+    expect(items).toBeGreaterThan(floor(250));
     for (const iv of [4, 16, 60]) {
       let k = 0;
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < seeds(200, 20); i++) {
         const s = defaultSpec(shuffleSeeds(9000 + i));
         s.style = 'swiss'; s.format = (['1:1', '3:4', '9:16', 'A'] as const)[i % 4];
         s.params['g.topo.interval'] = iv; s.params['g.topo.crop'] = 1;
@@ -332,12 +335,12 @@ describe('review R23 fixes', () => {
           expect(n.lines, `interval ${iv} shuffle ${i}`).toBeLessThanOrEqual(5);
         }
       }
-      expect(k, `interval ${iv}`).toBeGreaterThan(150);
+      expect(k, `interval ${iv}`).toBeGreaterThan(floor(150));
     }
   }, 600000);
   test('E4: flow at its densest: the height falls along every line, and no line takes more than its length in steps', () => {
     const box = { x: 0, y: 0, w: 1080, h: 1920 };
-    for (let land = 0; land < 7; land++) for (let s = 0; s < 50; s++) {
+    for (let land = 0; land < 7; land++) for (let s = 0; s < seeds(50, 1); s++) {
       const it = mkGraphic('flow', box, s, 0, C, [], { W: 1080, mod: 90, count: 900, length: 0.8, weight: 12, accent: 1, landform: land });
       const p = paramsOf(it, GRAPHICS.flow), geo = flowGeom(box, p, rng(s));
       const steps = Math.ceil((Math.min(box.w, box.h) * p.length) / geo.ds);
@@ -352,7 +355,7 @@ describe('review R23 fixes', () => {
   }, 600000);
   test('S4: relief\'s largest dot is at least 6 px at 1080, and sections\' strips at least 90 px, in Swiss designs', () => {
     let rel = 0, sec = 0, secCut = 0;
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < seeds(900, 150); i++) {
       const s = defaultSpec(shuffleSeeds(4242 + i));
       s.style = 'swiss'; s.format = (['1:1', '3:4', '9:16', 'A'] as const)[i % 4];
       const want = i % 3 === 0 ? 'relief' : i % 3 === 1 ? 'sections' : null;
@@ -377,8 +380,8 @@ describe('review R23 fixes', () => {
         }
       }
     }
-    expect(rel).toBeGreaterThan(200);
-    expect(sec).toBeGreaterThan(200);
+    expect(rel).toBeGreaterThan(floor(200));
+    expect(sec).toBeGreaterThan(floor(200));
     expect(secCut).toBeGreaterThan(0);
   }, 600000);
   test('S4: relief counts its columns across the page: a cut-in shows part of the page\'s screen', () => {

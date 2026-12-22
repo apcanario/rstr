@@ -3,7 +3,7 @@ picker and Focus are at least 48 px and write `pick.modules`, `pick.layout` and 
 many modules the design has, on the page of the Colour stepper; Shuffle keeps `pick.modules` and a style change clears it; every screen of a Tiles design
 in Advanced has no scroll, nothing cut, every control at least 48 px (appcheck's LAYOUT_JS), at both phone sizes."""
 import tempfile, time
-from common import idle, open_app
+from common import few_of, idle, open_app
 import appcheck
 from appcheck import LAYOUT_JS, find, spec, tap, to_mode
 
@@ -241,7 +241,7 @@ def kept_memory(b, url, fail):
 
 def run(b, url, fail):
     n = 0
-    for (w, h) in [(360, 640), (412, 915)]:
+    for (w, h) in few_of(appcheck.PHONES, 0):
         at = f'tiles {w}x{h}'
         pg, errors = open_app(b, url, w, h)
         to_mode(pg, True)
