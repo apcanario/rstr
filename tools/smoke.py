@@ -284,7 +284,9 @@ with served() as url, browser() as b:
                 for k, R in g['params'].items():
                     for v in [R['min'], R['max']]:
                         nends += 1
-                        o = {'styles': [style], 'n': few(2, 1), 'start': 60, 'params': {f'g.{g["name"]}.{k}': v, 'graphics.cut': 2}, 'pick': g['pick']}
+                        o = {'styles': [style], 'n': 2, 'start': 60, 'params': {f'g.{g["name"]}.{k}': v, 'graphics.cut': 2}, 'pick': g['pick']}
+                        if SMALL:   # one design in each mode: the next format, and a title of one, three or eight words, for the next end
+                            o |= {'n': 1, 'start': 63 + nends % 3, 'variants': 'cycle', 'formats': few_of(FORMATS, nends)}
                         r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
                         if r['fallbacks']:
                             fail(f'9.2 {style} {g["name"]}.{k}={v}: {r["fallbacks"]} of {r["count"]} fell back', r['fallbackSpecs'][0])
