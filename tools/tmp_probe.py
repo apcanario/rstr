@@ -1,43 +1,23 @@
-"""TEMPORARY (item 106): is it the Scene, a font file or the raster?"""
-import glob, hashlib, json, platform, sys
+"""TEMPORARY (item 106): the smallest drawing that differs when the page is turned."""
+import json, math, os, sys
 import fontcheck, keptpixels as K
-from common import ROOT, browser, open_app, served
-from fontTools.ttLib import TTFont
-from collections import Counter
-def tables(f):
-    r = TTFont(f, lazy=True).reader
-    return {k: hashlib.sha256(r[k]).hexdigest()[:10] for k in sorted(r.keys())}
-fonts = {f[len(ROOT):]: tables(f) for f in sorted(glob.glob(ROOT + '/public/fonts/**/*.woff2', recursive=True))}
-kept, want = [f['spec'] for f in json.load(open(K.FIXTURE))], json.load(open(K.HASHES))['hashes']
+from common import *
+JS = '''() => { const o = {}, rot = -0.24014487068133833;
+ const H = (f, opt = {willReadFrequently: true}) => { const c = new OffscreenCanvas(300, 300), x = c.getContext('2d', opt); f(x); const d = x.getImageData(0, 0, 300, 300).data;
+  let h = 2166136261; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
+ const x = new OffscreenCanvas(9, 9).getContext('2d'); x.rotate(rot); const m = x.getTransform(); o.matrix = [m.a, m.b, m.c, m.d];
+ o.js = [Math.cos(rot), Math.sin(rot)];
+ const T = (x) => { x.translate(20.3, 150.7); x.rotate(rot); }, M = (x) => x.setTransform(0.9713, -0.2378, 0.2378, 0.9713, 20.3, 150.7);
+ for (const [n, t] of [['rotate', T], ['matrix', M]]) {
+  o[n + ' rect'] = H(x => { t(x); x.fillRect(10.5, 10.25, 190, 70); });
+  o[n + ' arc'] = H(x => { t(x); x.beginPath(); x.arc(100, 50, 40, 0, 7); x.fill(); });
+  o[n + ' path'] = H(x => { t(x); x.beginPath(); x.moveTo(3, 4); x.lineTo(200, 33); x.lineTo(90, 100.5); x.fill(); });
+  for (const s of [18, 28, 90, 260]) o[n + ' text ' + s] = H(x => { t(x); x.font = `700 ${s}px "Inter Tight"`; x.fillText('Signal', 10.3, 90.4); });
+  o[n + ' stroke'] = H(x => { t(x); x.font = '700 90px "Inter Tight"'; x.lineWidth = 3; x.strokeText('Sig', 10, 90); });
+ } return o; }'''
+print('RESULT python', repr(math.sin(-0.24014487068133833)), repr(math.cos(-0.24014487068133833)))
 with served('dist') as url, browser() as b:
-    pg, _ = open_app(b, url); fontcheck.preload(pg, print)
-    pg.evaluate('() => document.fonts.ready')
-    scenes = [pg.evaluate('(s) => JSON.stringify(window.__rstr.scene(s))', s) for s in kept]
-    got = [h for _, h in K.hashes(pg)]
-h = lambda t: hashlib.sha256(t.encode()).hexdigest()[:12]
-if sys.argv[1] == 'write':
-    json.dump({'fonts': fonts, 'scenes': [h(s) for s in scenes], 'some': {i: scenes[i] for i in range(0, 672, 24)}}, open('tools/tmp_local.json', 'w'))
-L = json.load(open('tools/tmp_local.json'))
-off = [i for i in range(672) if got[i] != want[i]]; so = [i for i in range(672) if h(scenes[i]) != L['scenes'][i]]
-print('RESULT', platform.platform(), 'pixels differ', len(off), 'scenes differ', len(so), 'both', len(set(off) & set(so)))
-print('RESULT off by style and marks', Counter((kept[i]['style'], kept[i]['format'], kept[i]['marks'], kept[i]['finish']) for i in off).most_common(12)); print('RESULT off', off[:60])
-for f in sorted(set(fonts) | set(L['fonts'])):
-    a, c = fonts.get(f, {}), L['fonts'].get(f, {}); d = [k for k in sorted(set(a) | set(c)) if a.get(k) != c.get(k)]
-    if d and d != ['head']: print('RESULT font', f, d)
-def fams(o, out):
-    if isinstance(o, dict):
-        for k, v in o.items():
-            if ('amily' in k or k == 'font') and isinstance(v, str): out.add(v)
-            fams(v, out)
-    elif isinstance(o, list): [fams(v, out) for v in o]
-    return out
-co, cn = Counter(), Counter()
-for i in range(672): (co if i in off else cn).update(fams(json.loads(scenes[i]), set()))
-print('RESULT families only in differing', [(k, v) for k, v in co.most_common() if cn[k] == 0], '| in both', [(k, v, cn[k]) for k, v in co.most_common(8)])
-kinds = lambda i: {x.get('kind', '') + ':' + str(x.get('motif', x.get('name', x.get('graphic', '')))) for x in json.loads(scenes[i]).get('items', [])}
-co, cn = Counter(), Counter()
-for i in range(672): (co if i in off else cn).update(kinds(i))
-print('RESULT items', [(k, v, cn[k]) for k, v in co.most_common(30) if cn[k] < 3 * v])
-for i, t in L['some'].items():
-    if scenes[int(i)] != t:
-        n = next(j for j, (x, y) in enumerate(zip(scenes[int(i)], t)) if x != y); print('RESULT scene', i, scenes[int(i)][max(0, n - 80):n + 40], '<>', t[max(0, n - 10):n + 40]); break
+    pg, _ = open_app(b, url); pg.evaluate("document.fonts.load('700 48px \"Inter Tight\"')")
+    got = pg.evaluate(JS); print('RESULT', b.version, json.dumps(got))
+if sys.argv[1] == 'write': json.dump(got, open('tools/tmp_local.json', 'w'))
+L = json.load(open('tools/tmp_local.json')); print('RESULT differ:', [k for k in L if L[k] != got[k]])
