@@ -8,7 +8,7 @@
    full, every line within the rule of 8.11, the Japanese face listed on the Scene, and loaded for every run that uses it.
 3. A vertical title in Swiss and in Brutalist over n seeds per format: 9.2, drawn in full, columns within the rule.
 """
-import json, re, time
+import re, time
 from common import SMALL
 
 JP_FILE = re.compile(r'/fonts/gf/[a-z0-9-]+-jp-\d+\.woff2')

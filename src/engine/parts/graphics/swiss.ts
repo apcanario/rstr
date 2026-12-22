@@ -145,9 +145,6 @@ export function anchored(name: string, p: Record<string, number>, plan: Plan, pa
   return out;
 }
 
-/** The graphics the design may draw (spec 8.0 Elements): the style's list, narrowed by `pick.elements`. */
-export const swissAllowed = (spec: { pick: { elements?: string[] | null } }): string[] => allowedOf(spec.pick.elements, PICK);
-
 /**
  * The combination rule (spec 8.0, 8.1), pure on the graphic stream: the first graphic and its parameters,
  * whether it is reversed out of an accent plate, how many cut in, and each cut's graphic, shape, plate and box.

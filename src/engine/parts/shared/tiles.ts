@@ -42,7 +42,6 @@ import { TILE_LAYOUTS, type TileLayout } from './tiles-lists';
 // modules
 
 export type ModuleKind = 'title' | 'statement' | 'list' | 'figure' | 'graphic' | 'photo' | 'colour';
-export const MODULE_KINDS: ModuleKind[] = ['title', 'statement', 'list', 'figure', 'graphic', 'photo', 'colour'];
 export const TEXT_KINDS: ModuleKind[] = ['title', 'statement', 'list', 'figure'];
 /** One module (spec 8.12): its kind, and for a text module the layer it sets. */
 export interface Mod { kind: ModuleKind; lid?: string; level?: Level; lead?: boolean; }

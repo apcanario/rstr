@@ -18,7 +18,7 @@ it is one rule in src/data/palettes/library/complete.ts, the same for every styl
 
 Usage: python3 tools/palettes.py [--cache DIR]   (prints kept and dropped per shelf, then the count per tag)
 """
-import argparse, io, json, math, os, re, subprocess, sys, tarfile, tempfile
+import argparse, json, math, os, re, subprocess, sys, tarfile, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'src', 'data', 'palettes', 'library')

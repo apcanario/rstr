@@ -21,8 +21,6 @@ export const DIALECTS: Dialect[] = ['icecream', 'photocopy'];
 export const DIALECTS_OF: Record<StyleId, Dialect[]> = { pomo: DIALECTS, swiss: ['zurich', 'basel', 'programme', 'now'], brutal: ['heavy', 'raw', 'neo'], vapor: [], tiles: [], bauhaus: ['dessau', 'neue'] };
 /** The one manner Swiss and Brutalist had before v3: a v2 design of either migrates into it (spec 3). */
 export const FIRST_DIALECT: Partial<Record<StyleId, Dialect>> = { swiss: 'zurich', brutal: 'heavy' };
-/** The spec version this build writes (spec 3: v3 from R24, v4 from R30). */
-export const SPEC_V = 4;
 /** The six moods of spec 10.4 (v4, R30): recipes in `src/data/moods.ts`. */
 export const MOODS = ['clean', 'geometric', 'textonly', 'quirky', 'raw', 'dreamy'] as const;
 export type Mood = (typeof MOODS)[number];
@@ -154,7 +152,6 @@ export function layersOf(t: SlotText): TextLayer[] {
 }
 export const DEFAULT_TEXT: TextLayer[] = layersOf(DEFAULT_SLOTS);
 
-export const isData = (l: TextLayer): l is TextLayer & { v: InfoPair[] } => l.level === 'data';
 export const pairsOf = (l: TextLayer): InfoPair[] => (Array.isArray(l.v) ? l.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim()) : []);
 export const stringOf = (l: TextLayer): string => (typeof l.v === 'string' ? l.v : '');
 /** On and with something to draw. */

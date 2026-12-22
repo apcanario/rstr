@@ -10,7 +10,6 @@ import { MODULE_RANGE, bar, merged, moduleOf, shapeBounds, paintPrims, paramsOf,
 
 export const SHADE_SHAPES = ['disc', 'ring', 'half', 'square', 'band', 'triangle', 'pill'] as const;
 export const SHADE_RENDERS = ['steps', 'halftone', 'screen', 'dither', 'blend'] as const;
-export type ShadeRender = (typeof SHADE_RENDERS)[number];
 /** The renders each prime style may draw (spec 8.1, 8.3), as values of the `render` parameter. */
 export const SWISS_RENDERS = [0, 1, 2];
 export const BRUTAL_RENDERS = [0, 1, 2, 3];

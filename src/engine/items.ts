@@ -77,7 +77,6 @@ export function mkGraphic(name: string, box: Rect, seed: number, skipN: number, 
   return { kind: 'graphic', name, box, seed, skip: skipN, colours, params, fills, quad, xf: o.xf, avoid: o.avoid };
 }
 
-export const quadBounds = (q: Quad) => bounds(q);
 export { apply };
 
 /**

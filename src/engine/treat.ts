@@ -45,8 +45,6 @@ export const TREAT_RANGE = {
   levels: { min: 3, max: 5 },        // posterise colours
   dot: { min: 1, max: 8 },           // dither pixel, px at 1080
 } as const;
-/** The Advanced key of a parameter: `photo.<name>`; `photo.duo` names the two roles ("ink+accent"). */
-export const treatKey = (k: string) => 'photo.' + k;
 /** Treatments that take two palette colours. */
 export const TWO_COLOUR: Treatment[] = ['duotone', 'halftone', 'threshold', 'dither'];
 /** What each treatment reads from Advanced, besides the roles of the two-colour ones. */

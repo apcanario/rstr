@@ -21,8 +21,6 @@ import { turnPick } from '../../energy';
 export const VAPOR_LAYOUTS = ['title-sky', 'title-floor', 'title-window', 'title-band', 'windows', 'tunnel', 'sun-huge', 'orb'];
 /** The layouts with a horizon: the sky gradient above it, the floor below. */
 export const HORIZON = ['title-sky', 'title-floor', 'title-window', 'title-band'];
-/** Title start size per class, as a share of the normal one. */
-export const VAPOR_SIZE: Record<SizeClass, number> = { small: 0.72, normal: 1, oversize: 1.3 };
 /** The share of the horizon height the sky text keeps above (see the header). */
 export const SKY_TEXT = 0.47;
 

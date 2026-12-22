@@ -23,8 +23,6 @@ import type { Pairing } from '../../../data/pairings';
 import type { PartCtx, Plan, SizeClass } from '../types';
 import { MIN, setSwiss, titleTrack, type SwissOpts } from './swiss';
 
-export { BASEL_LEVELS, NOW_LEVELS, PROGRAMME_LEVELS } from './swiss-levels';
-
 /** Programme's size classes (spec 8.1: small and even, no oversize class): the start as a share of the normal one. */
 export const PROGRAMME_SIZE: Record<SizeClass, { k: number; lines: number }> = { small: { k: 0.42, lines: 2 }, normal: { k: 0.58, lines: 3 }, oversize: { k: 0.58, lines: 3 } };
 /** Basel's: no oversize but where the layout says so (`contrast`, whose band sets the size). */

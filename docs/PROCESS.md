@@ -613,3 +613,10 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - What ran: `npm ci`, the font bundle, `npm run build`, toolkit `lean/report.py`; `sh tools/media/shots.sh` several times; `npm run gate`. `dist` before and after equal.
 - First Simple shot had no mood selected (a loaded design carries none); redone with a tap on Clean.
 - Detail and rulings: the changelog row of the same date. Usage: not visible.
+
+### 22 Dec 2026 · Restructure run, step H3 (the lean rows; no product row)
+
+- Started by another session of the same run, unattended. The step, as sent: "For each row: delete or merge what the row names; run the row gate; for a deletion of more than 200 lines also start the full run in Actions (`workflow_dispatch`) and put its link in the hand-off. If the gate fails, restore and mark the finding a false positive in `docs/lean-report.md` with the reason. A regression test must be real: when a row removes code that a test covered, say which test now covers the behaviour, or that none is needed and why. Done when: the gate passes; the changelog line gives lines before and after."
+- One chat: Sonnet 5.6 (claude-sonnet-5-6), one fresh review agent. No full run: under 200 lines deleted.
+- Went wrong: the first baseline build failed (no fontTools in the container); installed from `requirements.txt`. A first gate run was killed by the chat to edit four more lines, then started again. One shell command reading `.agent/board.py` was refused by the permission mode; the board's `--help` was used.
+- Checks and rulings: the changelog row of the same date. Usage: not visible.

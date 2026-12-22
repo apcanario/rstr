@@ -2,7 +2,7 @@
 id: 109-lean-unused-exported-type-roles-src-data-palette
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/data/palettes/index.ts
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: the name is no longer exported from src/data/palettes/index.ts (its declaration deleted if nothing in the file uses it), or the row's close says what reads it; npm run gate passes
 claim:
+closed: 2026-12-22
 ---
 
 # Lean: unused exported type Roles (src/data/palettes/index.ts:9)
