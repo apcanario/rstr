@@ -1,5 +1,7 @@
 # How a chat runs
 
+The general process (stages, hand-off shape) is in `apcanario/personal-assistant-vault`, `system/pipeline/`; the router is in `AGENTS.md`. This file holds what is special to RSTR. Close of a row: write `docs/NEXT.md`.
+
 Every build chat starts from the same two lines, which also resume a chat that stopped:
 
 ```
@@ -12,7 +14,7 @@ Pedro may add a third line starting `Notes:` with what he saw on the phone.
 ## 1. The main chat is thin
 
 - It runs on Sonnet 5.5 and records the model it actually ran as.
-- It reads `CLAUDE.md`, this file, and the rows of the bundle in `docs/BACKLOG.md`. It does not read source files, the spec or review reports.
+- It reads `AGENTS.md`, this file, and the rows of the bundle in `docs/BACKLOG.md`. It does not read source files, the spec or review reports.
 - One chat works one whole bundle, row by row, in order.
 - It launches agents one at a time, each a fresh Agent on model `opus`, and reads only each agent's reply (six lines at most) and the output of the scripts.
 - Scripts judge the result, not the chat: `npm run gate`, the row gate. It compares with `origin/main` and runs only what the changed files can break, at the small seed counts; a step that passed on the same files is skipped, so a run killed by a restart resumes. Nobody in a chat runs `npm run check` or `npm run smoke` in full: the nightly does (`.github/workflows/full-nightly.yml`). The gate cannot see which part of `tools/smoke.py` or `tools/common.py` changed and runs `e1` for them: a chat that changes the check of another part also runs that part, `GATE_TIER=small RSTR_SMOKE_PARTS=<part> npm run smoke`.
@@ -28,9 +30,9 @@ Before any row: Pedro's `Notes:` line if there is one, then the **Carried** list
 
 ## 3. One row, three agents
 
-**Builder.** Prompt: the row id; "read `CLAUDE.md`, `docs/SPEC.md` and row <id> in `docs/BACKLOG.md`, look at `docs/design/refs/`, then build the row in full"; the notes and carried items that apply; "run `npm run gate` until it passes and `npm run sheet`, look at the sheets yourself and fix what is plainly broken, commit on `main` without pushing, reply in six lines or fewer: what was built, what was left out and why".
+**Builder.** Prompt: the row id; "read `AGENTS.md`, `docs/SPEC.md` and row <id> in `docs/BACKLOG.md`, look at `docs/design/refs/`, then build the row in full"; the notes and carried items that apply; "run `npm run gate` until it passes and `npm run sheet`, look at the sheets yourself and fix what is plainly broken, commit on `main` without pushing, reply in six lines or fewer: what was built, what was left out and why".
 
-**Reviewer.** A new agent that has not seen the build. Prompt: the row id and the commit before the builder started; "read `CLAUDE.md`, `docs/SPEC.md` and the row, then review `git diff <base>..HEAD` against them; run `npm run gate` and `npm run sheet`; open the sheets and the screen shots and look at them; write `docs/reviews/<row>.md` listing every finding as error, should-fix or minor, each with file, line and the fix, and for a design that is legal but clumsy the spec that makes it; end with a verdict: pass, fix or rebuild; change no source file; reply in six lines or fewer with the verdict and the counts". The reviewer looks hardest at: any Done-when line that is not true, an invariant of spec 9.2 that the smoke run does not really check, a changed file with no line in `.agent/gate.toml`, a seed loop that is not on the tier, a style that has drifted from its refs, text that wraps or is cut on a control, controls under 48 px, `Math.random()` anywhere but seed creation, logic without tests.
+**Reviewer.** A new agent that has not seen the build. Prompt: the row id and the commit before the builder started; "read `AGENTS.md`, `docs/SPEC.md` and the row, then review `git diff <base>..HEAD` against them; run `npm run gate` and `npm run sheet`; open the sheets and the screen shots and look at them; write `docs/reviews/<row>.md` listing every finding as error, should-fix or minor, each with file, line and the fix, and for a design that is legal but clumsy the spec that makes it; end with a verdict: pass, fix or rebuild; change no source file; reply in six lines or fewer with the verdict and the counts". The reviewer looks hardest at: any Done-when line that is not true, an invariant of spec 9.2 that the smoke run does not really check, a changed file with no line in `.agent/gate.toml`, a seed loop that is not on the tier, a style that has drifted from its refs, text that wraps or is cut on a control, controls under 48 px, `Math.random()` anywhere but seed creation, logic without tests.
 
 **Fixer.** A new agent. "Read `docs/reviews/<row>.md` and apply every finding, minor ones included; where a finding is wrong, say why in the report instead; run `npm run gate` until it passes; commit; reply in six lines or fewer."
 
@@ -41,7 +43,7 @@ Before any row: Pedro's `Notes:` line if there is one, then the **Carried** list
 
 1. The chat runs `npm run gate` and `npm run sheet` itself. The gate must pass.
 2. Update `docs/BACKLOG.md`: move the row to Done as one line (id, title, date closed, how many chats it took, link to its review file). Add anything found but not fixed to **Carried**, with an id, the date, the row that found it and the row that should fix it. A Carried item is removed only by the row that fixes it, and that row's changelog entry names it. Nothing leaves the backlog without a trace in the changelog.
-3. Update `README.md` as `CLAUDE.md` says.
+3. Update `README.md` as `AGENTS.md` says.
    - A row that changes anything stated in portfolio/ updates it in the same commit; a decision worth telling goes into portfolio/notes.md.
 4. Add the row to `docs/CHANGELOG.md`: date, row, the model each agent actually ran as, what changed (files and behaviour), the review (verdict, counts of error, should-fix and minor, how many applied, each one rejected and why, rebuilds), script results with test counts and anything flaky, choices taken, and which Carried items the row cleared or added, by id. Do not shorten an entry to save room; a thin entry is a defect.
 5. Commit and push `main`. Check the Pages deploy if the session can see it; if it cannot, say it is unverified.
@@ -49,7 +51,7 @@ Before any row: Pedro's `Notes:` line if there is one, then the **Carried** list
 
 ## 4b. Close the bundle
 
-After the last row is pushed, one more fresh agent, the **viewer**, checks the bundle as a whole on the final build: "read `CLAUDE.md`, the spec sections the bundle names and those rows; build; run `npm run sheet`, and `python3 .agent/gate.py run --base <the commit before the bundle>`; go through every Done-when line of every row again and say for each whether it is true now; look at every sheet and every screen shot for what a script cannot judge (clumsy designs, cut or wrapped text, a control under 48 px, a style off its refs); check that `README.md` describes what the app does now; write `docs/reviews/bundle-<n>.md`; change no source file; reply in six lines or fewer". Findings go to a fixer as in section 3; what cannot be fixed goes to **Carried**.
+After the last row is pushed, one more fresh agent, the **viewer**, checks the bundle as a whole on the final build: "read `AGENTS.md`, the spec sections the bundle names and those rows; build; run `npm run sheet`, and `python3 .agent/gate.py run --base <the commit before the bundle>`; go through every Done-when line of every row again and say for each whether it is true now; look at every sheet and every screen shot for what a script cannot judge (clumsy designs, cut or wrapped text, a control under 48 px, a style off its refs); check that `README.md` describes what the app does now; write `docs/reviews/bundle-<n>.md`; change no source file; reply in six lines or fewer". Findings go to a fixer as in section 3; what cannot be fixed goes to **Carried**.
 
 ## 4c. Keeping quality across a long chat
 

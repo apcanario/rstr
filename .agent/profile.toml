@@ -1,0 +1,26 @@
+# Repo profile for rstr. Format: apcanario/personal-assistant-vault system/pipeline/profile.md. Restructure step D5, 2026-12-22.
+type = "code"
+skills = []                      # docs/RUN.md names no skill
+modules = []                     # no doc of this repo lists one
+
+[commands]
+check = "npm run gate"           # package.json; AGENTS.md: must pass before any commit. `npm run check` is part of the full run
+gate = "python3 .agent/gate.py run --base origin/main"   # .agent/gate.toml; the tool is the toolkit's copy
+full = "npm run check && npm run smoke"   # hours: only .github/workflows/full-nightly.yml runs these counts, one job per part
+
+[paths]
+spec = "docs/SPEC.md"
+backlog = "docs/BACKLOG.md"
+changelog = "docs/CHANGELOG.md"
+next = "docs/NEXT.md"
+
+[budget]
+full_minutes = 0                 # empty: no source; no nightly run has been measured yet (docs/PROCESS.md, step B4)
+code_lines = 48758               # counted 2026-12-22 as toolkit lean/report.py counts: 46436 non-blank lines of src, tests and tools, plus 5 %
+
+# What drift/ of the toolkit may not call a difference.
+[on_purpose]
+release = "no release path: a web app that deploys from main; the 0.1.0 of package.json is not a version that anyone gets. The APK is in no built row yet (spec 11)"
+
+[release]
+enabled = false                  # why: [on_purpose]
