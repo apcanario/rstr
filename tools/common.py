@@ -9,6 +9,27 @@ os.environ.setdefault('PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS', '1')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, 'dist')
 
+# B4: the tier. The row gate (`npm run gate`, .agent/gate.py) runs every check with GATE_TIER=small, the nightly with
+# GATE_TIER=full; unset, every count is the full one, as before B4.
+SMALL = os.environ.get('GATE_TIER') == 'small'
+
+
+def few(full, small):
+    """How many seeds or cases a loop walks: `full`, or at most `small` in the row gate."""
+    return min(full, small) if SMALL else full
+
+
+def few_of(cases, k, small=1):
+    """The cases a loop walks: all of them, or `small` of them in the row gate, another start for each `k` (a counter of
+    the loop outside), so the row gate still meets every case across the run."""
+    cases = list(cases)
+    return [cases[(k + i) % len(cases)] for i in range(min(small, len(cases)))] if SMALL else cases
+
+
+def few_step(cases, k):
+    """A list of cases, or every k-th of it in the row gate."""
+    return cases[::k] if SMALL else cases
+
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):

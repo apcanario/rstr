@@ -18,7 +18,7 @@ mechanism (fetch once, cache in the service worker, draw offline; the 4 s wait; 
 exists on Google Fonts.
 """
 import json, os, re, time, urllib.parse
-from common import ROOT, idle, open_app
+from common import ROOT, few, idle, open_app
 
 CSS_HOST = 'https://fonts.googleapis.com'
 # every style's pairings (R38: Tiles' too, R33: Bauhaus' too, measured with their real files as R21 measured the rest)
@@ -439,7 +439,7 @@ def online_pairings(pg, n, fail, where='Google Fonts'):
     # 9.3 with the real fonts loaded: the type seed must change the pairing (and move text) somewhere,
     # else the independence run proved nothing about type (review R3 M5)
     for style in ALL_STYLES:
-        r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': [style], 'n': max(20, n * 2), 'variants': 'cycle'})
+        r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': [style], 'n': few(max(20, n * 2), 7), 'variants': 'cycle'})
         print(f'9.3 {style:6} real fonts: {r["count"]} designs, {len(r["failures"])} failing; the type seed moved text in {r["typeMoved"]}')
         for f in r['failures'][:5]:
             fail(f'9.3 real fonts {style}: {f["facet"]}', f['spec'])

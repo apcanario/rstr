@@ -9,6 +9,7 @@
 3. A vertical title in Swiss and in Brutalist over n seeds per format: 9.2, drawn in full, columns within the rule.
 """
 import json, re, time
+from common import SMALL
 
 JP_FILE = re.compile(r'/fonts/gf/[a-z0-9-]+-jp-\d+\.woff2')
 STYLES = ['swiss', 'brutal', 'pomo', 'vapor', 'tiles']
@@ -111,7 +112,8 @@ def run(b, url, pg, n, fail, open_app):
             fail(f'{label}: {r["fallbacks"]} fallbacks, at most {most}')
         if vert:
             least = VERTICAL_FLOOR.get((style, fmt), 200) * n // 200
-            if r['vertical'] + r['inert'] < least:
+            # a share of 200 seeds, so read at the full tier; at small, at least one design is set vertically
+            if r['vertical'] + r['inert'] < (1 if SMALL else least):
                 fail(f'{label}: {r["vertical"]} of {n} set vertically ({r["inert"]} inert), at least {least} expected')
     # every Japanese run of some designs drawn with its characters loaded in its voice (never a fallback face, spec 6)
     bad = pg.evaluate('''() => { const out = []; for (const s of ["swiss", "brutal", "pomo", "vapor", "tiles"]) for (let i = 0; i < 12; i++) {

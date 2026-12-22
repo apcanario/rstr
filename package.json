@@ -8,7 +8,8 @@
     "build": "vite build",
     "check": "tsc --noEmit && vitest run && vite build",
     "smoke": "vite build && python3 tools/smoke.py",
-    "sheet": "vite build && python3 tools/sheet.py"
+    "sheet": "vite build && python3 tools/sheet.py",
+    "gate": "python3 .agent/gate.py run --base origin/main"
   },
   "dependencies": {
     "preact": "^11.2.0"

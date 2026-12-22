@@ -19,7 +19,7 @@ dark (88 designs), hashed on the same build before R29; smoke's `library` part c
   python3 tools/keptpixels.py --write-own PATH [--dist DIR]   record the own-palette picks of the build in DIR
 """
 import argparse, json, os, sys, time
-from common import ROOT, browser, open_app, served
+from common import ROOT, browser, few_step, open_app, served
 import fontcheck
 
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'v1-kept.json')
@@ -43,27 +43,29 @@ def compare_own(pg, fail):
     """Smoke: the own-palette picks against their recorded hashes (review R29 M2)."""
     t0 = time.time()
     rec = json.load(open(OWN))
-    got = [pg.evaluate('(s) => window.__rstr.pixels(s)', s) for s in rec['specs']]
-    off = [i for i, (a, b) in enumerate(zip(rec['hashes'], got)) if a != b]
+    got = [(i, pg.evaluate('(s) => window.__rstr.pixels(s)', s)) for i, s in few_step(list(enumerate(rec['specs'])), 7)]
+    off = [i for i, h in got if h != rec['hashes'][i]]
     for i in off[:10]:
         fail(f'own palette pixels: {rec["specs"][i]["style"]} {rec["specs"][i]["pick"]["palette"]} {rec["specs"][i]["mode"]} draws other pixels than before R29', rec['specs'][i])
     print(f'own palette pixels: {len(got) - len(off)} of {len(got)} hand-picked own palettes draw the same pixels as before R29 ({time.time() - t0:.0f} s)')
     return off
 
 
-def hashes(pg):
-    specs = [f['spec'] for f in json.load(open(FIXTURE))]
-    return [pg.evaluate('(s) => window.__rstr.pixels(s)', s) for s in specs]
+def hashes(pg, step=False):
+    """(design number, its hash) for every Kept design; with `step`, every 13th in the row gate."""
+    specs = list(enumerate(f['spec'] for f in json.load(open(FIXTURE))))
+    return [(i, pg.evaluate('(s) => window.__rstr.pixels(s)', s)) for i, s in (few_step(specs, 13) if step else specs)]
 
 
 def compare(pg, fail):
     """Smoke: the fixture's designs against the recorded hashes; one fail line per design that differs."""
     t0 = time.time()
     want = json.load(open(HASHES))['hashes']
-    got = hashes(pg)
-    off = [i for i, (a, b) in enumerate(zip(want, got)) if a != b]
-    if len(want) != len(got):
-        fail(f'kept pixels: {len(got)} designs drawn, {len(want)} recorded')
+    got = dict(hashes(pg, step=True))
+    held = len(json.load(open(FIXTURE)))
+    if len(want) != held:
+        fail(f'kept pixels: {held} designs in the fixture, {len(want)} recorded')
+    off = [i for i, h in got.items() if h != want[i]]
     for i in off[:10]:
         fail(f'kept pixels: design {i} of the Kept fixture draws other pixels than before R29 ({want[i]} -> {got[i]})')
     print(f'kept pixels: {len(got) - len(off)} of {len(got)} Kept fixture designs draw the same pixels as before R29 ({time.time() - t0:.0f} s)')
@@ -86,7 +88,7 @@ def main():
             json.dump({'from': 'build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels', 'specs': specs, 'hashes': [pg.evaluate('(s) => window.__rstr.pixels(s)', s) for s in specs]}, open(a.write_own, 'w'), indent=0)
             print('wrote', a.write_own, len(specs))
         elif a.write:
-            json.dump({'from': 'build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels', 'hashes': hashes(pg)}, open(a.write, 'w'), indent=0)
+            json.dump({'from': 'build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels', 'hashes': [h for _, h in hashes(pg)]}, open(a.write, 'w'), indent=0)
             print('wrote', a.write)
         else:
             compare(pg, fails.append)

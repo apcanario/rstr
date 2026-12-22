@@ -3,10 +3,20 @@ name: Pages
 on:
   push:
     branches: [main]
+    # nothing the build or the deploy reads is under these (B4: a build with all of them deleted gives the same dist)
+    paths-ignore:
+      - 'docs/**'
+      - 'portfolio/**'
+      - '.agent/**'
+      - '.agents/**'
+      - '.claude/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+  # the gate's base: the last run that deployed
+  actions: read
   pages: write
   id-token: write
 
@@ -17,8 +27,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # the row gate takes about 10 minutes on 4 cores for one change; a change of the lock file runs every part
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the gate compares with the last commit deployed
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,9 +42,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install fonttools brotli
+      - run: pip install fonttools brotli playwright==1.63.0 pillow==13.0.0 psutil==7.2.2
+      - run: python3 -m playwright install --with-deps chromium
       - run: python3 tools/fetch_fonts.py --from npm
-      - run: npm run check
+      - run: npx tsc --noEmit
+      # the row gate (GATE_TIER=small) over everything since the last commit this workflow deployed, so a push whose run
+      # failed or was cancelled is still tested by the next one; the full counts run nightly (full-nightly.yml)
+      - name: Gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)
+          for c in "$base" "$BEFORE" HEAD^; do
+            if [ -n "$c" ] && git cat-file -e "$c^{commit}" 2>/dev/null; then break; fi
+          done
+          echo "gate base: $c"
+          python3 .agent/gate.py run --base "$c"
+      - run: npx vite build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
