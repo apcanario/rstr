@@ -559,7 +559,7 @@ with served() as url, browser() as b:
         gpg, _ = open_app(b, url, ctx=gctx)
         # R22: the ten constructed graphics joined the Swiss and Brutalist lists, so the graphic stream of most of R7's
         # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
-        other = renderers.changes(gpg, fail)['glitch']   # the hashes that this make of processor draws otherwise (item 106)
+        other = renderers.changes(gpg, fail)['glitch']   # the cases that this browser build draws otherwise (item 106)
         gpg.evaluate('() => window.__rstr.graphic.before22(true)')
         gcases = r7_cases(gpg, ['glitch'])
         gpairs = base7.get('glitchPairings', [])

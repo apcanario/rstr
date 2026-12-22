@@ -50,8 +50,8 @@ def served(dist=None):
 
 
 # Letters are drawn without hinting on every machine. Headless Chromium's own default is full hinting, and the cloud
-# container's browser is started with none: the same build drew other letters on the GitHub runner, and none of the
-# pixel hashes of tests/fixtures held there (item 106, 22 Dec 2026).
+# container's browser is started with none: the GitHub runner drew other letters, and none of the pixel hashes of
+# tests/fixtures held there (item 106, 22 Dec 2026).
 BROWSER_ARGS = ['--font-render-hinting=none']
 
 

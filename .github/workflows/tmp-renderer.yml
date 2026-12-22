@@ -13,7 +13,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, ubuntu-26.04]
         tier: [small]
-        part: [a, b, c, d, e, f, g]
+        part: [library, e3, planted]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -35,8 +35,13 @@ jobs:
           PART: ${{ matrix.part }}
           GATE_TIER: ${{ matrix.tier }}
         run: |
-          npx vite build
-          git worktree add -q --detach ../ref 48acc64
-          (cd ../ref && ln -s "$GITHUB_WORKSPACE/node_modules" node_modules && cp -r "$GITHUB_WORKSPACE/public/fonts/gf" public/fonts/gf && npx vite build)
-          echo "RESULT cpu $(grep -m1 'model name' /proc/cpuinfo)"
-          python3 tools/renderers.py --reference ../ref/dist --name probe --print | sed 's/^/RESULT /'
+          if [ "$PART" = planted ]; then
+            sed -i 's/ctx.fillRect(r.x, r.y, r.w, r.h);/ctx.fillRect(r.x + 0.25, r.y, r.w, r.h);/' src/engine/paint.ts
+            git diff --stat src
+            npx vite build
+            if RSTR_SMOKE_PARTS=library python3 tools/smoke.py; then echo "RESULT NOT CAUGHT"; exit 1; fi
+            echo "RESULT PLANTED CAUGHT"
+          else
+            npx vite build
+            GATE_TIER=full RSTR_SMOKE_PARTS="$PART" python3 tools/smoke.py
+          fi

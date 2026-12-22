@@ -1,9 +1,10 @@
 """The pixel hashes of tests/fixtures hold for one way of drawing. This file knows the others (item 106, 22 Dec 2026).
 
-The same Chromium draws some edges one level lighter or darker on another make of processor: Skia uses the approximate
-instructions rcpps and rsqrtps, whose last digits differ between Intel and AMD, and GitHub's runners are of both makes.
-The hashes in kept-pixels.json, own-palette-pixels.json and finish-r7.json were recorded on Intel, in the cloud
-container. renderers.json names each way of drawing by the hash of a fixed test canvas (PROBE: no code of the app), and
+Two builds of Chromium draw some edges one level lighter or darker: the one that Playwright downloads (on GitHub's
+runners, whatever their processor) and the one that the cloud container compiles from source, which starts there by
+default. In the container CHROMIUM_HEADLESS_SHELL=playwright starts Playwright's, and it draws there as on the runners.
+The hashes in kept-pixels.json, own-palette-pixels.json and finish-r7.json were recorded in the container, on its own.
+renderers.json names each way of drawing by the hash of a fixed test canvas (PROBE: no code of the app), and
 holds for it the hashes that differ from those files, recorded from a reference build, never from the build under test.
 Every design is compared with one exact hash: there is no tolerance. A browser whose test canvas is in no entry is a
 failure of its own. docs/RUN.md, section 1, "When the browser moves", says what to do then:
@@ -20,7 +21,7 @@ from common import ROOT, browser, open_app, served
 
 FILE = os.path.join(ROOT, 'tests', 'fixtures', 'renderers.json')
 SETS = ('kept', 'own', 'glitch')
-# turned dots, a curve, a gradient and letters of a core font inside a turned clip, where the makes of processor part;
+# turned dots, a curve, a gradient and letters of a core font inside a turned clip, where the two builds part;
 # the same forms without a clip and upright; a blur
 PROBE = '''async () => { await document.fonts.load('700 48px "Inter Tight"');
   const c = new OffscreenCanvas(1080, 1080), x = c.getContext('2d', {willReadFrequently: true});
@@ -45,8 +46,8 @@ def changes(pg, fail):
     """For the browser of this page: per set, the case numbers whose hash is not the one in the fixture, with theirs."""
     got, known = pg.evaluate(PROBE), json.load(open(FILE))
     if got not in known:
-        fail(f'pixel hashes: Chromium {pg.context.browser.version} on this machine draws the fixed test canvas as {got}, which no entry of '
-             'tests/fixtures/renderers.json has, so the hashes prove nothing here. It is the browser or the machine, not the app: '
+        fail(f'pixel hashes: Chromium {pg.context.browser.version} draws the fixed test canvas as {got}, which no entry of '
+             'tests/fixtures/renderers.json has, so the hashes prove nothing here. It is the browser, not the app: '
              'docs/RUN.md, section 1, "When the browser moves" (python3 tools/renderers.py --reference DIR --name "TEXT")')
         return {s: {} for s in SETS}
     print(f'pixel hashes: this browser draws as "{known[got]["name"]}" ({got})')

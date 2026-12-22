@@ -15,7 +15,7 @@ force = ["package-lock.json", "vite.config.*", "vitest.config.*", "tsconfig.json
 # package.json is one of vitest's own forceRerunTriggers: a change there runs every test file
 source = ["src/**", "tests/*.ts", "package.json"]
 # hashed into every part's fingerprint: what the build and the smoke read beside src/
-shared = ["index.html", "public/**", "tools/smoke.py", "tools/common.py", "tools/*check.py", "tools/finishcases.py", "tools/keptpixels.py", "tests/fixtures/**",
+shared = ["index.html", "public/**", "tools/smoke.py", "tools/common.py", "tools/*check.py", "tools/finishcases.py", "tools/keptpixels.py", "tools/renderers.py", "tests/fixtures/**",
   "tools/ready.py", "requirements.txt",
   # what a unit test reads by its path (unit.map): in the fingerprint, so a second edit is not called green
   "tools/fetch_fonts.py", "tools/fontsource.py", "docs/design/pairings.md"]
@@ -126,10 +126,11 @@ timeout_minutes = 300
 "src/engine/parts/graphics/brutal*.ts" = ["e2"]
 "src/engine/parts/graphics/vapor*.ts" = ["e2"]
 "tools/smoke.py" = ["e1"]
-# (library: the pixel hashes hold only for the browser as common.py starts it)
-"tools/common.py" = ["e1", "library"]
+# (e3 and library: their pixel hashes hold only for the browser as common.py starts it)
+"tools/common.py" = ["e1", "e3", "library"]
 "tools/ready.py" = ["e1"]
-"requirements.txt" = ["e1", "fonts"]
+# (it names the playwright, and so the browser)
+"requirements.txt" = ["e1", "e3", "library", "fonts"]
 "tools/appcheck.py" = ["app"]
 "tools/exportcheck.py" = ["export", "strips"]
 "tools/fontcheck.py" = ["fonts"]
@@ -137,6 +138,8 @@ timeout_minutes = 300
 "tools/tilescheck.py" = ["tiles"]
 "tools/finishcases.py" = ["e3"]
 "tools/keptpixels.py" = ["library"]
+"tools/renderers.py" = ["e3", "library"]
+"tests/fixtures/renderers.json" = ["e3", "library"]
 "tests/fixtures/finish-r7.json" = ["e3"]
 "tests/fixtures/v1-kept.json" = ["library"]
 "tests/fixtures/*-pixels.json" = ["library"]
