@@ -49,7 +49,7 @@ build = "npx vite build"
 command = "python3 tools/smoke.py"
 parts_env = "RSTR_SMOKE_PARTS"
 # every part of tools/smoke.py (its R25 comment says what each one is)
-parts = ["e1", "e2", "track", "e3", "e4", "e5", "library", "moods", "logo", "tiles", "bauhaus", "export", "japanese", "fonts", "bench", "app"]
+parts = ["e1", "e2", "track", "e3", "e4", "e5", "library", "moods", "logo", "tiles", "bauhaus", "export", "strips", "japanese", "fonts", "bench", "app"]
 # a changed file that matches default_for and no entry of smoke.map runs the part nearest the core rules (spec 9.2)
 default = ["e1"]
 default_for = ["src/**", "index.html", "public/**"]
@@ -64,24 +64,24 @@ timeout_minutes = 300
 "package.json" = ["e1"]
 "src/app/**" = ["app"]
 "src/engine/finish*.ts" = ["e3"]
-"src/engine/export.ts" = ["export"]
+"src/engine/export.ts" = ["export", "strips"]
 "src/engine/png.ts" = ["export"]
-# what draws through the view of an export (view.ts): only the export part compares a strip with the whole canvas.
+# what draws through the view of an export (view.ts): only the strips part compares a strip with the whole canvas.
 # A file has the parts of every line it matches, so these come beside the lines below. A new file that imports view.ts
 # gets a line here
-"src/engine/view.ts" = ["e1", "export"]
-"src/engine/paint.ts" = ["e1", "export"]
+"src/engine/view.ts" = ["export", "strips"]
+"src/engine/paint.ts" = ["e1", "strips"]
 "src/engine/formats.ts" = ["e1", "export"]
-"src/engine/finish.ts" = ["export"]
-"src/engine/pixels.ts" = ["export", "e3"]
-"src/engine/treat.ts" = ["export", "e5"]
-"src/engine/graphics/copier.ts" = ["export"]
-"src/engine/graphics/grid.ts" = ["export"]
-"src/engine/graphics/horizon.ts" = ["export"]
-"src/engine/graphics/mountains.ts" = ["export"]
-"src/engine/graphics/sphere.ts" = ["export"]
-"src/engine/graphics/stars.ts" = ["export"]
-"src/engine/graphics/tunnel.ts" = ["export"]
+"src/engine/finish.ts" = ["strips"]
+"src/engine/pixels.ts" = ["e3", "strips"]
+"src/engine/treat.ts" = ["e5", "strips"]
+"src/engine/graphics/copier.ts" = ["strips"]
+"src/engine/graphics/grid.ts" = ["strips"]
+"src/engine/graphics/horizon.ts" = ["strips"]
+"src/engine/graphics/mountains.ts" = ["strips"]
+"src/engine/graphics/sphere.ts" = ["strips"]
+"src/engine/graphics/stars.ts" = ["strips"]
+"src/engine/graphics/tunnel.ts" = ["strips"]
 "src/engine/preview.ts" = ["app"]
 "src/engine/advanced.ts" = ["e4"]
 "src/engine/controls.ts" = ["e4"]
@@ -122,7 +122,7 @@ timeout_minutes = 300
 "tools/smoke.py" = ["e1"]
 "tools/common.py" = ["e1"]
 "tools/appcheck.py" = ["app"]
-"tools/exportcheck.py" = ["export"]
+"tools/exportcheck.py" = ["export", "strips"]
 "tools/fontcheck.py" = ["fonts"]
 "tools/jpcheck.py" = ["japanese"]
 "tools/tilescheck.py" = ["tiles"]

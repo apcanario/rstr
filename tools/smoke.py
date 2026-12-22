@@ -32,7 +32,8 @@ fails = []
 # by a design with none), track (R20: the title's tracking at each end of its range in Brutalist Heavy, Postmodern ice
 # cream, Vaporwave and Bauhaus Dessau, 9.2 over N seeds per format with every pairing's real fonts), bauhaus (R33: Bauhaus' 9.2 per format,
 # mode and dialect, with the photo in each treatment, picked, per palette, per pairing with its real fonts, marks, a logo;
-# variety; 9.3; the mood shares; the tile, Dialect and three controls in the app), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
+# variety; 9.3; the mood shares; the tile, Dialect and three controls in the app), export (every size and type, the paths, the failures, the full-size photo), strips (B4, out of
+# export: a strip against the whole canvas, marks and finishes at the export size), fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
@@ -1290,6 +1291,8 @@ with served() as url, browser() as b:
         print(f'bauhaus: {time.time() - tb:.0f} s')
     if part_on('export'):
         exportcheck.run(pg, fail)
+    if part_on('strips'):
+        exportcheck.strips(pg, fail)
     # spec 6: online loading, the cache, the 4 s wait, the note, and no layout with a fallback face
     t0 = time.time()
     # row R32 (spec 8.11, 9.4): Japanese text with the real fonts; a design with no Japanese requests no Japanese file

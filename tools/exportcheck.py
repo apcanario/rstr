@@ -136,41 +136,6 @@ def run(pg, fail):
             fail(f'print dpi {k} via {r["how"]}: density {dpi}, sRGB {srgb}', s)
     print(f'print density: {"; ".join(seen)}; {time.time() - t1:.0f} s')
 
-    # a strip-rendered export is pixel-identical to a single-canvas one, at 3x: every finish, every style, marks,
-    # the photocopy copier pass, a treated photo (ground, box, turned), a guard that puts an item back
-    t1 = time.time()
-    # R26: the Brutalist Grunge case moved from seed set 2 to 30, the first whose guard puts an item back now that R26
-    # changed every Brutalist Scene (seed set 2 no longer did, so the strips' guard rounds went untested)
-    cases = [('swiss', '9:16', 'clean', 'full', 0, None), ('pomo', 'A', 'grain', 'light', 1, None), ('brutal', '3:4', 'grunge', 'full', 30, None),
-             ('vapor', '9:16', 'vhs', 'light', 3, None), ('pomo', '9:16', 'glitch', 'full', 4, None), ('vapor', 'A', 'glitch', 'off', 5, None),
-             ('swiss', 'A', 'grain', 'off', 6, {'id': 'test-portrait', 'treatment': 'halftone', 'place': {'role': 'ground'}}),
-             ('brutal', '9:16', 'clean', 'light', 7, {'id': 'test-landscape', 'treatment': 'dither', 'place': {'role': 'box'}}),
-             ('swiss', '3:4', 'vhs', 'off', 8, {'id': 'test-portrait', 'treatment': 'threshold', 'place': {'role': 'disc'}}),
-             ('pomo', 'A', 'clean', 'off', 9, {'id': 'test-landscape', 'treatment': 'duotone', 'place': {'role': 'band'}}),
-             ('swiss', '9:16', 'clean', 'off', 10, {'id': 'test-portrait', 'treatment': 'mono', 'place': {'role': 'box'}})]
-    # a photocopy design with Grunge and full marks at 9:16
-    guard_case = pg.evaluate('() => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = "9:16"; x.mode = "light"; x.marks = "full"; x.finish = "grunge"; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: "photocopy"}; x.params = {}; x.photo = null; return x; }')
-    specs = [spec(pg, *c) for c in cases] + [guard_case]
-    # R27: the Brutalist Grunge case in Heavy, the dialect seed set 30 drew at R26 (unpinned, the layout seed now draws Raw
-    # or Neo for it, whose guard puts nothing back)
-    specs[2]['pick'] = {**specs[2]['pick'], 'dialect': 'heavy'}
-    # a turned photo (the composition tilted): the treated box is drawn through the transform
-    turned = spec(pg, 'swiss', '3:4', 'clean', 'off', 11, {'id': 'test-portrait', 'treatment': 'posterise', 'place': {'role': 'box'}})
-    turned['params'] = {'layout.transform': 'tilt'}
-    specs.append(turned)
-    nstr = restored = 0
-    # (in the row gate every second one: the guard case at 2 and the turned photo, the last, among them)
-    for s in few_step(specs, 2):
-        r = pg.evaluate('([s]) => window.__rstr.export.stripsSame(s, "3x", 512)', [s])
-        nstr += 1
-        restored += r['restored']
-        print(f'strips 3x {s["style"]:6} {s["format"]:4} {s["finish"]:6} marks {s["marks"]:5} {(s["photo"] or {}).get("treatment") or "":9}: {r["w"]} x {r["h"]}, {r["strips"]} strips ({r["drawn"]} drawn), {r["diff"]} channel values differ (max {r["max"]}); one canvas {r["single"]:.0f} ms, strips {r["striped"]:.0f} ms; guard put back {r["restored"]}')
-        if r['diff'] != 0:
-            fail(f'strips 3x {s["style"]} {s["format"]} {s["finish"]}: {r["diff"]} channel values differ from the single canvas (max {r["max"]}), first rows {r["where"][:4]}', s)
-    if restored == 0:
-        fail('strips: no case had the guard put an item back, so its rounds over the strips were not tested')
-    print(f'strips: {nstr} designs at 3x drawn on one canvas and in strips, pixel-identical; {time.time() - t1:.0f} s')
-
     # one canvas, strips joined in one canvas, strips written into a PNG: the same file, Print with bleed and 3x
     t1 = time.time()
     for s, z, b in [(spec(pg, 'vapor', 'A', 'grunge', 'full', 12, {'id': 'test-landscape', 'treatment': 'colour', 'place': {'role': 'ground'}}), 'print', True),
@@ -213,24 +178,6 @@ def run(pg, fail):
         if any(x in e for x in (' print ', ' WEBP', '; PNG can')):
             fail(f'failure message uses an internal name or says PNG can: {e!r}')
     print(f'honest failure: under 6 M px a 3x JPEG says "{r.get("error")}", JPEG sizes that work {w}, a 3x PNG is written in strips ({r2.get("how")}, {r2.get("ms", 0):.0f} ms); under 1 M px: "{r3.get("error")}"')
-
-    # Carried R16 (from R7): marks and finishes drawn at the export size
-    nsc = 0
-    for i, (st, fmt, fin) in enumerate([('swiss', '3:4', 'grain'), ('brutal', '9:16', 'grunge'), ('vapor', 'A', 'grain'), ('pomo', '1:1', 'grunge')]):
-        for z in few_of(['2x', '3x'], i):
-            s = spec(pg, st, fmt, fin, 'full', 20 + i)
-            r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z)', [s, z])
-            nsc += 1
-            if r['marks'] == 0 or r['iou'] < 0.9 or r['pairs'] < 0.9:
-                fail(f'scale {st} {fmt} {fin} {z}: {r["marks"]} marks, their coverage against 1x {r["iou"]:.3f} (want 0.9), side-by-side pixel pairs that differ {r["pairs"]:.3f} (want 0.9)', s)
-            else:
-                print(f'scale {st:6} {fmt:4} {fin:6} {z}: {r["marks"]} marks cover what they cover at 1x ({r["iou"]:.3f}); {r["pairs"] * 100:.0f}% of side-by-side pixels differ (a finish scaled up from 1x would leave at most {100 // int(z[0]) + 1}%)')
-    # the test of the test: marks drawn at their 1x size into a 3x file, and a finish made at 1x and scaled up, fail it
-    s = spec(pg, 'swiss', '3:4', 'grain', 'full', 20)
-    r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z, true)', [s, '3x'])
-    if r['iou'] >= 0.9 or r['pairs'] >= 0.9:
-        fail(f'scale check: marks at 1x size and a finish scaled up from 1x passed it ({r})', s)
-    print(f'marks and finishes at the export size: {nsc} renders checked; marks at 1x size in a 3x file score {r["iou"]:.3f} and a finish scaled up from 1x {r["pairs"]:.3f}, both failing as they should')
 
     # Carried R16 (from R14): text over a full-size test photo (decoded at its full 3000 x 4000, not the grid) read on
     # pixels at 3x, every style, every role, measured and plated
@@ -275,6 +222,65 @@ def run(pg, fail):
         print(f'photo need at Print: has {n["has"]}, wants {n["wants"]} (cover rect {P["w"]:.0f} x {P["h"]:.0f} at Print scale)')
     print(f'photo at 3x over the full-size picture ({info["w"]} x {info["h"]}): {nfp} text items read on pixels ({meas} measured, not plated), none under spec 5; {time.time() - t1:.0f} s')
     print(f'export checks took {time.time() - t0:.0f} s')
+
+
+def strips(pg, fail):
+    """The export's view (src/engine/view.ts): a strip against the whole canvas, marks and finishes at the export size.
+    A part of its own since B4, so a change of the renderer runs these without the files, the paths and the photo."""
+    t0 = time.time()
+    # a strip-rendered export is pixel-identical to a single-canvas one, at 3x: every finish, every style, marks,
+    # the photocopy copier pass, a treated photo (ground, box, turned), a guard that puts an item back
+    t1 = time.time()
+    # R26: the Brutalist Grunge case moved from seed set 2 to 30, the first whose guard puts an item back now that R26
+    # changed every Brutalist Scene (seed set 2 no longer did, so the strips' guard rounds went untested)
+    cases = [('swiss', '9:16', 'clean', 'full', 0, None), ('pomo', 'A', 'grain', 'light', 1, None), ('brutal', '3:4', 'grunge', 'full', 30, None),
+             ('vapor', '9:16', 'vhs', 'light', 3, None), ('pomo', '9:16', 'glitch', 'full', 4, None), ('vapor', 'A', 'glitch', 'off', 5, None),
+             ('swiss', 'A', 'grain', 'off', 6, {'id': 'test-portrait', 'treatment': 'halftone', 'place': {'role': 'ground'}}),
+             ('brutal', '9:16', 'clean', 'light', 7, {'id': 'test-landscape', 'treatment': 'dither', 'place': {'role': 'box'}}),
+             ('swiss', '3:4', 'vhs', 'off', 8, {'id': 'test-portrait', 'treatment': 'threshold', 'place': {'role': 'disc'}}),
+             ('pomo', 'A', 'clean', 'off', 9, {'id': 'test-landscape', 'treatment': 'duotone', 'place': {'role': 'band'}}),
+             ('swiss', '9:16', 'clean', 'off', 10, {'id': 'test-portrait', 'treatment': 'mono', 'place': {'role': 'box'}})]
+    # a photocopy design with Grunge and full marks at 9:16
+    guard_case = pg.evaluate('() => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = "9:16"; x.mode = "light"; x.marks = "full"; x.finish = "grunge"; x.seeds = {layout: 7, colour: 8, graphic: 9, type: 10}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: "photocopy"}; x.params = {}; x.photo = null; return x; }')
+    specs = [spec(pg, *c) for c in cases] + [guard_case]
+    # R27: the Brutalist Grunge case in Heavy, the dialect seed set 30 drew at R26 (unpinned, the layout seed now draws Raw
+    # or Neo for it, whose guard puts nothing back)
+    specs[2]['pick'] = {**specs[2]['pick'], 'dialect': 'heavy'}
+    # a turned photo (the composition tilted): the treated box is drawn through the transform
+    turned = spec(pg, 'swiss', '3:4', 'clean', 'off', 11, {'id': 'test-portrait', 'treatment': 'posterise', 'place': {'role': 'box'}})
+    turned['params'] = {'layout.transform': 'tilt'}
+    specs.append(turned)
+    nstr = restored = 0
+    # (in the row gate every second one: the guard case at 2 and the turned photo, the last, among them)
+    for s in few_step(specs, 2):
+        r = pg.evaluate('([s]) => window.__rstr.export.stripsSame(s, "3x", 512)', [s])
+        nstr += 1
+        restored += r['restored']
+        print(f'strips 3x {s["style"]:6} {s["format"]:4} {s["finish"]:6} marks {s["marks"]:5} {(s["photo"] or {}).get("treatment") or "":9}: {r["w"]} x {r["h"]}, {r["strips"]} strips ({r["drawn"]} drawn), {r["diff"]} channel values differ (max {r["max"]}); one canvas {r["single"]:.0f} ms, strips {r["striped"]:.0f} ms; guard put back {r["restored"]}')
+        if r['diff'] != 0:
+            fail(f'strips 3x {s["style"]} {s["format"]} {s["finish"]}: {r["diff"]} channel values differ from the single canvas (max {r["max"]}), first rows {r["where"][:4]}', s)
+    if restored == 0:
+        fail('strips: no case had the guard put an item back, so its rounds over the strips were not tested')
+    print(f'strips: {nstr} designs at 3x drawn on one canvas and in strips, pixel-identical; {time.time() - t1:.0f} s')
+
+    # Carried R16 (from R7): marks and finishes drawn at the export size
+    nsc = 0
+    for i, (st, fmt, fin) in enumerate([('swiss', '3:4', 'grain'), ('brutal', '9:16', 'grunge'), ('vapor', 'A', 'grain'), ('pomo', '1:1', 'grunge')]):
+        for z in few_of(['2x', '3x'], i):
+            s = spec(pg, st, fmt, fin, 'full', 20 + i)
+            r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z)', [s, z])
+            nsc += 1
+            if r['marks'] == 0 or r['iou'] < 0.9 or r['pairs'] < 0.9:
+                fail(f'scale {st} {fmt} {fin} {z}: {r["marks"]} marks, their coverage against 1x {r["iou"]:.3f} (want 0.9), side-by-side pixel pairs that differ {r["pairs"]:.3f} (want 0.9)', s)
+            else:
+                print(f'scale {st:6} {fmt:4} {fin:6} {z}: {r["marks"]} marks cover what they cover at 1x ({r["iou"]:.3f}); {r["pairs"] * 100:.0f}% of side-by-side pixels differ (a finish scaled up from 1x would leave at most {100 // int(z[0]) + 1}%)')
+    # the test of the test: marks drawn at their 1x size into a 3x file, and a finish made at 1x and scaled up, fail it
+    s = spec(pg, 'swiss', '3:4', 'grain', 'full', 20)
+    r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z, true)', [s, '3x'])
+    if r['iou'] >= 0.9 or r['pairs'] >= 0.9:
+        fail(f'scale check: marks at 1x size and a finish scaled up from 1x passed it ({r})', s)
+    print(f'marks and finishes at the export size: {nsc} renders checked; marks at 1x size in a 3x file score {r["iou"]:.3f} and a finish scaled up from 1x {r["pairs"]:.3f}, both failing as they should')
+    print(f'strip checks took {time.time() - t0:.0f} s')
 
 
 def bench(b, url, fail, open_app):
