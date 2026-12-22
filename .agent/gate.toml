@@ -4,7 +4,10 @@
 
 [gate]
 # changed files that are only these need nothing; docs/design/pairings.md is in unit.map (a test reads it), so it does
-docs = ["**/*.md", "docs/**", "portfolio/**", ".agent/**", ".agents/**", ".claude/**", ".github/**", ".gitignore", "LICENSE"]
+docs = ["**/*.md", "docs/**", "portfolio/**", ".agent/**", ".agents/**", ".claude/**", ".github/**", ".gitignore", "LICENSE",
+  # the sheets and the bench tools: `npm run sheet` and a person's eyes test them, no script does
+  "tools/*sheet.py", "tools/sheet_lib.py", "tools/tune.py", "tools/refs.*", "tools/palettes.py", "tools/palette_counts.mjs",
+  "tools/r7pairings.py", "tools/finishbase.py", "tools/glitchbase.py"]
 # a change here runs the full unit suite (at small) and every smoke part: the toolchain, which can break anything
 force = ["package-lock.json", "vite.config.*", "vitest.config.*", "tsconfig.json"]
 # changed source files go to `vitest related`, which follows static imports; the test helpers are imported by the tests.
@@ -30,6 +33,7 @@ slow = []
 "index.html" = ["tests/literals.test.ts"]
 "public/*.js" = ["tests/random.test.ts"]
 "public/LICENSES.txt" = ["tests/library.test.ts"]
+"public/fonts/**" = ["tests/fonts.test.ts"]
 "package-lock.json" = ["tests/fonts.test.ts"]
 "tests/fixtures/v1-kept.json" = ["tests/layers.test.ts"]
 "tests/fixtures/v3-library-r29.json" = ["tests/moods.test.ts"]
@@ -54,6 +58,7 @@ timeout_minutes = 300
 [smoke.map]
 "public/LICENSES.txt" = []
 "public/sw.js" = ["fonts"]
+"public/fonts/**" = ["fonts"]
 "package.json" = ["e1"]
 "src/app/**" = ["app"]
 "src/engine/finish*.ts" = ["e3"]
@@ -107,6 +112,9 @@ timeout_minutes = 300
 "tools/tilescheck.py" = ["tiles"]
 "tools/finishcases.py" = ["e3"]
 "tools/keptpixels.py" = ["library"]
+"tests/fixtures/finish-r7.json" = ["e3"]
+"tests/fixtures/v1-kept.json" = ["library"]
+"tests/fixtures/*-pixels.json" = ["library"]
 
 [seed]
 # nothing beside GATE_TIER=small, which gate.py sets: tests/tier.ts and tools/common.py read it
