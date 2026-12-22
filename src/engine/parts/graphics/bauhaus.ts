@@ -36,8 +36,8 @@ function formTone(C: Record<string, string>, P: Form, name: string): Record<stri
   // the second mark colour is another than the form's own
   return { ...C, a: x, ink: C.ink.toLowerCase() === x.toLowerCase() ? C.a : C.ink };
 }
-/** Graphics that alternate two colours of the library's mixing (construct.ts `prepare`): in one colour the second is the ground, not a tint. */
-const TWO = ['squares', 'steps', 'elbow'];
+/** Constructed graphics that alternate two colours: in one colour the second is the ground, not the tint `prepare` would mix (construct.ts). */
+const TWO = ['squares', 'steps'];
 /** A Neue graphic in one colour on `bg` (spec 8.13: ground, ink and one accent, so no tint; review R33 M6). */
 const flat = (name: string, a: string, bg: string): Record<string, string> => ({ a, ink: TWO.includes(name) ? bg : a, bg });
 /** The salt of Neue's quiet roll, and the roll: about three designs in ten with a graphic cut a second in (tested). */
@@ -108,11 +108,11 @@ export const bauhausGraphics: GraphicsPart = {
     if (dr) {
       const accentHere = bh.accent === 'graphic';
       if (neue) {
-        // ground, ink and one accent, on one thing (spec 8.13): no plate in the accent, and no tint of the ink (an elbow
-        // in one role; `flat` below)
+        // ground, ink and one accent, on one thing (spec 8.13): no plate in the accent, and no tint of the ink (`flat`
+        // below; an elbow's two roles are both in its one colour)
         dr.reversed = false;
-        for (const k of dr.cuts) { if (k.role === 'accent') k.role = 'ink'; if (k.name === 'elbow') k.params = { ...k.params, roles: 1 }; }
-        if (dr.first === 'elbow' && !accentHere) { dr.params = { ...dr.params, roles: 1 }; inert.push(paramKey('elbow', 'roles')); }
+        for (const k of dr.cuts) { if (k.role === 'accent') k.role = 'ink'; if (k.name === 'elbow') k.params = { ...k.params, oneInk: 1 }; }
+        if (dr.first === 'elbow' && !accentHere) { dr.params = { ...dr.params, oneInk: 1 }; inert.push(paramKey('elbow', 'roles')); }
       }
       const first = (C: Record<string, string>, name: string) => name === 'trio' ? { ...formColours(P), bg: C.bg } :
         neue ? (accentHere && P.accent !== P.ink ? { ...C, a: P.accent, ink: P.ink, bg: P.ground } : flat(name, P.ink, P.ground)) : formTone(C, P, name);
