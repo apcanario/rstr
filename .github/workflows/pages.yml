@@ -47,18 +47,16 @@ jobs:
       - run: python3 tools/fetch_fonts.py --from npm
       - run: npx tsc --noEmit
       # the row gate (GATE_TIER=small) over everything since the last commit this workflow deployed, so a push whose run
-      # failed or was cancelled is still tested by the next one; the full counts run nightly (full-nightly.yml)
+      # failed or was cancelled is still tested by the next one; the full counts run nightly (full-nightly.yml).
+      # No such commit in the clone (a failed call, a force push): the base is the empty tree, so every part runs, at small
       - name: Gate
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
         run: |
-          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)
-          for c in "$base" "$BEFORE" HEAD^; do
-            if [ -n "$c" ] && git cat-file -e "$c^{commit}" 2>/dev/null; then break; fi
-          done
-          echo "gate base: $c"
-          python3 .agent/gate.py run --base "$c"
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=""
+          if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD; then base=$(git hash-object -t tree /dev/null); fi
+          echo "gate base: $base"
+          python3 .agent/gate.py run --base "$base"
       - run: npx vite build
       - uses: actions/upload-pages-artifact@v3
         with:

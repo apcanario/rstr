@@ -17,5 +17,5 @@ export const floor = (full: number, small = 0): number => (FULL ? full : Math.mi
  * so a short run starts at 40, at the last level alone and then the mixed lists.
  */
 export const LISTS = FULL ? 0 : 40;
-/** Every k-th of a list of cases at small, from `from`; all of them at full. */
-export const some = <T>(cases: readonly T[], k: number, from = 0): T[] => (FULL ? [...cases] : cases.filter((_, i) => i % k === from % k));
+/** Every k-th of a list of cases at small, from `from`, and at least one of a list that is not empty; all of them at full. */
+export const some = <T>(cases: readonly T[], k: number, from = 0): T[] => (FULL ? [...cases] : cases.filter((_, i) => i % k === (from % k) % Math.max(1, Math.min(k, cases.length))));

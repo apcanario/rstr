@@ -210,8 +210,8 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
   test('one word per line up to four words: always at normal and oversize where the area holds the lines, with every core display face; in 70% of all such designs off the edge (review R8 E1)', () => {
     const core = PAIRINGS.brutal.filter((p) => isCoreFace(p.display)).map((p) => p.id);
     const by = new Map<string, [number, number]>();
-    let all = 0, kept = 0;
-    for (const pairing of core) for (const s of specs({ styles: ['brutal'], n: seeds(200), variants: 'cycle', pick: { pairing, dialect: 'heavy' } })) {
+    let all = 0, kept = 0, bound = 0;
+    for (const pairing of core) for (const s of specs({ styles: ['brutal'], n: seeds(200, 40), variants: 'cycle', pick: { pairing, dialect: 'heavy' } })) {
       const tt = slotsOf(s.text).title, words = tt.v.trim().split(/\s+/).filter(Boolean).length;
       if (words < 2 || words > 4 || tt.v.includes('\n') || !tt.on) continue;
       const sc = solve(s, stubMeasure).scene;
@@ -226,11 +226,14 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
       // where words join at normal or oversize, height bound: the band is thin (1.2 x 9% of the width) or absent
       // (the exposed grid's graphic sits in a cell beside the table, not in a band under the title, R26)
       if (plan.size !== 'small' && !one && !plan.titleUp && plan.frame !== 'cells') {
+        bound++;
         const g = plan.boxes.graphic;
         expect(g ? g.h : 0, `${k} ${s.format} ${pairing} ${JSON.stringify(s.seeds)}: ${ts.map((t) => t.runs[0].s).join(' / ')}`).toBeLessThanOrEqual(Math.round(sc.w * 0.09 * 1.2) + 1);
       }
     }
     console.log(`R8 one word per line: ${kept} of ${all}; ${[...by].sort().map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`);
+    // the rule above met its case (none of the first 7 seed sets has one: 40 at small)
+    expect(bound).toBeGreaterThan(0);
     if (FULL) expect(kept / all).toBeGreaterThanOrEqual(0.7);
   }, 180000);
   // R21: with 27 pairings one stub width (title-up, 1:1, seed set 6) sets a line at 59.3 px; the bar went from 60 to 56

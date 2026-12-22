@@ -14,7 +14,9 @@ force = ["package-lock.json", "vite.config.*", "vitest.config.*", "tsconfig.json
 # package.json is one of vitest's own forceRerunTriggers: a change there runs every test file
 source = ["src/**", "tests/*.ts", "package.json"]
 # hashed into every part's fingerprint: what the build and the smoke read beside src/
-shared = ["index.html", "public/**", "tools/smoke.py", "tools/common.py", "tools/*check.py", "tools/finishcases.py", "tools/keptpixels.py", "tests/fixtures/**"]
+shared = ["index.html", "public/**", "tools/smoke.py", "tools/common.py", "tools/*check.py", "tools/finishcases.py", "tools/keptpixels.py", "tests/fixtures/**",
+  # what a unit test reads by its path (unit.map): in the fingerprint, so a second edit is not called green
+  "tools/fetch_fonts.py", "tools/fontsource.py", "docs/design/pairings.md"]
 
 [unit]
 typecheck = "npx tsc --noEmit"
@@ -62,14 +64,28 @@ timeout_minutes = 300
 "package.json" = ["e1"]
 "src/app/**" = ["app"]
 "src/engine/finish*.ts" = ["e3"]
-"src/engine/pixels.ts" = ["e3"]
 "src/engine/export.ts" = ["export"]
 "src/engine/png.ts" = ["export"]
+# what draws through the view of an export (view.ts): only the export part compares a strip with the whole canvas.
+# A file has the parts of every line it matches, so these come beside the lines below. A new file that imports view.ts
+# gets a line here
+"src/engine/view.ts" = ["e1", "export"]
+"src/engine/paint.ts" = ["e1", "export"]
+"src/engine/formats.ts" = ["e1", "export"]
+"src/engine/finish.ts" = ["export"]
+"src/engine/pixels.ts" = ["export", "e3"]
+"src/engine/treat.ts" = ["export", "e5"]
+"src/engine/graphics/copier.ts" = ["export"]
+"src/engine/graphics/grid.ts" = ["export"]
+"src/engine/graphics/horizon.ts" = ["export"]
+"src/engine/graphics/mountains.ts" = ["export"]
+"src/engine/graphics/sphere.ts" = ["export"]
+"src/engine/graphics/stars.ts" = ["export"]
+"src/engine/graphics/tunnel.ts" = ["export"]
 "src/engine/preview.ts" = ["app"]
 "src/engine/advanced.ts" = ["e4"]
 "src/engine/controls.ts" = ["e4"]
 "src/engine/photo*.ts" = ["e5"]
-"src/engine/treat.ts" = ["e5"]
 "src/photos.ts" = ["app"]
 "src/engine/logo*.ts" = ["logo"]
 "src/engine/svg.ts" = ["logo"]
