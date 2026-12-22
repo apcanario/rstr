@@ -16,9 +16,7 @@ Review R29 M2: none of the 672 has a hand-picked palette, the case `choosePalett
 holds every own palette of each style picked by hand on one Kept design of that style (its first 3:4 one), light and
 dark (88 designs), hashed on the same build before R29; smoke's `library` part compares them as it does the 672.
 
-The hashes hold for one way of drawing (tools/common.py, BROWSER_ARGS). RENDERER is the hash of a small fixed canvas
-that no code of the app touches: when a browser draws it otherwise, the check fails and says so first, so that a new
-browser is not taken for a change of the app. docs/RUN.md, section 1, says what to do then.
+The hashes hold for one way of drawing; tools/renderers.py knows the others and what each draws otherwise.
 
   python3 tools/keptpixels.py --write-own PATH [--dist DIR]   record the own-palette picks of the build in DIR
 """
@@ -29,28 +27,7 @@ import fontcheck
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'v1-kept.json')
 HASHES = os.path.join(ROOT, 'tests', 'fixtures', 'kept-pixels.json')
 OWN = os.path.join(ROOT, 'tests', 'fixtures', 'own-palette-pixels.json')
-
-
-# shapes, a gradient, a blur and a word in a bundled core font, drawn by the page's own canvas
-RENDERER = 'bc08673f'
-PROBE = '''async () => { await document.fonts.load('700 48px "Inter Tight"');
-  const c = new OffscreenCanvas(400, 200), x = c.getContext('2d', {willReadFrequently: true});
-  const g = x.createLinearGradient(0, 0, 200, 170); g.addColorStop(0, '#123456'); g.addColorStop(1, '#fedcba');
-  x.fillStyle = g; x.fillRect(0, 0, 200, 200); x.fillStyle = '#c33'; x.fillRect(210.5, 10.25, 90, 70);
-  x.beginPath(); x.arc(330.3, 128.7, 60, 0, 7); x.fill(); x.filter = 'blur(3px)'; x.fillRect(220, 110, 50, 50); x.filter = 'none';
-  x.fillStyle = '#000'; x.font = '700 48px "Inter Tight"'; x.fillText('Signal', 10.3, 90.4); x.rotate(0.1); x.fillText('noise', 30.7, 150.2);
-  const d = x.getImageData(0, 0, 400, 200).data; let h = 2166136261;
-  for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); }
-  return (h >>> 0).toString(16); }'''
-
-
-def renderer(pg, fail):
-    """Does this browser draw as the one that recorded the hashes? If not, a failure of its own, never a pass."""
-    got = pg.evaluate(PROBE)
-    if got != RENDERER:
-        fail(f'kept pixels: this browser ({pg.context.browser.version}) draws a fixed test canvas otherwise than the one that recorded '
-             f'the hashes ({RENDERER} -> {got}), so the hashes below prove nothing about the app. docs/RUN.md, section 1: "When the browser moves"')
-    return got
+STYLES = ('swiss', 'pomo', 'brutal', 'vapor')   # the styles of the fixtures
 
 
 def own_specs(pg):
@@ -65,12 +42,13 @@ def own_specs(pg):
     return out
 
 
-def compare_own(pg, fail):
+def compare_own(pg, fail, other=None):
     """Smoke: the own-palette picks against their recorded hashes (review R29 M2)."""
     t0 = time.time()
     rec = json.load(open(OWN))
+    want = {**dict(enumerate(rec['hashes'])), **(other or {})}   # `other`: this renderer's, tools/renderers.py
     got = [(i, pg.evaluate('(s) => window.__rstr.pixels(s)', s)) for i, s in few_step(list(enumerate(rec['specs'])), 7)]
-    off = [i for i, h in got if h != rec['hashes'][i]]
+    off = [i for i, h in got if h != want[i]]
     for i in off[:10]:
         fail(f'own palette pixels: {rec["specs"][i]["style"]} {rec["specs"][i]["pick"]["palette"]} {rec["specs"][i]["mode"]} draws other pixels than before R29', rec['specs'][i])
     print(f'own palette pixels: {len(got) - len(off)} of {len(got)} hand-picked own palettes draw the same pixels as before R29 ({time.time() - t0:.0f} s)')
@@ -83,15 +61,15 @@ def hashes(pg, step=False):
     return [(i, pg.evaluate('(s) => window.__rstr.pixels(s)', s)) for i, s in (few_step(specs, 13) if step else specs)]
 
 
-def compare(pg, fail):
+def compare(pg, fail, other=None):
     """Smoke: the fixture's designs against the recorded hashes; one fail line per design that differs."""
     t0 = time.time()
-    renderer(pg, fail)
     want = json.load(open(HASHES))['hashes']
     got = dict(hashes(pg, step=True))
     held = len(json.load(open(FIXTURE)))
     if len(want) != held:
         fail(f'kept pixels: {held} designs in the fixture, {len(want)} recorded')
+    want = {**dict(enumerate(want)), **(other or {})}   # `other`: this renderer's, tools/renderers.py
     off = [i for i, h in got.items() if h != want[i]]
     for i in off[:10]:
         fail(f'kept pixels: design {i} of the Kept fixture draws other pixels than before R29 ({want[i]} -> {got[i]})')
@@ -101,7 +79,7 @@ def compare(pg, fail):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dist', help='the folder of a build; default dist/')
+    ap.add_argument('--dist')
     ap.add_argument('--write')
     ap.add_argument('--write-own')
     a = ap.parse_args()
@@ -118,8 +96,10 @@ def main():
             json.dump({'from': 'build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels', 'hashes': [h for _, h in hashes(pg)]}, open(a.write, 'w'), indent=0)
             print('wrote', a.write)
         else:
-            compare(pg, fails.append)
-            compare_own(pg, lambda m, s=None: fails.append(m))
+            import renderers
+            other = renderers.changes(pg, fails.append)
+            compare(pg, fails.append, other['kept'])
+            compare_own(pg, lambda m, s=None: fails.append(m), other['own'])
         fails += errors
     for f in fails:
         print('FAIL', f)

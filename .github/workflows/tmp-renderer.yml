@@ -11,14 +11,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, ubuntu-26.04]
         tier: [small]
-        part: [a, b, c, d]
+        part: [a, b, c, d, e, f, g]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -35,6 +36,7 @@ jobs:
           GATE_TIER: ${{ matrix.tier }}
         run: |
           npx vite build
-          gcc -O1 -o /tmp/cpu tools/tmp_cpu.c && /tmp/cpu
-          python3 tools/tmp_probe.py compare
-          echo "RESULT $(grep -m1 'model name' /proc/cpuinfo)"
+          git worktree add -q --detach ../ref 48acc64
+          (cd ../ref && ln -s "$GITHUB_WORKSPACE/node_modules" node_modules && cp -r "$GITHUB_WORKSPACE/public/fonts/gf" public/fonts/gf && npx vite build)
+          echo "RESULT cpu $(grep -m1 'model name' /proc/cpuinfo)"
+          python3 tools/renderers.py --reference ../ref/dist --name probe --print | sed 's/^/RESULT /'
