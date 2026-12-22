@@ -17,7 +17,7 @@ import { choice, layoutPicker, sizeControl, withDrawn, type Control, type Ranged
 import { moodLayoutsOf } from '../../../data/moods';
 import type { Dialect, Slot } from '../../spec';
 import {
-  BAR, BH_DIALECTS, BH_LAYOUTS, BH_LAYOUTS_OF, BH_MARGIN, DESSAU_TEXT, NEUE_GRAPHICS, NEUE_TEXT, TURN_SHARE, bauhausDialectOf, restNeed, titleChars, turnLength,
+  BAR, BH_DIALECTS, BH_LAYOUTS, BH_LAYOUTS_OF, BH_MARGIN, DESSAU_TEXT, NEUE_GRAPHICS, NEUE_TEXT, TURN_ROLL, bauhausDialectOf, restNeed, titleChars, turnLength,
   type BarRole, type BhBar, type BhForm, type BhPlan,
 } from '../shared/bauhaus';
 
@@ -45,12 +45,14 @@ const has = (c: PartCtx, s: Slot) => (s === 'info' ? c.tx.info.on && c.tx.info.v
 interface Base {
   d: Dialect; name: string; W: number; H: number; M: number; G: number; top: number; bot: number;
   b: number; B2: number; S: number; subK: number; size: SizeClass; turn: Slot | null;
+  /** The design has a photo (Neue: the layout keeps a box that holds it). */
+  photo: boolean;
 }
 
 function start(c: PartCtx, d: Dialect, name: string, b: number, size: SizeClass, S: number, subK: number, turn: Slot | null): Base {
   const { W, H, story } = c, M = marginOf(c), G = r2(W * 0.03);
   const top = story ? Math.max(c.top, M) : M, bot = (story ? Math.min(1600, H - M) : H - M) - c.keep;
-  return { d, name, W, H, M, G, top, bot, b, B2: Math.min(r2((BAR.max * W) / 1080), 2 * b), S, subK, size, turn };
+  return { d, name, W, H, M, G, top, bot, b, B2: Math.min(r2((BAR.max * W) / 1080), 2 * b), S, subK, size, turn, photo: !!photoOf(c.spec.photo?.id) };
 }
 function plan0(B: Base, page: Rect = { x: 0, y: 0, w: B.W, h: B.H }): Plan {
   const p = basePlan(B.name, page, B.M);
@@ -69,10 +71,13 @@ function finish(p: Plan, bh: Omit<BhPlan, 'text' | 'subK' | 'quiet'>, B: Base): 
 /** The rest box with the turned item's strip cut from its right side, where the strip holds it on two lines. */
 function carveTurn(c: PartCtx, B: Base, rest: Rect): { rest: Rect; turn: Slot | null; turnBox?: Rect } {
   if (!B.turn) return { rest, turn: null };
-  const sw = r2(B.S * 2.5), len = turnLength(c.tx, B.turn, B.S);
-  if (rest.w - sw - B.G < B.W * 0.4 || len / 2 > rest.h - B.S) return { rest, turn: null };
+  const sw = stripW(B.S);
+  if (rest.w - sw - B.G < B.W * 0.4 || !stripHolds(c, B.turn, B.S, rest.h)) return { rest, turn: null };
   return { rest: { ...rest, w: rest.w - sw - B.G }, turn: B.turn, turnBox: { x: rest.x + rest.w - sw, y: rest.y, w: sw, h: rest.h } };
 }
+/** A turned item's strip at text size S: its width, and whether a strip `h` deep holds the item on two lines. */
+const stripW = (S: number) => r2(S * 2.5);
+const stripHolds = (c: PartCtx, slot: Slot, S: number, h: number) => turnLength(c.tx, slot, S) / 2 <= h - S;
 /** The rest box's depth: the layers' need at that width, or the turned item's length on two lines where that is more. */
 function restH(c: PartCtx, B: Base, w: number): number {
   const need = restNeed(c.tx, B.turn ? w - B.S * 2.5 - B.G : w, B.S, B.d, B.subK, B.turn);
@@ -187,11 +192,13 @@ function diagonalPlan(c: PartCtx, B: Base): Plan | null {
   const rot = (dir * Math.PI) / 4, top = c.story ? 260 : 0, bot = c.story ? 1600 : H;
   const cx = W / 2, cy = (top + bot) / 2, m = Math.round(M * 0.75);
   const S = { x0: m, x1: W - m, y0: top + m, y1: bot - m }, ALL = { x0: 0, x1: W, y0: 0, y1: H };
-  const th = r2(W * tk);
+  // on a page deeper than wide the title and its band grow with the depth, and the bar runs nearer the middle, so the
+  // page is not left empty under a small composition (review R33 M2)
+  const deep = Math.max(1, Math.min(1.45, (bot - top) / W)), th = r2(W * tk * deep);
   const fs = r2(Math.min(th, W * 0.15)), fs2 = r2(W * 0.12);
   let need = restNeed(c.tx, W * 0.5, B.S, B.d, B.subK, null), R: [number, number] = [0, 0];
   // the bands centred on the middle of the page, the bar a little off it
-  const ybOf = () => r2(-(th + 2 * G + B2 + need) / 2 + G + th + at * W * 0.04);
+  const ybOf = () => r2((-(th + 2 * G + B2 + need) / 2 + G + th) * (deep > 1 ? 0.5 : 1) + at * W * 0.04);
   let yb = ybOf();
   for (let i = 0; i < 3; i++) {
     yb = ybOf();
@@ -218,7 +225,7 @@ function diagonalPlan(c: PartCtx, B: Base): Plan | null {
   p.boxes.title = { x: T[0], y: yb - G - th, w: Math.max(1, tw), h: th };
   const rest: Rect = { x: R[0], y: yb + B2 + G, w: Math.max(1, rw), h: need };
   p.boxes.text = { x: Math.min(T[0], R[0]), y: yb - G - th, w: Math.max(T[1], R[1]) - Math.min(T[0], R[0]), h: th + G + B2 + G + need };
-  return finish(p, { bars, forms, rest, restFrom: 'top', titleAlign: 'bottom', turn: null, accent: 'bar' }, { ...B, turn: null });
+  return finish(p, { bars, forms, rest, restFrom: 'top', titleAlign: 'bottom', titleGrow: deep, turn: null, accent: 'bar' }, { ...B, turn: null });
 }
 
 function columnPlan(c: PartCtx, B: Base): Plan | null {
@@ -246,8 +253,17 @@ function columnPlan(c: PartCtx, B: Base): Plan | null {
 
 // ------------------------------------------------------------------------------------------------------------------ Neue
 
+/** Whether a library graphic is drawn in the plan's graphic box: the Elements filter leaves one, or one is picked by hand. */
+const drawsGraphic = (c: PartCtx) => allowedOf(c.spec.pick.elements, NEUE_GRAPHICS).length > 0 || (!!c.spec.pick.motif && NEUE_GRAPHICS.includes(c.spec.pick.motif));
+/** Neue's accent is on one thing (spec 8.13): the bar, wherever no graphic is seen to carry it (none drawn, or the photo over it; review R33 M13). */
+const barRole = (c: PartCtx, B: Base, box: Rect | undefined, role: BarRole): BarRole => (box && !B.photo && drawsGraphic(c) ? role : 'accent');
+/** A box the photo is placed in as it stands (photo.ts `photoSpot`: 6% of the page, 0.18 of the width on its short side). */
+const holdsPhoto = (B: Base, r: Rect) => r.w * r.h >= 0.06 * B.W * B.H && Math.min(r.w, r.h) >= 0.18 * B.W;
+/** The least depth of the box `rule` and `list` keep for the photo, a share of the height. */
+const PHOTO_H = 0.2;
+
 function axisPlan(c: PartCtx, B: Base): Plan {
-  const { W, H, M, G, top, b } = B;
+  const { W, H, M, G, S, top, b } = B;
   const side = c.cand(['left', 'right'] as const, 'left'), acc = c.cand(['bar', 'disc'] as const, 'bar'), dk = c.cand([0.16, 0.2, 0.24], 0.2);
   const ax = side === 'left' ? r2(W / 3) : r2((2 * W) / 3);
   const p = plan0(B);
@@ -267,91 +283,102 @@ function axisPlan(c: PartCtx, B: Base): Plan {
   }
   p.boxes.title = { x: ax + b + G, y: top, w: W - M - (ax + b + G), h: B.bot - top };
   const rest: Rect = { x: ax + b + G, y: top, w: W - M - (ax + b + G), h: B.bot - top };
-  return finish(p, { bars, forms: [], rest, restFrom: 'top', titleAlign: 'top', turn: null, axis: { x: ax, w: b, leftTop }, accent: disc ? 'graphic' : 'bar' }, { ...B, turn: null });
+  // the turned item runs up the axis from the foot, on the caption's side: the caption where there is one, since a level
+  // caption would stand in the same place
+  const slot: Slot | null = B.turn ? (has(c, 'caption') ? 'caption' : B.turn) : null, sw = stripW(S), sh = slot ? r2(Math.min(B.bot - leftTop, (B.bot - top) * 0.6)) : 0;
+  const turn = slot && stripHolds(c, slot, S, (B.bot - top) * 0.4) ? slot : null;
+  return finish(p, { bars, forms: [], rest, restFrom: 'top', titleAlign: 'top', turn, turnBox: turn ? { x: ax - G - sw, y: B.bot - sh, w: sw, h: sh } : undefined, axis: { x: ax, w: b, leftTop }, accent: disc ? 'graphic' : 'bar' }, B);
 }
 
 function rulePlan(c: PartCtx, B: Base, name = 'rule'): Plan | null {
   const { W, H, M, G, top, bot, B2 } = B;
   const at = c.cand([0.3, 0.4, 0.5, 0.6, 0.7], 0.5), side = c.cand(['left', 'right'] as const, 'left'), short = c.cand([0.1, 0.2, 0.3], 0.2);
-  const role = c.cand(['accent', 'ink'] as const, 'ink'), gx = c.cand([0.4, 0.5, 0.6], 0.5);
+  const role0 = c.cand(['accent', 'ink'] as const, 'ink'), gx = c.cand([0.4, 0.5, 0.6], 0.5);
   const need = restH(c, B, W - 2 * M), tmin = titleMin(c, B);
-  const lo = top + tmin + G, hi = bot - need - B2 - G - (need ? G : 0);
+  // with a photo the rule goes up as far as it must, so a box that holds the photo is left at the foot (review R33 E1)
+  const keep = B.photo ? r2(H * PHOTO_H) + 2 * G : 0;
+  const lo = top + tmin + G, hi = bot - need - B2 - G - (need ? G : 0) - keep;
   if (hi < lo && !c.fallback) return null;
   const yr = r2(Math.max(lo, Math.min(hi, top + (bot - top) * at)));
   const p = plan0({ ...B, name });
-  const bars: BhBar[] = [bar(side === 'left' ? { x: -2, y: yr, w: W + 2 - r2(W * short), h: B2 } : { x: r2(W * short), y: yr, w: W + 2 - r2(W * short), h: B2 }, role)];
   p.boxes.title = { x: M, y: top, w: W - 2 * M, h: yr - G - top };
   const rest0 = { x: M, y: yr + B2 + G, w: W - 2 * M, h: need };
   const t = carveTurn(c, B, rest0);
-  const g0 = rest0.y + need + 2 * G, gh = Math.min(bot - g0, H * 0.3);
+  const g0 = rest0.y + need + 2 * G, gh = Math.min(bot - g0, H * (B.photo ? 0.4 : 0.3));
   if (gh >= H * gmin(c, 0.12)) p.boxes.graphic = { x: r2(W * gx), y: g0, w: W - M - r2(W * gx), h: gh };
+  if (B.photo && !c.fallback && !(p.boxes.graphic && holdsPhoto(B, p.boxes.graphic))) return null;
+  const role = barRole(c, B, p.boxes.graphic, role0);
+  const bars: BhBar[] = [bar(side === 'left' ? { x: -2, y: yr, w: W + 2 - r2(W * short), h: B2 } : { x: r2(W * short), y: yr, w: W + 2 - r2(W * short), h: B2 }, role)];
   return finish(p, { bars, forms: [], rest: t.rest, restFrom: 'top', titleAlign: 'bottom', turn: t.turn, turnBox: t.turnBox, accent: role === 'accent' ? 'bar' : 'graphic' }, B);
 }
 
 function listPlan(c: PartCtx, B: Base): Plan | null {
   const { W, H, M, G, top, bot, B2, S } = B;
-  const head = c.cand([true, false], true), th = c.cand([0.22, 0.3, 0.38], 0.3), role = c.cand(['ink', 'accent'] as const, 'ink'), bleedL = c.cand([true, false], true);
+  const head = c.cand([true, false], true), th = c.cand([0.22, 0.3, 0.38], 0.3), role0 = c.cand(['ink', 'accent'] as const, 'ink'), bleedL = c.cand([true, false], true);
   const pairs = c.tx.info.on ? c.tx.info.v.slice(0, 3).filter((x) => x.k.trim() || x.v.trim()) : [];
   if (!pairs.length) return rulePlan(c, B);
   const pitch = r2(S * 2.1), listH = B2 + r2(S * 0.6) + pairs.length * pitch;
   const p = plan0(B);
   const tab = r2(M + (W - 2 * M) * 0.36);
+  const tb = r2((bot - top) * th), listY = head ? top + tb + G : top;
+  // the turned item up the left margin, in the free field under the rows; the other layers start right of its strip
+  const f0 = listY + listH + G, f1 = head ? bot : bot - tb - G, sw = stripW(S);
+  const turn = B.turn && stripHolds(c, B.turn, S, f1 - f0) ? B.turn : null, rx = turn ? M + sw + G : M;
   const restTx = { ...c.tx, info: { ...c.tx.info, on: false } };
-  const capNeed = restNeed({ ...restTx, subtitle: { ...restTx.subtitle, on: !head && restTx.subtitle.on } }, W - 2 * M, S, B.d, B.subK, null);
-  let listY: number, rest: Rect, gTop: number, gBot: number;
-  if (head) {
-    const tb = r2((bot - top) * th);
-    p.boxes.title = { x: M, y: top, w: W - 2 * M, h: tb };
-    listY = top + tb + G;
-    rest = { x: M, y: bot - capNeed, w: W - 2 * M, h: capNeed };
-    gTop = listY + listH + 2 * G; gBot = rest.y - 2 * G;
-  } else {
-    listY = top;
-    rest = { x: M, y: top + listH + G, w: W - 2 * M, h: capNeed };
-    const tb = r2((bot - top) * th);
-    p.boxes.title = { x: M, y: bot - tb, w: W - 2 * M, h: tb };
-    gTop = rest.y + capNeed + 2 * G; gBot = bot - tb - 2 * G;
-  }
+  const capNeed = restNeed({ ...restTx, subtitle: { ...restTx.subtitle, on: !head && restTx.subtitle.on } }, W - M - rx, S, B.d, B.subK, turn);
+  const rest: Rect = { x: rx, y: head ? bot - capNeed : f0, w: W - M - rx, h: capNeed };
+  p.boxes.title = { x: M, y: head ? top : bot - tb, w: W - 2 * M, h: tb };
+  const gTop = head ? listY + listH + 2 * G : rest.y + capNeed + 2 * G, gBot = head ? rest.y - 2 * G : bot - tb - 2 * G;
   if (listY + listH > bot || (head ? rest.y < listY + listH + G : rest.y + rest.h > bot - (bot - top) * th)) { if (!c.fallback) return null; }
+  if (gBot - gTop >= H * 0.12) p.boxes.graphic = { x: r2(W * 0.45), y: gTop, w: W - M - r2(W * 0.45), h: Math.min(gBot - gTop, H * (B.photo ? 0.4 : 0.28)) };
+  if (B.photo && !c.fallback && !(p.boxes.graphic && holdsPhoto(B, p.boxes.graphic))) return null;
+  const role = barRole(c, B, p.boxes.graphic, role0);
   const bars: BhBar[] = [bar({ x: bleedL ? -2 : M, y: listY, w: bleedL ? W - M + 2 : W - M + 2 - M, h: B2 }, role)];
-  if (gBot - gTop >= H * 0.12) p.boxes.graphic = { x: r2(W * 0.45), y: gTop, w: W - M - r2(W * 0.45), h: Math.min(gBot - gTop, H * 0.28) };
   p.size = head ? 'small' : 'normal';
-  return finish(p, { bars, forms: [], rest, restFrom: head ? 'bottom' : 'top', titleAlign: head ? 'top' : 'bottom', turn: null, list: { r: { x: M, y: listY + B2 + r2(S * 0.6), w: W - 2 * M, h: pairs.length * pitch }, tab }, flow: head, accent: role === 'accent' ? 'bar' : 'graphic' }, { ...B, turn: null });
+  return finish(p, { bars, forms: [], rest, restFrom: head ? 'bottom' : 'top', titleAlign: head ? 'top' : 'bottom', turn, turnBox: turn ? { x: M, y: f0, w: sw, h: f1 - f0 } : undefined, list: { r: { x: M, y: listY + B2 + r2(S * 0.6), w: W - 2 * M, h: pairs.length * pitch }, tab }, flow: head, accent: role === 'accent' ? 'bar' : 'graphic' }, B);
 }
 
 function typophotoPlan(c: PartCtx, B: Base): Plan | null {
-  const { W, H, M, G, top, bot, B2 } = B;
+  const { W, H, M, G, S, top, bot, B2 } = B;
   const disc = c.cand([true, false], false), pk = c.cand([0.4, 0.5, 0.6, 0.7], 0.5), ak = c.cand([0.8, 1, 1.25], 1), side = c.cand(['left', 'right'] as const, 'left');
   const barAt = c.cand([0.4, 0.55, 0.7], 0.55);
-  const photo = !!photoOf(c.spec.photo?.id), any = allowedOf(c.spec.pick.elements, NEUE_GRAPHICS).length > 0 || (!!c.spec.pick.motif && NEUE_GRAPHICS.includes(c.spec.pick.motif));
-  if (!photo && !any) return axisPlan(c, { ...B, name: 'axis' });
-  // the picture box: no more than 40% of the page, so the page keeps its bare ground (spec 8.13)
-  let pw = r2(W * pk), ph = r2(disc ? pw : pw * ak);
-  const cap = Math.sqrt((0.4 * W * H) / (pw * ph));
-  if (cap < 1) { pw = r2(pw * cap); ph = r2(ph * cap); }
-  const beside = W - 2 * M - pw - G;
-  const restBeside = beside >= W * 0.36;
-  const need = restNeed(c.tx, restBeside ? beside : W - 2 * M, B.S, B.d, B.subK, null), tmin = titleMin(c, B);
-  const avail = bot - top - tmin - B2 / 2 - 2 * G - (restBeside ? 0 : need + G);
-  if (ph > avail) { const k = avail / ph; pw = r2(pw * k); ph = r2(ph * k); }
-  if (pw < W * 0.3 && !c.fallback) return null;
-  const pic: Rect = { x: side === 'left' ? M : W - M - pw, y: top, w: pw, h: ph };
-  const p = plan0(B);
-  p.boxes.graphic = pic;
-  // one accent bar over the picture's lower edge, from the page's edge on the picture's side
-  const by = r2(pic.y + ph - B2 / 2);
-  const bars: BhBar[] = [bar(side === 'left' ? { x: -2, y: by, w: pic.x + pw * barAt + 2, h: B2 } : { x: pic.x + pw * (1 - barAt), y: by, w: W + 2 - (pic.x + pw * (1 - barAt)), h: B2 }, 'accent')];
-  const ty = by + B2 + G;
-  let rest: Rect;
-  if (restBeside) {
-    const rx = side === 'left' ? pic.x + pw + G : M;
-    rest = { x: rx, y: top, w: beside, h: Math.min(Math.max(need, 1), by - G - top) };
-    p.boxes.title = { x: side === 'left' ? pic.x : M, y: ty, w: side === 'left' ? W - M - pic.x : W - 2 * M, h: bot - ty };
-  } else {
-    rest = { x: M, y: bot - need, w: W - 2 * M, h: need };
-    p.boxes.title = { x: side === 'left' ? pic.x : M, y: ty, w: side === 'left' ? W - M - pic.x : W - 2 * M, h: rest.y - G - ty };
-  }
-  return finish(p, { bars, forms: [], rest, restFrom: 'top', titleAlign: 'top', turn: null, disc, accent: 'bar' }, { ...B, turn: null });
+  if (!B.photo && !drawsGraphic(c)) return axisPlan(c, { ...B, name: 'axis' });
+  const tmin = titleMin(c, B), wmin = r2(W * 0.4), sw = stripW(S);
+  /** The page with `turn` set up the picture's inner side (null: every layer level), or null where it does not fit. */
+  const build = (turn: Slot | null): Plan | null => {
+    // the picture box: no more than 40% of the page, so the page keeps its bare ground (spec 8.13)
+    let pw = r2(W * pk), ph = r2(disc ? pw : pw * ak);
+    const cap = Math.sqrt((0.4 * W * H) / (pw * ph));
+    if (cap < 1) { pw = r2(pw * cap); ph = r2(ph * cap); }
+    // the layers beside the picture where its inner side leaves them room, else under it
+    const st = turn ? sw + G : 0, beside = W - 2 * M - pw - G - st, restBeside = beside >= W * 0.36;
+    const need = restNeed(c.tx, restBeside ? beside : W - 2 * M, S, B.d, B.subK, turn);
+    const avail = bot - top - tmin - B2 / 2 - 2 * G - (restBeside ? 0 : need + G);
+    // a shallow page takes the picture smaller, never under 40% of the width (spec 8.13, review R33 M4); a rectangle
+    // then gives up depth, to a wide format at the least
+    if (ph > avail) { const k = avail / ph; pw = Math.max(r2(pw * k), wmin); ph = disc ? pw : r2(Math.min(avail, pw * ak)); }
+    if ((pw < wmin || ph > avail || ph < pw * 0.6) && !c.fallback) return null;
+    if (c.fallback && ph > avail) { ph = Math.max(r2(W * 0.2), r2(avail)); if (disc) pw = ph; }
+    const pic: Rect = { x: side === 'left' ? M : W - M - pw, y: top, w: pw, h: ph };
+    const p = plan0(B);
+    p.boxes.graphic = pic;
+    // one accent bar over the picture's lower edge, from the page's edge on the picture's side
+    const by = r2(pic.y + ph - B2 / 2), sh = by - G - top;
+    if (turn && (W - 2 * M - pw - G < sw || !stripHolds(c, turn, S, sh))) return null;
+    const bars: BhBar[] = [bar(side === 'left' ? { x: -2, y: by, w: pic.x + pw * barAt + 2, h: B2 } : { x: pic.x + pw * (1 - barAt), y: by, w: W + 2 - (pic.x + pw * (1 - barAt)), h: B2 }, 'accent')];
+    const ty = by + B2 + G;
+    let rest: Rect;
+    if (restBeside) {
+      rest = { x: side === 'left' ? pic.x + pw + G + st : M, y: top, w: beside, h: Math.min(Math.max(need, 1), sh) };
+      p.boxes.title = { x: side === 'left' ? pic.x : M, y: ty, w: side === 'left' ? W - M - pic.x : W - 2 * M, h: bot - ty };
+    } else {
+      rest = { x: M, y: bot - need, w: W - 2 * M, h: need };
+      p.boxes.title = { x: side === 'left' ? pic.x : M, y: ty, w: side === 'left' ? W - M - pic.x : W - 2 * M, h: rest.y - G - ty };
+    }
+    const turnBox = turn ? { x: side === 'left' ? pic.x + pw + G : pic.x - G - sw, y: top, w: sw, h: sh } : undefined;
+    return finish(p, { bars, forms: [], rest, restFrom: 'top', titleAlign: 'top', turn, turnBox, disc, accent: 'bar' }, B);
+  };
+  return (B.turn && build(B.turn)) || build(null);
 }
 
 // ------------------------------------------------------------------------------------------------------------- the part
@@ -386,18 +413,22 @@ export const bauhausLayout = {
     // a first graphic picked by hand is drawn in a layout with a graphic box (Dessau `bars` and `column`, Neue `rule` and
     // `typophoto`)
     const hand = !!c.spec.pick.motif && c.spec.pick.motif !== 'trio';
-    const list = (mood ? own.filter((l) => mood.includes(l)) : own).filter((l) => trioOk || (l !== 'forms' && l !== 'diagonal')).filter((l) => !hand || ['bars', 'column', 'rule', 'typophoto'].includes(l));
-    const roll = c.cand(list.length ? list : own, d === 'dessau' ? 'bars' : 'rule');
-    const picked = c.spec.pick.layout && own.includes(c.spec.pick.layout) ? c.spec.pick.layout : null;
-    // Neue with a photo draws typophoto, the layout built round its picture box (spec 8.13: photography and type as
-    // equals); without one the stream draws all four
-    const name = picked ?? (d === 'neue' && photoOf(c.spec.photo?.id) ? 'typophoto' : roll);
+    // Neue with a photo draws a layout with a box that holds it (spec 8.13: photography and type as equals): `typophoto`,
+    // or `rule` or `list` with the photo in their graphic box, always from the mood's own list (10.4: Text only leaves
+    // `typophoto` out; review R33 E1, S4)
+    const pic = d === 'neue' && !!photoOf(c.spec.photo?.id);
+    const list = (mood ? own.filter((l) => mood.includes(l)) : own).filter((l) => trioOk || (l !== 'forms' && l !== 'diagonal'))
+      .filter((l) => !hand || ['bars', 'column', 'rule', 'typophoto'].includes(l)).filter((l) => !pic || ['rule', 'list', 'typophoto'].includes(l));
+    const roll = c.cand(list.length ? list : own, d === 'dessau' ? 'bars' : pic && list.includes('typophoto') ? 'typophoto' : 'rule');
+    const name = c.spec.pick.layout && own.includes(c.spec.pick.layout) ? c.spec.pick.layout : roll;
     const b = barOf(c);
     const u = c.cand(Array.from({ length: 100 }, (_, i) => i), 99), ts = c.cand(['subtitle', 'caption'] as const, 'caption');
     const size = sizeOf(c, d);
     const S = r2(c.W * (d === 'neue' ? c.cand(NEUE_TEXT, 0.026) : (c.cand(NEUE_TEXT, 0.026), DESSAU_TEXT)));
     const subK = c.cand([1.4, 1.6, 1.8, 2], 1.6);
-    const turn = u < TURN_SHARE * 100 && has(c, ts) ? ts : null;
+    // the item drawn, or the other of the two where the design has not got it
+    const tt = has(c, ts) ? ts : has(c, ts === 'subtitle' ? 'caption' : 'subtitle') ? (ts === 'subtitle' ? 'caption' : 'subtitle') : null;
+    const turn = u < TURN_ROLL[d]! * 100 ? tt : null;
     const B = start(c, d, name, b, size, S, subK, c.fallback ? null : turn);
     switch (name) {
       case 'bars': return barsPlan(c, B);

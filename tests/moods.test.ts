@@ -10,7 +10,7 @@ import { moodSpecs, runMoodIndependence, runMoods, seedSet } from '../src/engine
 import { defaultSpec, ENERGIES, FACETS, migrate, MOODS, validate, type Mood, type Spec } from '../src/engine/spec';
 import { chipsFor, linesOf, moodDraw, moodLayout, offersFor, paletteOffers, poolOf } from '../src/engine/mood';
 import { turnOdds, turnPick } from '../src/engine/energy';
-import { ENERGY_LIST, HIDDEN_NAMES, RECIPES, recipeOf } from '../src/data/moods';
+import { ENERGY_LIST, HIDDEN_NAMES, RECIPES, hiddenIn, recipeOf } from '../src/data/moods';
 import { LIBRARY, plainName } from '../src/data/palettes/library';
 import { STYLES } from '../src/engine/styles';
 import { FAMILIES } from '../src/engine/elements';
@@ -366,13 +366,21 @@ describe('proposed palettes (spec 10.2)', () => {
     expect(mine[0].colours.length).toBeGreaterThan(1);
   });
   test('names Simple shows carry no style, dialect or movement name', () => {
-    const words = HIDDEN_NAMES.map((w) => new RegExp(`\\b${w}\\b`, 'i'));
     for (const p of LIBRARY) {
       const n = plainName(p.id);
       expect(n.length, p.id).toBeGreaterThan(0);
-      for (const w of words) expect(n, p.id).not.toMatch(w);
+      expect(hiddenIn(n), p.id).toEqual([]);
     }
-    for (const r of RECIPES) for (const w of words) expect(r.name).not.toMatch(w);
+    for (const r of RECIPES) expect(hiddenIn(r.name)).toEqual([]);
+  });
+  test('review R33 S2: hiddenIn sees every name, Bauhaus\' Neue among them, and reads a font\'s own name as the font\'s', () => {
+    for (const w of HIDDEN_NAMES) expect(hiddenIn(`a ${w.toLowerCase()}, b`), w).toContain(w);
+    expect(HIDDEN_NAMES).toContain('Neue');
+    expect(hiddenIn('Bebas Neue')).toEqual([]);
+    expect(hiddenIn('Dialect Neue, set in Bebas Neue')).toEqual(['Neue']);
+    expect(hiddenIn('Nowhere')).toEqual([]);
+    // no palette name loses a word to it
+    for (const p of LIBRARY) expect(p.name, p.id).not.toMatch(/\bneue\b/i);
   });
   test('every mood design over the proof seeds draws from its energy\'s pool', () => {
     for (const s of moodSpecs({ n: 4 })) {

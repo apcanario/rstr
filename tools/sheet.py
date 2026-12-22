@@ -595,12 +595,14 @@ with served() as url, browser() as b:
         # as a tap on the style tile clears them, so every row shows what that style draws; every style
         # and the Type and Layout tabs of a Raw `frames` design (Case, Underline, columns) and a Heavy `cropped` one (its
         # crop controls) (review bundle 10 M3), and a Heavy one for its Tracking row (review bundle 15 M2)
-        for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}'), ('brutal-raw', '{"dialect": "raw", "layout": "frames"}'), ('brutal-cropped', '{"dialect": "heavy", "layout": "cropped"}'), ('brutal-heavy', '{"dialect": "heavy"}')]:
+        for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}'), ('brutal-raw', '{"dialect": "raw", "layout": "frames"}'), ('brutal-cropped', '{"dialect": "heavy", "layout": "cropped"}'), ('brutal-heavy', '{"dialect": "heavy"}'),
+                         # and both Bauhaus dialects, for the Dialect, Bar, Margin, Case and Tracking rows (review R33 S5)
+                         ('bauhaus-dessau', '{"dialect": "dessau", "layout": "bars"}'), ('bauhaus-neue', '{"dialect": "neue", "layout": "rule"}')]:
             st = name.split('-')[0]
             pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...JSON.parse(pk) }; for (const k of Object.keys(x.text)) x.text[k].pos = null; window.__rstr.app.load(x); }', [cur, st, pk])
             idle(pg)
             for t in appcheck.ADV_TABS:
-                if '-' in name and t not in ('type', 'layout'):
+                if '-' in name and t not in (('type', 'layout', 'graphic') if st == 'bauhaus' else ('type', 'layout')):
                     continue
                 # the Photo tab per style is taken with a photo on the design, below (review bundle 5 S3); one empty
                 # state is kept, on the Swiss design
@@ -641,7 +643,7 @@ with served() as url, browser() as b:
         # the style tiles are on Advanced's Style tab since R30
         appcheck.to_mode(pg, True)
         pg.click('[data-tab="style"]')
-        for style in STYLES + ['tiles']:
+        for style in STYLES + ['bauhaus', 'tiles']:
             appcheck.find(pg, 'style', f'button[data-style="{style}"]')
             pg.click(f'button[data-style="{style}"]')
             idle(pg)

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { choosePairing, choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
-import { runIndependence, runInvariants, runVariety, seedSet, specs } from '../src/engine/proof';
+import { layerMix, runIndependence, runInvariants, runVariety, seedSet, specs } from '../src/engine/proof';
 import { defaultSpec, type Dialect, type Mood, type Spec } from '../src/engine/spec';
 import { contrast } from '../src/engine/colour';
 import type { GraphicItem, Item, RectItem, Scene, TextItem } from '../src/engine/scene';
@@ -24,7 +24,7 @@ import { recipeOf } from '../src/data/moods';
 import { moodLayout } from '../src/engine/mood';
 import { NO_LOCKS, shuffle } from '../src/app/state';
 import { BH_GRAPHICS, DESSAU_GRAPHICS, DESSAU_LAYOUTS, NEUE_GRAPHICS, NEUE_LAYOUTS } from '../src/engine/parts/shared/bauhaus';
-import type { Quad } from '../src/engine/geom';
+import { overlaps, type Quad } from '../src/engine/geom';
 
 const PHOTO = 'bauhaus-photo';
 beforeAll(() => { registerPhoto(testPhoto(PHOTO, 3000, 4000, 9)); });
@@ -34,6 +34,10 @@ const fails = (r: { failures: { spec: Spec; failures: { rule: number; part: stri
   r.failures.slice(0, 5).map((f) => `${f.spec.pick.dialect} ${f.spec.format} ${f.spec.mode} ${JSON.stringify(f.spec.seeds)}: ${f.failures.slice(0, 3).map((x) => `${x.rule} ${x.part} ${x.msg}`).join('; ')}`);
 const B = (o: Partial<Spec['pick']> = {}) => ({ styles: ['bauhaus' as const], pick: o });
 const DIALECTS: Dialect[] = ['dessau', 'neue'];
+/** A design of a dialect with text layer list i (1 to 8 layers, spec 8.6), the formats in turn. */
+const layered = (d: Dialect, i: number): Spec => { const s = defaultSpec(seedSet(i)); return { ...s, style: 'bauhaus', format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4], pick: { ...s.pick, dialect: d }, text: layerMix(i) }; };
+/** The design's graphics, marks and grounds left out. */
+const graphicsOf = (S: Scene) => S.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer !== 'mark' && i.layer !== 'ground');
 
 /** A text item's lines, each by its ink edges in the item's own frame (the run's origin and the stub's metrics). */
 function lineEdges(t: TextItem): { l: number; r: number }[] {
@@ -136,6 +140,15 @@ describe('R33: how Bauhaus sets its text (spec 8.13)', () => {
       least = Math.min(least, b);
       if (b < 0.3) bad.push(`${S.frame} ${s.format} bare ${b.toFixed(2)} ${JSON.stringify(s.seeds)}`);
     }
+    // and with 1 to 8 layers in every mix of levels (review R33 E2: a layer beyond the slots takes their two sizes)
+    for (let i = 0; i < 400; i++) {
+      const S = sc(layered('neue', i)), ts = texts(S);
+      const sizes = new Set(ts.map((t) => t.size)), weights = new Set(ts.map((t) => t.font.weight)), b = bareShare(S);
+      if (sizes.size > 2) bad.push(`list ${i} ${S.frame} sizes ${[...sizes].join(',')}`);
+      if (weights.size > 2) bad.push(`list ${i} ${S.frame} weights ${[...weights].join(',')}`);
+      if (b < 0.3) bad.push(`list ${i} ${S.frame} bare ${b.toFixed(2)}`);
+      least = Math.min(least, b);
+    }
     // with the photo, which counts as covered
     for (const s of specs({ ...B({ dialect: 'neue' }), n: 30, variants: 'cycle', photo: { id: PHOTO, treatment: null, place: null } })) {
       const b = bareShare(sc(s));
@@ -148,6 +161,83 @@ describe('R33: how Bauhaus sets its text (spec 8.13)', () => {
     const S = sc({ ...defaultSpec(seedSet(2)), style: 'bauhaus' });
     expect(bareShare({ ...S, items: [...S.items, { kind: 'rect', r: { x: 0, y: 0, w: S.w, h: S.h }, fill: '#000', quad: [[0, 0], [S.w, 0], [S.w, S.h], [0, S.h]] } as RectItem] })).toBe(0);
   });
+});
+
+describe('R33: the turned item (spec 8.13)', () => {
+  test('about one design in four of each dialect sets one item that is not the title a quarter turn, reading upward; every Neue layout can', () => {
+    for (const d of DIALECTS) {
+      let n = 0;
+      const all = 800, frames = new Set<string>();
+      for (const s of specs({ ...B({ dialect: d }), n: 100, variants: 'cycle' })) {
+        s.text = defaultSpec().text;
+        const S = sc(s);
+        // (in `diagonal` every item is at 45 degrees)
+        const ts = S.frame === 'diagonal' ? [] : texts(S).filter((t) => t.slot !== 'title' && t.xf);
+        if (!ts.length) continue;
+        n++;
+        frames.add(S.frame!);
+        expect(new Set(ts.map((t) => t.slot)).size).toBe(1);
+        for (const t of ts) expect(rotOf(t)).toBeCloseTo(-Math.PI / 2, 6);
+      }
+      expect(n / all, `${d}: ${n} of ${all}`).toBeGreaterThan(0.2);
+      expect(n / all, `${d}: ${n} of ${all}`).toBeLessThan(0.32);
+      expect([...frames].sort()).toEqual(d === 'dessau' ? ['bars', 'forms'] : [...NEUE_LAYOUTS].sort());
+    }
+  }, 600000);
+});
+
+describe('R33: text keeps off the bars, the forms and the graphics (spec 8.13; review R33 S3, M11)', () => {
+  // 9.2 rule 3 reads only what is drawn after a text item, and these are drawn before it
+  test('no text item lies over a bar or a graphic, with the slots, with 1 to 8 layers and with each layout and graphic picked', () => {
+    const bad: string[] = [];
+    let n = 0;
+    const read = (S: Scene) => {
+      const under = S.items.filter((i) => (i.kind === 'rect' && i.part === 'bar') || (i.kind === 'graphic' && i.layer !== 'mark' && i.layer !== 'ground'));
+      for (const t of texts(S)) for (const u of under) { n++; if (overlaps(u.quad, t.quad)) bad.push(`${S.frame} ${S.format} ${t.slot} over ${u.kind === 'graphic' ? u.name : 'a bar'}`); }
+    };
+    for (const s of specs({ styles: ['bauhaus'], n: 100, variants: 'cycle' })) read(sc(s));
+    for (const s of specs({ styles: ['bauhaus'], n: 10, variants: 'cycle', picks: 'each' })) read(sc(s));
+    for (const d of DIALECTS) for (let i = 0; i < 200; i++) read(sc(layered(d, i)));
+    expect(n).toBeGreaterThan(10000);
+    expect(bad.slice(0, 8)).toEqual([]);
+  }, 1200000);
+});
+
+describe('R33: Neue draws ground, ink and one accent (spec 8.13; review R33 M6, M8, M13)', () => {
+  test('no graphic shows a colour that is none of the three; every design shows the accent, on a bar or on the graphics, never both; a graphic takes one cut-in on about three rolls in ten, never two', () => {
+    let boxed = 0, cut = 0, drawn = 0;
+    for (const s of specs({ ...B({ dialect: 'neue' }), n: 100, variants: 'cycle' })) {
+      const S = sc(s), P = choosePalette(s), gs = graphicsOf(S);
+      const bars = S.items.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'bar');
+      for (const g of gs) { drawn++; for (const f of g.fills) expect([P.ground, P.ink, P.accent], `${S.frame} ${g.name}`).toContain(f); }
+      const onBar = bars.some((b) => b.fill === P.accent), onGraphic = gs.some((g) => g.fills.includes(P.accent));
+      if (P.accent !== P.ink) expect([onBar, onGraphic].filter(Boolean).length, `${S.frame} ${JSON.stringify(s.seeds)}`).toBe(1);
+      expect(gs.length).toBeLessThanOrEqual(2);
+      // the axis's accent disc and a disc picture take none
+      if (gs.length && S.frame !== 'axis' && !(S.frame === 'typophoto' && gs.some((g) => g.cut === 'disc' && !g.plate))) { boxed++; if (gs.length > 1) cut++; }
+    }
+    expect(drawn).toBeGreaterThan(300);
+    expect(cut / boxed, `${cut} of ${boxed}`).toBeGreaterThan(0.22);
+    expect(cut / boxed, `${cut} of ${boxed}`).toBeLessThan(0.38);
+  }, 600000);
+  test('typophoto: the picture box is 40 to 70% of the width, with a graphic and with the photo', () => {
+    for (const photo of [null, { id: PHOTO, treatment: null, place: null }]) for (const s of specs({ styles: ['bauhaus'], n: 25, variants: 'cycle', pick: { layout: 'typophoto' }, ...(photo ? { photo } : {}) })) {
+      const S = sc(s), k = Math.max(...graphicsOf(S).map((g) => g.box.w)) / S.w;
+      expect(k, `${s.format} ${JSON.stringify(s.seeds)}`).toBeGreaterThanOrEqual(0.4 - 1e-3);
+      expect(k).toBeLessThanOrEqual(0.7 + 1e-3);
+    }
+  }, 600000);
+  test('with a photo Neue draws rule, list or typophoto, the photo in its box and off the text', () => {
+    const seen = new Set<string>();
+    for (const s of specs({ ...B({ dialect: 'neue' }), n: 40, variants: 'cycle', photo: { id: PHOTO, treatment: null, place: null } })) {
+      const S = sc(s), ph = graphicsOf(S).find((g) => g.name === 'photo')!;
+      seen.add(S.frame!);
+      expect(ph, S.frame).toBeTruthy();
+      expect(Math.min(ph.box.w, ph.box.h)).toBeGreaterThanOrEqual(0.18 * S.w - 1);
+      for (const t of texts(S)) expect(overlaps(ph.quad, t.quad), `${S.frame} ${t.slot}`).toBe(false);
+    }
+    expect([...seen].sort()).toEqual(['list', 'rule', 'typophoto']);
+  }, 600000);
 });
 
 describe('R33: bars and the diagonal (spec 8.13)', () => {
@@ -200,6 +290,23 @@ describe('R33: the forms take fixed colours in Dessau (spec 8.13)', () => {
       }
     }
     expect(n).toBeGreaterThan(100);
+  }, 600000);
+  test('a library graphic that is one of the three takes its colour too, first or cut in, wherever it shows on what is under it (review R33 M5)', () => {
+    let n = 0, cuts = 0;
+    for (const s of specs({ ...B({ dialect: 'dessau' }), n: 200, variants: 'cycle' })) {
+      const S = sc(s), P = choosePalette(s);
+      for (const g of graphicsOf(S)) {
+        const want = ({ disc: P.accent3, tri: P.accent2 } as Record<string, string | undefined>)[g.name];
+        if (!want) continue;
+        const bg = g.plate ?? P.ground;
+        if (contrast(want, bg) < 1.3) { expect(g.colours.a).not.toBe(bg); continue; }
+        n++;
+        if (g.cut) cuts++;
+        expect(g.colours.a, `${S.frame} ${g.name} on ${bg}`).toBe(want);
+      }
+    }
+    expect(n).toBeGreaterThan(60);
+    expect(cuts).toBeGreaterThan(20);
   }, 600000);
 });
 
@@ -278,7 +385,7 @@ describe('R33: trio and elbow (spec 8.13, 8.0)', () => {
         }
     });
   }
-  test('both are in the library, in the Elements families 8.13 gives, and hold no text item: on the Scene no text lies over one', () => {
+  test('both are in the library, in the Elements families 8.13 gives, and hold no text item: on the Scene no text lies over one (review R33 S3)', () => {
     expect(GRAPHICS.trio && GRAPHICS.elbow).toBeTruthy();
     expect(BH_GRAPHICS).toHaveLength(16);
     expect(DESSAU_GRAPHICS).toHaveLength(12);
@@ -286,7 +393,10 @@ describe('R33: trio and elbow (spec 8.13, 8.0)', () => {
     let n = 0;
     for (const s of specs({ styles: ['bauhaus'], n: 30, variants: 'cycle', picks: 'each' })) {
       const S = sc(s);
-      n += S.items.filter((i) => i.kind === "graphic" && (i.name === "trio" || i.name === "elbow")).length;
+      for (const g of graphicsOf(S).filter((i) => i.name === 'trio' || i.name === 'elbow')) {
+        n++;
+        for (const t of texts(S)) expect(overlaps(g.quad, t.quad), `${S.frame} ${s.format}: ${t.slot} over ${g.name}`).toBe(false);
+      }
     }
     expect(n).toBeGreaterThan(50);
   }, 600000);
@@ -341,6 +451,19 @@ describe('R33: moods (spec 10.4)', () => {
       const S = sc(s);
       expect(S.items.filter((x) => x.kind === 'graphic' && x.layer !== 'ground' && x.layer !== 'mark').map((x) => (x as GraphicItem).name), `${s.style} ${S.frame}`).toEqual([]);
       if (s.style === 'bauhaus') { neue++; expect(['axis', 'rule', 'list']).toContain(S.frame); }
+    }
+    expect(neue).toBeGreaterThan(20);
+  }, 1200000);
+  test('Text only with a photo: Neue stays in axis, rule and list, the photo in its box and no other graphic (review R33 E1)', () => {
+    let s = moodSpec('textonly', 7), neue = 0;
+    for (let i = 0; i < 300; i++) {
+      s = { ...shuffle(s, NO_LOCKS, counter(i * 10 + 17)), photo: { id: PHOTO, treatment: null, place: null } };
+      if (s.style !== 'bauhaus') continue;
+      neue++;
+      const S = sc(s);
+      expect(['axis', 'rule', 'list']).toContain(S.frame);
+      expect(S.layout).not.toBe('fallback');
+      expect(graphicsOf(S).map((g) => g.name)).toEqual(['photo']);
     }
     expect(neue).toBeGreaterThan(20);
   }, 1200000);

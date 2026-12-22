@@ -1,6 +1,6 @@
 /** window.__rstr: the hook the tools use (spec 4). */
 import { PALETTES } from './data/palettes';
-import { HEAVY_TRACK, POMO_TRACK, VAPOR_TRACK } from './engine/parts/shared/track';
+import { BH_TRACK, HEAVY_TRACK, POMO_TRACK, VAPOR_TRACK } from './engine/parts/shared/track';
 import { libraryPalette, pickerList, shelfOf, SHELVES, type Shelf } from './data/palettes/library';
 import { filterable } from './engine/elements';
 import { GRAPHICS } from './engine/graphics';
@@ -18,7 +18,7 @@ import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
 import { clumsyOf, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
 import { moodLayout, offersFor } from './engine/mood';
-import { HIDDEN_NAMES, RECIPES } from './data/moods';
+import { HIDDEN_NAMES, RECIPES, hiddenIn } from './data/moods';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
 import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, chromeProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
@@ -293,6 +293,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       layout: (raw: unknown) => moodLayout(migrate(raw)),
       offers: (raw: unknown) => offersFor(migrate(raw)),
       hidden: () => [...HIDDEN_NAMES],
+      /** The names Simple never shows in each text, a font family's own name left out (Bebas Neue). */
+      hiddenIn: (texts: string[]) => texts.map(hiddenIn),
       specs: (o: MoodOpts) => [...moodSpecs(o)],
     },
     /** The graphics a style lists, what its Elements filter switches (spec 8.0, R24). */
@@ -346,8 +348,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
         return [...st.parts.ground.uses, ...st.parts.graphics.uses].map((name) => ({ name, motif: st.motifs.includes(name), pick: pickForGraphic(style, name), params: GRAPHICS[name].params }));
       },
     },
-    /** R20: the title's tracking ranges of Brutalist Heavy, Postmodern ice cream and Vaporwave (spec 10.3 Type), in ems. */
-    trackRanges: () => ({ HEAVY: HEAVY_TRACK, POMO: POMO_TRACK, VAPOR: VAPOR_TRACK }),
+    /** R20: the title's tracking ranges of Brutalist Heavy, Postmodern ice cream, Vaporwave and Bauhaus Dessau (spec 10.3 Type), in ems. */
+    trackRanges: () => ({ HEAVY: HEAVY_TRACK, POMO: POMO_TRACK, VAPOR: VAPOR_TRACK, DESSAU: BH_TRACK }),
     fonts: {
       pairings: (style: StyleId) => PAIRINGS[style].map((p) => p.id),
       /** Wait for a pairing's fonts (at most ms): true if they all loaded. */

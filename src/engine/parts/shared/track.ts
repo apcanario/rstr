@@ -32,3 +32,5 @@ export const HEAVY_TRACK: TrackRange = { def: 0, min: -0.04, max: 0.08 };
 export const POMO_TRACK: TrackRange = { def: 0, min: -0.08, max: 0.12 };
 /** Vaporwave's chrome title (spec 8.4). */
 export const VAPOR_TRACK: TrackRange = { def: 0, min: -0.06, max: 0.04 };
+/** Bauhaus Dessau's title (spec 8.13: 0 to -0.03 em). */
+export const BH_TRACK: TrackRange = { def: -0.015, min: -0.03, max: 0 };

@@ -231,9 +231,10 @@ export const GROUND_OVER = 0.8;
  * graphic box (else the first graphic's, else the page), over every graphic. A box under 6% of the canvas is too small
  * to carry a photo: `box` then takes a disc in the page. `attempt` (spec 8.9 floor): the next placement of the same
  * role when one shows too little: `ground` then lies over every field of colour too, `box` takes a disc, a cut-in shape
- * a new place drawn from the stream, from the fourth attempt in the page.
+ * a new place drawn from the stream, from the fourth attempt in the page. `fill` (Bauhaus Neue, whose photo is always in
+ * its picture box, spec 8.13): where the box holds no graphic, the photo fills it in that clip, under the layout's bars.
  */
-export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: number, H: number, page: Rect, xf: Xf | undefined, graphicBox: Rect | undefined, r: Rng, attempt = 0, gxf: Xf | undefined = xf): PhotoSpot {
+export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: number, H: number, page: Rect, xf: Xf | undefined, graphicBox: Rect | undefined, r: Rng, attempt = 0, gxf: Xf | undefined = xf, fill?: 'rect' | 'disc'): PhotoSpot {
   if (role === 'ground') {
     // attempt 1: over every field of colour too (a Swiss field over half the page)
     let at = nGround;
@@ -250,6 +251,7 @@ export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: nu
     const [g, i] = first;
     return { role, box: g.box, frame: g.frame, cut: g.cut === 'disc' ? 'disc' : 'rect', layer: 'back', at: i + 1 };
   }
+  if (role === 'box' && attempt === 0 && fill && !first && graphicBox && big(graphicBox)) return { role, box: graphicBox, frame: gxf, cut: fill, layer: 'back', at: nGround };
   const inPage = attempt >= 3;
   const host: { b: Rect; f?: Xf } = !inPage && graphicBox && big(graphicBox) ? { b: graphicBox, f: gxf } : !inPage && first && big(first[0].box) ? { b: first[0].box, f: first[0].frame } : { b: page, f: xf };
   const shape = role === 'box' ? 'disc' : role;

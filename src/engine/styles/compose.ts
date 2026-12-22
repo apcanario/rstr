@@ -97,8 +97,9 @@ function withPhoto(b: Base, role: PhotoRole, k: number): { its: Item[]; at: numb
   const r = ch.r(role);
   // the graphic's box is in the plan's graphic frame where it has one (Swiss diagonal, R24)
   const gxf = compose(plan.xf, plan.gframe);
-  let spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, 0, gxf);
-  for (let j = 1; j <= k; j++) spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, j, gxf);
+  const fill = rolesOf(b) ? (plan.bh?.disc ? 'disc' as const : 'rect' as const) : undefined;
+  let spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, 0, gxf, fill);
+  for (let j = 1; j <= k; j++) spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, j, gxf, fill);
   const its = b.items.slice();
   its.splice(spot.at, 0, photoItem(photo, spot, ch.scale, ch.x, ch.y, c.P.ground, treat, c.W / 1080));
   return { its, at: spot.at };

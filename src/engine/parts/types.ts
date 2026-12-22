@@ -200,6 +200,8 @@ export interface Plan {
   bill?: Rect;
   /** Tiles (spec 8.12): the tiling, the module in each tile, the counts drawn; every part of the style reads it. */
   tiles?: TilePlan;
+  /** One size, px, every text layer beyond the slots is set at (Bauhaus Neue, spec 8.13: two sizes); absent: its level's, down to its least. */
+  layerPx?: number;
   /** Bauhaus (spec 8.13): its bars, forms, text rooms and setting rules, which its type and graphics parts read. */
   bh?: BhPlan;
 }
@@ -316,6 +318,8 @@ export interface TypePart {
    * shared placer calls `set` with only that slot on and checks where the result lands.
    */
   solo(plan: Plan, slot: Slot, room: Rect, region: Rect, c: PartCtx): Plan;
+  /** The plan the layers beyond the slots are placed on, once the slots are set (`text`), where the style's rules tie them to it (Bauhaus Neue: the slots' own two sizes). */
+  layerPlan?: (plan: Plan, text: Item[]) => Plan;
   /** The style's own text crosses graphics by rule (photocopy words carry a paper halo; Vaporwave's graphics knock out round glyphs). */
   soloOver?: (plan: Plan) => boolean;
   /** Slots whose second layer is not held to the lead's size (Brutalist: every title line fills the width, 8.3). */

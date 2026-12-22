@@ -1907,13 +1907,19 @@ WORDS_JS = r'''() => {
 }'''
 
 
+
+def hidden_words(pg):
+    """Every word Simple shows or names now that holds a style, dialect or movement name, with the names it holds (spec 10.2;
+    review R33 S2: a font's own name, Bebas Neue, is the font's)."""
+    return [(w, h) for w, h in pg.evaluate('() => { const ws = (' + WORDS_JS + ')(); const hs = window.__rstr.moods.hiddenIn(ws); return ws.map((w, i) => [w, hs[i]]); }') if h]
+
+
 def run_moods(b, url, fail):
     """Row R30 (spec 10.1, 10.2, 10.4) at both phone sizes: a new design opens on the Mood tab with mood Clean and energy
     Bold; six mood tiles with live renders; a tile writes its mood's draw and changes neither finish, marks, format, mode
     nor photo; the energy row; the Colour tab's five proposed palettes (a chip sets pick.palette, New palettes a new
     colour seed and nothing else, Back the earlier offers); no style, dialect or movement name anywhere in Simple; an
     icon on every tab, action button and segmented option in both modes; LAYOUT_JS on every Simple screen."""
-    import re
     for w, h in [(360, 640), (412, 915)]:
         at = f'app {w}x{h} moods'
         pg, errors = open_app(b, url, w, h, mood=True)
@@ -1924,8 +1930,6 @@ def run_moods(b, url, fail):
             fail(f'{at}: Simple shows the tabs {[t.get_attribute("data-tab") for t in pg.query_selector_all("[data-tab]")]}, not {TABS}')
         if pg.get_attribute('[data-tab="mood"]', 'aria-selected') != 'true':
             fail(f'{at}: Simple does not open on the Mood tab')
-        hidden = pg.evaluate('() => window.__rstr.moods.hidden()')
-        rx = re.compile(r'\b(' + '|'.join(re.escape(x) for x in hidden) + r')\b', re.I)
         recipes = [r['id'] for r in pg.evaluate('() => window.__rstr.moods.recipes()')]
         # the tiles: six, each a live render
         home(pg)
@@ -1967,8 +1971,8 @@ def run_moods(b, url, fail):
                 if 'sheet' in v:
                     continue
                 screens += 1
-                for wd in pg.evaluate(WORDS_JS):
-                    for hit in rx.findall(wd):
+                for wd, hits in hidden_words(pg):
+                    for hit in hits:
                         words_bad.add(f'{hit!r} in {wd[:40]!r} ({m}, {v})')
                 for x in pg.evaluate(NO_ICON_JS):
                     fail(f'{at} {m}, {v}: no icon on {x}')
@@ -1982,8 +1986,8 @@ def run_moods(b, url, fail):
             tap(pg, '[data-testid="shuffle"]')
             for t in TABS:
                 pg.click(f'[data-tab="{t}"]')
-                for wd in pg.evaluate(WORDS_JS):
-                    for hit in rx.findall(wd):
+                for wd, hits in hidden_words(pg):
+                    for hit in hits:
                         fail(f'{at}: after Shuffle {i + 1}, {hit!r} in {wd[:40]!r} on the {t} tab ({spec(pg)["style"]})')
         # R39: Tiles joins Geometric and Quirky (spec 10.4): a design whose mood draws Tiles, every Simple screen, and
         # Simple still names no style; then the design before, for the checks after
@@ -2001,8 +2005,8 @@ def run_moods(b, url, fail):
                 if 'sheet' in v:
                     continue
                 screens += 1
-                for wd in pg.evaluate(WORDS_JS):
-                    for hit in rx.findall(wd):
+                for wd, hits in hidden_words(pg):
+                    for hit in hits:
                         fail(f'{at}: {hit!r} in {wd[:40]!r} on a Tiles design under {m} ({v})')
                 for p_ in pg.evaluate(LAYOUT_JS)[:4]:
                     fail(f'{at} Tiles under {m}, {v}: {p_}')
@@ -2451,7 +2455,6 @@ def run_bauhaus(b, url, fail):
     (Any, Dessau, Neue) is first on the Advanced Layout tab and writes `pick.dialect`, each dialect drawing its own layouts;
     `layout.bar`, `layout.margin` and `type.case` are at least 48 px tall and write their `params` keys; LAYOUT_JS on every
     Advanced screen of a Bauhaus design; and no style, dialect or movement name anywhere in Simple with a Bauhaus design."""
-    import re
     for w, h in [(360, 640), (412, 915)]:
         at = f'app {w}x{h} bauhaus'
         pg, errors = open_app(b, url, w, h)
@@ -2515,15 +2518,13 @@ def run_bauhaus(b, url, fail):
                 fail(f'{at}: {cid} set: {f[:3]}', spec(pg))
         # Simple shows no style, dialect or movement name with a Bauhaus design (spec 10.2)
         to_mode(pg, False)
-        hidden = pg.evaluate('() => window.__rstr.moods.hidden()')
-        rx = re.compile(r'\b(' + '|'.join(re.escape(x) for x in hidden) + r')\b', re.I)
         bad = set()
         for d in ['dessau', 'neue']:
             pg.evaluate('(d) => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "bauhaus", pick: { ...x.pick, dialect: d, layout: null, mood: null } }); }', d)
             idle(pg)
             for v in views(pg, TABS):
-                for wd in pg.evaluate(WORDS_JS):
-                    for hit in rx.findall(wd):
+                for wd, hits in hidden_words(pg):
+                    for hit in hits:
                         bad.add(f'{hit!r} in {wd[:40]!r} ({d}, {v})')
         for x in sorted(bad)[:8]:
             fail(f'{at}: Simple shows {x}')

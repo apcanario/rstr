@@ -24,7 +24,7 @@ fails = []
 # eight layers of every level under its flag ceiling; 9.3; the photo on pixels; variety; the Modules, layout and Focus
 # controls in the app), japanese (R32: Japanese titles across and vertical, the line rule, no Japanese file requested
 # by a design with none), track (R20: the title's tracking at each end of its range in Brutalist Heavy, Postmodern ice
-# cream and Vaporwave, 9.2 over N seeds per format with every pairing's real fonts), bauhaus (R33: Bauhaus' 9.2 per format,
+# cream, Vaporwave and Bauhaus Dessau, 9.2 over N seeds per format with every pairing's real fonts), bauhaus (R33: Bauhaus' 9.2 per format,
 # mode and dialect, with the photo in each treatment, picked, per palette, per pairing with its real fonts, marks, a logo;
 # variety; 9.3; the mood shares; the tile, Dialect and three controls in the app), export, fonts, bench, app. Unset: every part, as before; a part runs exactly as it
 # does in the whole run, nothing in it changed. A pass needs every part to pass on the same commit.
@@ -84,6 +84,11 @@ LOGO_LOW_SHARE = 0.01
 # text size. Measured with the real fonts on 14 Dec 2026: 0, 0, 2 and 0 of 1200 layers flagged in 1:1, 3:4, 9:16 and A
 # (0.2% at most); the ceiling is that plus a margin, so it cannot grow unseen.
 TILES_FLAG_CEILING = 0.02
+# R33 (spec 9.3): how often the type seed may move the photo and the logo in Bauhaus with the real fonts, as
+# PHOTO_TYPE_MOVES and LOGO_TYPE_MOVES bound it on the stub (tests/proof.test.ts, tests/logofix.test.ts): measured at
+# N = 200 on 22 Dec 2026 (review R33 S1), 0 and 26 of 400 (the logo keeps off the set text, whose quads the pairing
+# changes, spec 8.10); the runs draw the same designs each time, so growth shows
+BAUHAUS_TYPE_MOVES = {'photo': 0, 'logo': 26}
 # The treatments a photo can be given by hand (spec 8.9, 8.12): the smoke run draws Tiles in each (review R38 S5)
 TREATMENTS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither', 'tile']
 
@@ -432,10 +437,10 @@ with served() as url, browser() as b:
                 for x in r['few'][:5]:
                     fail(f'marks {level} brutal {fmt}: {len(x["kinds"])} free marks ({", ".join(x["kinds"]) or "none"}) in {x["frame"]} {x["transform"]}', x['spec'])
     if part_on('track'):
-        # R20 (Carried R20 (from R10), spec 10.3 Type): the title's tracking in Brutalist Heavy, Postmodern ice cream and
-        # Vaporwave at each end of its range passes 9.2 over N seed sets in every format with every text variant, light
+        # R20 (Carried R20 (from R10), spec 10.3 Type): the title's tracking in Brutalist Heavy, Postmodern ice cream,
+        # Vaporwave and Bauhaus Dessau (review R33 M7) at each end of its range passes 9.2 over N seed sets in every format with every text variant, light
         # and dark, with every pairing's real fonts (every pairing of the style drawn), and causes no fallback
-        for style, pick, rng_ in [('brutal', {'dialect': 'heavy'}, 'HEAVY'), ('pomo', {'dialect': 'icecream'}, 'POMO'), ('vapor', {}, 'VAPOR')]:
+        for style, pick, rng_ in [('brutal', {'dialect': 'heavy'}, 'HEAVY'), ('pomo', {'dialect': 'icecream'}, 'POMO'), ('vapor', {}, 'VAPOR'), ('bauhaus', {'dialect': 'dessau'}, 'DESSAU')]:
             R = pg.evaluate('(k) => window.__rstr.trackRanges()[k]', rng_)
             want = len(pg.evaluate('(s) => window.__rstr.fonts.pairings(s)', style))
             for v in [R['min'], R['max']]:
@@ -1239,14 +1244,20 @@ with served() as url, browser() as b:
                 v = pg.evaluate('([f, d]) => window.__rstr.proof.variety("bauhaus", f, 60, {dialect: d})', [fmt, d])
                 if not v['pass']['sixty']:
                     fail(f'bauhaus {fmt} {d} alone: {v["repeats60"]} repeats in 60 shuffles')
-        # 9.3: the streams apart, light and dark, with and without the photo
-        for o in [{}, {'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}}]:
+        # 9.3: the streams apart, light and dark: plain, with the photo and with the logo. The type seed may move the photo
+        # or the logo only within their bounds (spec 9.3); every other facet fails (review R33 S1: these moves are counted
+        # apart, so they neither pass unseen nor hide another failure)
+        pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', ['svg', 'test-logo-svg'])
+        for what, o in [('', {}), ('photo', {'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}}), ('logo', {'logo': {'id': 'test-logo-svg', 'colour': None, 'place': None, 'size': 'm'}})]:
             r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['bauhaus'], 'n': max(20, N // 4), 'variants': 'cycle', **o})
-            print(f'9.3 bauhaus {"photo " if o else ""}streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed moved text in {r["typeMoved"]}')
-            for f in r['failures'][:5]:
-                if f['facet'] in ('type moved the photo', 'type moved the logo'):
-                    continue
-                fail(f'9.3 bauhaus: {f["facet"]}', f['spec'])
+            moves = {k: [f for f in r['failures'] if f['facet'] == f'type moved the {k}'] for k in BAUHAUS_TYPE_MOVES}
+            other = [f for f in r['failures'] if f['facet'] not in [f'type moved the {k}' for k in moves]]
+            print(f'9.3 bauhaus {what + " " if what else ""}streams, light and dark: {r["count"]} designs, {len(other)} failing; the type seed moved the photo in {len(moves["photo"])}, the logo in {len(moves["logo"])}, text in {r["typeMoved"]}')
+            for f in other[:5]:
+                fail(f'9.3 bauhaus {what}: {f["facet"]}', f['spec'])
+            for k, fs in moves.items():
+                if len(fs) > BAUHAUS_TYPE_MOVES[k]:
+                    fail(f'9.3 bauhaus {what}: the type seed moved the {k} in {len(fs)} of {r["count"]}, over the bound of {BAUHAUS_TYPE_MOVES[k]}', fs[0]['spec'])
         # the mood shares (spec 10.4): the layout seed's draw over 600 shuffles per mood
         shares = pg.evaluate("""() => { const out = {}; for (const [m, d] of [['geometric', 'dessau'], ['clean', 'neue'], ['textonly', 'neue']]) {
             let t = 0; for (let i = 0; i < 600; i++) { const x = window.__rstr.spec(); x.style = 'swiss'; x.seeds = { layout: 77000 + i * 7919, colour: 1, graphic: 2, type: 3 }; x.pick = { ...x.pick, mood: m, energy: 'bold', dialect: null, layout: null, elements: null };

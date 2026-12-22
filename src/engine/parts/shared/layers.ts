@@ -146,7 +146,8 @@ function soloText(slot: Slot, L: TextLayer, tx: SlotText): SlotText {
   return t;
 }
 
-export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[], type: TypePart, layers: TextLayer[]): Placed {
+export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[], type: TypePart, layers: TextLayer[]): Placed {
+  const plan = type.layerPlan?.(plan0, text) ?? plan0;
   const { W, H, story } = c;
   const sets = setsOf(type, plan);
   const G = Math.max(plan.gutter, W * 0.018), pad = Math.round(W * 0.012);
@@ -321,10 +322,10 @@ export function placeLayers(c: PartCtx, plan: Plan, below: Item[], text: Item[],
         sofar.push(...out.map(world));
         continue;
       }
-      const start = Math.max(s.min, Math.round(Math.min(W * s.size * c.cap, leadPx[L.level] ?? Infinity, ceil)));
+      const start = plan.layerPx ?? Math.max(s.min, Math.round(Math.min(W * s.size * c.cap, leadPx[L.level] ?? Infinity, ceil)));
       const sizes: number[] = [];
-      for (let px = start; px >= s.min; px -= px > 60 ? 4 : 2) sizes.push(px);
-      if (sizes[sizes.length - 1] !== s.min) sizes.push(s.min);
+      for (let px = start; px >= s.min; px -= px > 60 ? 4 : 2) { sizes.push(px); if (plan.layerPx) break; }
+      if (!plan.layerPx && sizes[sizes.length - 1] !== s.min) sizes.push(s.min);
       const blocks = sizes.map((px) => block(c, L, s, px, grid !== null ? R.x + R.w - grid - pad : R.w - 2 * pad));
       const fromTop = head(L, s);
       let hit: { x: number; y: number; plate: Rect; b: Block } | null = null;

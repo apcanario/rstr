@@ -7,6 +7,7 @@
  */
 import type { Dialect, Energy, Mood, StyleId } from '../engine/spec';
 import type { Tag } from './palettes/library/types';
+import { PAIRINGS, facesOf } from './pairings';
 
 /**
  * One line of a recipe: a style, the dialect it is drawn in (null: the layout stream's, for a style with none), its
@@ -78,8 +79,16 @@ export const energyOf = (e: Energy | null | undefined): EnergyDef => ENERGY_LIST
 /**
  * Names Simple never shows (spec 10.2: no style, dialect or movement name anywhere in Simple; tested on the DOM): the
  * styles, their dialects, and the movements of the library's Movement shelf and of spec 11. Raw, a dialect of
- * Brutalist, is also the name of a mood, which Simple shows as the mood. Bauhaus' Neue (R33) is left out: it is a word
- * of a font's own name (Bebas Neue), which Simple shows on the Type lock; Simple shows no Dialect control, so it never
- * names the dialect.
+ * Brutalist, is also the name of a mood, which Simple shows as the mood. Bauhaus' Neue is a word of a font's own name too
+ * (Bebas Neue), which Simple shows on the Type lock: `hiddenIn` reads a font's name as the font's (review R33 S2).
  */
-export const HIDDEN_NAMES = ['Swiss', 'Brutalist', 'Brutalism', 'Postmodern', 'Postmodernism', 'Vaporwave', 'Tiles', 'Zurich', 'Zürich', 'Basel', 'Programme', 'Now', 'Heavy', 'Neo', 'Ice cream', 'Icecream', 'Photocopy', 'Flat', 'Bauhaus', 'Dessau', 'New Typography', 'De Stijl', 'Constructivist', 'Constructivism', 'Art Deco', 'Punk', 'Zine', 'Memphis'];
+export const HIDDEN_NAMES = ['Swiss', 'Brutalist', 'Brutalism', 'Postmodern', 'Postmodernism', 'Vaporwave', 'Tiles', 'Zurich', 'Zürich', 'Basel', 'Programme', 'Now', 'Heavy', 'Neo', 'Ice cream', 'Icecream', 'Photocopy', 'Flat', 'Bauhaus', 'Dessau', 'Neue', 'New Typography', 'De Stijl', 'Constructivist', 'Constructivism', 'Art Deco', 'Punk', 'Zine', 'Memphis'];
+const HIDDEN_RX = HIDDEN_NAMES.map((w) => new RegExp(`(?<![\\p{L}\\p{N}_])${w}(?![\\p{L}\\p{N}_])`, 'iu'));
+/** The names Simple never shows that a text holds, a font family's own name left out: what the tests of Simple read. */
+export function hiddenIn(text: string): string[] {
+  let t = text;
+  // the font families whose own name holds one of the words (Bebas Neue)
+  const fonts = new Set(Object.values(PAIRINGS).flat().flatMap(facesOf).map((f) => f.family));
+  for (const f of fonts) if (HIDDEN_RX.some((r) => r.test(f))) t = t.replaceAll(new RegExp(f.replace(/\s+/g, '\\s+'), 'gi'), ' ');
+  return HIDDEN_NAMES.filter((_, i) => HIDDEN_RX[i].test(t));
+}

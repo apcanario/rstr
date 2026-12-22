@@ -24,8 +24,12 @@ export const BH_GRAPHICS = [...DESSAU_GRAPHICS, ...NEUE_GRAPHICS.filter((g) => !
 export const BAR = { min: 14, max: 64, roll: [14, 16, 18, 20, 22, 24, 26, 28, 30, 32] };
 /** The margin as a share of the style's own 64 px at 1080 (Advanced `layout.margin`, 0.5 to 1.5). */
 export const BH_MARGIN = { min: 0.5, max: 1.5, px: 64 };
-/** On about one roll in four, one text item that is not the title is set a quarter turn, reading upward (spec 8.13). */
-export const TURN_SHARE = 0.25;
+/**
+ * On about one roll in four, one text item that is not the title is set a quarter turn, reading upward (spec 8.13). The
+ * share is of all a dialect's designs (tested); the roll is higher, since Dessau's `diagonal` and `column` turn the whole
+ * composition or the title and take no turned item, and a strip too short for the words turns none (review R33 S7).
+ */
+export const TURN_ROLL: Partial<Record<Dialect, number>> = { dessau: 0.5, neue: 0.3 };
 /** Neue's text size, a share of the width (spec 8.13: 0.024 to 0.03), drawn by the layout stream. */
 export const NEUE_TEXT = [0.024, 0.026, 0.028, 0.03];
 /** Dessau's text size, a share of the width. */
@@ -69,6 +73,8 @@ export interface BhPlan {
   titleAlign: 'top' | 'bottom';
   /** Dessau `column`: the title is set a quarter turn in its box, reading upward, its foot toward the bar on `barSide`. */
   titleTurn?: boolean;
+  /** How much larger than its size class the title may start (Dessau `diagonal` on a deep page). */
+  titleGrow?: number;
   /** The one text item set a quarter turn, reading upward (spec 8.13), and its strip. */
   turn: Slot | null;
   turnBox?: Rect;
@@ -84,6 +90,11 @@ export interface BhPlan {
   accent: 'bar' | 'graphic' | 'none';
   /** The quiet dialect: at most one cut-in (Neue). */
   quiet: boolean;
+  /**
+   * Neue, for the layers beyond the slots (spec 8.13: two sizes and two weights): the sizes the slots were set at, the
+   * one text size and the title's; a layer is set at its size or flagged (review R33 E2).
+   */
+  fixed?: { text: number; title: number | null };
 }
 
 const CH = 0.7;

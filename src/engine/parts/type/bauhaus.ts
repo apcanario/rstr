@@ -10,10 +10,11 @@ import { firstInk } from '../../colour';
 import { mix, rng } from '../../rng';
 import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
-import type { FontRef, Item } from '../../scene';
+import type { FontRef, Item, TextItem } from '../../scene';
 import { fit, inkW, type Fit } from '../../text';
 import type { Dialect, Slot } from '../../spec';
 import { upper } from '../shared/text';
+import { BH_TRACK, trackControl, trackOf } from '../shared/track';
 import { lv, soloPlan } from '../shared/layers';
 import { capControl, paramChoice, withDrawn } from '../../controls';
 import type { LevelSets, PartCtx, Plan, SizeClass, TypePart } from '../types';
@@ -26,8 +27,6 @@ const TITLE: Record<Dialect | 'x', Partial<Record<SizeClass, { k: number; lines:
   neue: { small: { k: 0.06, lines: 3 }, normal: { k: 0.085, lines: 3 } },
   x: {},
 } as never;
-/** The title's tracking (spec 8.13 Dessau: 0 to -0.03 em). */
-export const BH_TRACK = { def: -0.015, min: -0.03, max: 0 };
 export const CASE_SALT_BH = 0xbca5;
 
 /**
@@ -86,8 +85,7 @@ function setBauhaus(c: PartCtx, plan0: Plan): Item[] | null {
   let titleBottom: number | null = null;
   if (tx.title.on && tx.title.v.trim() && plan.boxes.title) {
     const B = plan.boxes.title, cls = TITLE[d]?.[plan.size] ?? TITLE[d]?.normal ?? { k: 0.09, lines: 3 };
-    const v = c.spec.params['type.track'];
-    const track = neue ? 0 : typeof v === 'number' && Number.isFinite(v) ? Math.max(BH_TRACK.min, Math.min(BH_TRACK.max, v)) : BH_TRACK.def;
+    const track = neue ? 0 : trackOf(c.spec, BH_TRACK);
     const lh = neue ? 1.05 : 0.95, text = tc(tx.title.v);
     if (bh.titleTurn) {
       const o = { text, font: F.title, maxW: B.h, maxH: B.w, start: W * cls.k * c.cap, min: BH_MIN.title, lh, maxLines: 2, track };
@@ -99,8 +97,10 @@ function setBauhaus(c: PartCtx, plan0: Plan): Item[] | null {
       out.push(mkText(m, { slot: 'title', part: 'title', font: F.title, size: f.size, tracking: f.tracking, runs: runsOf(f, 0, y0, lh), xf: upFrame(B), fill: ink, ink: [ink], min: BH_MIN.title }));
     } else {
       // where the subtitle follows the title in its box (Neue `list`), room for it is kept under the title
-      const keepSub = bh.flow && tx.subtitle.on && tx.subtitle.v.trim() ? Math.round(bh.text * 3.4) : 0;
-      const o = { text, font: F.title, maxW: B.w, maxH: Math.max(BH_MIN.title * 1.2, B.h - keepSub), start: W * cls.k * c.cap, min: BH_MIN.title, lh, maxLines: cls.lines, track };
+      const keepSub = bh.flow && bh.turn !== 'subtitle' && tx.subtitle.on && tx.subtitle.v.trim() ? Math.round(bh.text * 3.4) : 0;
+      const o = { text, font: F.title, maxW: B.w, maxH: Math.max(BH_MIN.title * 1.2, B.h - keepSub), start: W * cls.k * (bh.titleGrow ?? 1) * c.cap, min: BH_MIN.title, lh, maxLines: cls.lines, track };
+      // Neue's second headline is set at the lead's own size, or not here (spec 8.13: two sizes; review R33 E2)
+      if (bh.fixed?.title) { o.start = bh.fixed.title; o.min = bh.fixed.title; }
       // (not for a second headline set alike, spec 8.6: it is held to the lead's lines, else flagged)
       const f = fit(m, o) ?? (plan.solo ? (force ? fit(m, { ...o, force }) : null) : fit(m, { ...o, maxLines: cls.lines + 6, force }));
       if (!f) return null;
@@ -113,8 +113,11 @@ function setBauhaus(c: PartCtx, plan0: Plan): Item[] | null {
   // ---- everything else, at one scale of the text size, down to the least
   const S0 = bh.text;
   const scales: number[] = [];
-  for (let s = 1; S0 * s >= BH_MIN.info - 1e-9; s -= 0.06) scales.push(s);
-  scales.push(BH_MIN.info / S0);
+  if (bh.fixed) scales.push(1);
+  else {
+    for (let s = 1; S0 * s >= BH_MIN.info - 1e-9; s -= 0.06) scales.push(s);
+    scales.push(BH_MIN.info / S0);
+  }
   for (const [i, s] of scales.entries()) {
     const last = i === scales.length - 1;
     const r = setRest(c, plan, bh, F, { ink, labInk, rc, neue, S: Math.max(BH_MIN.info, Math.round(S0 * s)), force: force && last, titleBottom });
@@ -135,7 +138,7 @@ function setRest(c: PartCtx, plan: Plan, bh: BhPlan, F: Faces, o: RestOpts): Set
   const line = (slot: Slot, part: string, font: FontRef, size: number, v: string, maxW: number, lines: number, track = 0, lh = 1.18): Fit | null =>
     fit(m, { text: v, font, maxW, maxH: Infinity, start: size, min: size, lh, maxLines: lines, track, step: 1, force });
   // the turned item, in its strip, reading upward
-  if (bh.turn && bh.turnBox) {
+  if (bh.turn && bh.turnBox && !bh.axis) {
     const B = bh.turnBox, slot = bh.turn, v = rc(slot === 'subtitle' ? tx.subtitle.v : tx.caption.v);
     const font = slot === 'subtitle' && neue ? F.bold : F.text, track = slot === 'caption' ? 0.08 : 0;
     const f = fit(m, { text: v, font, maxW: B.h, maxH: B.w, start: S, min: S, lh: 1.2, maxLines: 2, track, step: 1, force });
@@ -224,7 +227,18 @@ function setRest(c: PartCtx, plan: Plan, bh: BhPlan, F: Faces, o: RestOpts): Set
     }
     const bot = R.y + R.h;
     if (y > bot + 1 && !force) return null;
-    if (on('caption')) {
+    // the turned item runs up the axis from the foot, its last line against the axis; a caption the rows leave no room
+    // for up the axis is set level
+    let turned = false;
+    if (bh.turn && bh.turnBox) {
+      const B = bh.turnBox, slot = bh.turn, font = slot === 'subtitle' ? F.bold : F.text;
+      const f = fit(m, { text: slot === 'subtitle' ? tx.subtitle.v : tx.caption.v, font, maxW: B.h, maxH: B.w, start: S, min: S, lh: 1.2, maxLines: 2, track: slot === 'caption' ? 0.08 : 0, step: 1, force: false });
+      if (f && bot - f.width >= Math.max(y + gap * 0.5, A.leftTop)) {
+        turned = true;
+        items.push(mkText(m, { slot, part: 'turned', font, size: f.size, tracking: f.tracking, runs: runsOf(f, 0, B.w - f.height + f.asc, 1.2), xf: upFrame(B), fill: ink, ink: [ink], min: BH_MIN[slot] }));
+      } else if (slot !== 'caption') return null;
+    }
+    if (!turned && tx.caption.on && tx.caption.v.trim()) {
       const f = line('caption', 'cap', F.text, S, tx.caption.v, lw, 3, 0.08, 1.25);
       if (!f) return null;
       const top = bot - f.height;
@@ -281,7 +295,7 @@ function withPlain(c: PartCtx, plan: Plan): Plan {
 /** The setter alone, for one more layer of a slot's level in a room (spec 8.6): flush left, no turn, no axis or list. */
 function setSolo(c: PartCtx, plan0: Plan): Item[] | null {
   const plan = plan0.bh ? plan0 : withPlain(c, plan0), bh = plan.bh!, room = plan.boxes.text;
-  const solo: BhPlan = { ...bh, rest: room, restFrom: 'top', titleAlign: 'top', titleTurn: false, turn: null, turnBox: undefined, axis: undefined, list: undefined, flow: false };
+  const solo: BhPlan = { ...bh, rest: room, restFrom: 'top', titleAlign: 'top', titleTurn: false, titleGrow: undefined, turn: null, turnBox: undefined, axis: undefined, list: undefined, flow: false };
   return setBauhaus(c, { ...plan, boxes: { ...plan.boxes, title: room }, bh: solo });
 }
 
@@ -291,10 +305,17 @@ export const bauhausType: TypePart = {
   levelsOf: { dessau: BH_LEVELS, neue: NEUE_LEVELS },
   rolesOf: { dessau: ['labels'], neue: ['labels'] },
   solo: (plan, slot, room) => soloPlan(plan, slot, room, { boxes: { text: room, title: room } }),
+  // Neue (spec 8.13): two sizes and two weights over every layer, so the layers beyond the slots take the sizes the slots
+  // were set at (review R33 E2)
+  layerPlan: (plan, text) => {
+    if (plan.dialect !== 'neue' || !plan.bh) return plan;
+    const ts = text.filter((i): i is TextItem => i.kind === 'text'), px = ts.find((t) => t.slot !== 'title')?.size ?? plan.bh.text;
+    return { ...plan, layerPx: px, bh: { ...plan.bh, text: px, fixed: { text: px, title: ts.find((t) => t.slot === 'title')?.size ?? null } } };
+  },
   controls: (q) => {
     const d = q.scene.frame && ['axis', 'rule', 'list', 'typophoto'].includes(q.scene.frame) ? 'neue' : 'dessau';
     const k = withDrawn(paramChoice('type.case', 'Case', ['typed', 'upper', 'lower'], (v) => (v === 'upper' ? 'Upper' : v === 'lower' ? 'Lower' : 'As typed')), bhCase(q.spec, d));
-    return [k, capControl(), ...(d === 'dessau' ? [{ kind: 'range' as const, id: 'type.track', label: 'Tracking', where: { at: 'params' as const, key: 'type.track' }, facet: 'type' as const, min: BH_TRACK.min, max: BH_TRACK.max, step: 0.002, shown: BH_TRACK.def }] : [])];
+    return [k, capControl(), ...(d === 'dessau' ? [trackControl(BH_TRACK)] : [])];
   },
   set(c, plan) {
     return plan.solo ? setSolo(c, plan) : setBauhaus(c, plan);

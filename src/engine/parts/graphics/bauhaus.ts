@@ -12,13 +12,14 @@
  */
 import type { Form } from '../../../data/palettes/types';
 import { GRAPHICS, prepare } from '../../graphics';
-import { chooseParams } from '../../graphics/params';
+import { chooseParams, paramKey } from '../../graphics/params';
+import { contrast } from '../../colour';
 import { mkGraphic, mkRect } from '../../items';
 import { mix, rng } from '../../rng';
 import type { GraphicItem, Item } from '../../scene';
 import type { GraphicsPart, PartCtx } from '../types';
 import { libraryControls, motifPicker, paramChoice, withDrawn } from '../../controls';
-import { drawItems, swissDraw } from './swiss';
+import { CUTS, drawItems, swissDraw } from './swiss';
 import { BH_GRAPHICS, DESSAU_GRAPHICS, NEUE_GRAPHICS, bauhausDialectOf } from '../shared/bauhaus';
 
 const CIRCLE = ['disc', 'rings', 'arcs', 'quarter'], TRIANGLE = ['tri'];
@@ -26,8 +27,22 @@ const CIRCLE = ['disc', 'rings', 'arcs', 'quarter'], TRIANGLE = ['tri'];
 export const formRole = (name: string): 'accent' | 'accent2' | 'accent3' => (CIRCLE.includes(name) ? 'accent3' : TRIANGLE.includes(name) ? 'accent2' : 'accent');
 /** The three forms' colours (trio's keys). */
 export const formColours = (P: Form) => ({ sq: P.accent, tr: P.accent2 ?? P.accent, ci: P.accent3 ?? P.accent2 ?? P.accent, bg: P.ground });
-/** The salt of Neue's quiet roll (one cut-in in three rolls in ten). */
+/** The least contrast a form's fixed colour keeps with the plate it is drawn on; under it the plate's own mark colour stands in. */
+const FORM_SHOWS = 1.3;
+/** A Dessau graphic's colours: the form's fixed colour (`formRole`) wherever it shows on what is under it, first or cut in. */
+function formTone(C: Record<string, string>, P: Form, name: string): Record<string, string> {
+  const x = P[formRole(name)] ?? P.accent;
+  if (x === C.a || contrast(x, C.bg) < FORM_SHOWS) return C;
+  // the second mark colour is another than the form's own
+  return { ...C, a: x, ink: C.ink.toLowerCase() === x.toLowerCase() ? C.a : C.ink };
+}
+/** Graphics that alternate two colours of the library's mixing (construct.ts `prepare`): in one colour the second is the ground, not a tint. */
+const TWO = ['squares', 'steps', 'elbow'];
+/** A Neue graphic in one colour on `bg` (spec 8.13: ground, ink and one accent, so no tint; review R33 M6). */
+const flat = (name: string, a: string, bg: string): Record<string, string> => ({ a, ink: TWO.includes(name) ? bg : a, bg });
+/** The salt of Neue's quiet roll, and the roll: about three designs in ten with a graphic cut a second in (tested). */
 const QUIET_SALT = 0x9e1e;
+export const NEUE_CUT = 0.3;
 
 const listOf = (d: string | undefined) => (d === 'neue' ? NEUE_GRAPHICS : DESSAU_GRAPHICS);
 
@@ -56,7 +71,10 @@ export const bauhausGraphics: GraphicsPart = {
     return [
       withDrawn(motifPicker(list, 'Graphic'), first),
       paramChoice('graphics.cut', 'Cut in', d === 'neue' ? [0, 1] : [0, 1, 2], (v) => String(v)),
-      ...(none ? [] : [withDrawn(paramChoice('graphics.second', 'Second', list.filter((n) => n !== first)), cutIn?.kind === 'graphic' ? cutIn.name : undefined)]),
+      ...(none ? [] : [
+        withDrawn(paramChoice('graphics.second', 'Second', list.filter((n) => n !== first)), cutIn?.kind === 'graphic' ? cutIn.name : undefined),
+        withDrawn(paramChoice('graphics.cutShape', 'Cut as', CUTS.filter((x) => x !== 'block' || first === 'blocks')), cutIn?.kind === 'graphic' && typeof cutIn.params.cutAs === 'string' ? cutIn.params.cutAs : undefined),
+      ]),
       ...libraryControls(q, list),
     ];
   },
@@ -64,8 +82,15 @@ export const bauhausGraphics: GraphicsPart = {
     const bh = plan.bh, out: Item[] = [];
     if (!bh) return out;
     const d = plan.dialect, neue = d === 'neue', P = c.P;
-    // the library graphic and its cut-ins (the combination rule of 8.0, by the shared Swiss draw)
-    const dr = plan.boxes.graphic ? swissDraw(c, plan, listOf(d), (_n, p) => p) : null;
+    // the library graphic and its cut-ins (the combination rule of 8.0, by the shared Swiss draw). Neue, the quiet dialect,
+    // has a roll of its own: one cut-in at most, none in a disc picture or on the axis's accent disc. In both a second
+    // graphic or a cut shape picked by hand (spec 10.3) is cut in, unless Advanced set none
+    const params = c.spec.params, set = params['graphics.cut'], single = !!bh.disc || !!plan.graphics;
+    const pinned = (typeof params['graphics.second'] === 'string' && listOf(d).includes(params['graphics.second']) && params['graphics.second'] !== c.spec.pick.motif) || (typeof params['graphics.cutShape'] === 'string' && (CUTS as readonly string[]).includes(params['graphics.cutShape']));
+    const quiet = rng(mix(c.spec.seeds.graphic, QUIET_SALT))() < NEUE_CUT;
+    const n = single ? 0 : typeof set === 'number' ? (neue ? Math.min(1, set) : set) : neue ? (pinned || quiet ? 1 : 0) : pinned ? 1 : null;
+    const cc = n === null ? c : { ...c, spec: { ...c.spec, params: { ...params, 'graphics.cut': n } } };
+    const dr = plan.boxes.graphic ? swissDraw(cc, plan, listOf(d), (_n, p) => p) : null;
     // a first graphic picked by hand that the Swiss draw does not know (trio, elbow) is drawn as picked
     const hand = c.spec.pick.motif;
     if (dr && hand && listOf(d).includes(hand) && dr.first !== hand) { dr.first = hand; dr.params = chooseParams(GRAPHICS[hand], c.spec.params, rng(mix(c.spec.seeds.graphic, 0x707))); dr.cuts = dr.cuts.filter((k) => k.name !== hand); }
@@ -76,22 +101,22 @@ export const bauhausGraphics: GraphicsPart = {
     }
     // what the design ignores (spec 10.3: a control is shown only where it changes the design): with no graphic box, the
     // graphic and its cut-ins; with no room for a cut-in (a disc picture, the axis's accent disc) the cut-ins
-    const inert: string[] = [];
-    if (!plan.boxes.graphic) inert.push('pick.motif', 'graphics.cut', 'graphics.second');
-    else if (!dr) inert.push('graphics.cut', 'graphics.second');
-    if (bh.disc || plan.graphics) inert.push('graphics.cut', 'graphics.second', ...(plan.graphics ? ['pick.motif'] : []));
+    const inert: string[] = [], CUT = ['graphics.cut', 'graphics.second', 'graphics.cutShape'];
+    if (!plan.boxes.graphic) inert.push('pick.motif', ...CUT);
+    else if (!dr) inert.push(...CUT);
+    if (single) inert.push(...CUT, ...(plan.graphics ? ['pick.motif'] : []));
     if (dr) {
-      if (neue || bh.disc || plan.graphics) {
-        // the quiet dialect: one cut-in at most, on about three rolls in ten; a disc picture or the axis's accent none
-        const u = rng(mix(c.spec.seeds.graphic, QUIET_SALT))();
-        const keep = !bh.disc && !plan.graphics && typeof c.spec.params['graphics.cut'] !== 'number' ? (dr.cuts.length && u < 0.3 / 0.62 ? 1 : 0) : bh.disc || plan.graphics ? 0 : Math.min(1, dr.cuts.length);
-        dr.cuts = dr.cuts.slice(0, keep);
-        dr.drawn = dr.cuts.length;
-      }
       const accentHere = bh.accent === 'graphic';
-      const first = (C: Record<string, string>, name: string) => name === 'trio' ? formColours(P) :
-        neue ? { ...C, a: accentHere ? P.accent : P.ink, ink: P.ink, bg: P.ground } : { ...C, a: P[formRole(name)] ?? P.accent };
-      const cut = (C: Record<string, string>, _r: string, name: string) => (name === 'trio' ? { ...formColours(P), bg: C.bg } : neue ? { ...C, a: C.bg === P.ink ? P.ground : P.ink } : C);
+      if (neue) {
+        // ground, ink and one accent, on one thing (spec 8.13): no plate in the accent, and no tint of the ink (an elbow
+        // in one role; `flat` below)
+        dr.reversed = false;
+        for (const k of dr.cuts) { if (k.role === 'accent') k.role = 'ink'; if (k.name === 'elbow') k.params = { ...k.params, roles: 1 }; }
+        if (dr.first === 'elbow' && !accentHere) { dr.params = { ...dr.params, roles: 1 }; inert.push(paramKey('elbow', 'roles')); }
+      }
+      const first = (C: Record<string, string>, name: string) => name === 'trio' ? { ...formColours(P), bg: C.bg } :
+        neue ? (accentHere && P.accent !== P.ink ? { ...C, a: P.accent, ink: P.ink, bg: P.ground } : flat(name, P.ink, P.ground)) : formTone(C, P, name);
+      const cut = (C: Record<string, string>, _r: string, name: string) => (name === 'trio' ? { ...formColours(P), bg: C.bg } : neue ? flat(name, C.bg === P.ink ? P.ground : P.ink, C.bg) : formTone(C, P, name));
       const its = drawItems(c, plan, dr, [], { first, cut });
       // a disc picture: the graphic in it is cut to the disc (spec 8.13 `typophoto`)
       if (bh.disc) for (const it of its) if (it.kind === 'graphic' && it.box === plan.boxes.graphic) it.cut = 'disc';
@@ -100,7 +125,6 @@ export const bauhausGraphics: GraphicsPart = {
     // the layout's own forms, in their fixed colours
     if (bh.trio) out.push(trioItem(c, bh.trio, 0, 0));
     bh.forms.forEach((f, i) => out.push(trioItem(c, f.r, f.one, i + 1)));
-    if (dr && !dr.cuts.length && !inert.includes('graphics.second')) inert.push('graphics.second');
     if (inert.length) plan.inert = [...new Set([...(plan.inert ?? []), ...inert])];
     // the bars over every graphic, under the text
     for (const b of bh.bars) out.push(mkRect(b.r, P[b.role], { part: 'bar' }));
