@@ -45,7 +45,7 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Stopped: finished the steps.
 - Commits: on branch `restructure/P12`, from 22e05bc; the pull request holds the list.
 - Usage: not visible.
-- Carried out of this chat: nothing added. H8, R3 and H3 closed.
+- Carried out of this chat: item 106 (from P12): part `library` fails on the GitHub runner; seen in the Pages run of B4's merge, not caused by this step and not repaired in it. H8, R3 and H3 closed.
 
 ### 22 Dec 2026 · Restructure run, step B4 (the row gate) · chat 1 of 1
 - Started from: a prompt written by another session of the same run (the conductor), not typed by Pedro. It quotes Pedro, 22 Dec 2026, verbatim: "Rstr is done and a open, you can do whatever you need, all repos open". Its aim, verbatim: "`npm run gate` checks one change in 10 minutes or less, and keeps what each check means." No starter, no `Notes:` line.
