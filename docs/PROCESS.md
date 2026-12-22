@@ -606,3 +606,10 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Checks: spike output judged by eye from contact sheets; the plan page opened in headless Chrome at phone width after each rebuild, no errors, no sideways overflow. Nothing else was tested.
 - Usage: not visible.
 - Not done: the Muzli article was never read; no font family was verified against Google Fonts; Brutalist and Vaporwave did not get the variety pass.
+
+### 22 Dec 2026 · Restructure run, steps H2 and F6 (lean report, media kit; no product row)
+
+- Started by another session of the same run, unattended. One chat, no agents: Sonnet 5.6 (claude-sonnet-5-6).
+- What ran: `npm ci`, the font bundle, `npm run build`, toolkit `lean/report.py`; `sh tools/media/shots.sh` several times; `npm run gate`. `dist` before and after equal.
+- First Simple shot had no mood selected (a loaded design carries none); redone with a tap on Clean.
+- Detail and rulings: the changelog row of the same date. Usage: not visible.

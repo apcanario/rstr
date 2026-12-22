@@ -9,4 +9,5 @@ NEXT: R34, De Stijl, the second row of bundle 16; then the viewer closes the bun
 Where: C-cloud | Model: Sonnet 5.5 main chat, each agent a fresh Opus 5.5 (docs/RUN.md) | Other place: none
 Paste:
   RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of the board in full, unattended.
+Since (H2, F6, 22 Dec): lean report and media kit on restructure/H2F6, one pull request; new shots in portfolio/proposed/shots/ wait for Pedro. 29 lean rows added to the backlog. NEXT is still R34.
 Notes:

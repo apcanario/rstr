@@ -1,0 +1,17 @@
+---
+id: 126-lean-unused-export-swissallowed-src-engine-parts
+type: code
+size: S
+state: ready
+blocked_by: []
+touches: src/engine/parts/graphics/swiss.ts
+needs_pedro:
+place: C-cloud
+model:
+done_when: the name is no longer exported from src/engine/parts/graphics/swiss.ts (its declaration deleted if nothing in the file uses it), or the row's close says what reads it; npm run gate passes
+claim:
+---
+
+# Lean: unused export swissAllowed (src/engine/parts/graphics/swiss.ts:149)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.

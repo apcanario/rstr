@@ -16,7 +16,7 @@ next = "docs/NEXT.md"
 
 [budget]
 full_minutes = 0                 # empty: no source; no nightly run has been measured yet (docs/PROCESS.md, step B4)
-code_lines = 48758               # counted 2026-12-22 as toolkit lean/report.py counts: 46436 non-blank lines of src, tests and tools, plus 5 %
+code_lines = 48617               # docs/lean-report.md, 22 Dec 2026: 46301 non-blank lines of TypeScript, JavaScript and Python (toolkit lean/report.py) plus 5 %
 
 # What drift/ of the toolkit may not call a difference.
 [on_purpose]
