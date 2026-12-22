@@ -41,7 +41,8 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Scripts, all in a 4-core cloud container:
   - Whole unit suite at full on `main` (bd14c8e): 960 passed, 1 skipped, 40 files, exit 0, 4766 s with other work on the machine.
   - Whole unit suite at small on the branch: 960 passed, 1 skipped, 40 files, 191 s on a quiet machine.
-  - Whole unit suite at full on the branch: (still running at this commit).
+  - Whole unit suite at full on the branch: 960 passed, 1 skipped, 40 files, exit 0, 2895 s on a quiet machine; every file has the test count of `main`.
+  - `npm run gate` over the whole branch, as one run: types 1, unit 201, build 1, `e1` 89, `library` 19, `tiles` 66, `export` 262, `japanese` 24, `fonts` 54, `app` 373; 1090 s, pass.
   - Per file, test seconds added up (not wall time; `main`'s run had other work on the machine):
 
     | Test file | Tests | Seeds or cases a loop, full | small | Seconds, main at full | small |
