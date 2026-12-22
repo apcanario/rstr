@@ -1,0 +1,41 @@
+# The shared media kit (apcanario/toolkit media/) makes the case study's screens. One command:  sh tools/media/shots.sh
+# The new pictures go to portfolio/proposed/shots/: the captions of portfolio/case.md are for the old ones, and new ones
+# need Pedro's yes. coffee.png is scikit-image's sample photo (CC0, no people).
+# No [icons]: the repo has no app icon yet.
+
+[app]
+dir = ".media/app"
+
+[time]
+fixed = "2026-12-22T09:00:00Z"
+
+[out]
+shots = "portfolio/proposed/shots"
+lock = "media.lock"
+
+[sizes.case]                      # 720x1600, as the shots of 11 December
+width = 360
+height = 800
+scale = 2
+to = ["shots"]
+
+[[screens]]
+name = "simple"
+route = "/?scene=simple"
+clicks = ["body[data-ready]", "[data-mood=\"clean\"]"]     # the tap a user makes: Clean selected, the design drawn by the mood
+wait = "body[data-ready]"
+sizes = ["case"]
+
+[[screens]]
+name = "look"
+route = "/?scene=look"
+clicks = ["body[data-ready]", "[data-tab=\"look\"]"]
+wait = "body[data-ready]"
+sizes = ["case"]
+
+[[screens]]
+name = "photo"
+route = "/?scene=photo"
+clicks = ["body[data-ready]", "[data-tab=\"photo\"]"]
+wait = "body[data-ready]"
+sizes = ["case"]
