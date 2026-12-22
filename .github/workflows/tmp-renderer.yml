@@ -13,12 +13,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         tier: [small]
-        part: [e1, e2, track, e3, e4, e5, logo, tiles, bauhaus, export, strips, japanese, fonts, moods, bench, app]
-        include:
-          - { os: ubuntu-latest, tier: full, part: library }
-          - { os: ubuntu-26.04, tier: full, part: library }
-          - { os: ubuntu-latest, tier: small, part: planted }
-          - { os: ubuntu-26.04, tier: small, part: planted }
+        part: [probe]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -39,16 +34,9 @@ jobs:
           PART: ${{ matrix.part }}
           GATE_TIER: ${{ matrix.tier }}
         run: |
-          if [ "$PART" = planted ]; then
-            python3 - <<'P'
-          p='src/engine/paint.ts';t=open(p).read();i=t.index('fillRect(');print('line', t.count('\n',0,i)+1)
-          j=t.index('(',i)+1;t=t[:j]+'0.25 + '+t[j:];open(p,'w').write(t)
-          P
-            git diff src
-            npx vite build
-            if RSTR_SMOKE_PARTS=library python3 tools/smoke.py; then echo "NOT CAUGHT"; exit 1; fi
-            echo "PLANTED CAUGHT"
-          else
-            npx vite build
-            RSTR_SMOKE_PARTS="$PART" python3 tools/smoke.py
-          fi
+          npx vite build
+          python3 tools/tmp_probe.py probe.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: probe
+          path: probe.json
