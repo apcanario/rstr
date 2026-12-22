@@ -16,6 +16,10 @@ Review R29 M2: none of the 672 has a hand-picked palette, the case `choosePalett
 holds every own palette of each style picked by hand on one Kept design of that style (its first 3:4 one), light and
 dark (88 designs), hashed on the same build before R29; smoke's `library` part compares them as it does the 672.
 
+The hashes hold for one way of drawing (tools/common.py, BROWSER_ARGS). RENDERER is the hash of a small fixed canvas
+that no code of the app touches: when a browser draws it otherwise, the check fails and says so first, so that a new
+browser is not taken for a change of the app. docs/RUN.md, section 1, says what to do then.
+
   python3 tools/keptpixels.py --write-own PATH [--dist DIR]   record the own-palette picks of the build in DIR
 """
 import argparse, json, os, sys, time
@@ -25,6 +29,28 @@ import fontcheck
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'v1-kept.json')
 HASHES = os.path.join(ROOT, 'tests', 'fixtures', 'kept-pixels.json')
 OWN = os.path.join(ROOT, 'tests', 'fixtures', 'own-palette-pixels.json')
+
+
+# shapes, a gradient, a blur and a word in a bundled core font, drawn by the page's own canvas
+RENDERER = 'bc08673f'
+PROBE = '''async () => { await document.fonts.load('700 48px "Inter Tight"');
+  const c = new OffscreenCanvas(400, 200), x = c.getContext('2d', {willReadFrequently: true});
+  const g = x.createLinearGradient(0, 0, 200, 170); g.addColorStop(0, '#123456'); g.addColorStop(1, '#fedcba');
+  x.fillStyle = g; x.fillRect(0, 0, 200, 200); x.fillStyle = '#c33'; x.fillRect(210.5, 10.25, 90, 70);
+  x.beginPath(); x.arc(330.3, 128.7, 60, 0, 7); x.fill(); x.filter = 'blur(3px)'; x.fillRect(220, 110, 50, 50); x.filter = 'none';
+  x.fillStyle = '#000'; x.font = '700 48px "Inter Tight"'; x.fillText('Signal', 10.3, 90.4); x.rotate(0.1); x.fillText('noise', 30.7, 150.2);
+  const d = x.getImageData(0, 0, 400, 200).data; let h = 2166136261;
+  for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16); }'''
+
+
+def renderer(pg, fail):
+    """Does this browser draw as the one that recorded the hashes? If not, a failure of its own, never a pass."""
+    got = pg.evaluate(PROBE)
+    if got != RENDERER:
+        fail(f'kept pixels: this browser ({pg.context.browser.version}) draws a fixed test canvas otherwise than the one that recorded '
+             f'the hashes ({RENDERER} -> {got}), so the hashes below prove nothing about the app. docs/RUN.md, section 1: "When the browser moves"')
+    return got
 
 
 def own_specs(pg):
@@ -60,6 +86,7 @@ def hashes(pg, step=False):
 def compare(pg, fail):
     """Smoke: the fixture's designs against the recorded hashes; one fail line per design that differs."""
     t0 = time.time()
+    renderer(pg, fail)
     want = json.load(open(HASHES))['hashes']
     got = dict(hashes(pg, step=True))
     held = len(json.load(open(FIXTURE)))
@@ -74,7 +101,7 @@ def compare(pg, fail):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dist')
+    ap.add_argument('--dist', help='the folder of a build; default dist/')
     ap.add_argument('--write')
     ap.add_argument('--write-own')
     a = ap.parse_args()

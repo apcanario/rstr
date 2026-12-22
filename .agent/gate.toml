@@ -126,7 +126,8 @@ timeout_minutes = 300
 "src/engine/parts/graphics/brutal*.ts" = ["e2"]
 "src/engine/parts/graphics/vapor*.ts" = ["e2"]
 "tools/smoke.py" = ["e1"]
-"tools/common.py" = ["e1"]
+# (library: the pixel hashes hold only for the browser as common.py starts it)
+"tools/common.py" = ["e1", "library"]
 "tools/ready.py" = ["e1"]
 "requirements.txt" = ["e1", "fonts"]
 "tools/appcheck.py" = ["app"]

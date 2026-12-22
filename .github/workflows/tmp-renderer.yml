@@ -1,4 +1,4 @@
-name: Temporary, renderer probe
+name: Temporary, renderer proof
 # TEMPORARY (item 106): removed before the hand-in.
 on:
   push:
@@ -6,19 +6,24 @@ on:
 permissions:
   contents: read
 jobs:
-  probe:
-    name: probe ${{ matrix.os }} ${{ matrix.browser }}
+  proof:
+    name: proof ${{ matrix.os }} ${{ matrix.part }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04, ubuntu-latest]
-        browser: [playwright, chrome159]
+        os: [ubuntu-latest]
+        tier: [small]
+        part: [e1, e2, track, e3, e4, e5, logo, tiles, bauhaus, export, strips, japanese, fonts, moods, bench, app]
+        include:
+          - { os: ubuntu-latest, tier: full, part: library }
+          - { os: ubuntu-26.04, tier: full, part: library }
+          - { os: ubuntu-latest, tier: small, part: planted }
+          - { os: ubuntu-26.04, tier: small, part: planted }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -29,24 +34,21 @@ jobs:
           pip install -r requirements.txt
           python3 -m playwright install --with-deps chromium
           python3 tools/fetch_fonts.py --from npm
-          npx vite build
-          for c in 3c41712 48acc64; do
-            git worktree add -q --detach "../wt-$c" "$c"
-            (cd "../wt-$c" && ln -s "$GITHUB_WORKSPACE/node_modules" node_modules && cp -r "$GITHUB_WORKSPACE/public/fonts/gf" public/fonts/gf && npx vite build)
-          done
-      - name: Draw
+      - name: Prove
         env:
-          BROWSER_KIND: ${{ matrix.browser }}
+          PART: ${{ matrix.part }}
+          GATE_TIER: ${{ matrix.tier }}
         run: |
-          exe=-
-          if [ "$BROWSER_KIND" = chrome159 ]; then
-            curl -sSfo /tmp/c.zip https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip
-            unzip -q /tmp/c.zip -d /tmp/c
-            exe=/tmp/c/chrome-headless-shell-linux64/chrome-headless-shell
+          if [ "$PART" = planted ]; then
+            python3 - <<'P'
+          p='src/engine/paint.ts';t=open(p).read();i=t.index('fillRect(');print('line', t.count('\n',0,i)+1)
+          j=t.index('(',i)+1;t=t[:j]+'0.25 + '+t[j:];open(p,'w').write(t)
+          P
+            git diff src
+            npx vite build
+            if RSTR_SMOKE_PARTS=library python3 tools/smoke.py; then echo "NOT CAUGHT"; exit 1; fi
+            echo "PLANTED CAUGHT"
+          else
+            npx vite build
+            RSTR_SMOKE_PARTS="$PART" python3 tools/smoke.py
           fi
-          python3 tools/tmp_probe.py probe.json "$exe" ../wt-3c41712/dist ../wt-48acc64/dist dist
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: probe-${{ matrix.os }}-${{ matrix.browser }}
-          path: probe.json
