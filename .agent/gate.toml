@@ -1,10 +1,11 @@
-# Gate config (toolkit gate/README.md; .agent/gate.py is gate/gate.py of apcanario/toolkit at commit
-# b3b8bbae93439d4f7b10b7f85da3ffad6ce54d7a, v0.22.0, unchanged). Paths are from the repo root. `npm run gate` runs it against origin/main.
+# Gate config (toolkit gate/README.md; .agent/gate.py is the toolkit's copy, locked in .agent/guard.lock). Paths are from the repo root. `npm run gate` runs it against origin/main.
 # The row gate runs every step with GATE_TIER=small, the nightly (.github/workflows/full-nightly.yml) with full.
 
 [gate]
 # changed files that are only these need nothing; docs/design/pairings.md is in unit.map (a test reads it), so it does
 docs = ["**/*.md", "docs/**", "portfolio/**", ".agent/**", ".agents/**", ".claude/**", ".github/**", ".gitignore", "LICENSE",
+  # what the guard, the project template and the board of apcanario/toolkit write: no test reads them
+  "backlog/**", "marketing/**", "design/**", "scripts/guard/**", ".copier-answers.yml", ".gitleaks.toml",
   # the sheets and the bench tools: `npm run sheet` and a person's eyes test them, no script does
   "tools/*sheet.py", "tools/sheet_lib.py", "tools/tune.py", "tools/refs.*", "tools/palettes.py", "tools/palette_counts.mjs",
   "tools/r7pairings.py", "tools/finishbase.py", "tools/glitchbase.py"]
@@ -15,14 +16,16 @@ force = ["package-lock.json", "vite.config.*", "vitest.config.*", "tsconfig.json
 source = ["src/**", "tests/*.ts", "package.json"]
 # hashed into every part's fingerprint: what the build and the smoke read beside src/
 shared = ["index.html", "public/**", "tools/smoke.py", "tools/common.py", "tools/*check.py", "tools/finishcases.py", "tools/keptpixels.py", "tests/fixtures/**",
+  "tools/ready.py", "requirements.txt",
   # what a unit test reads by its path (unit.map): in the fingerprint, so a second edit is not called green
   "tools/fetch_fonts.py", "tools/fontsource.py", "docs/design/pairings.md"]
 
 [unit]
 typecheck = "npx tsc --noEmit"
 # (vitest leaves one core idle unless told; the row gate has the machine to itself)
-related = "npx vitest related --run --maxWorkers=100%"
-full = "npx vitest run --maxWorkers=100%"
+# tools/ready.py fetches the font bundle when it is missing (a fresh clone, the check `gate`), then runs the command
+related = "python3 tools/ready.py npx vitest related --run --maxWorkers=100%"
+full = "python3 tools/ready.py npx vitest run --maxWorkers=100%"
 # slow test files not on GATE_TIER: none, every file that loops over seeds was converted (B4)
 slow = []
 
@@ -42,10 +45,13 @@ slow = []
 "tests/fixtures/fontsource-*" = ["tests/fonts.test.ts"]
 "tools/fetch_fonts.py" = ["tests/fonts.test.ts"]
 "tools/fontsource.py" = ["tests/fonts.test.ts"]
+"tools/ready.py" = ["tests/fonts.test.ts"]
+"requirements.txt" = ["tests/fonts.test.ts"]
 "docs/design/pairings.md" = ["tests/fonts.test.ts"]
 
 [smoke]
-build = "npx vite build"
+# the first step of the parts: also Chromium, on GitHub Actions only
+build = "python3 tools/ready.py --browser npx vite build"
 command = "python3 tools/smoke.py"
 parts_env = "RSTR_SMOKE_PARTS"
 # every part of tools/smoke.py (its R25 comment says what each one is)
@@ -121,6 +127,8 @@ timeout_minutes = 300
 "src/engine/parts/graphics/vapor*.ts" = ["e2"]
 "tools/smoke.py" = ["e1"]
 "tools/common.py" = ["e1"]
+"tools/ready.py" = ["e1"]
+"requirements.txt" = ["e1", "fonts"]
 "tools/appcheck.py" = ["app"]
 "tools/exportcheck.py" = ["export", "strips"]
 "tools/fontcheck.py" = ["fonts"]

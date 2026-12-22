@@ -1,0 +1,6 @@
+# What the tools need beside the standard library: `pip install -r requirements.txt`. The app needs none of it.
+fonttools==4.69.1    # tools/fontsource.py: the fixed-width faces of the font bundle
+brotli==1.2.1        # the same: it writes woff2
+playwright==1.63.0   # the smoke and the sheets
+pillow==13.0.0       # the same
+psutil==7.2.2        # the memory figure of the A3 export

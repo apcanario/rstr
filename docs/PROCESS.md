@@ -32,6 +32,21 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 22 Dec 2026 · Restructure run, steps D5 and P12 (the rule files, the shared pipeline) · chat 1 of 1
+- Started from: a prompt written by another session of the same run (the conductor), not typed by Pedro. It quotes Pedro, 22 Dec 2026, verbatim: "let's have a working pipeline first! that is propagated to all repos in the same way, with no drift, with the best scripts, skills and processes" and "Rstr is done and open, you can do whatever you need". No starter, no `Notes:` line.
+- Main chat model: Opus 5.6 (claude-opus-5-6). Started 14:41 UTC by the container's clock.
+- Rows: no product row. R34 not started.
+- Agents: none.
+- Reviews: none in this chat; the pull request is read by another session of the run.
+- Scripts: `adopt.py` on a scratch copy, then on the repo; a one-time script made the board (105 items, 0 of 321 lines lost); `verify.sh` OK; plans of six changes compared before and after; `dist` compared, no difference in 1603 files; a planted broken test and an edited guard file caught in a scratch clone. CIRUN `check`, `smoke` in full and `sheet`: not run.
+- Failures: (1) `adopt.py` alone read the rows R34 to R37 and R18 (headings with lists under them) as 95 separate items, one for each bullet, and the bundle table as 21 more: 220 files on the scratch copy. The board was made by hand before `adopt.py` ran on the repo. (2) `pages.yml` failed zizmor once it was read whole (rights at the top of the file, a checkout that keeps the token): both repaired. (3) A `pip install` that was only slow was stopped as if it hung; the font fetch and the first build were done again.FAILS
+- Choices taken without asking: see the changelog entries D5 and P12.
+- Human input during the chat: none.
+- Stopped: finished the steps.
+- Commits: on branch `restructure/P12`, from 22e05bc; the pull request holds the list.
+- Usage: not visible.
+- Carried out of this chat: nothing added. H8 closed.
+
 ### 22 Dec 2026 · Restructure run, step B4 (the row gate) · chat 1 of 1
 - Started from: a prompt written by another session of the same run (the conductor), not typed by Pedro. It quotes Pedro, 22 Dec 2026, verbatim: "Rstr is done and a open, you can do whatever you need, all repos open". Its aim, verbatim: "`npm run gate` checks one change in 10 minutes or less, and keeps what each check means." No starter, no `Notes:` line.
 - Main chat model: Opus 5.6 (claude-opus-5-6). Started 09:13 UTC by the container's clock.

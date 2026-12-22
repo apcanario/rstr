@@ -10,7 +10,7 @@ full = "npm run check && npm run smoke"   # hours: only .github/workflows/full-n
 
 [paths]
 spec = "docs/SPEC.md"
-backlog = "docs/BACKLOG.md"
+backlog = "backlog/"   # was: docs/BACKLOG.md
 changelog = "docs/CHANGELOG.md"
 next = "docs/NEXT.md"
 

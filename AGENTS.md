@@ -17,24 +17,27 @@ A phone poster generator: pick a style, shuffle, type, export. A web app on GitH
 ## Read first
 - `docs/SPEC.md` is what the app is. Decisions there are settled; do not reopen them.
 - `docs/RUN.md` is how a chat works a row. Follow it.
-- `docs/BACKLOG.md` is the queue. `docs/CHANGELOG.md` is the record.
+- `backlog/` is the queue, one file per item; `docs/BACKLOG.md` is made from it (`python3 .agent/board.py view`), never edited. `docs/CHANGELOG.md` is the record.
 - `docs/design/refs/` holds the looks Pedro approved or was shown. `docs/archive/spike/` is the 23 Nov 2026 spike those came from: a reference to port from, not code to ship.
 
 ## Stack
 TypeScript, Vite, Preact, Canvas 2D. Vitest for unit tests, Python + Playwright for the tools. No other runtime dependency without a changelog line saying why.
 
 ## Commands
-- `npm ci` installs. The tools also need `pip install fonttools brotli playwright pillow psutil`, then `python3 tools/fetch_fonts.py --from npm` once (the font bundle, git-ignored).
+- `npm ci` installs. The tools also need `pip install -r requirements.txt` (fonttools, brotli, playwright, pillow, psutil), then `python3 tools/fetch_fonts.py --from npm` once (the font bundle, git-ignored).
 - `npm run gate` is what a chat runs: from the files changed since `origin/main` it runs the type check, the unit tests and the smoke parts they can break, at the small seed counts (`GATE_TIER=small`). `python3 .agent/gate.py plan --base origin/main` prints the plan and runs nothing. It must pass before any commit and any push.
+- `sh scripts/guard/verify.sh` is what the check `gate` runs on a pull request: changelog, guard files, board, secrets, workflows, the row gate. There `tools/ready.py` fetches the font bundle and Chromium when they are missing.
+- The board: `python3 .agent/board.py next --agent` (the next item that needs no answer from Pedro), `next` (what waits for Pedro), `add "<title>"`, `claim <id>`, `done <id>`, `check`. After `add`, `claim`, `done` or an edit in `backlog/`: `view`.
 - `npm run check` (types, every unit test, build) and `npm run smoke` (headless Chrome, the invariants of spec 9 over many seeds) are the full run, hours long. The nightly runs them (`.github/workflows/full-nightly.yml`); nobody in a chat does.
 - `npm run sheet` builds and writes contact sheets to `shots/`. A person or a reviewer looks at them.
 - `npm run dev` serves locally.
 
 ## Rules
-- Work on `main`. A push to `main` deploys to GitHub Pages.
+- Work on a branch and open a pull request: the checks `gate` and `guard` run there. Pedro merges. A merge to `main` deploys to GitHub Pages, except when it changes only docs, the board or the guard.
 - Never push with the gate failing.
+- Never edit a file that `.agent/guard.lock` names (`scripts/guard/`, `.agent/gate.py`, `.agent/board.py`, `gate.yml`, `guard.yml`): the change belongs in `apcanario/toolkit`.
 - A test or smoke check that loops over seeds or cases takes its count from `tests/tier.ts` or `few` in `tools/common.py`: a small count for the gate, the full one for the nightly. A share over many seeds is asserted at the full tier only. Never lower a full count. A new source file, tool or smoke part gets its line in `.agent/gate.toml`.
-- Every push that changes the app also updates `docs/BACKLOG.md` and `docs/CHANGELOG.md` in the same commit. Backlog: done rows leave the queue, nothing is worked that is not a row, Carried holds every known fix. Changelog: one line per row, newest first, no essays.
+- Every push that changes the app also updates `backlog/` (then `view`) and `docs/CHANGELOG.md` in the same commit. Backlog: done rows leave the queue (`done <id>`), nothing is worked that is not a row, every known fix is an item (a Carried item: its title says the row that found it, as `Retouch (from R33)`). Changelog: one line per row, newest first, no essays.
 - `README.md` says what the app is and does. A row that changes what the app does updates its "What it does today" and "Status" in the same commit.
 - The scripts prove a design is legal (nothing overflows, overlaps or fails contrast). They cannot judge whether it looks good. Only Pedro's eyes do that, so never claim a design is good.
 - All drawing sits in `src/engine/`. UI code never touches a canvas context except to hand one to the engine.
@@ -45,5 +48,12 @@ TypeScript, Vite, Preact, Canvas 2D. Vitest for unit tests, Python + Playwright 
 - No Shōmen branding anywhere. Its visual elements (`docs/design/elements.md`) are reused; its name, logo, colours and content are not.
 - Plug and play: no screen for managing fonts, palettes or libraries. The only thing the user brings is text, one photo and one logo (spec 8.10); in Tiles, up to four photos (spec 8.12).
 - Every style is five parts (ground, layout, type, graphics, palette) behind one interface; a part never reads another part's internals.
-- The record is part of the product. `docs/CHANGELOG.md`, `docs/BACKLOG.md`, `docs/PROCESS.md` and `docs/reviews/` are kept complete and honest in every chat: what actually ran, every failure, nothing estimated, nothing tidied out later. They will be analysed.
+- The record is part of the product. `docs/CHANGELOG.md`, `backlog/`, `docs/PROCESS.md` and `docs/reviews/` are kept complete and honest in every chat: what actually ran, every failure, nothing estimated, nothing tidied out later. They will be analysed.
 - Tone: direct. No flattery, no filler.
+
+## Replaced on 22 Dec 2026 by the shared pipeline
+Kept as a record; these do not apply.
+
+- Work on `main`. A push to `main` deploys to GitHub Pages.
+- `docs/BACKLOG.md` is the queue.
+- Every push that changes the app also updates `docs/BACKLOG.md` and `docs/CHANGELOG.md` in the same commit. Backlog: done rows leave the queue, nothing is worked that is not a row, Carried holds every known fix.
