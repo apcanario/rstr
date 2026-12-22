@@ -3,7 +3,7 @@ id: 001-r34-de-stijl
 type: code
 size: M
 state: ready
-blocked_by: [106-kept-pixels-fail-on-the-github-runner-so-no-push]
+blocked_by: []
 touches: src/engine/, src/data/, tests/, tools/
 needs_pedro:
 place: C-cloud
