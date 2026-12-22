@@ -89,7 +89,7 @@ def hide_bundle(ctx):
     ctx.route('**/fonts/gf/**', lambda r: r.fulfill(status=404, body='no bundle'))
 
 
-def preload(pg, fail):
+def preload(pg, fail, styles=None):
     """R21: load every face of every pairing, at every title weight offered, from the bundle, before any check runs.
     Returns True if there is a bundle and everything loaded; without a bundle, False (the runs draw what is loaded)."""
     t0 = time.time()
@@ -98,7 +98,7 @@ def preload(pg, fail):
         fail(f'real fonts: the built app found no bundle at fonts/gf (make it with: {FETCH})')
         return False
     have, bad, missing, faces = set(bundled), [], [], 0
-    for style in ALL_STYLES:
+    for style in styles or ALL_STYLES:   # `styles`: an older build knows fewer (tools/renderers.py)
         for pid in pg.evaluate('(s) => window.__rstr.fonts.pairings(s)', style):
             # every family named in every role, drawn or data, resolves in the bundle (R21)
             named = pg.evaluate('(id) => window.__rstr.fonts.named(id)', pid)

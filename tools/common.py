@@ -49,13 +49,19 @@ def served(dist=None):
             httpd.shutdown()
 
 
+# Letters are drawn without hinting on every machine. Headless Chromium's own default is full hinting, and the cloud
+# container's browser is started with none: the GitHub runner drew other letters, and none of the pixel hashes of
+# tests/fixtures held there (item 106, 22 Dec 2026).
+BROWSER_ARGS = ['--font-render-hinting=none']
+
+
 @contextmanager
 def browser():
     with sync_playwright() as p:
         try:
-            b = p.chromium.launch()
+            b = p.chromium.launch(args=BROWSER_ARGS)
         except Exception:
-            b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+            b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=BROWSER_ARGS)
         try:
             yield b
         finally:

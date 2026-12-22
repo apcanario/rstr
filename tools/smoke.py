@@ -4,7 +4,7 @@ import base64, io, json, os, sys, time
 from PIL import Image
 from common import ROOT, SMALL, browser, few, few_of, few_step, idle, open_app, served
 from finishcases import FINISHES, r7_cases, r19_specs
-import appcheck, exportcheck, fontcheck, jpcheck, keptpixels, tilescheck
+import appcheck, exportcheck, fontcheck, jpcheck, keptpixels, renderers, tilescheck
 
 # The seed count: the first argument, else 200, or 20 in the row gate (GATE_TIER=small, tools/common.py). A check that
 # asserts a share over many seeds (a percentage, a coverage of 300 shuffles) runs only with SMALL off: its ceiling was
@@ -559,6 +559,7 @@ with served() as url, browser() as b:
         gpg, _ = open_app(b, url, ctx=gctx)
         # R22: the ten constructed graphics joined the Swiss and Brutalist lists, so the graphic stream of most of R7's
         # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
+        other = renderers.changes(gpg, fail)['glitch']   # the cases that this browser build draws otherwise (item 106)
         gpg.evaluate('() => window.__rstr.graphic.before22(true)')
         gcases = r7_cases(gpg, ['glitch'])
         gpairs = base7.get('glitchPairings', [])
@@ -588,7 +589,7 @@ with served() as url, browser() as b:
         if not bw or bw['cases'] != bidx:
             fail(f'R26: no Brutalist Glitch baseline for these {len(bidx)} cases in finish-r7.json (run tools/glitchbase.py brutal)')
         else:
-            bmoved = [bidx[j] for j, a in bhashes if a != bw['hashes'][j]]
+            bmoved = [bidx[j] for j, a in bhashes if a != other.get(bidx[j], bw['hashes'][j])]
             if bmoved:
                 fail(f'R26: Glitch drew other pixels than the R26 baseline on {len(bmoved)} of {len(bhashes)} Brutalist cases (cases {bmoved[:8]})')
             else:
@@ -603,12 +604,12 @@ with served() as url, browser() as b:
         if not sw or sw['cases'] != sidx:
             fail(f'R24 M5: no Swiss Glitch baseline for these {len(sidx)} cases in finish-r7.json (run tools/glitchbase.py)')
         else:
-            smoved = [sidx[j] for j, a in shashes if a != sw['hashes'][j]]
+            smoved = [sidx[j] for j, a in shashes if a != other.get(sidx[j], sw['hashes'][j])]
             if smoved:
                 fail(f'R24 M5: Glitch drew other pixels than the R24 review baseline on {len(smoved)} of {len(shashes)} Swiss cases (cases {smoved[:8]})')
             else:
                 print(f'R24 M5: Glitch drew the R24 review baseline\'s pixels on all {len(shashes)} Swiss cases')
-        want = [base7['glitch'][i] for i in keep if i < len(base7['glitch'])]
+        want = [other.get(i, base7['glitch'][i]) for i in keep if i < len(base7['glitch'])]
         moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
         if len(gcases) != len(base7['glitch']) or moved:
             fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} Postmodern and Vaporwave test seeds (cases {moved[:8]})')
@@ -948,8 +949,9 @@ with served() as url, browser() as b:
         # register a test photo under that id, after which those designs draw it, so read in this page they all differ
         kpg, kerrors = open_app(b, url)
         fontcheck.preload(kpg, fail)
-        keptpixels.compare(kpg, fail)
-        keptpixels.compare_own(kpg, fail)
+        other = renderers.changes(kpg, fail)
+        keptpixels.compare(kpg, fail, other['kept'])
+        keptpixels.compare_own(kpg, fail, other['own'])
         if kerrors:
             fail('kept pixels: page errors ' + '; '.join(kerrors[:3]))
         kpg.close()

@@ -16,6 +16,8 @@ Review R29 M2: none of the 672 has a hand-picked palette, the case `choosePalett
 holds every own palette of each style picked by hand on one Kept design of that style (its first 3:4 one), light and
 dark (88 designs), hashed on the same build before R29; smoke's `library` part compares them as it does the 672.
 
+The hashes hold for one way of drawing; tools/renderers.py knows the others and what each draws otherwise.
+
   python3 tools/keptpixels.py --write-own PATH [--dist DIR]   record the own-palette picks of the build in DIR
 """
 import argparse, json, os, sys, time
@@ -25,6 +27,7 @@ import fontcheck
 FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'v1-kept.json')
 HASHES = os.path.join(ROOT, 'tests', 'fixtures', 'kept-pixels.json')
 OWN = os.path.join(ROOT, 'tests', 'fixtures', 'own-palette-pixels.json')
+STYLES = ('swiss', 'pomo', 'brutal', 'vapor')   # the styles of the fixtures
 
 
 def own_specs(pg):
@@ -39,12 +42,13 @@ def own_specs(pg):
     return out
 
 
-def compare_own(pg, fail):
+def compare_own(pg, fail, other=None):
     """Smoke: the own-palette picks against their recorded hashes (review R29 M2)."""
     t0 = time.time()
     rec = json.load(open(OWN))
+    want = {**dict(enumerate(rec['hashes'])), **(other or {})}   # `other`: this renderer's, tools/renderers.py
     got = [(i, pg.evaluate('(s) => window.__rstr.pixels(s)', s)) for i, s in few_step(list(enumerate(rec['specs'])), 7)]
-    off = [i for i, h in got if h != rec['hashes'][i]]
+    off = [i for i, h in got if h != want[i]]
     for i in off[:10]:
         fail(f'own palette pixels: {rec["specs"][i]["style"]} {rec["specs"][i]["pick"]["palette"]} {rec["specs"][i]["mode"]} draws other pixels than before R29', rec['specs'][i])
     print(f'own palette pixels: {len(got) - len(off)} of {len(got)} hand-picked own palettes draw the same pixels as before R29 ({time.time() - t0:.0f} s)')
@@ -57,7 +61,7 @@ def hashes(pg, step=False):
     return [(i, pg.evaluate('(s) => window.__rstr.pixels(s)', s)) for i, s in (few_step(specs, 13) if step else specs)]
 
 
-def compare(pg, fail):
+def compare(pg, fail, other=None):
     """Smoke: the fixture's designs against the recorded hashes; one fail line per design that differs."""
     t0 = time.time()
     want = json.load(open(HASHES))['hashes']
@@ -65,6 +69,7 @@ def compare(pg, fail):
     held = len(json.load(open(FIXTURE)))
     if len(want) != held:
         fail(f'kept pixels: {held} designs in the fixture, {len(want)} recorded')
+    want = {**dict(enumerate(want)), **(other or {})}   # `other`: this renderer's, tools/renderers.py
     off = [i for i, h in got.items() if h != want[i]]
     for i in off[:10]:
         fail(f'kept pixels: design {i} of the Kept fixture draws other pixels than before R29 ({want[i]} -> {got[i]})')
@@ -91,8 +96,10 @@ def main():
             json.dump({'from': 'build of commit 3c41712 (before R29), real fonts, window.__rstr.pixels', 'hashes': [h for _, h in hashes(pg)]}, open(a.write, 'w'), indent=0)
             print('wrote', a.write)
         else:
-            compare(pg, fails.append)
-            compare_own(pg, lambda m, s=None: fails.append(m))
+            import renderers
+            other = renderers.changes(pg, fails.append)
+            compare(pg, fails.append, other['kept'])
+            compare_own(pg, lambda m, s=None: fails.append(m), other['own'])
         fails += errors
     for f in fails:
         print('FAIL', f)
