@@ -15,6 +15,7 @@ import { PHOTO_FLOOR, photoShare, registerPhoto, testPhoto } from '../src/engine
 import { LOGO_TEST } from '../src/data/palettes/system';
 import { palettePicker, stepChoice } from '../src/engine/controls';
 import type { GraphicItem } from '../src/engine/scene';
+import { floor, seeds } from './tier';
 
 const [RED, BLUE] = LOGO_TEST;
 const SVG = 'fix-svg';
@@ -44,7 +45,7 @@ describe('9.3 with a logo (review R31 E1)', () => {
       let moved = 0, count = 0, gmoved = 0;
       const per: string[] = [];
       for (const place of [null, 'corner', 'footer'] as const) {
-        const r = runIndependence(stubMeasure, { styles: [style], n: 12, variants: 'cycle', logo: L({ place }) });
+        const r = runIndependence(stubMeasure, { styles: [style], n: seeds(12), variants: 'cycle', logo: L({ place }) });
         // the colour seed and the mode move no box, the graphic seed no text box; the type seed moves no graphic but the logo
         const f = r.failures.filter((x) => x.facet !== 'type moved the logo');
         expect(f, `${place ?? 'auto'}\n${show(f)}`).toEqual([]);
@@ -52,7 +53,7 @@ describe('9.3 with a logo (review R31 E1)', () => {
         count += r.count;
         per.push(`${place ?? 'auto'} ${r.failures.length - f.length}/${r.count}`);
         // the graphic seed moves no logo: Layout locked holds it (spec 8.10: it moves with the layout seed)
-        for (const s of specs({ styles: [style], n: 12, variants: 'cycle', logo: L({ place }) })) {
+        for (const s of specs({ styles: [style], n: seeds(12), variants: 'cycle', logo: L({ place }) })) {
           const v = structuredClone(s);
           v.seeds.graphic = mix(v.seeds.graphic, 77);
           const a = logoItem(solve(s, stubMeasure).scene), b = logoItem(solve(v, stubMeasure).scene);
@@ -202,7 +203,7 @@ describe('the logo and the photo (review R31 M7, spec 8.9)', () => {
       expect(b, `${style} ${i}`).toBeGreaterThanOrEqual(Math.min(PHOTO_FLOOR, a) - 1e-9);
     }
     process.stdout.write(`logo over photo: ${over} of ${n} designs with both\n`);
-    expect(n).toBeGreaterThan(40);
+    expect(n).toBeGreaterThan(floor(40));
     expect(over).toBeGreaterThan(0);
   }, 600000);
 });

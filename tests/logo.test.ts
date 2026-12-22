@@ -16,6 +16,7 @@ import { mix } from '../src/engine/rng';
 import { parseHex } from '../src/engine/colour';
 import { LOGO_TEST, LOGO_WHITE } from '../src/data/palettes/system';
 import type { GraphicItem, Scene } from '../src/engine/scene';
+import { floor, FULL } from './tier';
 
 const [RED, BLUE] = LOGO_TEST;
 const SVG = 'logo-svg', PNG = 'logo-png', GRAD = 'logo-grad', DIRTY = 'logo-dirty';
@@ -160,7 +161,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       for (const t of sc.items) if (t.kind === 'text') expect(overlaps(t.quad, g.quad)).toBe(false);
     }
     // nearly every design finds room for the logo
-    expect(drawn / n).toBeGreaterThan(0.95);
+    if (FULL) expect(drawn / n).toBeGreaterThan(0.95);
     expect(plated).toBeLessThan(n);
   }, 600000);
   test('the logo rules fail a logo over text, outside the margins, or under 3:1 with no plate (the check can fail)', () => {
@@ -186,7 +187,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       if (g.plate) { plates++; continue; }
       expect(worstContrast(g.fills, behindQuad(sc.items, at, rectQuad({ x: P.x, y: P.y, w: P.w, h: P.h }), sc.ground))).toBeGreaterThanOrEqual(LOGO_RATIO - 1e-9);
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
     expect(plates).toBeLessThan(n);
   });
   test('pinned: Corner keeps to a corner and Footer to the foot of the margins where there is room; sizes S, M, L', () => {
@@ -203,8 +204,8 @@ describe('placing it (spec 8.10, 9.2)', () => {
         expect(Math.abs(g.box.y + g.box.h - (safe.y + safe.h))).toBeLessThan(1e-6);
       }
     }
-    expect(corner / tries).toBeGreaterThan(0.6);
-    expect(footer / tries).toBeGreaterThan(0.4);
+    if (FULL) expect(corner / tries).toBeGreaterThan(0.6);
+    if (FULL) expect(footer / tries).toBeGreaterThan(0.4);
     const sizes = (['s', 'm', 'l'] as const).map((size) => solve({ ...defaultSpec(seedSet(7)), logo: L(SVG, { size }) }, stubMeasure).scene).map((sc) => logoOfScene(sc)!);
     for (const [k, g] of sizes.entries()) if (g && !sizes[k].params.share) throw new Error('no share');
     for (const g of sizes) if (g) expect(Math.max(+g.params.w, +g.params.h)).toBeCloseTo(+g.params.share * 1080, 6);
@@ -222,7 +223,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       const c = { ...a, seeds: { ...a.seeds, layout: mix(a.seeds.layout, 5) } }, gc = logoOfScene(solve(c, stubMeasure).scene);
       if (JSON.stringify(gc?.box) !== JSON.stringify(ga?.box)) moved++;
     }
-    expect(moved).toBeGreaterThan(10);
+    expect(moved).toBeGreaterThan(floor(10));
   });
   test('the logo goes before the copier pass (the pass applies to it), after every text item', () => {
     let seen = 0;

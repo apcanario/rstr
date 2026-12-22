@@ -20,8 +20,9 @@ import { columnsOf, fitVertical, stretchVertical } from '../src/engine/vertical'
 import { fontCss } from '../src/engine/scene';
 import { verticalOf } from '../src/engine/parts/shared/vertical';
 import { advancedOf } from '../src/engine/advanced';
+import { FULL, seeds } from './tier';
 
-const N = 200;
+const N = seeds(200, 20);
 const F = { family: 'Inter Tight', weight: 800 };
 
 describe('the line rule of 8.11', () => {
@@ -159,16 +160,16 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
       expect(r.breaks.map((b) => b.why + ' ' + b.line).slice(0, 3)).toEqual([]);
       // set vertically but where the layout has no room for the columns in its first ten candidates (then across,
       // shared/vertical.ts ACROSS_FROM) and Raw's clash, which sets its longest word alone across (spec 8.3)
-      expect(r.vertical + r.inert, `${r.vertical} of ${N} vertical, ${r.inert} inert`).toBeGreaterThanOrEqual(STUB_VERTICAL[`${style} ${format}`]);
+      if (FULL) expect(r.vertical + r.inert, `${r.vertical} of ${N} vertical, ${r.inert} inert`).toBeGreaterThanOrEqual(STUB_VERTICAL[`${style} ${format}`]);
       expect(r.fallbacks, `${r.fallbacks} fallbacks`).toBeLessThanOrEqual(STUB_FALLBACKS[`${style} ${format} vertical`] ?? 0);
     }, 600_000);
   }
   test('the layout stream sets about half of all-Japanese titles vertically, never a mixed one; Advanced wins', () => {
     let v = 0;
-    for (let i = 0; i < 400; i++) if (verticalOf(jpSpec('swiss', '3:4', i * 2, { kind: 'all' }))) v++;
-    expect(v).toBeGreaterThan(150);
-    expect(v).toBeLessThan(250);
-    for (let i = 0; i < 50; i++) expect(verticalOf(jpSpec('swiss', '3:4', i, { kind: 'mixed' }))).toBe(false);
+    for (let i = 0; i < seeds(400, 40); i++) if (verticalOf(jpSpec('swiss', '3:4', i * 2, { kind: 'all' }))) v++;
+    if (FULL) expect(v).toBeGreaterThan(150);
+    if (FULL) expect(v).toBeLessThan(250);
+    for (let i = 0; i < seeds(50, 40); i++) expect(verticalOf(jpSpec('swiss', '3:4', i, { kind: 'mixed' }))).toBe(false);
     expect(verticalOf(jpSpec('swiss', '3:4', 0, { kind: 'all', vertical: false }))).toBe(false);
   });
   test('the Layout tab offers the setting only for an all-Japanese title, in Swiss and Brutalist', () => {
@@ -180,7 +181,7 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
   });
   test('a pinned Vertical set across shows Across as drawn (review R32 S4)', () => {
     let seen = 0;
-    for (const style of ['swiss', 'brutal'] as const) for (let i = 0; i < 200 && seen < 4; i++) {
+    for (const style of ['swiss', 'brutal'] as const) for (let i = 0; i < seeds(200, 40) && seen < 4; i++) {
       const s = jpSpec(style, '1:1', i, { kind: 'all', vertical: true }), sc = solve(s, stubMeasure).scene;
       if (sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && t.vertical)) continue;
       const c = advancedOf(s, sc).tabs.layout.find((x) => x.id === 'layout.vertical');
@@ -192,7 +193,7 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
   });
   test('a vertical title is never under a quarter turn; a quarter turn pinned in Advanced sets it across (review R32 S1)', () => {
     let turned = 0;
-    for (const style of ['swiss', 'brutal'] as const) for (const format of ['3:4', '9:16'] as const) for (let i = 0; i < 200; i++) {
+    for (const style of ['swiss', 'brutal'] as const) for (const format of ['3:4', '9:16'] as const) for (let i = 0; i < seeds(200, 40); i++) {
       const sc = solve(jpSpec(style, format, i, { kind: 'all', vertical: true }), stubMeasure).scene;
       const v = sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && t.vertical);
       expect(v && sc.transform === 'quarter', `${style} ${format} ${i}`).toBe(false);
@@ -219,7 +220,7 @@ describe('vertical titles (spec 8.11, layout.vertical)', () => {
     expect(fitVertical(stubMeasure, { text: '東京の夜', font: F, maxW: 400, maxH: 400, start: 300, min: 20, maxCols: 4, short: true })!.cols).toEqual(['東京の夜']);
   });
   test('fitVertical keeps its block inside the box', () => {
-    for (let h = 120; h < 900; h += 37) {
+    for (let h = 120; h < seeds(900, 40); h += 37) {
       const v = fitVertical(stubMeasure, { text: '雨の日の午後、静かな部屋で。', font: F, maxW: 500, maxH: h, start: 200, min: 20, maxCols: 6 });
       if (!v) continue;
       expect(v.width).toBeLessThanOrEqual(500);
@@ -232,7 +233,7 @@ describe('review bundle 14', () => {
   test('S1: an all-Japanese title is never on its side in Swiss or Brutalist unless Across or the turn is pinned', () => {
     const side = (sc: ReturnType<typeof solve>['scene']) => sc.items.some((t) => t.kind === 'text' && t.slot === 'title' && !t.vertical && onSide(t));
     let pinnedSide = 0;
-    for (const style of ['swiss', 'brutal'] as const) for (const format of ['1:1', '9:16'] as const) for (let i = 0; i < 100; i++) {
+    for (const style of ['swiss', 'brutal'] as const) for (const format of ['1:1', '9:16'] as const) for (let i = 0; i < seeds(100, 40); i++) {
       const s = jpSpec(style, format, i, { kind: 'all' });
       expect(side(solve(s, stubMeasure).scene), `${style} ${format} ${i}`).toBe(false);
       // pinned Across, the layout's own turn stays
@@ -278,7 +279,7 @@ describe('review bundle 14', () => {
 describe("Postmodern's tile title (review R32 S7, M10)", () => {
   test('a Japanese title is set at the letter gap, a Latin one at the word gap; its rows are read by the line rule', () => {
     let seen = 0;
-    for (let i = 0; i < 400 && seen < 3; i++) {
+    for (let i = 0; i < seeds(400, 40) && seen < 3; i++) {
       const s = jpSpec('pomo', '3:4', i * 2, { kind: 'all' });
       s.text.find((l) => l.level === 'headline')!.v = '東京の夜';
       const sc = solve(s, stubMeasure).scene;

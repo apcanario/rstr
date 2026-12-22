@@ -18,6 +18,7 @@ import { CHROME_INNER, INNER_FINISHES } from '../src/engine/parts/type/vapor';
 import { swissType } from '../src/engine/parts/type/swiss';
 import { swissLayout } from '../src/engine/parts/layout/swiss';
 import { OUTLINE_MIN } from '../src/engine/invariants';
+import { floor, seeds } from './tier';
 
 const sceneOf = (s: Spec) => solve(s, stubMeasure).scene;
 const titles = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title');
@@ -56,19 +57,19 @@ describe('the title\'s tracking (spec 10.3 Type, Carried R20 (from R10))', () =>
         expect(over.tracking).toBeCloseTo(R.max * (at200 ? 200 : over.size), 6);
       }
       expect(offered).toBe(n);
-      expect(offered).toBeGreaterThan(3);
+      expect(offered).toBeGreaterThan(floor(3));
     });
 
     test(`${style}: both ends pass 9.2 with no fallback, every format, light and dark, every text variant in turn`, () => {
       for (const v of [R.min, R.max]) {
         let n = 0;
-        for (const s of specs({ styles: [style], n: 30, variants: 'cycle', pick, params: { 'type.track': v } })) {
+        for (const s of specs({ styles: [style], n: seeds(30), variants: 'cycle', pick, params: { 'type.track': v } })) {
           n++;
           const sc = sceneOf(s);
           expect(check(sc), show(s, v)).toEqual([]);
           expect(sc.layout, show(s, `${v}: fallback`)).not.toBe('fallback');
         }
-        expect(n).toBe(30 * FORMAT_LIST.length * 2);
+        expect(n).toBe(seeds(30) * FORMAT_LIST.length * 2);
       }
     }, 240000);
   }
@@ -88,7 +89,7 @@ describe('the title\'s tracking (spec 10.3 Type, Carried R20 (from R10))', () =>
 describe('the Swiss type part does not write the plan (Carried R20 (from R24))', () => {
   test('a title up the edge: set leaves plan.inert as it found it; the part names pos.subtitle by inertOf, and the Scene lists it', () => {
     let up = 0;
-    for (const s of specs({ styles: ['swiss'], n: 40, variants: 'cycle', pick: { dialect: 'zurich', layout: 'vertical' }, modes: ['light'] })) {
+    for (const s of specs({ styles: ['swiss'], n: seeds(40), variants: 'cycle', pick: { dialect: 'zurich', layout: 'vertical' }, modes: ['light'] })) {
       const sc = sceneOf(s);
       if (sc.layout === 'fallback') continue;
       const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), Number(sc.layout.slice(1)));
@@ -101,7 +102,7 @@ describe('the Swiss type part does not write the plan (Carried R20 (from R24))',
       expect(swissType.inertOf!(c, plan)).toEqual(['pos.subtitle']);
       expect(sc.inert ?? [], show(s, 'Scene')).toContain('pos.subtitle');
     }
-    expect(up).toBeGreaterThan(5);
+    expect(up).toBeGreaterThan(floor(5));
   });
 });
 
@@ -124,7 +125,7 @@ describe('Vaporwave\'s chrome title under a finish (spec 8.4, 9.4; Carried R20 (
         } else expect(JSON.stringify(t), show(s, f)).toBe(JSON.stringify(t0));
       }
     }
-    expect(n).toBeGreaterThan(20);
+    expect(n).toBeGreaterThan(floor(20));
     expect([...INNER_FINISHES].sort()).toEqual(['grain', 'grunge']);
   });
 });
@@ -136,12 +137,12 @@ describe('marks on Brutalist, light and full (spec 7.2; Carried R20 (from R8))',
     test(`three or more on every design, marks ${marks}, ${'dialect' in pick ? pick.dialect : 'unpinned'}, 200 seed sets per format, light and dark; a design with fewer is named`, () => {
       const few: string[] = [];
       let n = 0;
-      for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', marks, modes: ['light'], pick })) {
+      for (const s of specs({ styles: ['brutal'], n: seeds(200), variants: 'cycle', marks, modes: ['light'], pick })) {
         if (n++ % 2) s.mode = 'dark';
         const sc = sceneOf(s), k = freeKinds(sc);
         if (k.size < 3) few.push(`${s.format} ${sc.frame} ${sc.transform} ${[...k].join('+') || 'none'} ${JSON.stringify(s.seeds)}`);
       }
-      expect(n).toBe(200 * FORMAT_LIST.length);
+      expect(n).toBe(seeds(200) * FORMAT_LIST.length);
       expect(few).toEqual([]);
     }, 240000);
   }
@@ -174,12 +175,12 @@ describe('review R20 E1: the chrome inner outline is drawn only in the cells chr
     const { chromeCells, INNER_STEPS, INNER_TARGET, INNER_KEEP } = await import('../src/engine/finish');
     const { innerCellsOf } = await import('../src/engine/paint');
     let n = 0;
-    for (const s of specs({ styles: ['vapor'], n: 20, variants: 'cycle' })) {
+    for (const s of specs({ styles: ['vapor'], n: seeds(20), variants: 'cycle' })) {
       const sc = sceneOf({ ...s, finish: 'grain' });
       chromeCells(sc);
       for (const t of titles(sc)) { if (!t.stroke?.inner) continue; n++; expect(innerCellsOf(t)).toBeUndefined(); }
     }
-    expect(n).toBeGreaterThan(5);
+    expect(n).toBeGreaterThan(floor(5));
     expect(Math.max(...INNER_STEPS)).toBe(1);
     expect(INNER_TARGET).toBeGreaterThanOrEqual(3.3);
     expect(INNER_KEEP).toBe(0.6);

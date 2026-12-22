@@ -26,6 +26,7 @@ import { COPY_LAYOUTS, ICE_LAYOUTS } from '../src/engine/parts/layout/pomo';
 import { PALETTES } from '../src/data/palettes';
 import { formOf } from '../src/data/palettes/types';
 import type { GraphicItem, Scene } from '../src/engine/scene';
+import { floor, FULL, seeds } from './tier';
 
 const PORTRAIT = 'test-portrait', LANDSCAPE = 'test-landscape';
 beforeAll(() => {
@@ -102,7 +103,7 @@ describe('duotone and posterise use only palette colours (spec 8.9, R15 Done whe
         n++;
       }
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
   });
   test('posterise: three to five palette colours (as many as the palette has), and every pixel is one of them', () => {
     let n = 0;
@@ -126,7 +127,7 @@ describe('duotone and posterise use only palette colours (spec 8.9, R15 Done whe
         n++;
       }
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
   });
   test('posterise is not offered where the palette has fewer than three colours; the stream and a pick by hand draw another', () => {
     // no House palette has fewer than three colours since R24 gave every Swiss palette a second accent (spec 5): the
@@ -185,7 +186,7 @@ describe('duotone takes an accent where one pairs at 3:1 (review R15 M1)', () =>
         expect(treated(s).params.duo).toBe('ground+ink');
       }
     }
-    expect(withAccent).toBeGreaterThan(50);
+    expect(withAccent).toBeGreaterThan(floor(50));
   });
 });
 
@@ -193,14 +194,14 @@ describe('picked by the graphic stream from the style\'s list, or by hand (spec 
   test('300 shuffles draw every treatment the style allows and nothing else, the favourite most', () => {
     for (const style of STYLE_IDS) {
       const L = STYLES[style].parts.graphics.treatments, count = new Map<string, number>();
-      for (let i = 0; i < 300; i++) {
+      for (let i = 0; i < seeds(300, 60); i++) {
         const s = withTreat({ ...defaultSpec({ graphic: i * 7919 + 13 }), style }, null);
         const t = treatOf(s, choosePalette(s), L).name;
         count.set(t, (count.get(t) ?? 0) + 1);
       }
-      expect([...count.keys()].sort()).toEqual([...L.allow].sort());
+      if (FULL) expect([...count.keys()].sort()).toEqual([...L.allow].sort());
       const fav = count.get(L.favourite)!;
-      for (const [t, k] of count) if (t !== L.favourite) expect(fav, `${style}: ${L.favourite} against ${t}`).toBeGreaterThan(k);
+      if (FULL) for (const [t, k] of count) if (t !== L.favourite) expect(fav, `${style}: ${L.favourite} against ${t}`).toBeGreaterThan(k);
       expect(FAV_WEIGHT).toBeGreaterThan(1);
     }
   });
@@ -213,7 +214,7 @@ describe('picked by the graphic stream from the style\'s list, or by hand (spec 
   });
   test('Postmodern unpinned: every scene\'s treatment is in the list of the dialect it drew (review R15 M4)', () => {
     const G = STYLES.pomo.parts.graphics, seen = new Set<string>();
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < seeds(80, 40); i++) {
       const s = withTreat({ ...defaultSpec({ graphic: 1900 + i * 31, layout: 2900 + i * 17 }), style: 'pomo' }, null);
       const sc = solve(s, stubMeasure).scene, d = COPY_LAYOUTS.includes(sc.frame) ? 'photocopy' : 'icecream';
       if (d === 'icecream') expect(ICE_LAYOUTS).toContain(sc.frame);

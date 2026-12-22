@@ -18,6 +18,7 @@ import { photoControls, apply, designColours, setColour } from '../src/engine/co
 import { choosePalette } from '../src/engine/layout';
 import type { TextItem } from '../src/engine/scene';
 import type { GraphicItem, Item, Scene } from '../src/engine/scene';
+import { seeds } from './tier';
 
 const PORTRAIT = 'test-portrait', LANDSCAPE = 'test-landscape';
 beforeAll(() => {
@@ -146,7 +147,7 @@ describe('roles and crop from the layout stream (spec 8.9)', () => {
   }, 240000);
   test('every role comes up', () => {
     const roles = new Set<string>();
-    for (let i = 0; i < 60; i++) roles.add(photoChoice({ ...defaultSpec({ layout: i * 7919 }), photo: { id: PORTRAIT, treatment: null, place: null } }).role);
+    for (let i = 0; i < seeds(60, 40); i++) roles.add(photoChoice({ ...defaultSpec({ layout: i * 7919 }), photo: { id: PORTRAIT, treatment: null, place: null } }).role);
     expect([...roles].sort()).toEqual([...PHOTO_ROLES].sort());
   });
   test('Layout locked holds role and crop; New crop moves the crop alone; Shuffle clears what was pinned', () => {
@@ -261,7 +262,7 @@ describe('the spec and the controls', () => {
     // over 100 seed sets per style: the stream's choice shows the floor, or as much as the best pinned role
     // (a page full of type); each pinned role is drawn at the placement of it that shows most
     const under: Record<string, number> = {};
-    for (const style of STYLE_IDS) for (let i = 0; i < 100; i++) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(100, 40); i++) {
       const s: Spec = { ...defaultSpec(), seeds: seedSet(2000 + i), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: i % 2 ? 'dark' : 'light' };
       const share = (place: Spec['photo']) => +photoOfScene(solve({ ...s, photo: place }, stubMeasure).scene)!.params.share;
       const pinned = PHOTO_ROLES.map((r) => share(withRole(i % 2 ? PORTRAIT : LANDSCAPE, r)));

@@ -18,6 +18,7 @@ import { RISO } from '../src/data/palettes/library/riso';
 import { FLAT } from '../src/data/palettes/library/movement';
 import { WADA } from '../src/data/palettes/library/wada';
 import { CHROMOTOME } from '../src/data/palettes/library/chromotome';
+import { seeds } from './tier';
 
 const ROLES = ['ground', 'ink', 'accent', 'accent2', 'accent3', 'gradient'] as const;
 
@@ -202,7 +203,7 @@ describe('the picker and the colour seed (spec 10.3, 5.1)', () => {
   test('the colour seed still draws from the style\'s own list', () => {
     for (const style of STYLE_IDS) {
       const own = new Set(OWN_LISTS[style].map((p) => p.id));
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < seeds(200, 40); i++) {
         const s = defaultSpec(seedSet(i)); s.style = style;
         expect(own.has(choosePalette(s).id), `${style} ${i}`).toBe(true);
       }

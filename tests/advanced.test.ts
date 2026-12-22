@@ -17,6 +17,7 @@ import { colourEdits, specs } from '../src/engine/proof';
 import type { Scene } from '../src/engine/scene';
 import { FACETS, migrate, STYLE_IDS, type Facet, type Spec, type StyleId } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
+import { floor, seeds } from './tier';
 
 const round = (_k: string, v: unknown) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 const sceneOf = (s: Spec) => solve(s, stubMeasure).scene;
@@ -286,7 +287,7 @@ describe('colours mixed from two roles follow an edit (Carried R10 from R10)', (
   test('photocopy tape and faint contours are mixed again from the edited paper, toner and spot, and their fills with them', async () => {
     const { mixHex } = await import('../src/engine/colour');
     let tape = 0, topo = 0;
-    for (const s0 of specs({ styles: ['pomo'], n: 80, pick: { dialect: 'photocopy' } })) {
+    for (const s0 of specs({ styles: ['pomo'], n: seeds(80), pick: { dialect: 'photocopy' } })) {
       const P = choosePalette(s0);
       const edit: Record<string, string> = { paper: '#f3e1c8', toner: '#1b2a4a' };
       if (P.spot && P.spot !== P.toner) edit.spot = '#c0302a';
@@ -310,15 +311,15 @@ describe('colours mixed from two roles follow an edit (Carried R10 from R10)', (
         }
       }
     }
-    expect(tape).toBeGreaterThan(5);
-    expect(topo).toBeGreaterThan(5);
+    expect(tape).toBeGreaterThan(floor(5));
+    expect(topo).toBeGreaterThan(floor(5));
   });
   test('the photocopy info label\'s plate and the caption\'s faded copies are mixed again from the edited paper and toner (review R12 S1)', async () => {
     const { fadeTo, luminance, mixHex } = await import('../src/engine/colour');
     const { CAPTION_FAINT, CAPTION_MID } = await import('../src/engine/parts/type/pomo-copy');
     const { contains } = await import('../src/engine/geom');
     let labels = 0, copies = 0, stale = 0;
-    for (const s0 of specs({ styles: ['pomo'], n: 80, pick: { dialect: 'photocopy' } })) {
+    for (const s0 of specs({ styles: ['pomo'], n: seeds(80), pick: { dialect: 'photocopy' } })) {
       const P = choosePalette(s0), p0 = P.paper ?? P.ground, t0 = P.toner ?? P.ink;
       const edit = { paper: '#f3e1c8', toner: '#1b2a4a' };
       const s: Spec = { ...s0, pick: { ...s0.pick, colours: { [s0.mode]: edit } } };
@@ -341,8 +342,8 @@ describe('colours mixed from two roles follow an edit (Carried R10 from R10)', (
         if (fill === fadeTo(p0, t0, ratio).toLowerCase()) stale++;
       }
     }
-    expect(labels).toBeGreaterThan(5);
-    expect(copies).toBeGreaterThan(10);
+    expect(labels).toBeGreaterThan(floor(5));
+    expect(copies).toBeGreaterThan(floor(10));
     expect(stale).toBe(0);
   });
 });

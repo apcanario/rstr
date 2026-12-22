@@ -8,7 +8,7 @@ steps and Kept.
 """
 import json, os, time, urllib.parse
 from PIL import Image
-from common import idle, open_app
+from common import SMALL, few, few_of, few_step, idle, open_app
 
 SIZES = {'1:1': (1080, 1080), '3:4': (1080, 1440), '9:16': (1080, 1920), 'A': (1080, 1527)}
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -95,6 +95,10 @@ LAYOUT_JS = r'''() => {
   }
   return out;
 }'''
+
+# The two phone sizes every screen check runs at. In the row gate (GATE_TIER=small) each run takes one of them, the small
+# phone for the frame, the library and the logo, the tall one for the preview, the moods and Bauhaus; the nightly both.
+PHONES = [(360, 640), (412, 915)]
 
 
 def spec(pg):
@@ -299,9 +303,9 @@ def run_advanced(pg, at, fail):
     s0 = spec(pg)
     n = 0
     designs = [('swiss', {}), ('pomo', {'dialect': 'icecream'}), ('pomo', {'dialect': 'photocopy'}), ('brutal', {}), ('brutal', {'dialect': 'heavy'}), ('vapor', {'layout': 'title-sky'}), ('vapor', {'layout': 'windows'})]
-    for style, pk in designs:
+    for k, (style, pk) in enumerate(designs):
         pal, par = longest(pg, style)
-        for mode in ['light', 'dark']:
+        for mode in few_of(['light', 'dark'], k):
             pg.evaluate('([st, md, pk, pa, pr]) => { const x = window.__rstr.spec(); x.style = st; x.mode = md; x.marks = "light"; x.finish = "grain"; x.pick = { ...x.pick, palette: pa, pairing: pr, motif: null, layout: null, dialect: null, colours: null, ...pk }; window.__rstr.app.load(x); }', [style, mode, pk, pal['id'], par['id']])
             idle(pg)
             where = f'{at} Advanced {style} {pk} {mode}'
@@ -507,7 +511,7 @@ def run_layers(pg, at, fail):
             home(pg)
             pg.click('[data-testid="advanced"]')
             idle(pg)
-        for style in STYLES:
+        for style in few_step(STYLES[1 if adv and SMALL else 0:], 2):
             load_with_faces(pg, {**s0, 'style': style, 'text': EIGHT}, at, fail)
             pg.click('[data-tab="text"]')
             pages = npages(pg)
@@ -625,7 +629,7 @@ def run_layers(pg, at, fail):
 
 
 def run(b, url, fail):
-    for (w, h) in [(360, 640), (412, 915)]:
+    for (w, h) in few_of(PHONES, 0):
         at = f'app {w}x{h}'
         pg, errors = open_app(b, url, w, h)
         downloads = []
@@ -640,7 +644,7 @@ def run(b, url, fail):
         n = check_layout(pg, at, fail)
         for style in STYLES:
             pal, par = longest(pg, style)
-            for mode in ['light', 'dark']:
+            for mode in few_of(['light', 'dark'], STYLES.index(style)):
                 pg.evaluate('([st, pa, pr, md]) => { const x = window.__rstr.spec(); x.style = st; x.mode = md; x.pick.palette = pa; x.pick.pairing = pr; window.__rstr.app.load(x); }', [style, pal['id'], par['id'], mode])
                 idle(pg)
                 shown = pg.evaluate('() => [...document.querySelectorAll(".lock .val")].map((e) => e.dataset.fit)')
@@ -834,7 +838,7 @@ def run(b, url, fail):
             first = spec(pg)
             sc0 = pg.evaluate('(x) => window.__rstr.scene(x)', first)
             moved = set()
-            for i in range(50):
+            for i in range(few(50, 10)):
                 prev = spec(pg)
                 tap(pg, '[data-testid="shuffle"]')
                 now = spec(pg)
@@ -850,9 +854,9 @@ def run(b, url, fail):
                     break
                 moved |= {g for g in FACETS if now['seeds'][g] != prev['seeds'][g]}
             if moved != set(FACETS) - {f}:
-                fail(f'{at}: with {f} locked, 50 shuffles changed only {sorted(moved)}')
+                fail(f'{at}: with {f} locked, {few(50, 10)} shuffles changed only {sorted(moved)}')
             pg.click(f'button[data-lock="{f}"]')
-        print(f'{at}: each facet locked survived 50 shuffles')
+        print(f'{at}: each facet locked survived {few(50, 10)} shuffles')
         run_advanced(pg, at, fail)
         run_layers(pg, at, fail)
 
@@ -1579,7 +1583,7 @@ def run_preview(b, url, fail, shots=None):
     rows of the design exported whole at 4x, its edges as sharp, not the 1x scaled up; not zoomed a swipe left is
     Shuffle (unlocked facets only) and right is Back; Android's back (history back) closes it and stays in the app;
     after it the frame still does not scroll. `shots`: write the preview's screens there."""
-    for (w, h) in [(360, 640), (412, 915)]:
+    for (w, h) in few_of(PHONES, 1):
         at = f'preview {w}x{h}'
         pg, errors = open_app(b, url, w, h)
         cdp = pg.context.new_cdp_session(pg)
@@ -1793,7 +1797,7 @@ def run_library(b, url, fail, shots=None):
     sizes. Off, the picker steps through the style's own palettes; on, a shelf can be chosen and its palettes picked
     and drawn; a pick on another shelf is named on the picker; Shuffle draws from the style's own list again; nothing
     on the Colour tab is cut, under 48 px or off its page (LAYOUT_JS)."""
-    for w, h in [(360, 640), (412, 915)]:
+    for w, h in few_of(PHONES, 0):
         at = f'app {w}x{h} palette library'
         pg, errors = open_app(b, url, w, h)
         pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "brutal", mode: "light", pick: { ...x.pick, palette: null, colours: null, layout: null, motif: null, dialect: null, elements: null } }); }')
@@ -1920,7 +1924,7 @@ def run_moods(b, url, fail):
     nor photo; the energy row; the Colour tab's five proposed palettes (a chip sets pick.palette, New palettes a new
     colour seed and nothing else, Back the earlier offers); no style, dialect or movement name anywhere in Simple; an
     icon on every tab, action button and segmented option in both modes; LAYOUT_JS on every Simple screen."""
-    for w, h in [(360, 640), (412, 915)]:
+    for w, h in few_of(PHONES, 1):
         at = f'app {w}x{h} moods'
         pg, errors = open_app(b, url, w, h, mood=True)
         s = spec(pg)
@@ -2246,7 +2250,7 @@ def run_logo_store(b, url, fail):
         big = os.path.join(tmp, 'big.svg')
         with open(big, 'w') as fh:
             fh.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/><desc>' + 'x' * (6 * 1024 * 1024) + '</desc></svg>')
-        for w, h in [(360, 640), (412, 915)]:
+        for w, h in few_of(PHONES, 1):
             at2 = f'logo hints {w}x{h}'
             pg, e4 = open_app(b, url, w, h)
             errors += e4
@@ -2291,7 +2295,7 @@ def run_logo(b, url, fail):
     nothing cut or under 48 px, an icon on every option; reload brings the logo back from the phone; Simple has no logo
     control and draws it; Remove takes it off."""
     import tempfile
-    for w, h in [(360, 640), (412, 915)]:
+    for w, h in few_of(PHONES, 0):
         at = f'logo {w}x{h}'
         pg, errors = open_app(b, url, w, h)
         files = pg.evaluate('() => window.__rstr.logo.files()')
@@ -2455,7 +2459,7 @@ def run_bauhaus(b, url, fail):
     (Any, Dessau, Neue) is first on the Advanced Layout tab and writes `pick.dialect`, each dialect drawing its own layouts;
     `layout.bar`, `layout.margin` and `type.case` are at least 48 px tall and write their `params` keys; LAYOUT_JS on every
     Advanced screen of a Bauhaus design; and no style, dialect or movement name anywhere in Simple with a Bauhaus design."""
-    for w, h in [(360, 640), (412, 915)]:
+    for w, h in few_of(PHONES, 1):
         at = f'app {w}x{h} bauhaus'
         pg, errors = open_app(b, url, w, h)
         n = 0

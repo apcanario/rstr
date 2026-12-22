@@ -852,6 +852,7 @@ Scissors, glue and a photocopier: a title cut letter by letter from print, or sc
 
 ### 9.1 Scripts
 
+- `npm run gate` (B4, 22 Dec 2026): what a chat runs on a change. From the changed files it picks the unit tests and the smoke parts they can break and runs them at small seed counts. Every count in this section is the full one, which the nightly runs; a share over many seeds is read there only.
 - `npm run check`: types, unit tests (seeded generator, palette contrast maths, spec migration, stream independence on a stub measure), build.
 - `npm run smoke`: headless Chrome on the built app. Walks every tab in both modes at 360 x 640 and 412 x 915, taps Shuffle, exports, and runs 9.2 and 9.3.
 - `npm run sheet`: contact sheets to `shots/`: per style, 12 designs across the four formats, in light and dark, plus one sheet per finish. Also saves every screen of the app.

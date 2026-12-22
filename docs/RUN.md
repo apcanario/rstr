@@ -15,8 +15,10 @@ Pedro may add a third line starting `Notes:` with what he saw on the phone.
 - It reads `CLAUDE.md`, this file, and the rows of the bundle in `docs/BACKLOG.md`. It does not read source files, the spec or review reports.
 - One chat works one whole bundle, row by row, in order.
 - It launches agents one at a time, each a fresh Agent on model `opus`, and reads only each agent's reply (six lines at most) and the output of the scripts.
-- Scripts judge the result, not the chat: `npm run check` and `npm run smoke`.
-- After cloning, before any script: `npm ci`, `pip install fonttools brotli` and `python3 tools/fetch_fonts.py --from npm` (the font bundle is git-ignored; without it `check` fails and `smoke` and `sheet` stop with a banner; `README.md`, How it is built).
+- Scripts judge the result, not the chat: `npm run gate`, the row gate. It compares with `origin/main` and runs only what the changed files can break, at the small seed counts; a step that passed on the same files is skipped, so a run killed by a restart resumes. Nobody in a chat runs `npm run check` or `npm run smoke` in full: the nightly does (`.github/workflows/full-nightly.yml`).
+- The gate proves that a design is legal, not that it is good: `npm run sheet` and Pedro's eyes stay.
+- A share over many seeds (the flagged layers, the variety coverage, the dialects' and moods' shares) is read by the nightly only. At the start of a chat look for an open GitHub issue `Full run failed`: what it names is worked before any row, like a Carried item. One step alone at the full counts: `python3 .agent/gate.py run --full --part <part>`, or `npx vitest run tests/<file>`.
+- After cloning, before any script: `npm ci`, `pip install fonttools brotli playwright pillow psutil` and `python3 tools/fetch_fonts.py --from npm` (the font bundle is git-ignored; without it the gate's font test fails and the smoke parts and `sheet` stop with a banner; `README.md`, How it is built).
 - If the session refuses to run the repo's scripts, stop, say so in one line and ask. Never work around it.
 - Where a choice is open, take the most reasonable reading, record it under Choices in the changelog and carry on. Ask only if blocked. Pedro vetoes afterwards; he does not confirm beforehand.
 
@@ -26,18 +28,18 @@ Before any row: Pedro's `Notes:` line if there is one, then the **Carried** list
 
 ## 3. One row, three agents
 
-**Builder.** Prompt: the row id; "read `CLAUDE.md`, `docs/SPEC.md` and row <id> in `docs/BACKLOG.md`, look at `docs/design/refs/`, then build the row in full"; the notes and carried items that apply; "run `npm run check`, `npm run smoke` and `npm run sheet` until the first two pass, look at the sheets yourself and fix what is plainly broken, commit on `main` without pushing, reply in six lines or fewer: what was built, what was left out and why".
+**Builder.** Prompt: the row id; "read `CLAUDE.md`, `docs/SPEC.md` and row <id> in `docs/BACKLOG.md`, look at `docs/design/refs/`, then build the row in full"; the notes and carried items that apply; "run `npm run gate` until it passes and `npm run sheet`, look at the sheets yourself and fix what is plainly broken, commit on `main` without pushing, reply in six lines or fewer: what was built, what was left out and why".
 
-**Reviewer.** A new agent that has not seen the build. Prompt: the row id and the commit before the builder started; "read `CLAUDE.md`, `docs/SPEC.md` and the row, then review `git diff <base>..HEAD` against them; run `npm run check`, `npm run smoke` and `npm run sheet`; open the sheets and the screen shots and look at them; write `docs/reviews/<row>.md` listing every finding as error, should-fix or minor, each with file, line and the fix, and for a design that is legal but clumsy the spec that makes it; end with a verdict: pass, fix or rebuild; change no source file; reply in six lines or fewer with the verdict and the counts". The reviewer looks hardest at: any Done-when line that is not true, an invariant of spec 9.2 that the smoke run does not really check, a style that has drifted from its refs, text that wraps or is cut on a control, controls under 48 px, `Math.random()` anywhere but seed creation, logic without tests.
+**Reviewer.** A new agent that has not seen the build. Prompt: the row id and the commit before the builder started; "read `CLAUDE.md`, `docs/SPEC.md` and the row, then review `git diff <base>..HEAD` against them; run `npm run gate` and `npm run sheet`; open the sheets and the screen shots and look at them; write `docs/reviews/<row>.md` listing every finding as error, should-fix or minor, each with file, line and the fix, and for a design that is legal but clumsy the spec that makes it; end with a verdict: pass, fix or rebuild; change no source file; reply in six lines or fewer with the verdict and the counts". The reviewer looks hardest at: any Done-when line that is not true, an invariant of spec 9.2 that the smoke run does not really check, a changed file with no line in `.agent/gate.toml`, a seed loop that is not on the tier, a style that has drifted from its refs, text that wraps or is cut on a control, controls under 48 px, `Math.random()` anywhere but seed creation, logic without tests.
 
-**Fixer.** A new agent. "Read `docs/reviews/<row>.md` and apply every finding, minor ones included; where a finding is wrong, say why in the report instead; run the scripts until they pass; commit; reply in six lines or fewer."
+**Fixer.** A new agent. "Read `docs/reviews/<row>.md` and apply every finding, minor ones included; where a finding is wrong, say why in the report instead; run `npm run gate` until it passes; commit; reply in six lines or fewer."
 
 - Verdict **rebuild:** discard the builder's commits (`git reset --hard <base>`), run a new builder with the review report as extra input, then review again. One rebuild per row. A second rebuild verdict stops the chat with a report.
 - Verdict **pass** with no findings: skip the fixer.
 
 ## 4. Close the row
 
-1. The chat runs `npm run check`, `npm run smoke` and `npm run sheet` itself. The first two must pass.
+1. The chat runs `npm run gate` and `npm run sheet` itself. The gate must pass.
 2. Update `docs/BACKLOG.md`: move the row to Done as one line (id, title, date closed, how many chats it took, link to its review file). Add anything found but not fixed to **Carried**, with an id, the date, the row that found it and the row that should fix it. A Carried item is removed only by the row that fixes it, and that row's changelog entry names it. Nothing leaves the backlog without a trace in the changelog.
 3. Update `README.md` as `CLAUDE.md` says.
    - A row that changes anything stated in portfolio/ updates it in the same commit; a decision worth telling goes into portfolio/notes.md.
@@ -47,11 +49,11 @@ Before any row: Pedro's `Notes:` line if there is one, then the **Carried** list
 
 ## 4b. Close the bundle
 
-After the last row is pushed, one more fresh agent, the **viewer**, checks the bundle as a whole on the final build: "read `CLAUDE.md`, the spec sections the bundle names and those rows; build; run all three scripts; go through every Done-when line of every row again and say for each whether it is true now; look at every sheet and every screen shot for what a script cannot judge (clumsy designs, cut or wrapped text, a control under 48 px, a style off its refs); check that `README.md` describes what the app does now; write `docs/reviews/bundle-<n>.md`; change no source file; reply in six lines or fewer". Findings go to a fixer as in section 3; what cannot be fixed goes to **Carried**.
+After the last row is pushed, one more fresh agent, the **viewer**, checks the bundle as a whole on the final build: "read `CLAUDE.md`, the spec sections the bundle names and those rows; build; run `npm run sheet`, and `python3 .agent/gate.py run --base <the commit before the bundle>`; go through every Done-when line of every row again and say for each whether it is true now; look at every sheet and every screen shot for what a script cannot judge (clumsy designs, cut or wrapped text, a control under 48 px, a style off its refs); check that `README.md` describes what the app does now; write `docs/reviews/bundle-<n>.md`; change no source file; reply in six lines or fewer". Findings go to a fixer as in section 3; what cannot be fixed goes to **Carried**.
 
 ## 4c. Keeping quality across a long chat
 
-- While an agent or a script runs, the main chat stays inside its turn and waits with a `sleep` loop of at most 590 s per Bash call; it does not end the turn to wait. In bundle 4 the container was recycled whenever the main turn ended and every background job died with it (seen at 01:57, 04:28, 10:36 to 11:22 on 25 Nov 2026; the cause is inferred from the timing, not confirmed). Long scripts run detached with a log that ends in `exit N`; `check` can be run as a resumable chain per test file if restarts keep killing it.
+- While an agent or a script runs, the main chat stays inside its turn and waits with a `sleep` loop of at most 590 s per Bash call; it does not end the turn to wait. In bundle 4 the container was recycled whenever the main turn ended and every background job died with it (seen at 01:57, 04:28, 10:36 to 11:22 on 25 Nov 2026; the cause is inferred from the timing, not confirmed). Long scripts run detached with a log that ends in `exit N`; the gate resumes from its ledger (`.gate/ledger.json`) after a restart.
 - The main chat stays thin so a bundle of up to four rows fits.
 - The reviewer checks that every Done-when line marked "(tested)" has a test that would fail if the line were false.
 - If the chat is running out of room, it stops after closing the current row (never mid-row) and gives the reply. The same starter resumes at the next row.

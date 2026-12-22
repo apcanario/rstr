@@ -29,6 +29,7 @@ import { STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from '../src/engine/formats';
 import { Raster } from './raster';
 import { inQuad, Rec, stubOffscreen, type TextCall } from './recorder';
 import { paintText } from '../src/engine/paint';
+import { floor, FULL, seeds } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -107,8 +108,10 @@ describe('R26: palettes and variety (spec 5, 8.0)', () => {
   test('Brutalist passes the variety tests with 24 graphics and 14 palettes, every format (stub)', () => {
     expect(PALETTES.brutal).toHaveLength(14);
     for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
-      const v = runVariety(stubMeasure, 'brutal', f, 300);
-      expect(v.pass, `brutal ${f}: ${JSON.stringify(v.missing)} top ${v.top.layout} ${v.top.share}`).toEqual({ sixty: true, coverage: true, share: true });
+      const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60));
+      expect(v.repeats60, f).toBe(0);
+      // the coverage and the top layout's share are of 300 shuffles
+      if (FULL) expect(v.pass, `brutal ${f}: ${JSON.stringify(v.missing)} top ${v.top.layout} ${v.top.share}`).toEqual({ sixty: true, coverage: true, share: true });
     }
   }, 240000);
 });
@@ -117,7 +120,7 @@ describe('R26: the cropped title (spec 8.3, waiver of rule 1)', () => {
   test('never appears in 600 shuffles, and the Advanced Layout picker offers it', () => {
     expect(BRUTAL_ADVANCED).toEqual(['cropped']);
     expect(BRUTAL_LAYOUTS).toContain('cropped');
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < seeds(600, 40); i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]), sc = solve(s, stubMeasure).scene;
       expect(sc.frame, JSON.stringify(s.seeds)).not.toBe('cropped');
       if (i < 4) {
@@ -133,14 +136,14 @@ describe('R26: the cropped title (spec 8.3, waiver of rule 1)', () => {
   });
   test('over 200 seeds in every format: the limits, one side, 9:16 at a side only, 60% of every glyph, rules 2 to 5 (and 1 for the rest)', () => {
     for (const f of FORMAT_LIST) {
-      const r = runCropped(stubMeasure, { n: 200, formats: [f], variants: 'cycle' });
+      const r = runCropped(stubMeasure, { n: seeds(200), formats: [f], variants: 'cycle' });
       console.log(`cropped ${f}: ${r.count} designs, ${r.titled} with a title, ${r.cropped} cropped ${JSON.stringify(r.sides)}, ${r.glyphs} glyphs, ${r.fallbacks} fallbacks`);
       expect(r.fallbacks, f).toBe(0);
       expect(r.failures, `${f}\n${show(r.failures)}`).toEqual([]);
       expect(r.lowGlyph, `${f}\n${show(r.lowGlyph)}`).toEqual([]);
-      expect(r.cropped / r.titled, f).toBeGreaterThan(0.9);
+      if (FULL) expect(r.cropped / r.titled, f).toBeGreaterThan(0.9);
       if (f === '9:16') expect(Object.keys(r.sides).every((k) => k === 'left' || k === 'right')).toBe(true);
-      else expect(Object.keys(r.sides).sort(), f).toEqual(['bottom', 'left', 'right', 'top']);
+      else if (FULL) expect(Object.keys(r.sides).sort(), f).toEqual(['bottom', 'left', 'right', 'top']);
     }
   }, 240000);
   test('the waiver reads what it says: a line off by more than 12%, both sides, or the top and a side fail rule 1', () => {
@@ -160,7 +163,7 @@ describe('R26: the cropped title (spec 8.3, waiver of rule 1)', () => {
   test('cropOf replays the layout stream\'s sixth and seventh draws, which the plan draws for the crop and for nothing else (review R26 M3)', () => {
     let n = 0;
     const seen = new Set<string>();
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < seeds(400, 40); i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]); if (i % 2) s.pick.layout = 'cropped';
       const sc = solve(s, stubMeasure).scene, k = sc.layout === 'fallback' ? -1 : Number(sc.layout.slice(1));
       if (k !== 0) continue;
@@ -188,8 +191,8 @@ describe('R26: the cropped title (spec 8.3, waiver of rule 1)', () => {
         seen.add(c.side);
       } else expect(JSON.stringify(pb), `${JSON.stringify(s.seeds)}: the crop's draws move a plan that is not cropped`).toBe(JSON.stringify(pa));
     }
-    expect(n).toBeGreaterThan(100);
-    expect(seen.size).toBe(4);
+    expect(n).toBeGreaterThan(floor(100));
+    if (FULL) expect(seen.size).toBe(4);
   });
 });
 
@@ -197,7 +200,7 @@ describe('R26: wall, repeat, cells (spec 8.3)', () => {
   for (const layout of ['wall', 'repeat', 'cells']) {
     test(`${layout}: 9.2 over 200 seeds in every format and mode, with and without a photo`, () => {
       for (const photo of [null, PHOTO]) {
-        const r = runInvariants(stubMeasure, { styles: ['brutal'], n: 200, variants: 'cycle', pick: { layout }, ...(photo ? { photo } : {}) });
+        const r = runInvariants(stubMeasure, { styles: ['brutal'], n: seeds(200), variants: 'cycle', pick: { layout }, ...(photo ? { photo } : {}) });
         console.log(`${layout} ${photo ? 'photo' : 'no photo'}: ${r.count} designs, ${r.fallbacks} fallbacks, ${r.failures.length} failing`);
         expect(r.failures, `${layout} ${photo ? 'photo' : ''}\n${show(r.failures)}`).toEqual([]);
         expect(r.fallbacks, `${layout} ${photo ? 'photo' : ''}`).toBe(0);
@@ -208,13 +211,13 @@ describe('R26: wall, repeat, cells (spec 8.3)', () => {
     for (const layout of ['wall', 'repeat', 'cells']) {
       // (with no title they give way by rule: counted over the designs with one)
       let n = 0, as = 0;
-      for (const s of specs({ styles: ['brutal'], n: 60, variants: 'cycle', pick: { layout } })) { if (!s.text[0].on) continue; n++; if (solve(s, stubMeasure).scene.frame === layout) as++; }
-      expect(as / n, layout).toBeGreaterThan(0.85);
+      for (const s of specs({ styles: ['brutal'], n: seeds(60), variants: 'cycle', pick: { layout } })) { if (!s.text[0].on) continue; n++; if (solve(s, stubMeasure).scene.frame === layout) as++; }
+      if (FULL) expect(as / n, layout).toBeGreaterThan(0.85);
     }
   });
   test('repeat: the repeats are the title item\'s own (echoes of its first line), drawn down the area, and cover no other text', () => {
     let with_ = 0, n = 0;
-    for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', pick: { layout: 'repeat' } })) {
+    for (const s of specs({ styles: ['brutal'], n: seeds(200), variants: 'cycle', pick: { layout: 'repeat' } })) {
       const sc = solve(s, stubMeasure).scene;
       if (sc.frame !== 'repeat') continue;
       n++;
@@ -232,11 +235,11 @@ describe('R26: wall, repeat, cells (spec 8.3)', () => {
         expect(e.dy).toBeGreaterThan(0);
       }
     }
-    expect(with_ / n).toBeGreaterThan(0.9);
+    if (FULL) expect(with_ / n).toBeGreaterThan(0.9);
   }, 120000);
   test('wall: the title\'s box covers at least 80% of the page (9:16: of the band text may use), no band, over 200 seeds in every format', () => {
     let n = 0;
-    for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', pick: { layout: 'wall' } })) {
+    for (const s of specs({ styles: ['brutal'], n: seeds(200), variants: 'cycle', pick: { layout: 'wall' } })) {
       const sc = solve(s, stubMeasure).scene;
       if (sc.frame !== 'wall' || !texts(sc).some((t) => t.slot === 'title')) continue;
       n++;
@@ -245,11 +248,11 @@ describe('R26: wall, repeat, cells (spec 8.3)', () => {
       expect((b.w * b.h) / (p.page.w * pageH), `${s.format} ${p.transform} ${JSON.stringify(s.seeds)}`).toBeGreaterThanOrEqual(0.8);
       expect(p.boxes.graphic).toBeUndefined();
     }
-    expect(n).toBeGreaterThan(800);
+    expect(n).toBeGreaterThan(floor(800));
   }, 120000);
   test('cells: every text layer in its own bordered cell, the title\'s the largest', () => {
     let n = 0;
-    for (const s of specs({ styles: ['brutal'], n: 100, variants: 'cycle', pick: { layout: 'cells' } })) {
+    for (const s of specs({ styles: ['brutal'], n: seeds(100), variants: 'cycle', pick: { layout: 'cells' } })) {
       const sc = solve(s, stubMeasure).scene;
       if (sc.frame !== 'cells') continue;
       n++;
@@ -260,14 +263,14 @@ describe('R26: wall, repeat, cells (spec 8.3)', () => {
       const tc = cell('title')![0], area = (r: Rect) => r.w * r.h;
       for (const f of frames) expect(area(f)).toBeLessThanOrEqual(area(tc) + 1e-6);
     }
-    expect(n).toBeGreaterThan(400);
+    expect(n).toBeGreaterThan(floor(400));
   });
 });
 
 describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
   for (const margin of [0.5, 1.5]) {
     test(`layout.margin at ${margin} passes 9.2 over 200 seeds in every format, and moves the margin`, () => {
-      const r = runInvariants(stubMeasure, { styles: ['brutal'], n: 200, variants: 'cycle', pick: { dialect: 'heavy' }, params: { 'layout.margin': margin } });
+      const r = runInvariants(stubMeasure, { styles: ['brutal'], n: seeds(200), variants: 'cycle', pick: { dialect: 'heavy' }, params: { 'layout.margin': margin } });
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks).toBe(0);
       const s = brutal(2); s.params = { 'layout.margin': margin, 'layout.transform': 'none' }; s.pick.layout = 'title-top';
@@ -287,7 +290,7 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
   test('an outlined line: stroked alone, the stroke 0.04 to 0.08 of its height, its ink at 3:1 or more against what is behind it', () => {
     let lines = 0, lo = 1, hi = 0, thickHi = 0;
     const SHARE_TOL = 0.1;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': 'outline' };
       const sc = solve(s, stubMeasure).scene;
       sc.items.forEach((t, k) => {
@@ -312,11 +315,11 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
       });
     }
     console.log(`outlined lines: ${lines}, stroke share ${lo.toFixed(4)} to ${hi.toFixed(4)} of the line's height, thicker way at most ${thickHi.toFixed(4)}`);
-    expect(lines).toBeGreaterThan(150);
+    expect(lines).toBeGreaterThan(floor(150));
   });
   test('an outline fill outlines something on every design with a title, and the Fill control shows the fill the Scene draws (review R26 S2)', () => {
     let n = 0, one = 0, alike = 0;
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < seeds(240, 40); i++) {
       for (const fill of ['outline', 'split'] as const) {
         const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': fill }; if (i % 3 === 0) s.pick.layout = 'repeat';
         s.text[0].v = i % 4 === 1 ? 'SIGNAL' : s.text[0].v;
@@ -339,7 +342,7 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
       }
     }
     console.log(`outline fill: ${n} titled designs, ${one} with one line; split drawn alike in ${alike}`);
-    expect(one).toBeGreaterThan(10);
+    expect(one).toBeGreaterThan(floor(10));
   });
   test('a split line\'s two parts are in register: the same run, face and size, their clips meeting at one height; two colours', () => {
     let pairs = 0, two = 0;
@@ -365,13 +368,13 @@ describe('R26: the margin and the line fills (spec 8.3, 10.3)', () => {
   test('no design has two fills other than solid (outlined repeats count as outline), over 300 shuffles and every fill and layout set', () => {
     const kinds = (sc: Scene) => new Set([...texts(sc).flatMap((t) => (t.lineFill ? [t.lineFill] : [])), ...texts(sc).flatMap((t) => (t.echoes?.some((e) => e.outline) ? ['outline'] : []))]);
     const seen = new Set<string>();
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]), sc = solve(s, stubMeasure).scene;
       expect(kinds(sc).size, JSON.stringify(s.seeds)).toBeLessThanOrEqual(1);
       kinds(sc).forEach((k) => seen.add(k));
     }
-    expect([...seen].sort()).toEqual(['outline', 'split']);
-    for (const fill of ['outline', 'split']) for (const layout of ['repeat', 'wall', 'cells', 'title-up', 'split']) for (let i = 0; i < 24; i++) {
+    if (FULL) expect([...seen].sort()).toEqual(['outline', 'split']);
+    for (const fill of ['outline', 'split']) for (const layout of ['repeat', 'wall', 'cells', 'title-up', 'split']) for (let i = 0; i < seeds(24, 8); i++) {
       const s = brutal(i, FORMAT_LIST[i % 4]); s.params = { 'type.fill': fill }; s.pick.layout = layout;
       expect(kinds(solve(s, stubMeasure).scene).size, `${fill} ${layout} ${i}`).toBeLessThanOrEqual(1);
     }
@@ -468,10 +471,10 @@ const bad = (it: Item): string | null => {
 describe('R26: 9.3 with the new layouts and fills', () => {
   test('the colour seed moves no box, the type seed no graphic, in wall, repeat, cells and cropped with every fill', () => {
     for (const layout of ['wall', 'repeat', 'cells', 'cropped']) for (const fill of ['solid', 'outline', 'split']) {
-      const r = runIndependence(stubMeasure, { styles: ['brutal'], n: 12, variants: 'cycle', pick: { layout }, params: { 'type.fill': fill } });
+      const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(12, 2), variants: 'cycle', pick: { layout }, params: { 'type.fill': fill } });
       expect(r.failures.map((f) => f.facet + ' ' + JSON.stringify(f.spec.seeds)), `${layout} ${fill}`).toEqual([]);
     }
-    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: 40, variants: 'cycle' });
+    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(40), variants: 'cycle' });
     expect(r.failures.length).toBe(0);
   }, 240000);
 });
@@ -479,11 +482,11 @@ describe('R26: 9.3 with the new layouts and fills', () => {
 describe('R26: clean edges (spec 8.3: no blend, no blur, no soft shadow)', () => {
   test('no Scene item of any Brutalist design carries a blend, a blur or a soft shadow in 300 shuffles', () => {
     let items = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const s = brutal(i, FORMAT_LIST[i % 4], 0x3030), sc = solve(s, stubMeasure).scene;
       for (const it of sc.items) { items++; const b = bad(it); expect(b, `${JSON.stringify(s.seeds)} ${it.kind}`).toBe(null); }
     }
-    expect(items).toBeGreaterThan(3000);
+    expect(items).toBeGreaterThan(floor(3000));
   }, 120000);
   test('the test of the test: a shade blend, a gradient fill and a shadow are caught', () => {
     expect(bad(item('shade', { render: blend }))).toBe('shade blend');

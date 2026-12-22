@@ -19,6 +19,7 @@ import { mix } from '../src/engine/rng';
 import type { Item, Scene } from '../src/engine/scene';
 import { readFileSync } from 'node:fs';
 import { servesTiles } from '../src/data/palettes/fields';
+import { floor, FULL, seeds } from './tier';
 
 const PHOTO = 'mood-photo';
 const V3_PHOTO = 'v3-library-photo';
@@ -106,7 +107,7 @@ describe('spec v4 (spec 3)', () => {
     const drew: string[] = [], boxed: string[] = [], seen = new Set<string>();
     // the layouts built round a graphic box (review R30 S3): Text only's recipe lines leave them out
     const graphicBoxed = ['graphic-above', 'graphic-below', 'full-bleed', 'column', 'diagonal', 'matrix', 'strip', 'modules', 'screen'];
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const s = { ...moodSpec('textonly', i, ENERGIES[i % 3]), format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4], mode: (i % 2 ? 'dark' : 'light') as Spec['mode'] };
       expect(s.pick.elements).toEqual([]);
       const sc = solve(s, stubMeasure).scene, g = graphicsIn(sc);
@@ -154,17 +155,17 @@ describe('the recipes (spec 10.4)', () => {
     for (const m of MOODS) {
       const n: Record<string, number> = {};
       let s = moodSpec(m, 0);
-      for (let i = 0; i < 300; i++) {
+      for (let i = 0; i < seeds(300, 40); i++) {
         s = shuffle(s, NO_LOCKS, counter(i * 10 + 7));
         const k = `${s.style} ${s.pick.dialect}`;
         n[k] = (n[k] ?? 0) + 1;
       }
       for (const l of linesOf(m)) {
         const got = n[`${l.style} ${l.dialect}`] ?? 0;
-        expect(got, `${m}: ${l.style} ${l.dialect} ${JSON.stringify(n)}`).toBeGreaterThan(0);
-        expect((got / 300) * 100, `${m}: ${l.style} ${l.dialect} ${JSON.stringify(n)}`).toBeLessThanOrEqual(l.w + 10);
+        if (FULL) expect(got, `${m}: ${l.style} ${l.dialect} ${JSON.stringify(n)}`).toBeGreaterThan(0);
+        if (FULL) expect((got / 300) * 100, `${m}: ${l.style} ${l.dialect} ${JSON.stringify(n)}`).toBeLessThanOrEqual(l.w + 10);
       }
-      expect(Object.keys(n).length, m).toBe(linesOf(m).length);
+      if (FULL) expect(Object.keys(n).length, m).toBe(linesOf(m).length);
     }
   });
 });
@@ -174,7 +175,7 @@ describe('the energy (spec 10.4)', () => {
     const odds = ['none', 'none', 'none', 'none', 'tilt', 'quarter'] as const;
     const at = (mood: Mood | null, energy: Spec['pick']['energy']) => {
       const n: Record<string, number> = { none: 0, tilt: 0, quarter: 0 };
-      for (let i = 0; i < 6000; i++) n[turnPick(odds, (i + 0.5) / 6000, { pick: { ...defaultSpec().pick, mood, energy } })]++;
+      for (let i = 0; i < seeds(6000, 40); i++) n[turnPick(odds, (i + 0.5) / 6000, { pick: { ...defaultSpec().pick, mood, energy } })]++;
       return n;
     };
     expect(at('clean', 'soft')).toEqual({ none: 6000, tilt: 0, quarter: 0 });
@@ -188,12 +189,12 @@ describe('the energy (spec 10.4)', () => {
   test('on the Scene: Soft designs are never turned; Wild designs turn about twice as often as Bold', () => {
     const turned = (e: Spec['pick']['energy']) => {
       let t = 0;
-      for (const m of ['clean', 'quirky', 'raw', 'dreamy'] as Mood[]) for (let i = 0; i < 60; i++) if (solve({ ...moodSpec(m, i, e), format: '3:4' }, stubMeasure).scene.transform !== 'none') t++;
+      for (const m of ['clean', 'quirky', 'raw', 'dreamy'] as Mood[]) for (let i = 0; i < seeds(60, 40); i++) if (solve({ ...moodSpec(m, i, e), format: '3:4' }, stubMeasure).scene.transform !== 'none') t++;
       return t;
     };
     expect(turned('soft')).toBe(0);
     const b = turned('bold'), w = turned('wild');
-    expect(w).toBeGreaterThan(b * 1.4);
+    if (FULL) expect(w).toBeGreaterThan(b * 1.4);
   });
   test('the palette pools: every library palette is in Soft\'s or Bold\'s; Wild\'s holds the fluoro and clash ones', () => {
     const soft = new Set(poolOf('soft').map((p) => p.id)), bold = new Set(poolOf('bold').map((p) => p.id)), wild = poolOf('wild');
@@ -215,8 +216,8 @@ describe('9.3 and determinism with a mood set (spec 9.4)', () => {
   });
   for (const m of MOODS) {
     test(`${m}: the colour seed and the type seed move no box, the layout seed changes no palette, Light/Dark moves no box`, () => {
-      const r = runMoodIndependence(stubMeasure, { moods: [m], n: 12 });
-      expect(r.count).toBe(12 * 3 * 4 * 2);
+      const r = runMoodIndependence(stubMeasure, { moods: [m], n: seeds(12) });
+      expect(r.count).toBe(seeds(12) * 3 * 4 * 2);
       expect(r.failures.map((f) => `${f.facet}: ${f.spec.pick.energy} ${f.spec.style} ${f.spec.pick.dialect} ${f.spec.format} ${f.spec.mode} ${JSON.stringify(f.spec.seeds)}`)).toEqual([]);
     }, 1200000);
   }
@@ -225,15 +226,15 @@ describe('9.3 and determinism with a mood set (spec 9.4)', () => {
 describe('9.2 for every mood at every energy over 200 seeds, every format and mode (spec 9.4)', () => {
   for (const m of MOODS) for (const photo of [false, true]) {
     test(`${m}${photo ? ', with a photo' : ''}`, () => {
-      const r = runMoods(stubMeasure, { moods: [m], n: 200, ...(photo ? { photo: { id: PHOTO, treatment: null, place: null } } : {}) });
-      expect(r.count).toBe(200 * 3 * 4 * 2);
+      const r = runMoods(stubMeasure, { moods: [m], n: seeds(200), ...(photo ? { photo: { id: PHOTO, treatment: null, place: null } } : {}) });
+      expect(r.count).toBe(seeds(200) * 3 * 4 * 2);
       // a fallback the mood causes: none; one the same design with no mood falls back on too is the style's (stub measure)
       expect(r.fallbacks, `${m} fallbacks: ${JSON.stringify(r.fallbackSpecs.slice(0, 2))}`).toBe(0);
       // the twin pins the mood design's palette, layout and transform (review R30 M6); measured at the R30 fix on the stub:
       // Text only 2 (Heavy 1:1, the eight-word title), every other mood 0
       expect(r.inherited, `${m}: fallbacks of the styles themselves`).toBeLessThanOrEqual(m === 'textonly' ? 2 : 0);
       expect(fails(r)).toEqual([]);
-      for (const l of linesOf(m)) expect(r.styles[`${l.style}${l.dialect ? ' ' + l.dialect : ''}`] ?? 0, `${m} drew ${l.style} ${l.dialect}`).toBeGreaterThan(0);
+      if (FULL) for (const l of linesOf(m)) expect(r.styles[`${l.style}${l.dialect ? ' ' + l.dialect : ''}`] ?? 0, `${m} drew ${l.style} ${l.dialect}`).toBeGreaterThan(0);
     }, 3600000);
   }
 });
@@ -400,17 +401,17 @@ describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
   test('with a mood of Geometric or Quirky, Tiles is drawn within 6 points of 20 in 100 over 600 shuffles', () => {
     for (const m of ['geometric', 'quirky'] as Mood[]) {
       let s = moodSpec(m, 3), t = 0;
-      for (let i = 0; i < 600; i++) {
+      for (let i = 0; i < seeds(600, 40); i++) {
         s = shuffle(s, NO_LOCKS, counter(i * 10 + 11));
         if (s.style === 'tiles') t++;
       }
       const pct = (t / 600) * 100;
-      expect(Math.abs(pct - 20), `${m}: Tiles in ${pct.toFixed(1)} of 100`).toBeLessThanOrEqual(6);
+      if (FULL) expect(Math.abs(pct - 20), `${m}: Tiles in ${pct.toFixed(1)} of 100`).toBeLessThanOrEqual(6);
     }
   });
   test('a Tiles design under a mood draws a palette of its energy\'s pool that serves Tiles; its offers are those; 9.2 and the tile rules hold (runMoods)', () => {
     let n = 0;
-    for (const e of ENERGIES) for (let i = 0; i < 400 && n < 60 * (ENERGIES.indexOf(e) + 1); i++) {
+    for (const e of ENERGIES) for (let i = 0; i < 400 && n < seeds(60, 40) * (ENERGIES.indexOf(e) + 1); i++) {
       const s = moodSpec('geometric', 7000 + i, e);
       if (s.style !== 'tiles') continue;
       n++;
@@ -421,13 +422,13 @@ describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
       expect(offersFor(s)[0].id).toBe(sc.palette);
       for (const o of offersFor(s)) expect(servesTiles(LIBRARY.find((x) => x.id === o.id)!), o.id).toBe(true);
     }
-    expect(n).toBe(180);
+    expect(n).toBe(3 * seeds(60, 40));
     // the other styles draw from the whole pool, as before
     expect(poolOf('bold', 'swiss').length).toBe(poolOf('bold').length);
     expect(poolOf('bold', 'tiles').length).toBeLessThan(poolOf('bold').length);
   });
   test('review R39 S3: Tiles\' offers are the palettes of the whole pool\'s draw that serve Tiles, in its order; the other styles\' offers are unchanged', () => {
-    for (const e of ENERGIES) for (let i = 0; i < 60; i++) {
+    for (const e of ENERGIES) for (let i = 0; i < seeds(60, 40); i++) {
       const seed = 900 + i * 7919, all = paletteOffers(seed, e, poolOf(e).length).map((p) => p.id);
       expect(paletteOffers(seed, e, 5, 'tiles').map((p) => p.id)).toEqual(all.filter((id) => servesTiles(LIBRARY.find((p) => p.id === id)!)).slice(0, 5));
       expect(paletteOffers(seed, e, 5, 'swiss').map((p) => p.id)).toEqual(all.slice(0, 5));
@@ -442,7 +443,7 @@ describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
       for (let start = 0; start < 6; start++) {
         s = shuffle(moodSpec(m, 40 + start, e), NO_LOCKS, counter(start * 9000));
         const pal = choosePalette(s).id;
-        for (let i = 0; i < 100; i++) {
+        for (let i = 0; i < seeds(100, 40); i++) {
           s = shuffle(s, { ...NO_LOCKS, colour: true }, counter(start * 9000 + i * 10 + 11));
           if (choosePalette(s).id !== pal) moved++;
           if (s.style === 'tiles') { t++; if (!servesTiles(LIBRARY.find((p) => p.id === pal)!)) tilesBad++; }
@@ -457,11 +458,11 @@ describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
     // a held palette that serves Tiles still lets the mood draw Tiles
     const good = LIBRARY.find((p) => servesTiles(p) && p.tags.some((x) => ['vibrant', 'mono'].includes(x)))!;
     let s: Spec = { ...moodSpec('geometric', 3), pick: { ...moodSpec('geometric', 3).pick, palette: good.id } }, t = 0;
-    for (let i = 0; i < 300; i++) { s = shuffle(s, { ...NO_LOCKS, colour: true }, counter(i * 10 + 3)); if (s.style === 'tiles') t++; expect(choosePalette(s).id).toBe(good.id); }
-    expect(t).toBeGreaterThan(30);
+    for (let i = 0; i < seeds(300, 40); i++) { s = shuffle(s, { ...NO_LOCKS, colour: true }, counter(i * 10 + 3)); if (s.style === 'tiles') t++; expect(choosePalette(s).id).toBe(good.id); }
+    expect(t).toBeGreaterThan(floor(30));
     // a held palette that does not serve Tiles: every other draw is the one the unpinned design makes
     const bad = LIBRARY.find((p) => !servesTiles(p))!;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < seeds(400, 40); i++) {
       const seed = 1000 + i * 31, a = moodDraw('quirky', seed), b = moodDraw('quirky', seed, true);
       if (a.style !== 'tiles') expect(b).toEqual(a);
       else expect(b.style).not.toBe('tiles');

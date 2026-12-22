@@ -7,6 +7,7 @@ import { stubMeasure } from '../src/engine/measure';
 import { picksOf, runIndependence, runInvariants, seedSet, specs, textVariants } from '../src/engine/proof';
 import { resolvePairing, solve, unloadedFaces } from '../src/engine/layout';
 import { defaultSpec, STYLE_IDS, type Spec, type StyleId } from '../src/engine/spec';
+import { floor, seeds } from './tier';
 
 const show = (fs: { spec: unknown }[]) => fs.slice(0, 3).map((f) => JSON.stringify(f)).join('\n');
 /** The specs that fell back, for the message when a fallback was not expected. */
@@ -45,10 +46,10 @@ describe('9.2 with every value of pick.layout and pick.motif', () => {
   });
   test('a picked Vaporwave sky title passes at every format with no fallback (row R9, Carried R9: 44 of 160 fell back at 1:1 as of R2)', () => {
     for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const r = runInvariants(stubMeasure, { styles: ['vapor'], formats: [f], n: 40, pick: { layout: 'title-sky' }, variants: 'cycle' });
+      const r = runInvariants(stubMeasure, { styles: ['vapor'], formats: [f], n: seeds(40), pick: { layout: 'title-sky' }, variants: 'cycle' });
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
-      expect(r.count).toBe(40 * 2);
+      expect(r.count).toBe(seeds(40) * 2);
     }
   });
 });
@@ -72,8 +73,8 @@ describe('9.2 with every palette picked, in both modes', () => {
 describe('9.3 stream independence on the stub measure, light and dark', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runIndependence(stubMeasure, { styles: [style], n: 30, variants: 'cycle' });
-      expect(r.count).toBe(30 * FORMAT_LIST.length * 2);
+      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(30), variants: 'cycle' });
+      expect(r.count).toBe(seeds(30) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       const p = runIndependence(stubMeasure, { styles: [style], n: 6, picks: 'each', variants: 'cycle' });
       expect(p.failures, show(p.failures)).toEqual([]);
@@ -126,10 +127,10 @@ describe('9.3 type seed over the real pairings (review R1 M2): the type seed mov
   for (const style of STYLE_IDS) {
     test(style, () => {
       expect(PAIRINGS[style].length).toBeGreaterThan(1);
-      const r = runIndependence(stubMeasure, { styles: [style], n: 20, variants: 'cycle' });
+      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(20), variants: 'cycle' });
       expect(r.failures, show(r.failures)).toEqual([]);
       // the test means something only if the type seed did change the pairing and moved text for some specs
-      expect(r.typeMoved).toBeGreaterThan(10);
+      expect(r.typeMoved).toBeGreaterThan(floor(10));
     });
   }
 });
@@ -151,7 +152,7 @@ describe('layout never measures with a face that is not loaded', () => {
   const resolve = (s: Spec) => resolvePairing(s, core);
   test('with only the core faces loaded, every Scene is drawn and measured with core families', () => {
     for (const style of STYLE_IDS) {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 12, variants: 'cycle' }, resolve);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(12), variants: 'cycle' }, resolve);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fonts.filter((f) => !CORE_FAMILIES.includes(f))).toEqual([]);
       expect(r.faces.filter((k) => !CORE_FONTS.some((c) => faceKey(c) === k))).toEqual([]);

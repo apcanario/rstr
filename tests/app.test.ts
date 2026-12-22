@@ -5,6 +5,7 @@ import { STYLES } from '../src/engine/styles';
 import { choosePalette, choosePairing, layout } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { slotsOf, defaultSpec, FACETS, migrate, STYLE_IDS as STYLE_IDS_ALL, type Spec } from '../src/engine/spec';
+import { seeds } from './tier';
 
 /** A seeded seed source, so the tests are reproducible. */
 function counter(start = 1000) {
@@ -28,7 +29,7 @@ describe('Shuffle and locks (spec 10.1)', () => {
         if (f === 'graphic') s.pick.motif = STYLES[style].motifs[STYLES[style].motifs.length - 1];
         const first = s, palette = choosePalette(s).id, pairing = choosePairing(s).id;
         const changed = new Set<string>();
-        for (let i = 0; i < 50; i++) {
+        for (let i = 0; i < seeds(50, 40); i++) {
           const prev = s;
           s = shuffle(s, locks, seed);
           expect(s.seeds[f]).toBe(first.seeds[f]);
@@ -48,7 +49,7 @@ describe('Shuffle and locks (spec 10.1)', () => {
     const seed = counter(5);
     let s = defaultSpec({ colour: 77 });
     const want = layout(s, stubMeasure).palette;
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < seeds(50, 40); i++) {
       s = shuffle(s, { ...NO_LOCKS, colour: true }, seed);
       expect(layout(s, stubMeasure).palette).toBe(want);
     }
@@ -88,7 +89,7 @@ describe('Shuffle and locks (spec 10.1)', () => {
     for (const style of ['swiss', 'pomo', 'brutal', 'vapor'] as const) {
       let s: Spec = { ...defaultSpec(), style, format: '3:4' }, recent: string[] = [];
       const seed = counter(77), keys: string[] = [];
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < seeds(200, 40); i++) {
         const r = shuffleFresh(s, NO_LOCKS, recent, keyOf, seed);
         s = r.spec; recent = r.recent; keys.push(keyOf(s));
       }

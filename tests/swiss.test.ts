@@ -18,6 +18,7 @@ import { rng } from '../src/engine/rng';
 import type { RectItem, TextItem } from '../src/engine/scene';
 import { contrast, needRatio } from '../src/engine/colour';
 import { defaultSpec as defaultSpec0, type Spec } from '../src/engine/spec';
+import { floor, seeds } from './tier';
 /** These tests are Zurich's (rows R5, R13, R24): the dialect pinned, as a kept design has it (R25). */
 const defaultSpec = (seeds?: Spec['seeds']): Spec => { const s = defaultSpec0(seeds); s.pick.dialect = 'zurich'; return s; };
 
@@ -32,7 +33,7 @@ const inside = (p: Pt, r: Rect, tol = 0.5) => p[0] >= r.x - tol && p[0] <= r.x +
 describe('rigid transforms (geom)', () => {
   test('unapply undoes apply; compose equals two applies', () => {
     const r = rng(9);
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const a: Xf = { x: (r() - 0.5) * 2000, y: (r() - 0.5) * 2000, rot: (r() - 0.5) * 7 };
       const b: Xf = { x: (r() - 0.5) * 2000, y: (r() - 0.5) * 2000, rot: (r() - 0.5) * 7 };
       const p: Pt = [(r() - 0.5) * 3000, (r() - 0.5) * 3000];
@@ -184,7 +185,7 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
       if (!P || !d) continue;
       for (const cut of d.cuts) { n++; expect(overlaps(rectQuad(cut.box), rectQuad(P)), JSON.stringify(c.spec.seeds)).toBe(false); }
     }
-    expect(n).toBeGreaterThan(20);
+    expect(n).toBeGreaterThan(floor(20));
     // the R13 seed: a disc hidden under the panel
     const s = defaultSpec({ layout: 24938, colour: 218658, graphic: 2608718, type: 9462 });
     const c = partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), 0), plan = swissLayout.plan(c)!;
@@ -202,7 +203,7 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
       if (g.sr > 0) expect(inBox(g.sx, g.sy, g.sr)).toBe(true);
       n++;
     }
-    expect(n).toBeGreaterThan(500);
+    expect(n).toBeGreaterThan(floor(500));
   });
   test('the numeral and its stroke stay inside their box at every end of every parameter (review R5 S3)', () => {
     const R = GRAPHICS.numeral.params, boxes = [{ x: 10, y: 20, w: 900, h: 400 }, { x: 0, y: 0, w: 300, h: 1200 }, { x: 5, y: 5, w: 500, h: 500 }, { x: 0, y: 0, w: 120, h: 900 }];
@@ -236,14 +237,14 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
       if (layout === 'vertical' && tr === 'quarter') continue;
       // diagonal keeps its text level: it takes no transform (spec 8.1, R24)
       if (layout === 'diagonal') continue;
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < seeds(40, 4); i++) {
         const at = (t: string) => { const s = defaultSpec(shuffleSeeds(i)); s.format = f; s.pick.layout = layout; s.params = { 'layout.transform': t, 'layout.size': 'normal' }; return px(s); };
         const up = at('none'), turned = at(tr);
         expect(turned, `${f} ${layout} seed ${i} ${tr}: ${turned} against ${up}`).toBeGreaterThanOrEqual(up * 0.75);
         n++;
       }
     }
-    expect(n).toBe(FORMAT_LIST.length * 21 * 40);
+    expect(n).toBe(FORMAT_LIST.length * 21 * seeds(40, 4));
   });
   test('the vertical title reads up the page', () => {
     let n = 0;
@@ -255,7 +256,7 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
       n++;
       expect(t.xf!.rot).toBeCloseTo(-Math.PI / 2, 9);
     }
-    expect(n).toBeGreaterThan(10);
+    expect(n).toBeGreaterThan(floor(10));
   });
   test('text on a field of colour takes an ink that passes 4.5:1 there (3:1 when large), in every palette form (review R5 M3)', () => {
     let n = 0, onField = 0;
@@ -278,7 +279,7 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
       }
       n++;
     }
-    expect(onField).toBeGreaterThan(200);
+    expect(onField).toBeGreaterThan(floor(200));
     expect(n).toBe(96);
   });
 });

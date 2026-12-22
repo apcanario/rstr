@@ -15,6 +15,7 @@ import { runBrutalWidth, shuffleSeeds, specs } from '../src/engine/proof';
 import { counted, rng } from '../src/engine/rng';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { lead, slotsOf, defaultSpec, type Spec } from '../src/engine/spec';
+import { floor, FULL, seeds } from './tier';
 
 /** The title's lines, once each (a split line's second part, R26, is the same run). */
 const titles = (sc: Scene) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !/^line\d+s$/.test(i.part));
@@ -86,7 +87,7 @@ describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
         expect(filled(p.arms, p.weight), JSON.stringify(p)).toBeLessThan(0.75);
       }
     }
-    expect(n).toBeGreaterThan(50);
+    expect(n).toBeGreaterThan(floor(50));
   });
   test('a cut never sits on a plate of the first graphic\'s ink (review R8 S5); a numeral is never cut in as a strip (M4)', () => {
     let cuts = 0;
@@ -100,12 +101,12 @@ describe('R8: layouts, transforms, graphics (spec 8.0, 8.3)', () => {
         if (k.name === 'numeral') expect(k.shape).not.toBe('strip');
       }
     }
-    expect(cuts).toBeGreaterThan(300);
+    expect(cuts).toBeGreaterThan(floor(300));
   });
 });
 
 describe('review bundle 4: the huge numeral, and the band over a short title', () => {
-  const designs = () => specs({ styles: ['brutal'], n: 200, variants: 'cycle', picks: 'none', pick: { dialect: 'heavy' } });
+  const designs = () => specs({ styles: ['brutal'], n: seeds(200, 14), variants: 'cycle', picks: 'none', pick: { dialect: 'heavy' } });
   test('every numeral drawn unpinned is at least a quarter of the canvas width tall, first graphic or cut-in (S2); numerals still drawn', () => {
     let n = 0;
     const small: string[] = [];
@@ -120,7 +121,7 @@ describe('review bundle 4: the huge numeral, and the band over a short title', (
     }
     expect(small, 'numerals under a quarter of the width').toEqual([]);
     console.log(`bundle 4 S2: ${n} numerals in 600 Brutalist designs, none under ${NUMERAL_MIN} of the width`);
-    expect(n).toBeGreaterThan(5);
+    if (FULL) expect(n).toBeGreaterThan(5);
   }, 120000);
   test('a numeral picked by hand as the second is drawn whatever its size (the hand pick wins); the rule reads the box as the figure does', () => {
     const P = choosePalette(brutal(0));
@@ -145,7 +146,7 @@ describe('review bundle 4: the huge numeral, and the band over a short title', (
     expect(tall).toBeGreaterThan(0);
     expect(cut, `${cut} of ${tall} bands taller than the title carry a cut-in`).toBe(0);
     // Advanced's cut-in count still wins over the rule
-    const one = specs({ styles: ['brutal'], n: 60, variants: 'cycle', picks: 'none', pick: { dialect: 'heavy' }, params: { 'graphics.cut': 1 } });
+    const one = specs({ styles: ['brutal'], n: seeds(60), variants: 'cycle', picks: 'none', pick: { dialect: 'heavy' }, params: { 'graphics.cut': 1 } });
     let forced = 0;
     for (const s of one) { const sc = solve(s, stubMeasure).scene; if (sc.items.some((g) => g.kind === 'graphic' && g.layer !== 'mark' && g.cut)) forced++; }
     expect(forced).toBeGreaterThan(0);
@@ -162,7 +163,7 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
   test('every title line of four words or fewer spans the full inner width within 1%, in every layout that promises it, every format, every text variant', () => {
     let n = 0, lines = 0;
     const seen = new Set<string>();
-    for (const s of specs({ styles: ['brutal'], n: 40, picks: 'none', pick: { dialect: 'heavy' } })) {
+    for (const s of specs({ styles: ['brutal'], n: seeds(40), picks: 'none', pick: { dialect: 'heavy' } })) {
       if (slotsOf(s.text).title.v.trim().split(/\s+/).length > 4) continue;
       const sc = solve(s, stubMeasure).scene;
       if (sc.layout === 'fallback') continue;
@@ -179,9 +180,9 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
         lines++;
       }
     }
-    expect([...seen].sort()).toEqual([...BRUTAL_ROLLED].sort());
+    if (FULL) expect([...seen].sort()).toEqual([...BRUTAL_ROLLED].sort());
     expect(FULL_WIDTH.length).toBe(10);
-    expect(lines).toBeGreaterThan(n * 1.5);
+    if (FULL) expect(lines).toBeGreaterThan(n * 1.5);
     console.log(`R8 full width: ${lines} title lines in ${n} designs`);
   }, 120000);
   test('the smoke run\'s full-width proof (review bundle 4 M5) finds nothing off on the stub measure, per pairing, and fails a line off by 1%', () => {
@@ -210,7 +211,7 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
     const core = PAIRINGS.brutal.filter((p) => isCoreFace(p.display)).map((p) => p.id);
     const by = new Map<string, [number, number]>();
     let all = 0, kept = 0;
-    for (const pairing of core) for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', pick: { pairing, dialect: 'heavy' } })) {
+    for (const pairing of core) for (const s of specs({ styles: ['brutal'], n: seeds(200), variants: 'cycle', pick: { pairing, dialect: 'heavy' } })) {
       const tt = slotsOf(s.text).title, words = tt.v.trim().split(/\s+/).filter(Boolean).length;
       if (words < 2 || words > 4 || tt.v.includes('\n') || !tt.on) continue;
       const sc = solve(s, stubMeasure).scene;
@@ -230,13 +231,13 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
       }
     }
     console.log(`R8 one word per line: ${kept} of ${all}; ${[...by].sort().map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`);
-    expect(kept / all).toBeGreaterThanOrEqual(0.7);
+    if (FULL) expect(kept / all).toBeGreaterThanOrEqual(0.7);
   }, 180000);
   // R21: with 27 pairings one stub width (title-up, 1:1, seed set 6) sets a line at 59.3 px; the bar went from 60 to 56
   // (spec 8.3 names no size; 9.2's minimum is 40, which the smoke run checks with every face's real files)
   test('eight words stay heavy: three lines or fewer, each at least 56 px in type size, no fallback', () => {
     let n = 0;
-    for (const f of FORMAT_LIST) for (const layout of BRUTAL_LAYOUTS) for (let i = 0; i < 12; i++) {
+    for (const f of FORMAT_LIST) for (const layout of BRUTAL_LAYOUTS) for (let i = 0; i < seeds(12, 2); i++) {
       const s = brutal(i, f);
       s.pick.layout = layout; lead(s.text, 'title').v = 'Eight plain words make a long poster title';
       const sc = solve(s, stubMeasure).scene;
@@ -246,7 +247,7 @@ describe('R8: every title line fills the width (spec 8.3; Carried R8, review R1 
       expect(ts.length).toBeLessThanOrEqual(3);
       for (const t of ts) expect(t.px, `${f} ${layout} ${i}`).toBeGreaterThanOrEqual(56);
     }
-    expect(n).toBeGreaterThan(3 * 8 * 12 * 0.95);
+    expect(n).toBeGreaterThan(3 * 8 * seeds(12, 2) * 0.95);
   });
 });
 
@@ -257,13 +258,13 @@ describe('R8: the band and the marks (Carried R8 from R13 and from R7)', () => {
     for (const f of FORMAT_LIST) {
       // the wall and the repeated title have no band by rule (spec 8.3, R26): counted over the layouts that have one
       let with_ = 0, n = 0;
-      for (let i = 0; i < 300; i++) { const sc = solve(brutal(i, f), stubMeasure).scene; if (sc.frame === 'wall' || sc.frame === 'repeat') continue; n++; if (sc.graphics.length) with_++; }
-      expect(with_ / n, f).toBeGreaterThan(0.7);
+      for (let i = 0; i < seeds(300, 40); i++) { const sc = solve(brutal(i, f), stubMeasure).scene; if (sc.frame === 'wall' || sc.frame === 'repeat') continue; n++; if (sc.graphics.length) with_++; }
+      if (FULL) expect(with_ / n, f).toBeGreaterThan(0.7);
     }
   });
   test('the underline bar never sits in a slit: 24 px clear of any other text on the side away from the title', () => {
     let bars = 0;
-    for (const s of specs({ styles: ['brutal'], n: 60, variants: 'cycle', marks: 'full', modes: ['light'] })) {
+    for (const s of specs({ styles: ['brutal'], n: seeds(60), variants: 'cycle', marks: 'full', modes: ['light'] })) {
       const sc = solve(s, stubMeasure).scene;
       const bar = sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.layer === 'mark' && i.params.kind === 'bar' && i.box.h === 4);
       if (!bar) continue;
@@ -272,14 +273,14 @@ describe('R8: the band and the marks (Carried R8 from R13 and from R7)', () => {
       const b = bar.box, away = b.y > T.y ? { x: b.x, y: b.y, w: b.w, h: 24 } : { x: b.x, y: b.y - 20, w: b.w, h: 24 };
       for (const t of sc.items) if (t.kind === 'text' && t.slot !== 'title') expect(overlaps(t.quad, rectQuad(away)), JSON.stringify(s.seeds)).toBe(false);
     }
-    expect(bars).toBeGreaterThan(10);
+    expect(bars).toBeGreaterThan(floor(10));
   });
   // Carried R12 (from R8) (1), then R20 (from R8): the full-bleed bar blocked the edge strip of one seed set in 3:4 and A.
   // R20's third round of marks (flush beside what blocks the sweep) gives it, and every design, three
   test('light marks: three or more on every Brutalist design of 800, never none', () => {
     let n = 0;
     const fewOf: string[] = [];
-    for (const s of specs({ styles: ['brutal'], n: 200, variants: 'cycle', marks: 'light', modes: ['light'] })) {
+    for (const s of specs({ styles: ['brutal'], n: seeds(200), variants: 'cycle', marks: 'light', modes: ['light'] })) {
       n++;
       const sc = solve(s, stubMeasure).scene;
       const kinds = new Set(sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer === 'mark' && !['bar', 'card', 'label'].includes(String(i.params.kind))).map((g) => g.params.mark));
@@ -289,7 +290,7 @@ describe('R8: the band and the marks (Carried R8 from R13 and from R7)', () => {
       }
     }
     console.log(`R8 marks: ${fewOf.length} of ${n} Brutalist designs with fewer than three light marks: ${fewOf.join('; ')}`);
-    expect(n).toBe(200 * FORMAT_LIST.length);
+    expect(n).toBe(seeds(200) * FORMAT_LIST.length);
     expect(fewOf).toEqual([]);
   }, 120000);
 });

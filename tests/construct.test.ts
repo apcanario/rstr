@@ -30,6 +30,7 @@ import type { GraphicItem, Item, Scene } from '../src/engine/scene';
 import { defaultSpec } from '../src/engine/spec';
 import { VALUE_NAMES } from '../src/engine/controls';
 import { Raster } from './raster';
+import { floor, FULL, seeds, some } from './tier';
 
 const W = 540, BOX = { x: 30, y: 40, w: 480, h: 640 }, OUT = '#FFFFFF';
 const C = { a: '#E4002B', ink: '#1B3FAB', bg: '#F2EFE8' };
@@ -115,7 +116,7 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
     expect([...MODULES]).toEqual([11.25, 15, 22.5, 30, 45]);
   });
   test('arcs: widths follow the progression, ends of every arc sit on the module', () => {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const p = drawn('arcs', i), d = arcsGeom(BIG, p, rng(i)), t = seq(d.series, d.arcs.length, d.period);
       expect(d.arcs.length).toBe(p.count);
       const w = d.arcs.map((a) => a.r1 - a.r0), unit = w[0] / t[0];
@@ -124,7 +125,7 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
     }
   });
   test('rays: the step is the module halved, every ray on it; weights follow the progression', () => {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const p = drawn('rays', i), d = raysGeom(BIG, p, rng(i)), t = seq(d.series, d.angles.length, d.period);
       expect(d.step * 2 ** d.halvings).toBeCloseTo(d.module, 9);
       expect(onModule(d.angles[0], d.module)).toBe(true);
@@ -136,7 +137,7 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
   });
   test('steps: lengths (stairs, skyline) or widths (ramp) follow the progression', () => {
     let forms = new Set<string>();
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const p = drawn('steps', i), d = stepsGeom(BIG, p, rng(i)), t = seq(d.series, d.bars.length, d.period);
       forms.add(d.form);
       if (d.form === 'ramp') {
@@ -150,10 +151,10 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
         d.gaps.forEach((g) => expect(Math.abs(g - gap)).toBeLessThanOrEqual(1));
       }
     }
-    expect([...forms].sort()).toEqual(['ramp', 'skyline', 'stairs']);
+    if (FULL) expect([...forms].sort()).toEqual(['ramp', 'skyline', 'stairs']);
   });
   test('squares: insets follow the progression (largest outside), turns sit on the module', () => {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const p = drawn('squares', i), d = squaresGeom(BIG, p, rng(i)), t = seq(d.series, d.insets.length, d.period).reverse();
       const unit = d.insets[0] / t[0];
       d.insets.forEach((x, k) => expect(Math.abs(x - unit * t[k]), `squares ${i} inset ${k}`).toBeLessThanOrEqual(1));
@@ -165,7 +166,7 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
   });
   test('squares: every corner of square i + 1 lies inside square i, over 300 draws (review R22 S3)', () => {
     let turned = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const p = drawn('squares', i), d = squaresGeom(BIG, p, rng(i));
       if (Math.round(p.turn) > 0) turned++;
       const polys = d.prims.map((q) => (q as { pts: number[] }).pts);
@@ -179,10 +180,10 @@ describe('progressions and modules read from the geometry (row R22, spec 8.0: wi
         }
       }
     }
-    expect(turned).toBeGreaterThan(100);
+    expect(turned).toBeGreaterThan(floor(100));
   });
   test('gradgrid: every element\'s size (or weight, or tint step) is its step\'s term of the progression', () => {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 40); i++) {
       const p = drawn('gradgrid', i), d = gradgridGeom(BIG, p, rng(i)), v = Math.round(p.vanish) ? 1 : 0;
       const t = seq(d.series, d.factors.length - v), top = Math.max(...t);
       if (v) expect(d.factors[0]).toBe(0);
@@ -210,7 +211,7 @@ const SMOOTH = ['gradbars', 'grid', 'horizon', 'mountains', 'sphere', 'sun', 'tu
 const isShade = (i: Item): i is GraphicItem => i.kind === 'graphic' && i.name === 'shade';
 function scenes(style: 'swiss' | 'brutal', motif: string | null): Scene[] {
   const out: Scene[] = [];
-  for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16', 'A'], modes: ['light', 'dark'], n: 38, variants: 'cycle', ...(motif ? { pick: { motif } } : {}) })) out.push(solve(s, stubMeasure).scene);
+  for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16', 'A'], modes: ['light', 'dark'], n: seeds(38), variants: 'cycle', ...(motif ? { pick: { motif } } : {}) })) out.push(solve(s, stubMeasure).scene);
   return out;
 }
 
@@ -231,8 +232,8 @@ describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1,
       renders.add(SHADE_RENDERS[it.params.render as number]);
       expect(it.params.render, JSON.stringify(it.params)).not.toBe(SHADE_RENDERS.indexOf('blend'));
     }
-    expect(shades).toBeGreaterThan(300);
-    expect([...renders].sort()).toEqual(['halftone', 'screen', 'steps']);
+    expect(shades).toBeGreaterThan(floor(300));
+    if (FULL) expect([...renders].sort()).toEqual(['halftone', 'screen', 'steps']);
   }, 120000);
   test('Brutalist: over 304 shuffles, and 304 with shade picked, no blend, no smooth graphic, no gradient paint', () => {
     const renders = new Set<string>();
@@ -248,11 +249,11 @@ describe('no blend in Swiss, no smooth gradient in Brutalist (row R22, spec 8.1,
         for (const e of it.echoes ?? []) expect(typeof e.paint).toBe('string');
       }
     }
-    expect(shades).toBeGreaterThan(300);
-    expect([...renders].sort()).toEqual(['dither', 'halftone', 'screen', 'steps']);
+    expect(shades).toBeGreaterThan(floor(300));
+    if (FULL) expect([...renders].sort()).toEqual(['dither', 'halftone', 'screen', 'steps']);
   }, 120000);
   test('a blend set by hand is moved to an allowed render (Swiss and Brutalist)', () => {
-    for (const style of ['swiss', 'brutal'] as const) for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: 20, variants: 'cycle', pick: { motif: 'shade' }, params: { 'g.shade.render': 4 } })) {
+    for (const style of ['swiss', 'brutal'] as const) for (const s of specs({ styles: [style], formats: ['3:4'], modes: ['light'], n: seeds(20), variants: 'cycle', pick: { motif: 'shade' }, params: { 'g.shade.render': 4 } })) {
       for (const it of solve(s, stubMeasure).scene.items.filter(isShade)) expect(it.params.render).not.toBe(4);
     }
   });
@@ -366,7 +367,8 @@ describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form,
     let n = 0, eq = 0;
     for (const name of ALL) {
       const cs = cases(name);
-      for (const pal of PALETTES.swiss) for (const mode of ['light', 'dark'] as const) {
+      // at small a graphic meets every seventh palette, from another start each, so the run still meets them all
+      for (const pal of some(PALETTES.swiss, 7, ALL.indexOf(name))) for (const mode of ['light', 'dark'] as const) {
         const F = formOf(pal, mode);
         for (const plate of [...new Set([F.ground, F.ink, F.accent, fieldColour(F)])]) {
           const C2 = coloursOnHex(F, plate), ref = { ...C2, a: distinct(C2.ink, C2.bg) };
@@ -380,8 +382,8 @@ describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form,
       }
     }
     // Yellow light has the accent equal to the ink, on its ground and on its ink plate
-    expect(eq).toBeGreaterThanOrEqual(2);
-    expect(n).toBeGreaterThan(1000);
+    if (FULL) expect(eq).toBeGreaterThanOrEqual(2);
+    expect(n).toBeGreaterThan(floor(1000));
     expect(low).toEqual([]);
   }, 1200000);
   test('Swiss Yellow light, each constructed graphic pinned: every constructed item on the Scene paints, its ink is not its ground', () => {
@@ -390,7 +392,7 @@ describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form,
     const low: string[] = [];
     for (const motif of swiss) {
       let seen = 0;
-      for (const s of specs({ styles: ['swiss'], formats: ['3:4'], n: 8, variants: 'cycle', pick: { motif, palette: 'yellow' } })) {
+      for (const s of specs({ styles: ['swiss'], formats: ['3:4'], n: seeds(8, 2), variants: 'cycle', pick: { motif, palette: 'yellow' } })) {
         s.mode = 'light';
         for (const g of solve(s, stubMeasure).scene.items) {
           if (g.kind !== 'graphic' || !isConstructed(GRAPHICS[g.name])) continue;

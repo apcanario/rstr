@@ -16,6 +16,7 @@ import { addLayer, moveLayer, removeLayer, restore, serialize, setLayerText, set
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { overlaps } from '../src/engine/geom';
 import { FORMAT_LIST } from '../src/engine/formats';
+import { floor, FULL, seeds } from './tier';
 
 /**
  * The fixture: 672 v1 specs (every style x format x mode x text variant, 3 seed sets; a quarter with marks, some with
@@ -111,7 +112,7 @@ describe('9.2 for 1 to 8 layers in every mix of levels, per style (tested over 2
   test('the mixes: every count 1 to 8, every level alone at every count, and mixed levels', () => {
     const ns = new Set<number>(), alone = new Set<string>();
     let mixed = 0;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const L = layerMix(i), lv = new Set(L.map((l) => l.level));
       ns.add(L.length);
       if (lv.size === 1) alone.add(`${[...lv][0]} ${L.length}`);
@@ -119,7 +120,7 @@ describe('9.2 for 1 to 8 layers in every mix of levels, per style (tested over 2
     }
     expect([...ns].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const l of LEVELS) for (let n = 1; n <= 8; n++) expect(alone.has(`${l} ${n}`), `${l} x${n}`).toBe(true);
-    expect(mixed).toBeGreaterThan(80);
+    expect(mixed).toBeGreaterThan(floor(80));
   });
   test('every block of 64 lists has every count x format x mode (review R17 E2)', () => {
     for (const b of [0, 64, 128]) {
@@ -134,8 +135,8 @@ describe('9.2 for 1 to 8 layers in every mix of levels, per style (tested over 2
   });
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runLayers(stubMeasure, { styles: [style], n: 200 });
-      expect(r.count).toBe(200);
+      const r = runLayers(stubMeasure, { styles: [style], n: seeds(200, 32) });
+      expect(r.count).toBe(seeds(200, 32));
       expect(r.failures, r.failures.slice(0, 2).map((f) => JSON.stringify(f)).join('\n')).toEqual([]);
       expect(r.drawnOrFlagged, 'a layer neither drawn nor flagged').toEqual([]);
       // Carried R12 (from R17): a second layer's room is checked in every palette and mode before it is taken, so no
@@ -144,7 +145,7 @@ describe('9.2 for 1 to 8 layers in every mix of levels, per style (tested over 2
       // most layers find room: a run that flagged nearly everything would pass the two lines above. The ceiling is the
       // share this run flags plus a margin (review R17 S5); a third of the lists are one level throughout, up to eight
       // headlines, which cannot all be set at the lead's size (spec 8.6: set alike, else flagged)
-      expect(r.flagged / r.layers, `${r.flagged} of ${r.layers} flagged`).toBeLessThan(FLAG_CEILING[style]);
+      if (FULL) expect(r.flagged / r.layers, `${r.flagged} of ${r.layers} flagged`).toBeLessThan(FLAG_CEILING[style]);
     });
   }
 });
@@ -183,7 +184,7 @@ describe('a layer that cannot fit is flagged, never dropped (spec 8.6)', () => {
       const c1 = px('t4'), c2 = px('t6');
       if (c1 != null && c2 != null && !sc.items.some((it) => it.kind === 'text' && it.lid === 't4' && it.extra)) expect(Math.abs(c2 / c1 - 1)).toBeLessThanOrEqual(0.25 + 1e-6);
     }
-    expect(seen).toBeGreaterThan(100);
+    expect(seen).toBeGreaterThan(floor(100));
   });
   test('a v1 design shortened in its fallback flags the slot\'s layer (nothing shortened in silence)', () => {
     // a subtitle of 60 words cannot fit any candidate: the fallback shortens it (review R17 M5: asserted, not assumed)
@@ -258,7 +259,7 @@ describe('layers in the spec and the Text tab\'s state (spec 8.6, 10.2, 10.3)', 
       expect(b.fill).toEqual(a.fill);
       expect(check(sc)).toEqual([]);
     }
-    expect(n).toBeGreaterThan(100);
+    expect(n).toBeGreaterThan(floor(100));
   });
   test('a migrated spec with junk layers keeps the good ones, at most eight, ids unique', () => {
     const s = migrate({ v: 2, style: 'swiss', text: [null, { level: 'nope', v: 'x' }, ...Array.from({ length: 12 }, () => ({ id: 'same', level: 'body', v: 'x', on: true }))] });
@@ -310,13 +311,13 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
           expect(r, `${style} ${p.level} seed ${i}`).toBeLessThanOrEqual(1.25 + 1e-6);
         }
       }
-      expect(n, 'second layers drawn').toBeGreaterThan(40);
+      expect(n, 'second layers drawn').toBeGreaterThan(floor(40));
     });
   }
 
   test('Vaporwave: no layer beyond the slots covers the sun (8.4, review R17 S2)', () => {
     let seen = 0;
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < seeds(160, 40); i++) {
       const s = defaultSpec({ layout: 300 + i, colour: 5, graphic: 6, type: 7 });
       s.style = 'vapor'; s.format = FORMAT_LIST[i % 4];
       s.text = layerMix(64 + i);
@@ -326,12 +327,12 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
       seen++;
       for (const it of sc.items) if (it.kind === 'text' && it.extra) for (const g of suns) expect(overlaps(g.quad, it.quad), `${i} ${it.part} over the sun`).toBe(false);
     }
-    expect(seen).toBeGreaterThan(30);
+    expect(seen).toBeGreaterThan(floor(30));
   });
 
   test('Brutalist and Swiss outside full-bleed: no body or label layer sits across a graphic the style\'s own text keeps off (review R17 S3)', () => {
     let n = 0;
-    for (const style of ['brutal', 'swiss'] as const) for (let i = 0; i < 120; i++) {
+    for (const style of ['brutal', 'swiss'] as const) for (let i = 0; i < seeds(120, 40); i++) {
       const s = defaultSpec({ layout: 500 + i, colour: 5, graphic: 6, type: 7 });
       s.style = style; s.format = FORMAT_LIST[i % 4];
       s.text = [{ id: 'h', level: 'headline', v: 'Signal and noise', on: true, pos: null }, { id: 'b', level: 'body', v: 'One user, one phone.', on: true, pos: null }, { id: 'l', level: 'label', v: 'Free entry', on: true, pos: null }];
@@ -342,7 +343,7 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
       const gs = sc.items.filter((it): it is GraphicItem => it.kind === 'graphic' && it.layer !== 'ground' && !it.pass && !it.yields && it.layer !== 'mark' && !lead.some((t) => overlaps(it.quad, t.quad)));
       for (const t of sc.items) if (t.kind === 'text' && t.extra) { n++; for (const g of gs) expect(overlaps(g.quad, t.quad), `${style} ${i} ${t.part} on ${g.name}`).toBe(false); }
     }
-    expect(n).toBeGreaterThan(200);
+    expect(n).toBeGreaterThan(floor(200));
   });
 
   test('a layer\'s position (Swiss, Postmodern) chooses the end of the text area it is looked for from (spec 10.3, review R17 S4)', () => {
@@ -358,8 +359,8 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
       if (head < foot - 1) moved++;
       expect(head).toBeLessThanOrEqual(foot + 1e-6);
     }
-    expect(n).toBeGreaterThan(40);
-    expect(moved / n).toBeGreaterThan(0.6);
+    expect(n).toBeGreaterThan(floor(40));
+    if (FULL) expect(moved / n).toBeGreaterThan(0.6);
   });
 
   test('the lowest levels give way first: a flagged layer weighs more than any number below it, and a lower lead that took its room makes way (review R17 S1)', () => {

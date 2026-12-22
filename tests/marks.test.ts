@@ -11,6 +11,7 @@ import { runIndependence, specs } from '../src/engine/proof';
 import type { GraphicItem, Scene } from '../src/engine/scene';
 import { bounds, overlaps, type Quad } from '../src/engine/geom';
 import { defaultSpec, seedCode, STYLE_IDS, type Spec } from '../src/engine/spec';
+import { floor, FULL, seeds } from './tier';
 
 const marksOf = (sc: Scene) => sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer === 'mark');
 const show = (s: Spec, why: unknown) => JSON.stringify({ why, spec: s });
@@ -45,7 +46,7 @@ describe('marks (spec 7.2)', () => {
       test(`${level}, ${style}: no mark on a text item over 200 seeds; 9.2 still passes; only the style's marks`, () => {
         let n = 0, total = 0, few = 0, onShape = 0;
         // 200 seed sets in each format, light and dark alternating with the seed (every text variant in turn)
-        for (const s of specs({ styles: [style], n: 200, variants: 'cycle', marks: level, modes: ['light'] })) {
+        for (const s of specs({ styles: [style], n: seeds(200), variants: 'cycle', marks: level, modes: ['light'] })) {
           if (n % 2) s.mode = 'dark';
           n++;
           const sc = solve(s, stubMeasure).scene, ms = marksOf(sc);
@@ -74,11 +75,11 @@ describe('marks (spec 7.2)', () => {
           expect(distinct.size).toBeLessThanOrEqual(4);
           if (distinct.size < 3) few++;
         }
-        expect(n).toBe(200 * FORMAT_LIST.length);
+        expect(n).toBe(seeds(200) * FORMAT_LIST.length);
         // light is three or four marks (spec 7.2): fewer only where the page has no room, in at most 5% of designs
         // per style (review R7 S1; Brutalist's ruled page is the tight one)
-        expect(few / n, `${few} of ${n} designs got fewer than three marks`).toBeLessThanOrEqual(0.05);
-        expect(total).toBeGreaterThan(n * 2.5);
+        if (FULL) expect(few / n, `${few} of ${n} designs got fewer than three marks`).toBeLessThanOrEqual(0.05);
+        if (FULL) expect(total).toBeGreaterThan(n * 2.5);
         console.log(`marks ${level} ${style}: ${total} mark items in ${n} designs, ${few} with fewer than three free marks, ${onShape} free marks on shape ink`);
       }, 240000);
     }
@@ -86,7 +87,7 @@ describe('marks (spec 7.2)', () => {
 
   test('full adds the containers: info in a chamfered card under the info text, an underline bar under the title', () => {
     let cards = 0, bars = 0, n = 0;
-    for (const s of specs({ n: 40, variants: 'cycle', marks: 'full', modes: ['light'] })) {
+    for (const s of specs({ n: seeds(40), variants: 'cycle', marks: 'full', modes: ['light'] })) {
       n++;
       const sc = solve(s, stubMeasure).scene;
       const card = marksOf(sc).find((g) => g.params.kind === 'card');
@@ -99,8 +100,8 @@ describe('marks (spec 7.2)', () => {
       }
       if (marksOf(sc).some((g) => g.params.kind === 'bar' && g.box.h === 4)) bars++;
     }
-    expect(cards, `cards in ${cards} of ${n}`).toBeGreaterThan(n * 0.2);
-    expect(bars, `underline bars in ${bars} of ${n}`).toBeGreaterThan(n * 0.3);
+    if (FULL) expect(cards, `cards in ${cards} of ${n}`).toBeGreaterThan(n * 0.2);
+    if (FULL) expect(bars, `underline bars in ${bars} of ${n}`).toBeGreaterThan(n * 0.3);
   });
 
   // review R8 S1: the slit rule (Carried R8 from R7) skips only a real slit; the other styles keep their bars, within
@@ -112,7 +113,7 @@ describe('marks (spec 7.2)', () => {
     const base: Record<string, number> = { swiss: 87, pomo: 77, vapor: 69 };
     for (const style of Object.keys(base) as Spec['style'][]) {
       let bars = 0;
-      for (const s of specs({ styles: [style], n: 60, variants: 'cycle', marks: 'full', modes: ['light'] })) {
+      for (const s of specs({ styles: [style], n: seeds(60), variants: 'cycle', marks: 'full', modes: ['light'] })) {
         const sc = solve(s, stubMeasure).scene;
         const bar = marksOf(sc).find((g) => g.params.kind === 'bar' && g.box.h === 4);
         if (!bar) continue;
@@ -123,13 +124,13 @@ describe('marks (spec 7.2)', () => {
         }
       }
       console.log(`underline bars ${style}: ${bars} of 180 (base ${base[style]}: before R8, Vaporwave since R9)`);
-      expect(bars, style).toBeGreaterThanOrEqual(Math.ceil(base[style] * 0.9));
+      if (FULL) expect(bars, style).toBeGreaterThanOrEqual(Math.ceil(base[style] * 0.9));
     }
   }, 180000);
 
   test('micro labels say only what the spec holds (a list of allowed sources)', () => {
     let labels = 0;
-    for (const level of ['light', 'full'] as const) for (const s of specs({ n: 30, variants: 'cycle', marks: level })) {
+    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30), variants: 'cycle', marks: level })) {
       const sc = solve(s, stubMeasure).scene;
       for (const l of labelsOf(sc, s)) {
         labels++;
@@ -139,12 +140,12 @@ describe('marks (spec 7.2)', () => {
         for (const w of l.label.split(/\s+/)) expect(words.has(w), show(s, { w, label: l.label })).toBe(true);
       }
     }
-    expect(labels).toBeGreaterThan(100);
+    expect(labels).toBeGreaterThan(floor(100));
   });
 
   test('what the marks draw as text is only labels of allowed sources (a recording context, review R7 M2)', () => {
     let strings = 0;
-    for (const level of ['light', 'full'] as const) for (const s of specs({ n: 30, variants: 'cycle', marks: level })) {
+    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30), variants: 'cycle', marks: level })) {
       const sc = solve(s, stubMeasure).scene, rec = recorder(sc.w, sc.h);
       paint(rec.ctx, sc, null, { only: (i) => i.kind === 'graphic' && i.layer === 'mark', noGround: true });
       const parts = new Set(LABEL_SOURCES.map((src) => labelOf([src], s, sc.palette)));
@@ -153,14 +154,14 @@ describe('marks (spec 7.2)', () => {
         for (const p of t.split(' · ')) expect(parts.has(p), show(s, { drawn: t, part: p })).toBe(true);
       }
     }
-    expect(strings).toBeGreaterThan(100);
+    expect(strings).toBeGreaterThan(floor(100));
   }, 120000);
 
   test('the recording check finds a mark that draws its own words', () => {
     // the first layout seed whose design carries a micro label mark (the default seeds drew none after R24's layouts)
     let s = { ...defaultSpec(), marks: 'full' as const }, sc = solve(s, stubMeasure).scene;
     const lab = (x: GraphicItem) => x.params.kind === 'label' && typeof x.params.label === 'string';
-    for (let i = 2; !marksOf(sc).some(lab) && i < 50; i++) { s = { ...defaultSpec({ layout: i }), marks: 'full' as const }; sc = solve(s, stubMeasure).scene; }
+    for (let i = 2; !marksOf(sc).some(lab) && i < seeds(50, 40); i++) { s = { ...defaultSpec({ layout: i }), marks: 'full' as const }; sc = solve(s, stubMeasure).scene; }
     const rec = recorder(sc.w, sc.h);
     const g = marksOf(sc).find(lab)!;
     const forged: Scene = { ...sc, items: sc.items.map((i) => (i === g ? { ...g, params: { ...g.params, label: 'LISBOA 38.7N' } } : i)) };
@@ -206,7 +207,7 @@ describe('marks (spec 7.2)', () => {
         expect(markOverlaps(moved).some((x) => x.includes('plate')), show(s, p.quad)).toBe(true);
       }
     }
-    expect(tried).toBeGreaterThan(10);
+    expect(tried).toBeGreaterThan(floor(10));
   });
 
   test('the label floor finds a micro label in a colour that does not read on what is behind it (review bundle 3 M2)', () => {
@@ -218,7 +219,7 @@ describe('marks (spec 7.2)', () => {
       const forged: Scene = { ...sc, items: sc.items.map((i) => (i === g ? { ...g, colours: { ...g.colours, c: behindMark(sc, g)[0] } } : i)) };
       expect(labelFloor(forged).length, show(s, g.box)).toBeGreaterThan(0);
     }
-    expect(tried).toBeGreaterThan(3);
+    expect(tried).toBeGreaterThan(floor(3));
   });
 
   test('9.3 with marks: the colour seed and the mode move no mark; the graphic seed no text box', () => {
