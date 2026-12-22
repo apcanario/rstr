@@ -25,7 +25,7 @@ import { moodLayout } from '../src/engine/mood';
 import { NO_LOCKS, shuffle } from '../src/app/state';
 import { BH_GRAPHICS, DESSAU_GRAPHICS, DESSAU_LAYOUTS, NEUE_GRAPHICS, NEUE_LAYOUTS } from '../src/engine/parts/shared/bauhaus';
 import { overlaps, type Quad } from '../src/engine/geom';
-import { floor, FULL, seeds, some } from './tier';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 const PHOTO = 'bauhaus-photo';
 beforeAll(() => { registerPhoto(testPhoto(PHOTO, 3000, 4000, 9)); });
@@ -142,8 +142,8 @@ describe('R33: how Bauhaus sets its text (spec 8.13)', () => {
       if (b < 0.3) bad.push(`${S.frame} ${s.format} bare ${b.toFixed(2)} ${JSON.stringify(s.seeds)}`);
     }
     // and with 1 to 8 layers in every mix of levels (review R33 E2: a layer beyond the slots takes their two sizes)
-    for (let i = 0; i < seeds(400, 40); i++) {
-      const S = sc(layered('neue', i)), ts = texts(S);
+    for (let i = 0; i < seeds(400, 24); i++) {
+      const S = sc(layered('neue', i + LISTS)), ts = texts(S);
       const sizes = new Set(ts.map((t) => t.size)), weights = new Set(ts.map((t) => t.font.weight)), b = bareShare(S);
       if (sizes.size > 2) bad.push(`list ${i} ${S.frame} sizes ${[...sizes].join(',')}`);
       if (weights.size > 2) bad.push(`list ${i} ${S.frame} weights ${[...weights].join(',')}`);
@@ -198,7 +198,7 @@ describe('R33: text keeps off the bars, the forms and the graphics (spec 8.13; r
     };
     for (const s of specs({ styles: ['bauhaus'], n: seeds(100), variants: 'cycle' })) read(sc(s));
     for (const s of specs({ styles: ['bauhaus'], n: seeds(10, 2), variants: 'cycle', picks: 'each' })) read(sc(s));
-    for (const d of DIALECTS) for (let i = 0; i < seeds(200, 40); i++) read(sc(layered(d, i)));
+    for (const d of DIALECTS) for (let i = 0; i < seeds(200, 24); i++) read(sc(layered(d, i + LISTS)));
     expect(n).toBeGreaterThan(floor(10000));
     expect(bad.slice(0, 8)).toEqual([]);
   }, 1200000);
@@ -270,7 +270,7 @@ describe('R33: bars and the diagonal (spec 8.13)', () => {
     expect(bad.slice(0, 8)).toEqual([]);
   }, 1200000);
   test('layout.bar sets the base weight: 14 and 64 both draw legal designs whose bars are that weight or its double, held to 64', () => {
-    for (const v of [14, 64]) for (const s of specs({ styles: ['bauhaus'], n: seeds(12), variants: 'cycle', params: { 'layout.bar': v } })) {
+    for (const v of [14, 64]) for (const s of specs({ styles: ['bauhaus'], n: 12, variants: 'cycle', params: { 'layout.bar': v } })) {
       const S = sc(s);
       for (const it of S.items) if (it.kind === 'rect' && it.part === 'bar' && S.frame !== 'diagonal') expect([v, Math.min(64, 2 * v)]).toContain(Math.min(it.r.w, it.r.h));
     }
@@ -280,7 +280,7 @@ describe('R33: bars and the diagonal (spec 8.13)', () => {
 describe('R33: the forms take fixed colours in Dessau (spec 8.13)', () => {
   test('the square is drawn in accent, the triangle in accent2 and the circle in accent3', () => {
     let n = 0;
-    for (const s of specs({ ...B({ dialect: 'dessau' }), n: seeds(40), variants: 'cycle' })) {
+    for (const s of specs({ ...B({ dialect: 'dessau' }), n: 40, variants: 'cycle' })) {
       const S = sc(s), P = choosePalette(s);
       for (const g of S.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'trio')) {
         n++;
@@ -290,7 +290,7 @@ describe('R33: the forms take fixed colours in Dessau (spec 8.13)', () => {
         if (one) expect(g.fills.filter((f) => f !== P.ground)).toEqual([[P.accent, P.accent2, P.accent3][one - 1]]);
       }
     }
-    expect(n).toBeGreaterThan(floor(100));
+    expect(n).toBeGreaterThan(100);
   }, 600000);
   test('a library graphic that is one of the three takes its colour too, first or cut in, wherever it shows on what is under it (review R33 M5)', () => {
     let n = 0, cuts = 0;
@@ -442,9 +442,9 @@ describe('R33: moods (spec 10.4)', () => {
   test('Geometric draws Dessau within 6 points of 10 in 100, Clean Neue within 6 of 20, Text only Neue within 6 of 15, over 600 shuffles', () => {
     for (const [m, d, want] of [['geometric', 'dessau', 10], ['clean', 'neue', 20], ['textonly', 'neue', 15]] as const) {
       let s = moodSpec(m, 5), t = 0;
-      for (let i = 0; i < seeds(600, 40); i++) { s = shuffle(s, NO_LOCKS, counter(i * 10 + 13)); if (s.style === 'bauhaus' && s.pick.dialect === d) t++; }
+      for (let i = 0; i < 600; i++) { s = shuffle(s, NO_LOCKS, counter(i * 10 + 13)); if (s.style === 'bauhaus' && s.pick.dialect === d) t++; }
       const pct = (t / 600) * 100;
-      if (FULL) expect(Math.abs(pct - want), `${m}: ${d} in ${pct.toFixed(1)} of 100`).toBeLessThanOrEqual(6);
+      expect(Math.abs(pct - want), `${m}: ${d} in ${pct.toFixed(1)} of 100`).toBeLessThanOrEqual(6);
     }
   }, 600000);
   test('Text only: no graphic item in 300 designs, Neue in its three layouts only', () => {
@@ -459,7 +459,7 @@ describe('R33: moods (spec 10.4)', () => {
   }, 1200000);
   test('Text only with a photo: Neue stays in axis, rule and list, the photo in its box and no other graphic (review R33 E1)', () => {
     let s = moodSpec('textonly', 7), neue = 0;
-    for (let i = 0; i < seeds(300, 40); i++) {
+    for (let i = 0; i < 300; i++) {
       s = { ...shuffle(s, NO_LOCKS, counter(i * 10 + 17)), photo: { id: PHOTO, treatment: null, place: null } };
       if (s.style !== 'bauhaus') continue;
       neue++;
@@ -468,14 +468,14 @@ describe('R33: moods (spec 10.4)', () => {
       expect(S.layout).not.toBe('fallback');
       expect(graphicsOf(S).map((g) => g.name)).toEqual(['photo']);
     }
-    if (FULL) expect(neue).toBeGreaterThan(20);
+    expect(neue).toBeGreaterThan(20);
   }, 1200000);
   test('Geometric narrows Bauhaus to its lines, dots, circles and shapes: both new graphics among them', () => {
     const s = moodSpec('geometric', 1), all = [...DESSAU_LAYOUTS, ...NEUE_LAYOUTS];
     expect(all).toHaveLength(8);
     let saw = false;
     let x = s;
-    for (let i = 0; i < seeds(200, 40) && !saw; i++) { x = shuffle(x, NO_LOCKS, counter(i * 7 + 3)); if (x.style === 'bauhaus') { saw = true; expect(x.pick.elements).toEqual(expect.arrayContaining(['trio', 'elbow'])); } }
+    for (let i = 0; i < 200 && !saw; i++) { x = shuffle(x, NO_LOCKS, counter(i * 7 + 3)); if (x.style === 'bauhaus') { saw = true; expect(x.pick.elements).toEqual(expect.arrayContaining(['trio', 'elbow'])); } }
     expect(saw).toBe(true);
   });
 });

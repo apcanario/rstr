@@ -10,6 +10,9 @@ import appcheck, exportcheck, fontcheck, jpcheck, keptpixels, tilescheck
 # asserts a share over many seeds (a percentage, a coverage of 300 shuffles) runs only with SMALL off: its ceiling was
 # measured at the full count. Every rule that must hold on each design is checked at both tiers.
 N = int(sys.argv[1]) if len(sys.argv) > 1 else few(200, 20)
+# the first text layer list of a run over lists (layerMix, src/engine/proof.ts): 0 to 47 are one level throughout, so the
+# short run of the row gate starts at 44, at the last level alone and then the mixed lists
+LISTS = 44 if SMALL else 0
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
 # styles whose row enforces the variety tests of spec 8.0 (R5: Swiss, R6: Postmodern, R8: Brutalist, R9: Vaporwave)
 ENFORCED = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -157,7 +160,7 @@ with served() as url, browser() as b:
         t1 = time.time()
         for style in STYLES:
             for fmt in FORMATS:
-                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': [style], 'formats': [fmt], 'n': N})
+                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'start': LISTS})
                 print(f'9.2 {style:6} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
                 for f in r['failures'][:5]:
                     fail(f'9.2 layers {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
@@ -173,7 +176,7 @@ with served() as url, browser() as b:
         # R25: the layer lists in each Swiss dialect alone, the flagged share under Swiss's ceiling (spec 8.1, 8.6)
         for d in ['zurich', 'basel', 'programme', 'now']:
             for fmt in FORMATS:
-                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': N, 'dialect': d})
+                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': N, 'start': LISTS, 'dialect': d})
                 print(f'9.2 swiss {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
                 for f in r['failures'][:5]:
                     fail(f'9.2 layers swiss {d} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
@@ -190,7 +193,7 @@ with served() as url, browser() as b:
         # R27: the layer lists in each Brutalist dialect alone, the flagged share under Brutalist's ceiling (spec 8.3, 8.6)
         for d in ['heavy', 'raw', 'neo']:
             for fmt in FORMATS:
-                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'dialect': d})
+                r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'start': LISTS, 'dialect': d})
                 print(f'9.2 brutal {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
                 for f in r['failures'][:5]:
                     fail(f'9.2 layers brutal {d} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])

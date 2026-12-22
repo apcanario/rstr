@@ -32,7 +32,7 @@ const pomo = (i: number, dialect: Dialect | null, f: Spec['format'] = '3:4', mod
 describe('the two dialects (spec 8.2)', () => {
   test('the layout stream picks either about half the time; pick.dialect, a picked layout or a picked motif fixes it', () => {
     let copy = 0;
-    for (let i = 0; i < seeds(300, 40); i++) {
+    for (let i = 0; i < seeds(300, 24); i++) {
       const sc = solve(pomo(i, null), stubMeasure).scene;
       if (COPY_LAYOUTS.includes(sc.frame)) copy++;
       else expect(ICE_LAYOUTS).toContain(sc.frame);
@@ -433,7 +433,7 @@ describe('positions per slot (spec 8.5): text.<slot>.pos overrides the stream', 
   test('9.2 holds with each position forced, both dialects', () => {
     const bad: unknown[] = [];
     for (const [slot, list] of Object.entries(POMO_POS)) for (const p of list) for (const d of ['icecream', 'photocopy'] as const) {
-      for (let i = 0; i < 6; i++) for (const f of ['1:1', '3:4', '9:16'] as const) {
+      for (let i = 0; i < seeds(6, 2); i++) for (const f of ['1:1', '3:4', '9:16'] as const) {
         const s = { ...pomo(i, d, f), seeds: seedSet(i) };
         lead(s.text, slot as Slot).pos = p;
         const sc = solve(s, stubMeasure).scene;
@@ -463,7 +463,7 @@ describe('review R21 M5: the fourth title strip (spec 8.2)', () => {
   const run = (K: number) => {
     const all8 = textVariants().find((v) => v.name === 'all-eight')!.text, counts: Record<number, number> = {};
     let fallbacks = 0;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < seeds(200, 40); i++) {
       const s = defaultSpec(seedSet(i));
       s.style = 'pomo'; s.format = '9:16'; s.pick = { ...s.pick, dialect: 'icecream' }; s.text = structuredClone(all8);
       const disp = choosePairing(s).display.family;
@@ -478,7 +478,7 @@ describe('review R21 M5: the fourth title strip (spec 8.2)', () => {
   test('a wide face takes four strips where three cannot hold it; never five, never a fallback', () => {
     const wide = run(1.5);
     expect(wide.fallbacks).toBe(0);
-    expect(wide.counts[4] ?? 0).toBeGreaterThan(0);
+    if (FULL) expect(wide.counts[4] ?? 0).toBeGreaterThan(0);
     expect(Object.keys(wide.counts).map(Number).every((n) => n <= 4)).toBe(true);
     const own = run(1);
     expect(own.counts[4] ?? 0).toBe(0);

@@ -31,7 +31,7 @@ import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } fr
 import { formOf } from '../src/data/palettes';
 import type { GraphicItem, Item, Scene, TextItem } from '../src/engine/scene';
 import { Raster } from './raster';
-import { floor, FULL, seeds, some } from './tier';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -547,7 +547,7 @@ describe('the lowest levels give way first in each dialect (spec 8.6, review R25
 const SWISS_CEILING = 0.09;
 describe('text layers in each dialect (spec 8.6)', () => {
   for (const d of DIALECTS) test(`${d}: 1 to 8 layers of every level over 200 lists, 9.2 holds, every layer drawn or flagged, under ${SWISS_CEILING * 100}% flagged`, () => {
-    const r = runLayers(stubMeasure, { styles: ['swiss'], n: seeds(200, 32), dialect: d });
+    const r = runLayers(stubMeasure, { styles: ['swiss'], start: LISTS, n: seeds(200, 24), dialect: d });
     console.log(`layers swiss ${d} (stub): ${r.flagged} of ${r.layers} flagged, ${r.fallbacks} fallbacks`);
     expect(r.failures, show(r.failures)).toEqual([]);
     expect(r.drawnOrFlagged).toEqual([]);

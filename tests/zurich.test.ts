@@ -26,7 +26,7 @@ import { contrast } from '../src/engine/colour';
 import { caseOf } from '../src/engine/parts/type/swiss';
 import { FORMAT_LIST } from '../src/engine/formats';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
-import { floor, FULL, seeds, some } from './tier';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -202,9 +202,9 @@ describe('the grid (spec 8.1)', () => {
   test('with text layers beyond the four slots, every text item\'s left edge sits on a column line within 1 px, the layers placed by the shared placer included (review R24 E1)', () => {
     const off: string[] = [];
     let items = 0, extra = 0;
-    for (let i = 0; i < seeds(200, 48); i++) {
+    for (let i = 0; i < seeds(200, 32); i++) {
       const s = unpinned(i);
-      s.text = layerMix(i);
+      s.text = layerMix(i + LISTS);
       const sc = solve(s, stubMeasure).scene, plan = planOf(s, sc);
       const lines = Array.from({ length: plan.cols! + 1 }, (_, k) => plan.margin + k * plan.module);
       for (const t of sc.items) {
@@ -305,7 +305,7 @@ describe('the four constructive layouts (spec 8.1)', () => {
     }
   }, 300000);
   test('centre, corner and diagonal keep their graphic off the text block', () => {
-    for (const layout of ['centre', 'corner', 'diagonal']) for (const s of specs({ styles: ['swiss'], n: seeds(40), variants: 'cycle', pick: { layout } })) {
+    for (const layout of ['centre', 'corner', 'diagonal']) for (const s of specs({ styles: ['swiss'], n: seeds(40, 3), variants: 'cycle', pick: { layout } })) {
       const sc = solve(s, stubMeasure).scene;
       // rule 4 holds over everything behind the text, so no text reads over the construction's colours
       expect(check(sc), `${layout} ${JSON.stringify(s.seeds)}`).toEqual([]);

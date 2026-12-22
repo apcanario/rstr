@@ -16,7 +16,7 @@ import { mix } from '../src/engine/rng';
 import { parseHex } from '../src/engine/colour';
 import { LOGO_TEST, LOGO_WHITE } from '../src/data/palettes/system';
 import type { GraphicItem, Scene } from '../src/engine/scene';
-import { floor, FULL } from './tier';
+import { floor, FULL, seeds } from './tier';
 
 const [RED, BLUE] = LOGO_TEST;
 const SVG = 'logo-svg', PNG = 'logo-png', GRAD = 'logo-grad', DIRTY = 'logo-dirty';
@@ -135,7 +135,7 @@ const logoOfScene = (sc: Scene) => logoItem(sc);
 
 describe('placing it (spec 8.10, 9.2)', () => {
   test('a v3 design with no logo, or with a logo not on this phone, draws the same Scene as before R31', () => {
-    for (const s of specs({ n: 6, variants: 'cycle' })) {
+    for (const s of specs({ n: seeds(6, 2), variants: 'cycle' })) {
       const a = JSON.stringify(solve(s, stubMeasure).scene);
       const b = solve({ ...s, logo: L('not-here') }, stubMeasure).scene;
       expect(JSON.stringify(b)).toBe(a);
@@ -145,13 +145,13 @@ describe('placing it (spec 8.10, 9.2)', () => {
   test('9.2 and the logo rules with a test SVG and PNG, every style and format, both modes: inside the margins, over no text box', () => {
     let n = 0, drawn = 0, plated = 0;
     for (const id of [SVG, PNG]) for (const style of STYLE_IDS) for (const format of FORMAT_LIST) {
-      const r = runInvariants(stubMeasure, { styles: [style], formats: [format], n: 10, variants: 'cycle', logo: L(id, { size: (['s', 'm', 'l'] as const)[n % 3] }) });
+      const r = runInvariants(stubMeasure, { styles: [style], formats: [format], n: seeds(10, 3), variants: 'cycle', logo: L(id, { size: (['s', 'm', 'l'] as const)[n % 3] }) });
       n += r.count;
       drawn += r.logos!.drawn;
       plated += r.logos!.plated;
       expect(r.failures.map((f) => f.failures), `${id} ${style} ${format}`).toEqual([]);
     }
-    for (const id of [SVG, PNG]) for (const style of STYLE_IDS) for (const format of FORMAT_LIST) for (let i = 0; i < 4; i++) {
+    for (const id of [SVG, PNG]) for (const style of STYLE_IDS) for (const format of FORMAT_LIST) for (let i = 0; i < seeds(4, 2); i++) {
       const s = { ...defaultSpec(seedSet(900 + i)), style, format, logo: L(id, { place: i % 2 ? 'corner' : 'footer', size: 'l' }) };
       const sc = solve(s, stubMeasure).scene, g = logoOfScene(sc);
       expect(check(sc), `${style} ${format}`).toEqual([]);

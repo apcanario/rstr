@@ -36,7 +36,7 @@ import { apply } from '../src/engine/controls';
 import { NO_LOCKS, shuffle, withStyle, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, withPhoto as stateWithPhoto } from '../src/app/state';
 import { Raster } from './raster';
 import { PAIRINGS } from '../src/data/pairings';
-import { floor, FULL, seeds, some } from './tier';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 const T = (s: Partial<Spec> = {}, seeds?: Partial<Spec['seeds']>): Spec => ({ ...defaultSpec(seeds), style: 'tiles', ...s });
 const sceneOf = (s: Spec) => solve(s, stubMeasure).scene;
@@ -432,7 +432,7 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
   test('S1: every figure value at 120 px or more, or the figure set as a list; every statement at its level\'s least size or more; else the layer is flagged', () => {
     let figs = 0, asList = 0, sts = 0;
     const bad: string[] = [];
-    for (const s of specs({ styles: ['tiles'], n: seeds(60, 32), variants: 'cycle', layers: true })) {
+    for (const s of specs({ styles: ['tiles'], start: LISTS, n: seeds(60, 14), variants: 'cycle', layers: true })) {
       const sc = sceneOf(s);
       for (const [ti, t] of (sc.tiles ?? []).entries()) {
         const L = s.text.find((l) => l.id === t.lid);

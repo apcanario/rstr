@@ -16,7 +16,7 @@ import { addLayer, moveLayer, removeLayer, restore, serialize, setLayerText, set
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { overlaps } from '../src/engine/geom';
 import { FORMAT_LIST } from '../src/engine/formats';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 /**
  * The fixture: 672 v1 specs (every style x format x mode x text variant, 3 seed sets; a quarter with marks, some with
@@ -80,6 +80,7 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
     saved.kept.forEach((s, i) => {
       expect(s.v).toBe(4);
       expect(s.text.map((l) => [l.id, l.level])).toEqual([['t1', 'headline'], ['t2', 'subhead'], ['t3', 'data'], ['t4', 'caption']]);
+      if (!FULL && i % 9) return;
       const sc = solve(s, stubMeasure).scene;
       if (fp(sc) !== FIX[i].fp) off.push(`${i} ${FIX[i].frame} -> ${sc.frame} ${JSON.stringify(FIX[i].spec)}`);
       expect(sc.flagged ?? []).toEqual([]);
@@ -87,7 +88,7 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
     expect(off, off.slice(0, 3).join('\n')).toEqual([]);
   }, 240000);
   test('the rest of the fixture (past Kept\'s 500) migrates the same way through migrate()', () => {
-    const off = FIX.slice(500).filter((f) => fp(solve(migrate(f.spec), stubMeasure).scene) !== f.fp);
+    const off = some(FIX.slice(500), 9).filter((f) => fp(solve(migrate(f.spec), stubMeasure).scene) !== f.fp);
     expect(off.length).toBe(0);
   }, 240000);
   test('a migrated design saves and opens again unchanged; slots map to levels and keep on/off, words and position', () => {
@@ -112,7 +113,7 @@ describe('9.2 for 1 to 8 layers in every mix of levels, per style (tested over 2
   test('the mixes: every count 1 to 8, every level alone at every count, and mixed levels', () => {
     const ns = new Set<number>(), alone = new Set<string>();
     let mixed = 0;
-    for (let i = 0; i < seeds(200, 40); i++) {
+    for (let i = 0; i < 200; i++) {
       const L = layerMix(i), lv = new Set(L.map((l) => l.level));
       ns.add(L.length);
       if (lv.size === 1) alone.add(`${[...lv][0]} ${L.length}`);
@@ -120,7 +121,7 @@ describe('9.2 for 1 to 8 layers in every mix of levels, per style (tested over 2
     }
     expect([...ns].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const l of LEVELS) for (let n = 1; n <= 8; n++) expect(alone.has(`${l} ${n}`), `${l} x${n}`).toBe(true);
-    expect(mixed).toBeGreaterThan(floor(80));
+    expect(mixed).toBeGreaterThan(80);
   });
   test('every block of 64 lists has every count x format x mode (review R17 E2)', () => {
     for (const b of [0, 64, 128]) {
@@ -135,8 +136,8 @@ describe('9.2 for 1 to 8 layers in every mix of levels, per style (tested over 2
   });
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runLayers(stubMeasure, { styles: [style], n: seeds(200, 32) });
-      expect(r.count).toBe(seeds(200, 32));
+      const r = runLayers(stubMeasure, { styles: [style], start: LISTS, n: seeds(200, 24) });
+      expect(r.count).toBe(seeds(200, 24));
       expect(r.failures, r.failures.slice(0, 2).map((f) => JSON.stringify(f)).join('\n')).toEqual([]);
       expect(r.drawnOrFlagged, 'a layer neither drawn nor flagged').toEqual([]);
       // Carried R12 (from R17): a second layer's room is checked in every palette and mode before it is taken, so no
@@ -172,7 +173,7 @@ describe('a layer that cannot fit is flagged, never dropped (spec 8.6)', () => {
   }
   test('the lowest levels shrink first: in every crowded design, a label set by the placer is never larger than a second subhead placed before it, and a second caption is set like the lead caption (t2 and t4 lead their slots)', () => {
     let seen = 0;
-    for (const style of STYLE_IDS) for (let i = 0; i < 40; i++) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(40, 8); i++) {
       const s = defaultSpec({ layout: 900 + i, colour: 2, graphic: 3, type: 4 });
       s.style = style; s.format = '1:1';
       s.text = [{ id: 't1', level: 'headline', v: 'Signal', on: true, pos: null }, ...['subhead', 'subhead', 'caption', 'label', 'caption'].map((level, j) => ({ id: 't' + (j + 2), level: level as TextLayer['level'], v: 'A short line of words', on: true, pos: null }))];
@@ -247,7 +248,7 @@ describe('layers in the spec and the Text tab\'s state (spec 8.6, 10.2, 10.3)', 
   });
   test('two layers of one level are set alike (same face, case and ink role) and kept apart', () => {
     let n = 0;
-    for (const style of STYLE_IDS) for (let i = 0; i < 30; i++) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(30, 12); i++) {
       const s = defaultSpec({ layout: 400 + i, colour: 1, graphic: 2, type: 3 });
       s.style = style;
       s.text = [{ id: 'h', level: 'headline', v: 'Signal', on: true, pos: null }, { id: 'b1', level: 'body', v: 'One user, one phone.', on: true, pos: null }, { id: 'b2', level: 'body', v: 'Rules, not drawings.', on: true, pos: null }];
@@ -282,7 +283,7 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
   for (const [style, dialect] of [...STYLE_IDS.filter((x) => x !== 'brutal' && x !== 'tiles').map((x) => [x, null] as const), ['brutal', 'heavy'], ['brutal', 'raw'], ['brutal', 'neo']] as const) {
     test(`${style}${dialect ? ' ' + dialect : ''}: lead and second layer of one level: same faces, same case, size 0.8 to 1.25 of the lead (Brutalist Heavy: every line at the full width), 9.2 holds`, () => {
       let n = 0;
-      for (const p of pairs) for (let i = 0; i < 24; i++) {
+      for (const p of pairs) for (let i = 0; i < seeds(24, 8); i++) {
         const s = defaultSpec({ layout: 600 + i, colour: 7, graphic: 8, type: 9 });
         s.style = style; s.format = FORMAT_LIST[i % 4]; s.mode = i % 8 < 4 ? 'light' : 'dark';
         if (dialect) s.pick.dialect = dialect;
@@ -359,13 +360,13 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
       if (head < foot - 1) moved++;
       expect(head).toBeLessThanOrEqual(foot + 1e-6);
     }
-    expect(n).toBeGreaterThan(floor(40));
-    if (FULL) expect(moved / n).toBeGreaterThan(0.6);
+    expect(n).toBeGreaterThan(40);
+    expect(moved / n).toBeGreaterThan(0.6);
   });
 
   test('the lowest levels give way first: a flagged layer weighs more than any number below it, and a lower lead that took its room makes way (review R17 S1)', () => {
     let crowded = 0, fixed = 0;
-    for (const style of STYLE_IDS) for (let i = 0; i < 40; i++) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(40, 6); i++) {
       const s = defaultSpec({ layout: 950 + i, colour: 2, graphic: 3, type: 4 });
       s.style = style; s.format = '9:16';
       s.text = [
@@ -392,6 +393,6 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
     // a lower layer is seldom what keeps a higher one out: at most a tenth of the crowded designs (review R25 E1 put the
     // ceiling back from 12% and fixed Basel `contrast` and `letter`, where the rise came from)
     console.log(`a lower layer took the room: ${fixed} of ${crowded} crowded designs`);
-    expect(fixed, `${fixed} of ${crowded} crowded designs`).toBeLessThanOrEqual(Math.ceil(crowded * 0.1));
+    if (FULL) expect(fixed, `${fixed} of ${crowded} crowded designs`).toBeLessThanOrEqual(Math.ceil(crowded * 0.1));
   });
 });

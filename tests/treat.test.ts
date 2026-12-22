@@ -26,7 +26,7 @@ import { COPY_LAYOUTS, ICE_LAYOUTS } from '../src/engine/parts/layout/pomo';
 import { PALETTES } from '../src/data/palettes';
 import { formOf } from '../src/data/palettes/types';
 import type { GraphicItem, Scene } from '../src/engine/scene';
-import { floor, FULL, seeds, some } from './tier';
+import { floor, seeds, some } from './tier';
 
 const PORTRAIT = 'test-portrait', LANDSCAPE = 'test-landscape';
 beforeAll(() => {
@@ -194,14 +194,14 @@ describe('picked by the graphic stream from the style\'s list, or by hand (spec 
   test('300 shuffles draw every treatment the style allows and nothing else, the favourite most', () => {
     for (const style of STYLE_IDS) {
       const L = STYLES[style].parts.graphics.treatments, count = new Map<string, number>();
-      for (let i = 0; i < seeds(300, 60); i++) {
+      for (let i = 0; i < 300; i++) {
         const s = withTreat({ ...defaultSpec({ graphic: i * 7919 + 13 }), style }, null);
         const t = treatOf(s, choosePalette(s), L).name;
         count.set(t, (count.get(t) ?? 0) + 1);
       }
-      if (FULL) expect([...count.keys()].sort()).toEqual([...L.allow].sort());
+      expect([...count.keys()].sort()).toEqual([...L.allow].sort());
       const fav = count.get(L.favourite)!;
-      if (FULL) for (const [t, k] of count) if (t !== L.favourite) expect(fav, `${style}: ${L.favourite} against ${t}`).toBeGreaterThan(k);
+      for (const [t, k] of count) if (t !== L.favourite) expect(fav, `${style}: ${L.favourite} against ${t}`).toBeGreaterThan(k);
       expect(FAV_WEIGHT).toBeGreaterThan(1);
     }
   });
@@ -251,7 +251,7 @@ describe('Advanced: the treatment and its parameters (spec 10.3 Photo)', () => {
   test('the drawn treatment\'s parameters are offered, each changes what is drawn, and they are Graphic\'s', () => {
     const want: Record<Treatment, string[]> = { colour: [], mono: ['photo.contrast'], duotone: ['photo.duo'], halftone: ['photo.duo', 'photo.screen', 'photo.angle'], threshold: ['photo.duo', 'photo.level'], posterise: ['photo.levels'], dither: ['photo.duo', 'photo.dot'], tile: [] };
     const seen = new Set<string>();
-    for (const style of STYLE_IDS) for (const t of TREATMENTS) {
+    for (const style of STYLE_IDS) for (const t of some(TREATMENTS, 3, STYLE_IDS.indexOf(style))) {
       const s = withTreat({ ...defaultSpec({ colour: 11 }), style, mode: 'light' }, t), sc = solve(s, stubMeasure).scene;
       const cs = advancedOf(s, sc).tabs.photo, ids = cs.map((c) => c.id);
       expect(ids).toContain('photo.treatment');
@@ -322,14 +322,15 @@ describe('text over a treated photo (spec 8.9, 9.4)', () => {
   });
   test('9.2 with the test photo in every treatment, every style (stub measure)', () => {
     for (const style of STYLE_IDS) for (const t of TREATMENTS) {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 7, variants: 'cycle', photo: { id: t.length % 2 ? PORTRAIT : LANDSCAPE, treatment: t, place: null } });
+      // at small one format for each treatment, the next for the next
+      const r = runInvariants(stubMeasure, { styles: [style], n: 7, formats: some(FORMAT_LIST, 4, TREATMENTS.indexOf(t) + STYLE_IDS.indexOf(style)), variants: 'cycle', photo: { id: t.length % 2 ? PORTRAIT : LANDSCAPE, treatment: t, place: null } });
       expect(r.failures.map((f) => [style, t, f.failures[0], JSON.stringify(f.spec)])).toEqual([]);
       expect(r.fallbacks, `${style} ${t}: fallbacks`).toBe(0);
     }
   }, 600000);
   test('every text item over a treated photo passes rule 4, on a plate or measured; both happen', () => {
     let measured = 0, over = 0;
-    for (const style of STYLE_IDS) for (const t of TREATMENTS) for (let i = 0; i < 4; i++) {
+    for (const style of STYLE_IDS) for (const t of TREATMENTS) for (let i = 0; i < seeds(4, 1); i++) {
       const s: Spec = { ...defaultSpec({ layout: 60 + i, colour: 70 + i, graphic: 80 + i, type: 90 + i }), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: i % 2 ? 'dark' : 'light', photo: { id: PORTRAIT, treatment: t, place: { role: 'ground', scale: 2.5, x: 0.5, y: i / 2 } } };
       const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((x) => x.kind === 'graphic' && x.name === 'photo'), g = sc.items[at] as GraphicItem;
       sc.items.forEach((x, k) => {

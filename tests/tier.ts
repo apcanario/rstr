@@ -12,5 +12,10 @@ export const FULL = process.env.GATE_TIER !== 'small';
 export const seeds = (full: number, small = 7): number => (FULL ? full : Math.min(full, small));
 /** The least a count has to exceed (toBeGreaterThan) to show the loop met its case. */
 export const floor = (full: number, small = 0): number => (FULL ? full : Math.min(full, small));
+/**
+ * The first text layer list (layerMix, src/engine/proof.ts) of a run over lists: lists 0 to 47 are one level throughout,
+ * so a short run starts at 40, at the last level alone and then the mixed lists.
+ */
+export const LISTS = FULL ? 0 : 40;
 /** Every k-th of a list of cases at small, from `from`; all of them at full. */
 export const some = <T>(cases: readonly T[], k: number, from = 0): T[] => (FULL ? [...cases] : cases.filter((_, i) => i % k === from % k));

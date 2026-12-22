@@ -24,7 +24,7 @@ import { runInk } from '../src/engine/items';
 import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } from '../src/data/pairings';
 import type { Item, RectItem, Scene, TextItem } from '../src/engine/scene';
 import { contrast, mixOf, type Mix } from '../src/engine/colour';
-import { floor, FULL, seeds, some } from './tier';
+import { floor, FULL, LISTS, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -367,7 +367,7 @@ describe('colour (spec 8.3: two colours and one accent bind Heavy and Raw)', () 
 const BRUTAL_CEILING = 0.12;
 describe('text layers in each dialect (spec 8.6)', () => {
   for (const d of DIALECTS) test(`${d}: 1 to 8 layers of every level over 200 lists, 9.2 holds, every layer drawn or flagged, under ${BRUTAL_CEILING * 100}% flagged`, () => {
-    const r = runLayers(stubMeasure, { styles: ['brutal'], n: seeds(200, 32), dialect: d });
+    const r = runLayers(stubMeasure, { styles: ['brutal'], start: LISTS, n: seeds(200, 24), dialect: d });
     console.log(`layers brutal ${d} (stub): ${r.flagged} of ${r.layers} flagged, ${r.fallbacks} fallbacks`);
     expect(r.failures, show(r.failures)).toEqual([]);
     expect(r.drawnOrFlagged).toEqual([]);
@@ -446,7 +446,7 @@ describe('review R27 fixes', () => {
   };
   test('S1: a second headline\'s title lines are a group apart from the lead\'s, so rule 2 holds between them', () => {
     let n = 0;
-    for (const d of NEW) for (let i = 0; i < 40; i++) {
+    for (const d of NEW) for (let i = 0; i < seeds(40, 15); i++) {
       const sc = solve(twoHeads(i, d), stubMeasure).scene;
       const lead = texts(sc).filter((t) => t.slot === 'title' && !t.extra), extra = texts(sc).filter((t) => t.slot === 'title' && t.extra && t.group);
       if (!lead.length || !extra.length) continue;
@@ -461,7 +461,7 @@ describe('review R27 fixes', () => {
   }, 300000);
   test('S1: in clash the rest of the title is held to rule 2 against the huge word', () => {
     let n = 0;
-    for (let i = 0; i < seeds(60, 40); i++) {
+    for (let i = 0; i < 60; i++) {
       const s = brutal(i, 'raw', 0x5152);
       s.pick.layout = 'clash';
       const sc = solve(s, stubMeasure).scene, ts = texts(sc).filter((t) => t.slot === 'title' && !t.extra);
@@ -470,11 +470,11 @@ describe('review R27 fixes', () => {
       n++;
       for (const r of rest) expect(r.group).not.toBe(word.group);
     }
-    expect(n).toBeGreaterThan(floor(20));
+    expect(n).toBeGreaterThan(20);
   }, 300000);
   test('M1: in clash the caption is a line of mono under a full-width rule', () => {
     let n = 0;
-    for (let i = 0; i < seeds(60, 40); i++) {
+    for (let i = 0; i < 60; i++) {
       const s = brutal(i, 'raw', 0x5154);
       s.pick.layout = 'clash'; s.marks = 'off';
       const sc = solve(s, stubMeasure).scene, cap = texts(sc).find((t) => t.slot === 'caption' && !t.extra);
@@ -485,7 +485,7 @@ describe('review R27 fixes', () => {
       expect(rule, JSON.stringify(s.seeds)).toBeDefined();
       expect(rule!.r.w).toBeGreaterThan(sc.w * 0.8);
     }
-    expect(n).toBeGreaterThan(floor(30));
+    expect(n).toBeGreaterThan(30);
   }, 300000);
   test('S6: a billboard with the subtitle and the info both on draws a graphic card', () => {
     let n = 0, drawn = 0;
