@@ -7,7 +7,7 @@ import { stubMeasure } from '../src/engine/measure';
 import { picksOf, runIndependence, runInvariants, seedSet, specs, textVariants } from '../src/engine/proof';
 import { resolvePairing, solve, unloadedFaces } from '../src/engine/layout';
 import { defaultSpec, STYLE_IDS, type Spec, type StyleId } from '../src/engine/spec';
-import { floor, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 const show = (fs: { spec: unknown }[]) => fs.slice(0, 3).map((f) => JSON.stringify(f)).join('\n');
 /** The specs that fell back, for the message when a fallback was not expected. */
@@ -76,7 +76,7 @@ describe('9.3 stream independence on the stub measure, light and dark', () => {
       const r = runIndependence(stubMeasure, { styles: [style], n: seeds(30, 3), variants: 'cycle' });
       expect(r.count).toBe(seeds(30, 3) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
-      const p = runIndependence(stubMeasure, { styles: [style], n: 6, picks: 'each', variants: 'cycle' });
+      const p = runIndependence(stubMeasure, { styles: [style], n: seeds(6, 1), picks: 'each', variants: 'cycle', formats: some(FORMAT_LIST, 4, STYLE_IDS.indexOf(style)) });
       expect(p.failures, show(p.failures)).toEqual([]);
     }, 240000);
   }
@@ -101,7 +101,7 @@ describe('9.3 with a test photo in every role, and unpinned (review R12 E1)', ()
     test(style, () => {
       const type: string[] = [];
       let moved = 0, count = 0;
-      for (const role of [null, ...PHOTO_ROLES]) {
+      for (const role of some([null, ...PHOTO_ROLES], 3, STYLE_IDS.indexOf(style))) {
         const photo = { id: 'proof-photo', treatment: null, place: role ? { role } : null };
         const r = runIndependence(stubMeasure, { styles: [style], n: seeds(role ? 4 : 12, 1), variants: 'cycle', photo });
         // the colour seed, the graphic seed and the mode: the photo's place is chosen over every form, so none moves
@@ -138,8 +138,9 @@ describe('9.3 type seed over the real pairings (review R1 M2): the type seed mov
 describe('9.2 with every pairing picked (stub measure; the smoke run does it with the real fonts)', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 3, pairings: true, variants: 'all' });
-      expect(r.count).toBe(PAIRINGS[style].length * 3 * textVariants().length * FORMAT_LIST.length * 2);
+      // at small one seed set a pairing, with the title of eight words
+      const r = runInvariants(stubMeasure, { styles: [style], pairings: true, ...(FULL ? { n: 3, variants: 'all' as const } : { n: 1, start: 2, variants: 'cycle' as const }) });
+      expect(r.count).toBe(PAIRINGS[style].length * seeds(3, 1) * seeds(textVariants().length, 1) * FORMAT_LIST.length * 2);
       expect(r.pairings).toEqual(PAIRINGS[style].map((p) => p.id).sort());
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
@@ -152,7 +153,7 @@ describe('layout never measures with a face that is not loaded', () => {
   const resolve = (s: Spec) => resolvePairing(s, core);
   test('with only the core faces loaded, every Scene is drawn and measured with core families', () => {
     for (const style of STYLE_IDS) {
-      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(12), variants: 'cycle' }, resolve);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(12, 3), variants: 'cycle' }, resolve);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fonts.filter((f) => !CORE_FAMILIES.includes(f))).toEqual([]);
       expect(r.faces.filter((k) => !CORE_FONTS.some((c) => faceKey(c) === k))).toEqual([]);
@@ -198,7 +199,7 @@ describe('layout never measures with a face that is not loaded', () => {
     }
   });
   test('the Brutalist band is measured with bundled faces only', () => {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < seeds(20, 3); i++) {
       for (const p of PAIRINGS.brutal) {
         const s = defaultSpec(seedSet(i));
         s.style = 'brutal';

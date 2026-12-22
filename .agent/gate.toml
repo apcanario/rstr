@@ -15,8 +15,9 @@ shared = ["index.html", "public/**", "tools/smoke.py", "tools/common.py", "tools
 
 [unit]
 typecheck = "npx tsc --noEmit"
-related = "npx vitest related --run"
-full = "npx vitest run"
+# (vitest leaves one core idle unless told; the row gate has the machine to itself)
+related = "npx vitest related --run --maxWorkers=100%"
+full = "npx vitest run --maxWorkers=100%"
 # slow test files not on GATE_TIER: none, every file that loops over seeds was converted (B4)
 slow = []
 
