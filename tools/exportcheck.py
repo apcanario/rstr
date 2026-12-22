@@ -3,7 +3,7 @@ stated pixels; a strip-rendered export is pixel-identical to a single-canvas one
 canvas, strips joined, strips written straight into a PNG) give the same pixels, bleed included; the honest failure
 on a phone that cannot make a size; marks and finishes drawn at the export size (Carried R16 from R7); text over a
 full-size test photo read on pixels at 3x (Carried R16 from R14); and the A3 print render's time and peak memory."""
-import base64, io, json, os, time
+import base64, io, time
 from PIL import Image
 import psutil
 from common import few, few_of, few_step
@@ -293,7 +293,6 @@ def bench(b, url, fail, open_app):
     for label, z, bl, k, force in [('A3 print JPEG, one canvas', 'print', False, 'jpeg', None), ('A3 print + bleed PNG, one canvas', 'print', True, 'png', None),
                                    ('A3 print + bleed PNG, strips into PNG', 'print', True, 'png', 'strips-png'), ('A 3x JPEG, one canvas', '3x', False, 'jpeg', None)]:
         procs = renderers()
-        before = {p: hwm(p) for p, _ in procs}
         ok = all(reset_hwm(p) for p, _ in procs)
         base = {p: hwm(p) for p, _ in procs}
         t = time.time()

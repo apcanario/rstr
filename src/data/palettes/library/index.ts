@@ -19,8 +19,8 @@ import { SHELF_LABEL, SHELVES, type Imported, type LibraryPalette, type Shelf } 
 import { WADA } from './wada';
 import { HIDDEN_NAMES } from '../../moods';
 
-export { SHELVES, SHELF_LABEL, TAGS, type LibraryPalette, type Shelf, type Tag } from './types';
-export { complete, tagsOf, oklch, chroma, TAG_RULE } from './complete';
+export { SHELVES, SHELF_LABEL, TAGS, type LibraryPalette, type Shelf } from './types';
+export { complete, tagsOf, oklch, chroma } from './complete';
 
 /**
  * The styles' own lists, by style id (as PALETTES; kept here so the library needs nothing from the engine). Tiles'

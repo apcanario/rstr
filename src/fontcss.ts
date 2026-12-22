@@ -7,7 +7,6 @@ import { SOURCES } from './data/pairings';
 import type { FontRef } from './engine/scene';
 
 export const CSS_HOST = 'https://fonts.googleapis.com';
-export const FILE_HOST = 'https://fonts.gstatic.com';
 
 /** The faces grouped by family, in a stable order. */
 export function byFamily(faces: FontRef[]): Map<string, FontRef[]> {

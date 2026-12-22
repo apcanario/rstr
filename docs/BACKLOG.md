@@ -963,122 +963,6 @@ Section: Carried
 
 Section: Carried
 
-### 107-lean-unused-dependency-pillow-requirements-txt · Lean: unused dependency pillow (requirements.txt) (S)
-
-Found by the lean report of 22 Dec 2026, priority 35. Probably a false positive: deptry matches package names to module names, and `pillow` imports as `PIL`.
-
-### 108-lean-unused-export-isjpfamily-src-data-pairings · Lean: unused export isJpFamily (src/data/pairings.ts:82) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 109-lean-unused-exported-type-roles-src-data-palette · Lean: unused exported type Roles (src/data/palettes/index.ts:9) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 110-lean-unused-exported-type-tag-src-data-palettes · Lean: unused exported type Tag (src/data/palettes/library/index.ts:22) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 111-lean-unused-export-tag-rule-src-data-palettes-li · Lean: unused export TAG_RULE (src/data/palettes/library/index.ts:23) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 112-lean-unused-export-file-kinds-src-engine-export · Lean: unused export FILE_KINDS (src/engine/export.ts:31) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 113-lean-unused-exported-type-range-src-engine-graph · Lean: unused exported type Range (src/engine/graphics/index.ts:69) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 114-lean-unused-export-topography-src-engine-graphic · Lean: unused export TOPOGRAPHY (src/engine/graphics/index.ts:76) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 115-lean-unused-export-bauhaus-own-src-engine-graphi · Lean: unused export BAUHAUS_OWN (src/engine/graphics/index.ts:80) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 116-lean-unused-export-landforms-src-engine-graphics · Lean: unused export LANDFORMS (src/engine/graphics/index.ts:81) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 117-lean-unused-export-topo-family-src-engine-graphi · Lean: unused export TOPO_FAMILY (src/engine/graphics/index.ts:81) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 118-lean-unused-export-renders-src-engine-graphics-i · Lean: unused export RENDERS (src/engine/graphics/index.ts:82) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 119-lean-unused-exported-type-shaderender-src-engine · Lean: unused exported type ShadeRender (src/engine/graphics/shade.ts:13) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 120-lean-unused-export-solve-src-engine-index-ts-86 · Lean: unused export solve (src/engine/index.ts:86) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 121-lean-unused-export-check-src-engine-index-ts-87 · Lean: unused export check (src/engine/index.ts:87) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 122-lean-unused-export-quadbounds-src-engine-items-t · Lean: unused export quadBounds (src/engine/items.ts:80) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 123-lean-unused-export-logo-roles-src-engine-logo-ts · Lean: unused export LOGO_ROLES (src/engine/logo.ts:29) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 124-lean-unused-export-logo-targets-src-engine-logo · Lean: unused export LOGO_TARGETS (src/engine/logo.ts:29) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 125-lean-unused-exported-type-logocolour-src-engine · Lean: unused exported type LogoColour (src/engine/logo.ts:29) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 126-lean-unused-export-swissallowed-src-engine-parts · Lean: unused export swissAllowed (src/engine/parts/graphics/swiss.ts:149) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 127-lean-unused-export-vapor-size-src-engine-parts-l · Lean: unused export VAPOR_SIZE (src/engine/parts/layout/vapor.ts:25) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 128-lean-unused-export-module-kinds-src-engine-parts · Lean: unused export MODULE_KINDS (src/engine/parts/shared/tiles.ts:45) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 129-lean-unused-export-basel-levels-src-engine-parts · Lean: unused export BASEL_LEVELS (src/engine/parts/type/swiss-dialects.ts:26) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 130-lean-unused-export-now-levels-src-engine-parts-t · Lean: unused export NOW_LEVELS (src/engine/parts/type/swiss-dialects.ts:26) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 131-lean-unused-export-programme-levels-src-engine-p · Lean: unused export PROGRAMME_LEVELS (src/engine/parts/type/swiss-dialects.ts:26) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 132-lean-unused-export-isdata-src-engine-spec-ts-157 · Lean: unused export isData (src/engine/spec.ts:157) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 133-lean-unused-export-spec-v-src-engine-spec-ts-25 · Lean: unused export SPEC_V (src/engine/spec.ts:25) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 134-lean-unused-export-treatkey-src-engine-treat-ts · Lean: unused export treatKey (src/engine/treat.ts:49) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
-### 135-lean-unused-export-file-host-src-fontcss-ts-10 · Lean: unused export FILE_HOST (src/fontcss.ts:10) (S)
-
-Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
-
 ## Inbox
 
 ### 030-r20-from-r26-the-app-part-of-the-smoke-is-flaky · R20 (from R26): the app part of the smoke is flaky (S)
@@ -1090,6 +974,124 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 135-lean-unused-export-file-host-src-fontcss-ts-10 · Lean: unused export FILE_HOST (src/fontcss.ts:10) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 134-lean-unused-export-treatkey-src-engine-treat-ts · Lean: unused export treatKey (src/engine/treat.ts:49) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 133-lean-unused-export-spec-v-src-engine-spec-ts-25 · Lean: unused export SPEC_V (src/engine/spec.ts:25) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 132-lean-unused-export-isdata-src-engine-spec-ts-157 · Lean: unused export isData (src/engine/spec.ts:157) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 131-lean-unused-export-programme-levels-src-engine-p · Lean: unused export PROGRAMME_LEVELS (src/engine/parts/type/swiss-dialects.ts:26) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 130-lean-unused-export-now-levels-src-engine-parts-t · Lean: unused export NOW_LEVELS (src/engine/parts/type/swiss-dialects.ts:26) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 129-lean-unused-export-basel-levels-src-engine-parts · Lean: unused export BASEL_LEVELS (src/engine/parts/type/swiss-dialects.ts:26) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 128-lean-unused-export-module-kinds-src-engine-parts · Lean: unused export MODULE_KINDS (src/engine/parts/shared/tiles.ts:45) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 127-lean-unused-export-vapor-size-src-engine-parts-l · Lean: unused export VAPOR_SIZE (src/engine/parts/layout/vapor.ts:25) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 126-lean-unused-export-swissallowed-src-engine-parts · Lean: unused export swissAllowed (src/engine/parts/graphics/swiss.ts:149) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 125-lean-unused-exported-type-logocolour-src-engine · Lean: unused exported type LogoColour (src/engine/logo.ts:29) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 124-lean-unused-export-logo-targets-src-engine-logo · Lean: unused export LOGO_TARGETS (src/engine/logo.ts:29) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 123-lean-unused-export-logo-roles-src-engine-logo-ts · Lean: unused export LOGO_ROLES (src/engine/logo.ts:29) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 122-lean-unused-export-quadbounds-src-engine-items-t · Lean: unused export quadBounds (src/engine/items.ts:80) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 121-lean-unused-export-check-src-engine-index-ts-87 · Lean: unused export check (src/engine/index.ts:87) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 120-lean-unused-export-solve-src-engine-index-ts-86 · Lean: unused export solve (src/engine/index.ts:86) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 119-lean-unused-exported-type-shaderender-src-engine · Lean: unused exported type ShadeRender (src/engine/graphics/shade.ts:13) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 118-lean-unused-export-renders-src-engine-graphics-i · Lean: unused export RENDERS (src/engine/graphics/index.ts:82) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 117-lean-unused-export-topo-family-src-engine-graphi · Lean: unused export TOPO_FAMILY (src/engine/graphics/index.ts:81) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 116-lean-unused-export-landforms-src-engine-graphics · Lean: unused export LANDFORMS (src/engine/graphics/index.ts:81) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 115-lean-unused-export-bauhaus-own-src-engine-graphi · Lean: unused export BAUHAUS_OWN (src/engine/graphics/index.ts:80) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 114-lean-unused-export-topography-src-engine-graphic · Lean: unused export TOPOGRAPHY (src/engine/graphics/index.ts:76) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 113-lean-unused-exported-type-range-src-engine-graph · Lean: unused exported type Range (src/engine/graphics/index.ts:69) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 112-lean-unused-export-file-kinds-src-engine-export · Lean: unused export FILE_KINDS (src/engine/export.ts:31) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 111-lean-unused-export-tag-rule-src-data-palettes-li · Lean: unused export TAG_RULE (src/data/palettes/library/index.ts:23) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 110-lean-unused-exported-type-tag-src-data-palettes · Lean: unused exported type Tag (src/data/palettes/library/index.ts:22) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 109-lean-unused-exported-type-roles-src-data-palette · Lean: unused exported type Roles (src/data/palettes/index.ts:9) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 108-lean-unused-export-isjpfamily-src-data-pairings · Lean: unused export isJpFamily (src/data/pairings.ts:82) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026 (docs/lean-report.md), priority 20. Unused is a claim to check, not a proof.
+
+### 107-lean-unused-dependency-pillow-requirements-txt · Lean: unused dependency pillow (requirements.txt) (S · closed 2026-12-22)
+
+Found by the lean report of 22 Dec 2026, priority 35. Probably a false positive: deptry matches package names to module names, and `pillow` imports as `PIL`.
+
+Closed 22 Dec 2026 (H3): false positive, `pillow` stays; it is imported as `PIL`.
 
 ### 106-kept-pixels-fail-on-the-github-runner-so-no-push · Kept pixels fail on the GitHub runner, so no push deploys (from P12) (M · closed 2026-12-22)
 

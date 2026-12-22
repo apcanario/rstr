@@ -11,7 +11,7 @@ priority = (impact + risk) x (6 - effort). Each score is 1 to 5, set by rule for
 
 | what | where | lines | impact | risk | effort | priority |
 |---|---|---:|---:|---:|---:|---:|
-| unused dependency `pillow` | requirements.txt | 1 | 3 | 4 | 1 | 35 |
+| unused dependency `pillow` (**false positive**, see Outcome) | requirements.txt | 1 | 3 | 4 | 1 | 35 |
 | unused export `isJpFamily` | src/data/pairings.ts:82 | 1 | 2 | 2 | 1 | 20 |
 | unused exported type `Roles` | src/data/palettes/index.ts:9 | 1 | 2 | 2 | 1 | 20 |
 | unused exported type `Tag` | src/data/palettes/library/index.ts:22 | 1 | 2 | 2 | 1 | 20 |
@@ -454,3 +454,16 @@ code_lines = 48617
 
 - Not counted: `docs/`, build output, vendored and minified files; lines in HTML, CSS and other languages.
 - deptry: runs outside the project's environment, so it matches a package to a module by name.
+
+## Outcome (step H3, 22 Dec 2026)
+
+The findings above are as measured; this section says what was done with them.
+
+- **False positive: `pillow`.** The tools import it as `PIL` (`tools/appcheck.py`, `tools/exportcheck.py`, `tools/smoke.py`). It stays.
+- **False positive: `flavor`** (`tools/fontsource.py:113`): an attribute fontTools reads when it saves; `woff2` depends on it.
+- **28 unused exports of priority 20: none needed by a test through the flagged export.**
+  - Used by nobody, code deleted (13): `isJpFamily` (and `JP_FAMILIES`, which only it read), `FILE_KINDS`, `TOPOGRAPHY`, `BAUHAUS_OWN`, `ShadeRender`, `quadBounds`, `swissAllowed`, `VAPOR_SIZE`, `MODULE_KINDS`, `isData`, `SPEC_V`, `treatKey`, `FILE_HOST`. The Python tools keep their own copies of `TOPOGRAPHY` and `FILE_HOST`.
+  - A re-export nobody imported, line deleted and the name stays where it is defined (15): `Roles`, `Tag`, `TAG_RULE`, `Range`, `LANDFORMS`, `TOPO_FAMILY`, `RENDERS`, `solve`, `check`, `LOGO_ROLES`, `LOGO_TARGETS`, `LogoColour`, `BASEL_LEVELS`, `NOW_LEVELS`, `PROGRAMME_LEVELS`. Four of them are then used only inside their own file and lose `export` there too: `TAG_RULE`, `LOGO_ROLES`, `LOGO_TARGETS`, `LogoColour`. The other eleven stay exported: code or tests import them from the defining module (tests: `LANDFORMS`, `TOPO_FAMILY`, `RENDERS`, `solve`, `check`).
+  - No test lost: no test read any deleted code.
+- **Priority under 20, taken:** the five unused imports of the table and the two unused locals (`before`, `ntl`) in `tools/`.
+- **Priority under 20, left:** the "drop `export` only" rows (0 lines saved each, a wide diff for nothing) and the 49 duplicate blocks (merging those in `src/` changes what ships; those in the sheet tools are run by no check; those in tests would move fixtures between files for a few lines).

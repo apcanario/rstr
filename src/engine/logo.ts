@@ -26,7 +26,7 @@ import type { Form } from '../data/palettes/types';
 import { BLACK_ID, LOGO_BLACK, LOGO_WHITE, WHITE_ID } from '../data/palettes/system';
 import type { SvgModel } from './svg';
 
-export { LOGO_ROLES, LOGO_TARGETS, logoRef, type LogoColour, type LogoPlace, type LogoSize, type LogoSpec, type LogoTarget } from './logospec';
+export { logoRef, type LogoPlace, type LogoSize, type LogoSpec, type LogoTarget } from './logospec';
 import { type LogoPlace, type LogoSize, type LogoSpec, type LogoTarget } from './logospec';
 
 /** The longer side as a share of the canvas width (spec 8.10: a first pick, moved on the sheet). */

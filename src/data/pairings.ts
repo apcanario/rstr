@@ -78,8 +78,6 @@ export function voiceFace(v: Voice, weight: number): JpRef {
 }
 /** Every Japanese face (spec 8.11): each voice at each of its weights. */
 export const JP_FACES: JpRef[] = VOICE_IDS.flatMap((v) => VOICES[v].weights.map((weight) => ({ family: VOICES[v].family, weight })));
-export const JP_FAMILIES = VOICE_IDS.map((v) => VOICES[v].family);
-export const isJpFamily = (family: string) => JP_FAMILIES.includes(family);
 
 /**
  * The pairing for a design whose text holds these Japanese characters (spec 8.11): every face carries the voice at its

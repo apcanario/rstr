@@ -53,7 +53,7 @@ export function roleColours(form: Roles): string[] {
 }
 
 /** The figures of 5.1. A threshold moved by R29 is recorded in the changelog. */
-export const TAG_RULE = {
+const TAG_RULE = {
   // R30 (Carried R30 from R29 S1): a pastel palette also has a tint, some colour but ink of C 0.03 or more, so a dark ink
   // on a white or grey paper alone is not pastel
   pastel: { L: 0.8, C: 0.1, tint: 0.03 },

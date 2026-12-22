@@ -83,6 +83,5 @@ export function thumb(canvas: HTMLCanvasElement, spec: Spec, w: number, use: Use
 
 export { paint } from './paint';
 export { paintFinished } from './finish';
-export { layout, solve, choosePairing, resolvePairing, type Use } from './layout';
-export { check } from './invariants';
+export { layout, choosePairing, resolvePairing, type Use } from './layout';
 export { FORMATS } from './formats';

@@ -28,7 +28,6 @@ import { PngWriter, tagJpeg, tagPng } from './png';
 import { paintFinished } from './finish';
 
 export type FileKind = 'jpeg' | 'png' | 'webp';
-export const FILE_KINDS: FileKind[] = ['jpeg', 'png', 'webp'];
 export const MIME: Record<FileKind, string> = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 export const EXT: Record<FileKind, string> = { jpeg: 'jpg', png: 'png', webp: 'webp' };
 /** A file type as the sheet and its messages name it. */

@@ -2,7 +2,7 @@
 taps the controls at both phone sizes, and checks exports. Any failure prints the spec that caused it."""
 import base64, io, json, os, sys, time
 from PIL import Image
-from common import ROOT, SMALL, browser, few, few_of, few_step, idle, open_app, served
+from common import ROOT, SMALL, browser, few, few_of, few_step, open_app, served
 from finishcases import FINISHES, r7_cases, r19_specs
 import appcheck, exportcheck, fontcheck, jpcheck, keptpixels, renderers, tilescheck
 
@@ -846,7 +846,7 @@ with served() as url, browser() as b:
                 for f in r['failures'][:3]:
                     fail(f'9.2 photo {style} {t}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
         TS = '([s, t, i, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = ["1:1", "3:4", "9:16", "A"][(i + ["colour", "mono", "duotone", "halftone", "threshold", "posterise", "dither"].indexOf(t)) % 4]; x.mode = (i >> 1) % 2 ? "dark" : "light"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: d}; x.seeds = {layout: 6100 + i * 37, colour: 6200 + i, graphic: 6300 + i, type: 6400 + i}; x.photo = {id: i % 2 ? "test-landscape" : "test-portrait", treatment: t, place: {role: ["ground", "box", "disc", "column", "band"][i % 5]}}; return x; }'
-        ntp = ntl = 0
+        ntp = 0
         for style in STYLES:
             for t in TREATS:
                 for i in range(few(2, 1)):

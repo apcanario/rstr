@@ -2,7 +2,7 @@
 id: 132-lean-unused-export-isdata-src-engine-spec-ts-157
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/engine/spec.ts
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: the name is no longer exported from src/engine/spec.ts (its declaration deleted if nothing in the file uses it), or the row's close says what reads it; npm run gate passes
 claim:
+closed: 2026-12-22
 ---
 
 # Lean: unused export isData (src/engine/spec.ts:157)
