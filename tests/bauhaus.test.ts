@@ -25,7 +25,7 @@ import { moodLayout } from '../src/engine/mood';
 import { NO_LOCKS, shuffle } from '../src/app/state';
 import { BH_GRAPHICS, DESSAU_GRAPHICS, DESSAU_LAYOUTS, NEUE_GRAPHICS, NEUE_LAYOUTS } from '../src/engine/parts/shared/bauhaus';
 import { overlaps, type Quad } from '../src/engine/geom';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 const PHOTO = 'bauhaus-photo';
 beforeAll(() => { registerPhoto(testPhoto(PHOTO, 3000, 4000, 9)); });
@@ -351,7 +351,7 @@ describe('R33: the streams apart (spec 9.3, 9.4)', () => {
 
 describe('R33: the variety tests of 8.0 (spec 8.13: both dialects counted, each alone 60 shuffles)', () => {
   test('300 shuffles per format: no repeat in 60, every layout, graphic, palette and pairing, no layout over 25%', () => {
-    for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4)) {
       const v = runVariety(stubMeasure, 'bauhaus', f, seeds(300, 60));
       expect(v.repeats60, f).toBe(0);
       // the coverage and the top layout's share are of 300 shuffles
@@ -359,7 +359,7 @@ describe('R33: the variety tests of 8.0 (spec 8.13: both dialects counted, each 
     }
   }, 1200000);
   test('each dialect alone: no repeat in 60 shuffles', () => {
-    for (const d of DIALECTS) for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
+    for (const d of DIALECTS) for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4, 1 + DIALECTS.indexOf(d))) {
       const v = runVariety(stubMeasure, 'bauhaus', f, 60, undefined, { dialect: d });
       expect(v.pass.sixty, `${d} ${f} ${v.repeats60}`).toBe(true);
     }

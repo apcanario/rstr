@@ -18,7 +18,7 @@ import { photoControls, apply, designColours, setColour } from '../src/engine/co
 import { choosePalette } from '../src/engine/layout';
 import type { TextItem } from '../src/engine/scene';
 import type { GraphicItem, Item, Scene } from '../src/engine/scene';
-import { seeds } from './tier';
+import { floor, seeds, some } from './tier';
 
 const PORTRAIT = 'test-portrait', LANDSCAPE = 'test-landscape';
 beforeAll(() => {
@@ -49,7 +49,7 @@ describe('cover (spec 8.9: from fitting to 2.5 times, offset anywhere that keeps
   });
   test('in every style, format and role the photo covers the box it is given, for both photos', () => {
     let n = 0;
-    for (const style of STYLE_IDS) for (const format of FORMAT_LIST) for (const role of PHOTO_ROLES) for (const id of [PORTRAIT, LANDSCAPE]) for (let i = 0; i < 3; i++) {
+    for (const style of STYLE_IDS) for (const format of FORMAT_LIST) for (const role of PHOTO_ROLES) for (const id of [PORTRAIT, LANDSCAPE]) for (let i = 0; i < seeds(3, 1); i++) {
       const s = { ...defaultSpec({ layout: 100 + i, colour: 200 + i, graphic: 300 + i, type: 400 + i }), style, format, photo: withRole(id, role) };
       const g = photoOfScene(solve(s, stubMeasure).scene);
       expect(g, `${style} ${format} ${role}`).toBeDefined();
@@ -57,7 +57,7 @@ describe('cover (spec 8.9: from fitting to 2.5 times, offset anywhere that keeps
       expect(contains(rectQuad(d), rectQuad(g!.box), 1e-6), `${style} ${format} ${role} ${id}`).toBe(true);
       n++;
     }
-    expect(n).toBe(STYLE_IDS.length * FORMAT_LIST.length * 5 * 2 * 3);
+    expect(n).toBe(STYLE_IDS.length * FORMAT_LIST.length * 5 * 2 * seeds(3, 1));
   });
   test('kept on import at a long edge of 5000 px at most', () => {
     expect(keptSize(8000, 6000)).toEqual([5000, 3750]);
@@ -83,7 +83,7 @@ describe('9.2 with a test photo, every style, format and role (spec 9.4)', () =>
   }
   test('every text item over the photo is on a plate or reads against the measured pixels', () => {
     let over = 0, measured = 0, plated = 0;
-    for (const style of STYLE_IDS) for (const role of ['ground', 'box'] as PhotoRole[]) for (let i = 0; i < 6; i++) {
+    for (const style of STYLE_IDS) for (const role of ['ground', 'box'] as PhotoRole[]) for (let i = 0; i < seeds(6, 3); i++) {
       const s = { ...defaultSpec({ layout: 10 + i, colour: 20 + i, graphic: 30 + i, type: 40 + i }), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: i % 2 ? 'dark' as const : 'light' as const, photo: withRole(PORTRAIT, role) };
       const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((x) => x.kind === 'graphic' && x.name === 'photo'), g = sc.items[at] as GraphicItem;
       sc.items.forEach((t, k) => {
@@ -106,7 +106,7 @@ describe('text over calm areas of the photo is measured, not only plated (review
   // in colour (R15): the photo's own pixels; a screen treatment (halftone, dither) shows both its colours anywhere
   test('ground, close in on the sky and on the hills: at least 50 text items read against the pixels, every one passing', () => {
     let over = 0, measured = 0;
-    for (const style of STYLE_IDS) for (let i = 0; i < 12; i++) for (const y of [0, 0.7]) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(12, 4); i++) for (const y of [0, 0.7]) {
       const s: Spec = { ...defaultSpec(), seeds: seedSet(7000 + i), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: (i >> 1) % 2 ? 'dark' : 'light', finish: 'clean', marks: 'off', photo: { id: i % 2 ? LANDSCAPE : PORTRAIT, treatment: 'colour', place: { role: 'ground', scale: 2.5, x: 0.5, y } } };
       const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((x) => x.kind === 'graphic' && x.name === 'photo'), g = sc.items[at] as GraphicItem;
       sc.items.forEach((t, k) => {
@@ -117,7 +117,7 @@ describe('text over calm areas of the photo is measured, not only plated (review
       });
     }
     expect(over).toBeGreaterThan(0);
-    expect(measured).toBeGreaterThanOrEqual(50);
+    expect(measured).toBeGreaterThan(floor(49));
   }, 240000);
 });
 
@@ -137,7 +137,8 @@ describe('roles and crop from the layout stream (spec 8.9)', () => {
       }
       return seen;
     };
-    for (const style of STYLE_IDS) {
+    // at small two of the styles, the 30 shuffles whole: the count is of 30
+    for (const style of some(STYLE_IDS, 3)) {
       const seen = count(style, false);
       expect(seen.size, style).toBeGreaterThanOrEqual(10);
       const roles = new Set([...seen].map((x) => x.split(' ')[0]));
@@ -262,7 +263,7 @@ describe('the spec and the controls', () => {
     // over 100 seed sets per style: the stream's choice shows the floor, or as much as the best pinned role
     // (a page full of type); each pinned role is drawn at the placement of it that shows most
     const under: Record<string, number> = {};
-    for (const style of STYLE_IDS) for (let i = 0; i < seeds(100, 40); i++) {
+    for (const style of STYLE_IDS) for (let i = 0; i < seeds(100, 5); i++) {
       const s: Spec = { ...defaultSpec(), seeds: seedSet(2000 + i), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: i % 2 ? 'dark' : 'light' };
       const share = (place: Spec['photo']) => +photoOfScene(solve({ ...s, photo: place }, stubMeasure).scene)!.params.share;
       const pinned = PHOTO_ROLES.map((r) => share(withRole(i % 2 ? PORTRAIT : LANDSCAPE, r)));

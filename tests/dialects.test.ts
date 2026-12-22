@@ -31,7 +31,7 @@ import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } fr
 import { formOf } from '../src/data/palettes';
 import type { GraphicItem, Item, Scene, TextItem } from '../src/engine/scene';
 import { Raster } from './raster';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -71,7 +71,8 @@ describe('the three dialects\' layouts through 9.2 (spec 8.1, 9.2)', () => {
 describe('variety (spec 8.0, 8.1)', () => {
   test('each dialect alone passes the 60-shuffle test in 10 windows per format and shows its whole lists in 300', () => {
     // every format, A included (spec 8.0: each format from its own base; review R25 M1)
-    for (const d of DIALECTS) for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
+    // at small each dialect in one format of the four, a different one each, and no further window
+    for (const d of DIALECTS) for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4, DIALECTS.indexOf(d))) {
       const v = runVariety(stubMeasure, 'swiss', f, seeds(300, 60), undefined, { dialect: d });
       console.log(`variety swiss ${d} ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty, `${d} ${f}`).toBe(true);
@@ -80,7 +81,7 @@ describe('variety (spec 8.0, 8.1)', () => {
       // R24 Done-when: none of Zurich's 12 layouts takes more than 25% of 300 (review bundle 9 S5: the unpinned Swiss
       // variety test reads 21 layouts of four dialects since R25)
       if (FULL && d === 'zurich') expect(v.top.share, `zurich ${f} top layout ${v.top.layout}`).toBeLessThanOrEqual(0.25);
-      for (let w = 0; w < seeds(10, 1); w++) expect(runVariety(stubMeasure, 'swiss', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 31) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
+      for (let w = 0; w < seeds(10, 0); w++) expect(runVariety(stubMeasure, 'swiss', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 31) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
     }
   }, 900000);
   test('the dialects\' lists: Basel 10 graphics and Now 16 of the Swiss list, Programme every Swiss graphic', () => {
@@ -94,7 +95,7 @@ describe('variety (spec 8.0, 8.1)', () => {
   });
   test('in 600 unpinned shuffles the dialects fall within 6 points of 40, 25, 20 and 15 in 100, and each draws its own layouts', () => {
     const n: Record<string, number> = {};
-    for (let i = 0; i < seeds(600, 60); i++) {
+    for (let i = 0; i < seeds(600, 40); i++) {
       const s = swiss(i, null, 0x600d), sc = solve(s, stubMeasure).scene, d = swissDialectOf(s);
       n[d] = (n[d] ?? 0) + 1;
       expect(SWISS_LAYOUTS_OF[d], `${d} drew ${sc.frame}`).toContain(sc.frame);
@@ -110,7 +111,7 @@ describe('variety (spec 8.0, 8.1)', () => {
 describe('9.3 with the dialect unpinned', () => {
   test('changing the layout seed changes neither the palette nor the pairing; the colour and type seeds move no box', () => {
     const ds = new Set<string>();
-    for (let i = 0; i < seeds(200, 24); i++) {
+    for (let i = 0; i < seeds(200, 12); i++) {
       const s = swiss(i, null, 0x9393), sc = solve(s, stubMeasure).scene;
       ds.add(swissDialectOf(s));
       for (const salt of [1, 2, 3]) {
@@ -123,11 +124,11 @@ describe('9.3 with the dialect unpinned', () => {
     }
     // the layout seeds above drew every dialect
     expect([...ds].sort()).toEqual([...DIALECTS].sort());
-    const r = runIndependence(stubMeasure, { styles: ['swiss'], n: seeds(120), variants: 'cycle' });
+    const r = runIndependence(stubMeasure, { styles: ['swiss'], n: seeds(120, 2), variants: 'cycle' });
     expect(r.failures.slice(0, 3)).toEqual([]);
     // and in each dialect pinned
     for (const d of NEW) {
-      const q = runIndependence(stubMeasure, { styles: ['swiss'], n: seeds(40), variants: 'cycle', pick: { dialect: d } });
+      const q = runIndependence(stubMeasure, { styles: ['swiss'], n: seeds(40, 1), variants: 'cycle', pick: { dialect: d } });
       expect(q.failures.slice(0, 3), d).toEqual([]);
     }
   }, 600000);
@@ -404,7 +405,7 @@ describe('Now (spec 8.1)', () => {
   }, 300000);
   test('edge: the title set to the measure or as deep as its box allows; the gradient or graded grid inks most of its box. orbit: the construction large and mostly on the page. A quarter turn about one roll in six (review R25 S3, S4, M2). the edge gradient runs to the labels; the orbit hairlines start at their pairs (review bundle 9 S4, M2)', () => {
     let edges = 0, orbits = 0, quarter = 0, wideLabels = 0, hairlines = 0;
-    for (let i = 0; i < seeds(600, 60); i++) {
+    for (let i = 0; i < seeds(600, 24); i++) {
       const s = swiss(i, 'now', 0x7072), sc = solve(s, stubMeasure).scene;
       if (sc.transform === 'quarter') quarter++;
       if (sc.layout === 'fallback') continue;

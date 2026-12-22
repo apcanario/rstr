@@ -237,14 +237,14 @@ describe('R5: Swiss finished (spec 8.1, 8.5)', () => {
       if (layout === 'vertical' && tr === 'quarter') continue;
       // diagonal keeps its text level: it takes no transform (spec 8.1, R24)
       if (layout === 'diagonal') continue;
-      for (let i = 0; i < seeds(40, 4); i++) {
+      for (let i = 0; i < seeds(40, 2); i++) {
         const at = (t: string) => { const s = defaultSpec(shuffleSeeds(i)); s.format = f; s.pick.layout = layout; s.params = { 'layout.transform': t, 'layout.size': 'normal' }; return px(s); };
         const up = at('none'), turned = at(tr);
         expect(turned, `${f} ${layout} seed ${i} ${tr}: ${turned} against ${up}`).toBeGreaterThanOrEqual(up * 0.75);
         n++;
       }
     }
-    expect(n).toBe(FORMAT_LIST.length * 21 * seeds(40, 4));
+    expect(n).toBe(FORMAT_LIST.length * 21 * seeds(40, 2));
   });
   test('the vertical title reads up the page', () => {
     let n = 0;

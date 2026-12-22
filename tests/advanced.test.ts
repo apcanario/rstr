@@ -17,7 +17,7 @@ import { colourEdits, specs } from '../src/engine/proof';
 import type { Scene } from '../src/engine/scene';
 import { FACETS, migrate, STYLE_IDS, type Facet, type Spec, type StyleId } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
-import { floor, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 const round = (_k: string, v: unknown) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 const sceneOf = (s: Spec) => solve(s, stubMeasure).scene;
@@ -47,7 +47,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   for (const style of STYLE_IDS) {
     test(`${style}: every control shown for a design changes that design for at least one of its values; ids are unique`, () => {
       const seen = new Set<string>(), dead: string[] = [];
-      for (const s of wider(style)) {
+      for (const s of some(wider(style), 7, STYLE_IDS.indexOf(style))) {
         const sc = sceneOf(s), a = advancedOf(s, sc, sceneOf), list = allControls(a);
         expect(new Set(list.map((c) => c.id)).size, show(s, 'duplicate control ids')).toBe(list.length);
         const s0 = sig(s, sc);
@@ -62,8 +62,9 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       }
       // review R10 S1: a control is shown only on a design it changes (not merely on some design of the style)
       expect(dead, `${style}: controls shown for a design they do not change`).toEqual([]);
-      // the tabs spec 10.3 asks for, where the style has them
+      // over every design above, so at the full tier only: the tabs spec 10.3 asks for, where the style has them
       // Tiles has no transform (spec 8.12, 10.3): its variety is the tiling
+      if (!FULL) return;
       expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', ...(style === 'tiles' || style === 'bauhaus' ? [] : ['layout.transform']), 'layout.size', 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
       expect([...seen]).toEqual(expect.arrayContaining(({
         // R20: the title's tracking in Brutalist Heavy, Postmodern ice cream strips and Vaporwave
@@ -82,7 +83,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       // graphic in: three more seed sets so the second graphic's stepper is read where one is drawn
       // (R27: in Heavy, the dialect that cuts graphics in; unpinned, the layout seed draws Raw or Neo for some)
       const more = style === 'brutal' ? [...specs({ styles: [style], start: 3, n: 3, variants: 'cycle', marks: 'light', finish: 'grain', pick: { dialect: 'heavy' } })] : [];
-      for (const s of [...base(style, 3), ...more, ...perLayout(style)]) {
+      for (const s of some([...base(style, 3), ...more, ...perLayout(style)], 7, STYLE_IDS.indexOf(style))) {
         const sc = sceneOf(s), s0 = sig(s, sc);
         for (const c of allControls(advancedOf(s, sc))) {
           // a stepper: a choice longer than a row of segments (App.tsx SEG_MAX 4), unset
@@ -97,7 +98,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       }
       expect(missing, `${style}: unset steppers that show Auto while the design draws one of their options`).toEqual([]);
       expect(wrong, `${style}: unset steppers that show another value than the one drawn`).toEqual([]);
-      expect([...shown]).toEqual(expect.arrayContaining(({
+      if (FULL) expect([...shown]).toEqual(expect.arrayContaining(({
         swiss: ['pick.palette', 'pick.pairing', 'graphics.second'], brutal: ['pick.palette', 'pick.pairing', 'graphics.second'], vapor: ['pick.palette', 'vapor.first', 'vapor.second'], pomo: ['pick.palette'],
         tiles: ['pick.palette', 'pick.pairing'],
         bauhaus: ['pick.palette', 'pick.pairing', 'graphics.second'],
@@ -112,7 +113,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
 
   test('each control says the facet Shuffle clears it with, and that is the facet of its key', () => {
     const pickFacet: Record<string, Facet | null> = { layout: 'layout', motif: 'graphic', palette: 'colour', pairing: 'type', dialect: null };
-    for (const style of STYLE_IDS) for (const s of base(style, 1)) for (const c of allControls(advancedOf(s, sceneOf(s)))) {
+    for (const style of STYLE_IDS) for (const s of some(base(style, 1), 5, STYLE_IDS.indexOf(style))) for (const c of allControls(advancedOf(s, sceneOf(s)))) {
       const want = c.where.at === 'params' ? facetOfParam(c.where.key) : c.where.at === 'pos' || c.where.at === 'layer' || c.where.at === 'photo' ? 'layout' : c.where.at === 'treatment' ? 'graphic' : c.where.at === 'element' || c.where.at === 'modules' ? null : pickFacet[c.where.key];
       expect(c.facet, `${style} ${c.id}`).toBe(want);
     }
@@ -122,7 +123,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   });
 
   test('Shuffle\'s lock rules hold for every control: cleared unless its facet is locked; New <facet> clears it; facetless values stay', () => {
-    for (const style of STYLE_IDS) for (const s0 of base(style, 1)) for (const c of allControls(advancedOf(s0, sceneOf(s0)))) {
+    for (const style of STYLE_IDS) for (const s0 of some(base(style, 1), 8, STYLE_IDS.indexOf(style))) for (const c of allControls(advancedOf(s0, sceneOf(s0)))) {
       const v = valuesOf(c).find((x) => x !== null && x !== read(s0, c.where))!;
       const s = apply(s0, c, v), want = read(s, c.where);
       expect(want, `${style} ${c.id} set`).not.toBeNull();
@@ -139,7 +140,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   for (const style of STYLE_IDS) {
     test(`${style}: every value a non-library control writes still passes 9.2 without falling back, in every layout (the library ends: graphics.test.ts)`, () => {
       const falls: string[] = [];
-      for (const s of wide(style)) {
+      for (const s of some(wide(style), 7, STYLE_IDS.indexOf(style))) {
         const sc0 = sceneOf(s);
         for (const c of allControls(advancedOf(s, sc0))) {
           if (c.where.at === 'params' && c.where.key.startsWith('g.') && c.kind === 'range') continue;
@@ -182,7 +183,7 @@ describe('Edit for this design (spec 5): the design\'s colours', () => {
 
   test('three to five colours are listed; an edit draws the new colour, moves no box and is stored in the spec only', () => {
     const palettes = JSON.stringify(PALETTES);
-    for (const style of STYLE_IDS) for (const s of base(style, 2)) {
+    for (const style of STYLE_IDS) for (const s of some(base(style, 2), 5, STYLE_IDS.indexOf(style))) {
       const sc = sceneOf(s), d = designColours(choosePalette(s), s, sc);
       expect(d.length, show(s, 'design colours')).toBeGreaterThanOrEqual(style === 'pomo' && sc.frame.startsWith('copy-') ? 2 : 3);
       expect(d.length).toBeLessThanOrEqual(5);
@@ -203,7 +204,7 @@ describe('Edit for this design (spec 5): the design\'s colours', () => {
 
   test('an edited colour set still passes contrast: the text swaps ink or takes a plate; what cannot pass is warned, never refused', () => {
     let swapped = 0, plated = 0, warned = 0, n = 0;
-    for (const style of STYLE_IDS) for (const s of base(style, 1)) {
+    for (const style of STYLE_IDS) for (const s of some(base(style, 1), 5, STYLE_IDS.indexOf(style))) {
       const sc = sceneOf(s);
       for (const e of editsOf(s, sc)) {
         const se = sceneOf(e), f = check(se);
@@ -221,7 +222,7 @@ describe('Edit for this design (spec 5): the design\'s colours', () => {
     // the repair is used, and nothing passes in only some cases (three colours, two set the same, leave nothing to read)
     expect(swapped + plated).toBeGreaterThan(0);
     // a floor from a measured count (review R10 S4): at the fix, 408 edits, 98 warned (24%), 310 held without a warning
-    expect(n - warned, `${warned} of ${n} edits warned`).toBeGreaterThanOrEqual(Math.ceil(n * 0.7));
+    if (FULL) expect(n - warned, `${warned} of ${n} edits warned`).toBeGreaterThanOrEqual(Math.ceil(n * 0.7));
   }, 600000);
 
   test('an edit lives in pick.colours per mode, survives reload and Keep, Shuffle clears it unless Colour is locked', () => {

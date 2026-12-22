@@ -138,7 +138,7 @@ describe('the variety tests of spec 8.0', () => {
     expect(varietyOf([...ok, { ...ok[0] }], lists).repeats60).toBe(0);
   });
   test('Swiss passes all three in every format on the stub measure (row R5, Carried R13 item 4)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 0)) {
       const v = runVariety(stubMeasure, 'swiss', f, seeds(300, 60));
       console.log(`variety swiss ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.count).toBe(seeds(300, 60));
@@ -147,7 +147,7 @@ describe('the variety tests of spec 8.0', () => {
     }
   }, 120000);
   test('Postmodern passes all three in every format counting both dialects, and each dialect alone meets the 60-shuffle test (row R6)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 1)) {
       const v = runVariety(stubMeasure, 'pomo', f, seeds(300, 60));
       console.log(`variety pomo ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       if (FULL) expect(v.pass, `pomo ${f}: ${JSON.stringify(v)}`).toEqual({ sixty: true, coverage: true, share: true });
@@ -160,7 +160,7 @@ describe('the variety tests of spec 8.0', () => {
     }
   }, 240000);
   test('Brutalist passes all three in every format on the stub measure (row R8, Carried R8 from R13)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 2)) {
       const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60));
       console.log(`variety brutal ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.count).toBe(seeds(300, 60));
@@ -169,7 +169,7 @@ describe('the variety tests of spec 8.0', () => {
     }
   }, 120000);
   test('Vaporwave passes all three in every format on the stub measure (row R9, Carried R9 from R13)', () => {
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3, 0)) {
       const v = runVariety(stubMeasure, 'vapor', f, seeds(300, 60));
       console.log(`variety vapor ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.count).toBe(seeds(300, 60));
@@ -178,7 +178,7 @@ describe('the variety tests of spec 8.0', () => {
     }
   }, 240000);
   test('the 60-shuffle rule holds in 20 windows of 60 from different seed bases, every style and format, through Shuffle\'s guard (review R9 S1)', () => {
-    for (const st of STYLE_IDS) for (const f of ['1:1', '3:4', '9:16'] as const) {
+    for (const st of STYLE_IDS) for (const f of some(['1:1', '3:4', '9:16'] as const, 3, STYLE_IDS.indexOf(st))) {
       const w = varietyWindows(stubMeasure, st, f, seeds(20, 1));
       console.log(`variety windows ${st} ${f} (stub, guarded): ${JSON.stringify(w)}`);
       expect(w, `${st} ${f}`).toEqual(Array(seeds(20, 1)).fill(0));
@@ -188,7 +188,7 @@ describe('the variety tests of spec 8.0', () => {
     const bases = (['1:1', '3:4', '9:16'] as const).map((f) => varietyBase(f));
     expect(new Set(bases).size).toBe(3);
     // the raw windows differ by format (before R9's fix the three runs drew the same 60 keys)
-    const w = (['1:1', '3:4', '9:16'] as const).map((f) => JSON.stringify(varietyWindows(stubMeasure, 'vapor', f, 5, true)));
+    const w = (['1:1', '3:4', '9:16'] as const).map((f) => JSON.stringify(varietyWindows(stubMeasure, 'vapor', f, seeds(5, 1), true)));
     expect(new Set(w).size, w.join(' ')).toBeGreaterThan(1);
   }, 120000);
   test('Vaporwave\'s own spread, without the guard: about 1.5 repeats in 60 or fewer on average over 20 windows (review R9 S1, measured)', () => {

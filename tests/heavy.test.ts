@@ -29,7 +29,7 @@ import { STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from '../src/engine/formats';
 import { Raster } from './raster';
 import { inQuad, Rec, stubOffscreen, type TextCall } from './recorder';
 import { paintText } from '../src/engine/paint';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -107,7 +107,7 @@ describe('R26: hazard, cells, placeholder, burst (spec 8.3)', () => {
 describe('R26: palettes and variety (spec 5, 8.0)', () => {
   test('Brutalist passes the variety tests with 24 graphics and 14 palettes, every format (stub)', () => {
     expect(PALETTES.brutal).toHaveLength(14);
-    for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4, 1)) {
       const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60));
       expect(v.repeats60, f).toBe(0);
       // the coverage and the top layout's share are of 300 shuffles

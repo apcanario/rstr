@@ -24,7 +24,7 @@ import { runInk } from '../src/engine/items';
 import { CORE_FONTS, defaultPairing, faceKey, facesOf, isCoreFace, PAIRINGS } from '../src/data/pairings';
 import type { Item, RectItem, Scene, TextItem } from '../src/engine/scene';
 import { contrast, mixOf, type Mix } from '../src/engine/colour';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -60,18 +60,19 @@ describe('the two dialects\' layouts through 9.2 (spec 8.3, 9.2)', () => {
 
 describe('variety (spec 8.0, 8.3)', () => {
   test('each dialect alone passes the 60-shuffle test in 10 windows per format and shows its whole lists in 300', () => {
-    for (const d of DIALECTS) for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
+    // at small each dialect in one format of the four, a different one each, and no further window
+    for (const d of DIALECTS) for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4, DIALECTS.indexOf(d))) {
       const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60), undefined, { dialect: d });
       console.log(`variety brutal ${d} ${f} (stub): repeats in 60 ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top layout ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty, `${d} ${f}`).toBe(true);
       if (FULL) expect(v.missing, `${d} ${f}`).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] });
       // review R27 S6: each of a dialect's layouts is drawn one in three; through Shuffle's repeat guard none takes over 45%
       if (FULL && d !== 'heavy') expect(v.top.share, `${d} ${f}: ${JSON.stringify(v.shares)}`).toBeLessThanOrEqual(0.45);
-      for (let w = 0; w < seeds(10, 1); w++) expect(runVariety(stubMeasure, 'brutal', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 41) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
+      for (let w = 0; w < seeds(10, 0); w++) expect(runVariety(stubMeasure, 'brutal', f, 60, undefined, { dialect: d }, { base: varietyBase(f, w + 41) }).repeats60, `${d} ${f} window ${w}`).toBe(0);
     }
   }, 1800000);
   test('Brutalist unpinned passes the three variety tests counting all three dialects', () => {
-    for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 4)) {
       const v = runVariety(stubMeasure, 'brutal', f, seeds(300, 60));
       console.log(`variety brutal any ${f} (stub): repeats ${v.repeats60}; missing ${JSON.stringify(v.missing)}; top ${v.top.layout} ${(v.top.share * 100).toFixed(0)}%`);
       expect(v.pass.sixty).toBe(true);
@@ -104,7 +105,7 @@ describe('variety (spec 8.0, 8.3)', () => {
 describe('9.3 with the dialect unpinned', () => {
   test('changing the layout seed changes neither the palette nor the pairing; the colour and type seeds move no box', () => {
     const ds = new Set<string>();
-    for (let i = 0; i < seeds(200, 40); i++) {
+    for (let i = 0; i < seeds(200, 12); i++) {
       const s = brutal(i, null, 0x9393), sc = solve(s, stubMeasure).scene;
       ds.add(brutalDialectOf(s));
       for (const salt of [1, 2, 3]) {
@@ -116,10 +117,10 @@ describe('9.3 with the dialect unpinned', () => {
       }
     }
     expect([...ds].sort()).toEqual([...DIALECTS].sort());
-    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(120), variants: 'cycle' });
+    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(120, 2), variants: 'cycle' });
     expect(r.failures.slice(0, 3)).toEqual([]);
     for (const d of NEW) {
-      const q = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(60), variants: 'cycle', pick: { dialect: d } });
+      const q = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(60, 1), variants: 'cycle', pick: { dialect: d } });
       expect(q.failures.slice(0, 3), d).toEqual([]);
     }
   }, 900000);

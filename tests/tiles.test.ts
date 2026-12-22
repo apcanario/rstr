@@ -36,7 +36,7 @@ import { apply } from '../src/engine/controls';
 import { NO_LOCKS, shuffle, withStyle, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, withPhoto as stateWithPhoto } from '../src/app/state';
 import { Raster } from './raster';
 import { PAIRINGS } from '../src/data/pairings';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 const T = (s: Partial<Spec> = {}, seeds?: Partial<Spec['seeds']>): Spec => ({ ...defaultSpec(seeds), style: 'tiles', ...s });
 const sceneOf = (s: Spec) => solve(s, stubMeasure).scene;
@@ -266,7 +266,7 @@ describe('Tiles: module counts (spec 3, 8.12)', () => {
 
 describe('Tiles: the variety tests of 8.12', () => {
   test('60 shuffles with no repeat in 20 windows per format; 300 shuffles draw every layout, graphic, palette and pairing; no layout over 25%', () => {
-    for (const f of ['1:1', '3:4', '9:16', 'A'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16', 'A'] as const, 2)) {
       // the coverage and the top layout's share are of 300 shuffles
       const v = runVariety(stubMeasure, 'tiles', f, seeds(300, 60));
       if (!FULL) expect(v.repeats60, f).toBe(0);
@@ -297,10 +297,12 @@ describe('Tiles: the photo (spec 8.9, 8.12)', () => {
   });
   test('the drawn photo takes the tile treatment about six rolls in ten, else halftone, threshold or dither, in its tile\'s two colours', () => {
     const n: Record<string, number> = {};
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < seeds(300, 60); i++) {
       const s = withPhoto(T({ format: '3:4' }, seedSet(i))), sc = sceneOf(s), g = sc.items.find((x): x is GraphicItem => x.kind === 'graphic' && x.name === 'photo')!;
       n[String(g.params.treat)] = (n[String(g.params.treat)] ?? 0) + 1;
     }
+    // shares of 300 designs
+    if (!FULL) return;
     expect(Object.keys(n).sort()).toEqual(['dither', 'halftone', 'threshold', 'tile']);
     expect(n.tile / 300).toBeGreaterThan(0.5);
     expect(n.tile / 300).toBeLessThan(0.7);
@@ -430,7 +432,7 @@ describe('review R38: sizes, logo, graphics whole, treatments by hand', () => {
   test('S1: every figure value at 120 px or more, or the figure set as a list; every statement at its level\'s least size or more; else the layer is flagged', () => {
     let figs = 0, asList = 0, sts = 0;
     const bad: string[] = [];
-    for (const s of specs({ styles: ['tiles'], n: seeds(60, 14), variants: 'cycle', layers: true })) {
+    for (const s of specs({ styles: ['tiles'], n: seeds(60, 32), variants: 'cycle', layers: true })) {
       const sc = sceneOf(s);
       for (const [ti, t] of (sc.tiles ?? []).entries()) {
         const L = s.text.find((l) => l.id === t.lid);

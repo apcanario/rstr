@@ -26,7 +26,7 @@ import { COPY_LAYOUTS, ICE_LAYOUTS } from '../src/engine/parts/layout/pomo';
 import { PALETTES } from '../src/data/palettes';
 import { formOf } from '../src/data/palettes/types';
 import type { GraphicItem, Scene } from '../src/engine/scene';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 const PORTRAIT = 'test-portrait', LANDSCAPE = 'test-landscape';
 beforeAll(() => {
@@ -82,9 +82,9 @@ describe('every treatment is deterministic (spec 8.9, R15 Done when)', () => {
 describe('duotone and posterise use only palette colours (spec 8.9, R15 Done when)', () => {
   test('duotone: its two colours are palette colours, and every pixel lies between them', () => {
     let n = 0;
-    for (const style of STYLE_IDS) for (const p of PALETTES[style]) for (const mode of ['light', 'dark'] as const) {
+    for (const style of STYLE_IDS) for (const p of some(PALETTES[style], 5, STYLE_IDS.indexOf(style))) for (const mode of ['light', 'dark'] as const) {
       const P = formOf(p, mode), pal = paletteColours(P).map((c) => c.hex.toLowerCase());
-      for (let g = 0; g < 3; g++) {
+      for (let g = 0; g < seeds(3, 1); g++) {
         const s = withTreat({ ...defaultSpec({ graphic: 500 + g }), style, mode, pick: { ...defaultSpec().pick, palette: p.id } }, 'duotone');
         const it = treated(s), cols = treatColours(it);
         expect(cols.length).toBe(2);
@@ -107,9 +107,9 @@ describe('duotone and posterise use only palette colours (spec 8.9, R15 Done whe
   });
   test('posterise: three to five palette colours (as many as the palette has), and every pixel is one of them', () => {
     let n = 0;
-    for (const style of STYLE_IDS) for (const p of PALETTES[style]) for (const mode of ['light', 'dark'] as const) {
+    for (const style of STYLE_IDS) for (const p of some(PALETTES[style], 5, STYLE_IDS.indexOf(style))) for (const mode of ['light', 'dark'] as const) {
       const P = formOf(p, mode), pal = paletteColours(P).map((c) => c.hex.toLowerCase());
-      for (const levels of [undefined, 3, 4, 5]) {
+      for (const levels of some([undefined, 3, 4, 5], 2, PALETTES[style].indexOf(p))) {
         const s0 = withTreat({ ...defaultSpec({ graphic: 77 }), style, mode, pick: { ...defaultSpec().pick, palette: p.id } }, 'posterise');
         const s = levels ? { ...s0, params: { 'photo.levels': levels } } : s0;
         const it = treated(s), cols = treatColours(it);
@@ -170,11 +170,11 @@ describe('duotone takes an accent where one pairs at 3:1 (review R15 M1)', () =>
   test('the stream\'s duotone pair has an accent in it wherever the palette has such a pair; by hand any pair', () => {
     const NEUTRAL = ['ground', 'ink', 'paper', 'toner', 'window', 'windowInk'];
     let withAccent = 0;
-    for (const style of STYLE_IDS) for (const p of PALETTES[style]) for (const mode of ['light', 'dark'] as const) {
+    for (const style of STYLE_IDS) for (const p of some(PALETTES[style], 5, STYLE_IDS.indexOf(style))) for (const mode of ['light', 'dark'] as const) {
       const P = formOf(p, mode), all = treatPairs(P), acc = duoPairs(P);
       const hasAcc = all.some((id) => id.split('+').some((r) => !NEUTRAL.includes(r)));
       for (const id of acc) expect(all).toContain(id);
-      for (let g = 0; g < 6; g++) {
+      for (let g = 0; g < seeds(6, 2); g++) {
         const s = withTreat({ ...defaultSpec({ graphic: 700 + g }), style, mode, pick: { ...defaultSpec().pick, palette: p.id } }, 'duotone');
         const duo = String(treated(s).params.duo);
         expect(acc).toContain(duo);
@@ -207,14 +207,14 @@ describe('picked by the graphic stream from the style\'s list, or by hand (spec 
   });
   test('Postmodern draws from its dialect\'s list', () => {
     const G = STYLES.pomo.parts.graphics;
-    for (const d of ['icecream', 'photocopy'] as const) for (let i = 0; i < 40; i++) {
+    for (const d of ['icecream', 'photocopy'] as const) for (let i = 0; i < seeds(40, 10); i++) {
       const s: Spec = { ...withTreat({ ...defaultSpec({ graphic: 900 + i, layout: 50 + i }), style: 'pomo' }, null), pick: { ...defaultSpec().pick, dialect: d } };
       expect(G.treatmentsOf![d]!.allow).toContain(treated(s).params.treat);
     }
   });
   test('Postmodern unpinned: every scene\'s treatment is in the list of the dialect it drew (review R15 M4)', () => {
     const G = STYLES.pomo.parts.graphics, seen = new Set<string>();
-    for (let i = 0; i < seeds(80, 40); i++) {
+    for (let i = 0; i < seeds(80, 20); i++) {
       const s = withTreat({ ...defaultSpec({ graphic: 1900 + i * 31, layout: 2900 + i * 17 }), style: 'pomo' }, null);
       const sc = solve(s, stubMeasure).scene, d = COPY_LAYOUTS.includes(sc.frame) ? 'photocopy' : 'icecream';
       if (d === 'icecream') expect(ICE_LAYOUTS).toContain(sc.frame);

@@ -26,7 +26,7 @@ import { contrast } from '../src/engine/colour';
 import { caseOf } from '../src/engine/parts/type/swiss';
 import { FORMAT_LIST } from '../src/engine/formats';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
-import { floor, FULL, seeds } from './tier';
+import { floor, FULL, seeds, some } from './tier';
 
 beforeAll(() => { registerPhoto(testPhoto('test-portrait', 3000, 4000, 7)); });
 
@@ -319,7 +319,7 @@ describe('Zurich: layouts, graphics, palettes, case (spec 8.1, 5)', () => {
     expect(SWISS_GRAPHICS).toHaveLength(27);
     expect(SWISS_GRAPHICS).toContain('arrow');
     expect(PALETTES.swiss).toHaveLength(14);
-    for (const f of ['1:1', '3:4', '9:16'] as const) {
+    for (const f of some(['1:1', '3:4', '9:16'] as const, 3)) {
       const v = runVariety(stubMeasure, 'swiss', f, seeds(300, 60));
       expect(v.repeats60, f).toBe(0);
       // the coverage and the shares are of 300 shuffles

@@ -212,7 +212,7 @@ describe('Layout lock holds the photo (spec 8.9, Carried R12 from R17)', () => {
     let n = 0;
     const seq = [11, 23, 37, 41, 53, 67, 79, 83, 97];
     // (not Tiles, R38: its photo has no role; its tile and scale are the layout seed's alone, spec 8.12)
-    for (const style of STYLE_IDS_ALL.filter((x) => x !== 'tiles')) for (let i = 0; i < 40; i++) {
+    for (const style of STYLE_IDS_ALL.filter((x) => x !== 'tiles')) for (let i = 0; i < seeds(40, 6); i++) {
       const s0 = defaultSpec(seedSet(i));
       const s: Spec = { ...s0, style, format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4], photo: { id: 'lock-photo', treatment: null, place: { crop: 5 } } };
       const g0 = photoOf(s)!;
@@ -227,7 +227,7 @@ describe('Layout lock holds the photo (spec 8.9, Carried R12 from R17)', () => {
       expect([g1.params.role, g1.params.scale]).toEqual([g0.params.role, g0.params.scale]);
       n++;
     }
-    expect(n).toBe(40 * STYLE_IDS_ALL.filter((x) => x !== 'tiles').length);
+    expect(n).toBe(seeds(40, 6) * STYLE_IDS_ALL.filter((x) => x !== 'tiles').length);
     // unlocked, Shuffle clears the pinned role with the rest of the place
     const s = { ...defaultSpec(seedSet(1)), photo: { id: 'lock-photo', treatment: null, place: { role: 'disc' as const, crop: 3 } } };
     expect(shuffle(s, NO_LOCKS).photo?.place).toBeNull();
