@@ -8,6 +8,7 @@ summary = "A four-style poster app with photo and A3 export."
 status = "building"
 started = 2026-11-23
 updated = 2026-12-11
+last_read = "7171fbac8896cce1e590b8d71b94751554e40ee4"
 
 [links]
 live = "https://apcanario.github.io/rstr/"

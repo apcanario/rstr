@@ -1,0 +1,8 @@
+# Proposed lines for portfolio/facts-allow.txt, which is Pedro's file. Nothing here is in force. First run of case-refresh, 2026-12-22.
+# Each item stands in case.toml today, in text that no proposal changes, and no row of the ledger holds it.
+# The three names are in [role].stack, which no page shows: AGENTS.md, Stack, and package.json have them.
+TypeScript
+Preact
+GitHub Pages
+# "I named it three minutes after that": the prototype at 18:54, the name at 18:57 (portfolio/notes.md, 2026-11-23). A difference of two times, not a row.
+three minutes

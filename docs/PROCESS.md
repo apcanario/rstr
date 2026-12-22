@@ -32,6 +32,21 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 22 Dec 2026 · Restructure run, step PF2 (the case study against the record) · chat 1 of 1
+- Started from: a prompt written by another session of the same run (the conductor), not typed by Pedro. It quotes Pedro, 22 Dec 2026, verbatim: "All of this using the new text process". No starter, no `Notes:` line.
+- Main chat model: Opus 5.6 (claude-opus-5-6).
+- Rows: no product row. R34 not started.
+- Agents, all fresh, on the main chat's model: verifier 1 (every number right; claims of items 3, 4, 6, 10, 12 and 16 blocked); voice reviewer (3 must fix, 10 could fix); three privacy readers of the ledger (no clear hit; borderline rows left out); stranger (five answers, no private thing found); verifier 2 (15 pass, 4 blocked in part; items 3, 11, 12 and 13 read again after the repair).
+- Reviews: none of the app.
+- Scripts: `ledger.py`, `factgate.py`, the portfolio's `check.py` and `build.py`: results in the changelog. `check`, `smoke`, `sheet`: not run.
+- Failures: (1) the first draft put `case.md` at 275 words, over the limit of 250; cut. (2) The first site build was stopped by a time limit of 58 s and run again in the background. (3) The voice check script and the voice file of the text process could not be used: they need a private repo that this session did not attach.
+- Choices taken without asking: see the changelog entry PF2.
+- Human input during the chat: none.
+- Stopped: finished the step; the pull request waits.
+- Commits: on branch `restructure/PF2`; the pull request holds the list.
+- Usage: not visible.
+- Carried out of this chat: nothing.
+
 ### 22 Dec 2026 · Restructure run, steps D5 and P12 (the rule files, the shared pipeline) · chat 1 of 1
 - Started from: a prompt written by another session of the same run (the conductor), not typed by Pedro. It quotes Pedro, 22 Dec 2026, verbatim: "let's have a working pipeline first! that is propagated to all repos in the same way, with no drift, with the best scripts, skills and processes" and "Rstr is done and open, you can do whatever you need". No starter, no `Notes:` line.
 - Main chat model: Opus 5.6 (claude-opus-5-6). Started 14:41 UTC by the container's clock.
