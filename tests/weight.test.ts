@@ -9,6 +9,7 @@ import { facetOfParam } from '../src/engine/controls';
 import { defaultSpec, type Spec } from '../src/engine/spec';
 import type { TextItem } from '../src/engine/scene';
 import { FORMAT_LIST } from '../src/engine/formats';
+import { seeds } from './tier';
 
 const swiss = (pairing: string, w?: number): Spec => {
   const s = defaultSpec(seedSet(3));
@@ -85,7 +86,7 @@ describe('type.weight (spec 10.3, R21)', () => {
     expect(titleOf(s).font.weight).toBe(100);
   });
   test('9.2 at every weight offered, every format, every Swiss pairing that offers it, every text variant, light and dark (stub measure; 12 seed sets)', () => {
-    const n = 12, rs = runWeights(stubMeasure, { style: 'swiss', n });
+    const n = seeds(12, 1), rs = runWeights(stubMeasure, { style: 'swiss', n });
     expect(rs.map((r) => r.weight)).toEqual([100, 200, 300, 400, 500, 600, 700, 800, 900]);
     for (const r of rs) {
       expect(r.count, String(r.weight)).toBe(n * FORMAT_LIST.length * textVariants().length * 2);

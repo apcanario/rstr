@@ -47,7 +47,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   for (const style of STYLE_IDS) {
     test(`${style}: every control shown for a design changes that design for at least one of its values; ids are unique`, () => {
       const seen = new Set<string>(), dead: string[] = [];
-      for (const s of some(wider(style), 7, STYLE_IDS.indexOf(style))) {
+      for (const s of some(wider(style), 13, STYLE_IDS.indexOf(style))) {
         const sc = sceneOf(s), a = advancedOf(s, sc, sceneOf), list = allControls(a);
         expect(new Set(list.map((c) => c.id)).size, show(s, 'duplicate control ids')).toBe(list.length);
         const s0 = sig(s, sc);
@@ -83,7 +83,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       // graphic in: three more seed sets so the second graphic's stepper is read where one is drawn
       // (R27: in Heavy, the dialect that cuts graphics in; unpinned, the layout seed draws Raw or Neo for some)
       const more = style === 'brutal' ? [...specs({ styles: [style], start: 3, n: 3, variants: 'cycle', marks: 'light', finish: 'grain', pick: { dialect: 'heavy' } })] : [];
-      for (const s of some([...base(style, 3), ...more, ...perLayout(style)], 7, STYLE_IDS.indexOf(style))) {
+      for (const s of some([...base(style, 3), ...more, ...perLayout(style)], 13, STYLE_IDS.indexOf(style))) {
         const sc = sceneOf(s), s0 = sig(s, sc);
         for (const c of allControls(advancedOf(s, sc))) {
           // a stepper: a choice longer than a row of segments (App.tsx SEG_MAX 4), unset
@@ -140,13 +140,13 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
   for (const style of STYLE_IDS) {
     test(`${style}: every value a non-library control writes still passes 9.2 without falling back, in every layout (the library ends: graphics.test.ts)`, () => {
       const falls: string[] = [];
-      for (const s of some(wide(style), 7, STYLE_IDS.indexOf(style))) {
+      for (const s of some(wide(style), 11, STYLE_IDS.indexOf(style))) {
         const sc0 = sceneOf(s);
-        for (const c of allControls(advancedOf(s, sc0))) {
+        for (const [k, c] of allControls(advancedOf(s, sc0)).entries()) {
           if (c.where.at === 'params' && c.where.key.startsWith('g.') && c.kind === 'range') continue;
           // the Elements switches have their own run (tests/elements.test.ts)
           if (c.where.at === 'element') continue;
-          for (const v of valuesOf(c)) {
+          for (const v of some(valuesOf(c), 3, k)) {
             const t = apply(s, c, v), sc = sceneOf(t);
             // the Paper edge off waives rule 4 for the title words (spec 8.2): the waiver is on the items
             expect(check(sc), show(t, `${c.id} = ${v}`)).toEqual([]);

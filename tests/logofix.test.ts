@@ -45,7 +45,7 @@ describe('9.3 with a logo (review R31 E1)', () => {
       let moved = 0, count = 0, gmoved = 0;
       const per: string[] = [];
       for (const place of [null, 'corner', 'footer'] as const) {
-        const r = runIndependence(stubMeasure, { styles: [style], n: seeds(12, 2), variants: 'cycle', logo: L({ place }) });
+        const r = runIndependence(stubMeasure, { styles: [style], n: seeds(12, 1), variants: 'cycle', logo: L({ place }) });
         // the colour seed and the mode move no box, the graphic seed no text box; the type seed moves no graphic but the logo
         const f = r.failures.filter((x) => x.facet !== 'type moved the logo');
         expect(f, `${place ?? 'auto'}\n${show(f)}`).toEqual([]);
@@ -53,7 +53,7 @@ describe('9.3 with a logo (review R31 E1)', () => {
         count += r.count;
         per.push(`${place ?? 'auto'} ${r.failures.length - f.length}/${r.count}`);
         // the graphic seed moves no logo: Layout locked holds it (spec 8.10: it moves with the layout seed)
-        for (const s of specs({ styles: [style], n: seeds(12, 2), variants: 'cycle', logo: L({ place }) })) {
+        for (const s of specs({ styles: [style], n: seeds(12, 1), variants: 'cycle', logo: L({ place }) })) {
           const v = structuredClone(s);
           v.seeds.graphic = mix(v.seeds.graphic, 77);
           const a = logoItem(solve(s, stubMeasure).scene), b = logoItem(solve(v, stubMeasure).scene);

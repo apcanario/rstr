@@ -70,14 +70,16 @@ describe('9.2 with a test photo, every style, format and role (spec 9.4)', () =>
   for (const style of STYLE_IDS) {
     test(style, () => {
       let count = 0, fallbacks = 0;
-      for (const role of PHOTO_ROLES) for (const id of [PORTRAIT, LANDSCAPE]) {
+      for (const [k, role] of PHOTO_ROLES.entries()) for (const id of some([PORTRAIT, LANDSCAPE], 2, k)) {
+        // at small one photo a role, in two formats of the four
+        const formats = some(FORMAT_LIST, 2, k + STYLE_IDS.indexOf(style));
         // seven seed sets: each of the seven text variants once per role and photo (review R14 S2: each slot alone too)
-        const r = runInvariants(stubMeasure, { styles: [style], n: 7, variants: 'cycle', photo: withRole(id, role) });
+        const r = runInvariants(stubMeasure, { styles: [style], formats, n: 7, variants: 'cycle', photo: withRole(id, role) });
         count += r.count;
         fallbacks += r.fallbacks;
         expect(r.failures.map((f) => [role, id, f.failures[0], JSON.stringify(f.spec)]), `${style} ${role} ${id}`).toEqual([]);
       }
-      expect(count).toBe(5 * 2 * FORMAT_LIST.length * 2 * 7);
+      expect(count).toBe(5 * seeds(2, 1) * seeds(FORMAT_LIST.length, 2) * 2 * 7);
       expect(fallbacks, `${style}: fallbacks with a photo`).toBe(0);
     }, 480000);
   }

@@ -23,8 +23,8 @@ const PICKED_FALLBACKS: Record<StyleId, number> = { swiss: 0, pomo: 0, brutal: 0
 describe('9.2 on the stub measure, every style x format x mode, every text variant on every seed set', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 10 });
-      expect(r.count).toBe(10 * textVariants().length * FORMAT_LIST.length * 2);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(10, 2) });
+      expect(r.count).toBe(seeds(10, 2) * textVariants().length * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
     });
@@ -34,8 +34,8 @@ describe('9.2 on the stub measure, every style x format x mode, every text varia
 describe('9.2 with every value of pick.layout and pick.motif', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 9, picks: 'each', variants: 'cycle' });
-      expect(r.count).toBe(picksOf(style).length * 9 * FORMAT_LIST.length * 2);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(9, 1), picks: 'each', variants: 'cycle' });
+      expect(r.count).toBe(picksOf(style).length * seeds(9, 1) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBeLessThanOrEqual(PICKED_FALLBACKS[style]);
     });
@@ -57,8 +57,8 @@ describe('9.2 with every value of pick.layout and pick.motif', () => {
 describe('9.2 with every palette picked, in both modes', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runInvariants(stubMeasure, { styles: [style], n: 9, palettes: true, variants: 'cycle' });
-      expect(r.count).toBe(PALETTES[style].length * 9 * FORMAT_LIST.length * 2);
+      const r = runInvariants(stubMeasure, { styles: [style], n: seeds(9, 1), palettes: true, variants: 'cycle' });
+      expect(r.count).toBe(PALETTES[style].length * seeds(9, 1) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       expect(r.fallbacks, showFb(r)).toBe(0);
     });
@@ -73,8 +73,8 @@ describe('9.2 with every palette picked, in both modes', () => {
 describe('9.3 stream independence on the stub measure, light and dark', () => {
   for (const style of STYLE_IDS) {
     test(style, () => {
-      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(30), variants: 'cycle' });
-      expect(r.count).toBe(seeds(30) * FORMAT_LIST.length * 2);
+      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(30, 3), variants: 'cycle' });
+      expect(r.count).toBe(seeds(30, 3) * FORMAT_LIST.length * 2);
       expect(r.failures, show(r.failures)).toEqual([]);
       const p = runIndependence(stubMeasure, { styles: [style], n: 6, picks: 'each', variants: 'cycle' });
       expect(p.failures, show(p.failures)).toEqual([]);
@@ -103,7 +103,7 @@ describe('9.3 with a test photo in every role, and unpinned (review R12 E1)', ()
       let moved = 0, count = 0;
       for (const role of [null, ...PHOTO_ROLES]) {
         const photo = { id: 'proof-photo', treatment: null, place: role ? { role } : null };
-        const r = runIndependence(stubMeasure, { styles: [style], n: role ? 4 : 12, variants: 'cycle', photo });
+        const r = runIndependence(stubMeasure, { styles: [style], n: seeds(role ? 4 : 12, 1), variants: 'cycle', photo });
         // the colour seed, the graphic seed and the mode: the photo's place is chosen over every form, so none moves
         // it; the type seed moves no graphic but the photo (review bundle 6 M2: 'type moved a graphic' fails here)
         const f = r.failures.filter((x) => x.facet !== 'type moved the photo');
@@ -127,7 +127,7 @@ describe('9.3 type seed over the real pairings (review R1 M2): the type seed mov
   for (const style of STYLE_IDS) {
     test(style, () => {
       expect(PAIRINGS[style].length).toBeGreaterThan(1);
-      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(20), variants: 'cycle' });
+      const r = runIndependence(stubMeasure, { styles: [style], n: seeds(20, 3), variants: 'cycle' });
       expect(r.failures, show(r.failures)).toEqual([]);
       // the test means something only if the type seed did change the pairing and moved text for some specs
       expect(r.typeMoved).toBeGreaterThan(floor(10));

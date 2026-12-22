@@ -38,7 +38,7 @@ function recorder(w: number, h: number): { ctx: Ctx; texts: string[] } {
 
 describe('marks (spec 7.2)', () => {
   test('off adds nothing: the Scene is the one drawn before marks existed', () => {
-    for (const s of specs({ n: 6, variants: 'cycle' })) expect(marksOf(solve(s, stubMeasure).scene)).toHaveLength(0);
+    for (const s of specs({ n: seeds(6, 2), variants: 'cycle' })) expect(marksOf(solve(s, stubMeasure).scene)).toHaveLength(0);
   });
 
   for (const level of ['light', 'full'] as const) {
@@ -87,7 +87,7 @@ describe('marks (spec 7.2)', () => {
 
   test('full adds the containers: info in a chamfered card under the info text, an underline bar under the title', () => {
     let cards = 0, bars = 0, n = 0;
-    for (const s of specs({ n: seeds(40), variants: 'cycle', marks: 'full', modes: ['light'] })) {
+    for (const s of specs({ n: seeds(40, 3), variants: 'cycle', marks: 'full', modes: ['light'] })) {
       n++;
       const sc = solve(s, stubMeasure).scene;
       const card = marksOf(sc).find((g) => g.params.kind === 'card');
@@ -130,7 +130,7 @@ describe('marks (spec 7.2)', () => {
 
   test('micro labels say only what the spec holds (a list of allowed sources)', () => {
     let labels = 0;
-    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30), variants: 'cycle', marks: level })) {
+    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30, 3), variants: 'cycle', marks: level })) {
       const sc = solve(s, stubMeasure).scene;
       for (const l of labelsOf(sc, s)) {
         labels++;
@@ -145,7 +145,7 @@ describe('marks (spec 7.2)', () => {
 
   test('what the marks draw as text is only labels of allowed sources (a recording context, review R7 M2)', () => {
     let strings = 0;
-    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30), variants: 'cycle', marks: level })) {
+    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30, 3), variants: 'cycle', marks: level })) {
       const sc = solve(s, stubMeasure).scene, rec = recorder(sc.w, sc.h);
       paint(rec.ctx, sc, null, { only: (i) => i.kind === 'graphic' && i.layer === 'mark', noGround: true });
       const parts = new Set(LABEL_SOURCES.map((src) => labelOf([src], s, sc.palette)));
@@ -224,13 +224,13 @@ describe('marks (spec 7.2)', () => {
 
   test('9.3 with marks: the colour seed and the mode move no mark; the graphic seed no text box', () => {
     for (const level of ['light', 'full'] as const) {
-      const r = runIndependence(stubMeasure, { n: 6, variants: 'cycle', marks: level });
+      const r = runIndependence(stubMeasure, { n: seeds(6, 1), variants: 'cycle', marks: level });
       expect(r.failures.map((f) => show(f.spec, f.facet))).toEqual([]);
     }
   }, 120000);
 
   test('the same spec gives the same marks', () => {
-    for (const s of specs({ n: 4, variants: 'cycle', marks: 'full' })) {
+    for (const s of specs({ n: seeds(4, 1), variants: 'cycle', marks: 'full' })) {
       expect(JSON.stringify(solve(s, stubMeasure).scene)).toBe(JSON.stringify(solve(structuredClone(s), stubMeasure).scene));
     }
   });

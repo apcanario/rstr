@@ -366,9 +366,9 @@ describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form,
     const low: string[] = [];
     let n = 0, eq = 0;
     for (const name of ALL) {
-      const cs = cases(name);
-      // at small a graphic meets every seventh palette, from another start each, so the run still meets them all
-      for (const pal of some(PALETTES.swiss, 7, ALL.indexOf(name))) for (const mode of ['light', 'dark'] as const) {
+      const cs = some(cases(name), 5, ALL.indexOf(name));
+      // at small a graphic meets one palette and every fifth case, from another start each
+      for (const pal of some(PALETTES.swiss, 14, ALL.indexOf(name))) for (const mode of ['light', 'dark'] as const) {
         const F = formOf(pal, mode);
         for (const plate of [...new Set([F.ground, F.ink, F.accent, fieldColour(F)])]) {
           const C2 = coloursOnHex(F, plate), ref = { ...C2, a: distinct(C2.ink, C2.bg) };

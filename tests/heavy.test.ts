@@ -471,10 +471,10 @@ const bad = (it: Item): string | null => {
 describe('R26: 9.3 with the new layouts and fills', () => {
   test('the colour seed moves no box, the type seed no graphic, in wall, repeat, cells and cropped with every fill', () => {
     for (const layout of ['wall', 'repeat', 'cells', 'cropped']) for (const fill of ['solid', 'outline', 'split']) {
-      const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(12, 2), variants: 'cycle', pick: { layout }, params: { 'type.fill': fill } });
+      const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(12, 1), variants: 'cycle', pick: { layout }, params: { 'type.fill': fill } });
       expect(r.failures.map((f) => f.facet + ' ' + JSON.stringify(f.spec.seeds)), `${layout} ${fill}`).toEqual([]);
     }
-    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(40), variants: 'cycle' });
+    const r = runIndependence(stubMeasure, { styles: ['brutal'], n: seeds(40, 2), variants: 'cycle' });
     expect(r.failures.length).toBe(0);
   }, 240000);
 });

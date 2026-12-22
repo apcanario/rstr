@@ -88,12 +88,13 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
       // a parameter's ends as the style draws it: its own range where it draws less than the library (review R22 S2)
       const own = STYLES[style].parts.graphics.ranges ?? {};
       for (const name of uses) for (const [k, R0] of Object.entries(GRAPHICS[name].params)) for (const v of own[name]?.[k] ?? [R0.min, R0.max]) {
-        // at small one format an end, the next format for the next end
-        const formats = some(FORMAT_LIST, 4, ends++);
+        // at small one design in each mode an end: the next format, and a title of one, three or eight words, for the next end
+        const formats = some(FORMAT_LIST, 4, ends), o = FULL ? { n: 2, start: 40 } : { n: 1, start: 42 + (ends % 3), variants: 'cycle' as const };
+        ends++;
         const pick = pickForGraphic(style, name);
         let reached = 0, absent = 0, n = 0, fallbacks = 0;
         const fails: unknown[] = [];
-        for (const s of specs({ styles: [style], n: seeds(2, 1), formats, start: 40, params: { [paramKey(name, k)]: v, 'graphics.cut': 2 }, pick })) {
+        for (const s of specs({ styles: [style], ...o, formats, params: { [paramKey(name, k)]: v, 'graphics.cut': 2 }, pick })) {
           n++;
           const sc = solve(s, stubMeasure).scene;
           if (sc.layout === 'fallback') fallbacks++;
@@ -110,7 +111,7 @@ describe('9.2 with every graphic parameter at both ends of its range, per style'
         expect(reached, label + ': Scenes with the graphic but not the value').toBe(n - absent);
         expect(absent, label + ': never placed').toBeLessThan(n);
         if (absent) missing.push(`${name}.${k}=${v}: ${absent}/${n}`);
-        expect(n).toBe(seeds(2, 1) * formats.length * 2 * textVariants().length);
+        expect(n).toBe(o.n * formats.length * 2 * seeds(textVariants().length, 1));
       }
       // every style places its graphic (Brutalist's band too since R8: a picked motif takes the small title)
       expect(missing, style).toEqual([]);
@@ -188,7 +189,7 @@ describe('the variety tests of spec 8.0', () => {
     const bases = (['1:1', '3:4', '9:16'] as const).map((f) => varietyBase(f));
     expect(new Set(bases).size).toBe(3);
     // the raw windows differ by format (before R9's fix the three runs drew the same 60 keys)
-    const w = (['1:1', '3:4', '9:16'] as const).map((f) => JSON.stringify(varietyWindows(stubMeasure, 'vapor', f, seeds(5, 1), true)));
+    const w = (['1:1', '3:4', '9:16'] as const).map((f) => JSON.stringify(varietyWindows(stubMeasure, 'vapor', f, 5, true)));
     expect(new Set(w).size, w.join(' ')).toBeGreaterThan(1);
   }, 120000);
   test('Vaporwave\'s own spread, without the guard: about 1.5 repeats in 60 or fewer on average over 20 windows (review R9 S1, measured)', () => {
@@ -204,7 +205,7 @@ describe('the variety tests of spec 8.0', () => {
     expect(freshDraw(() => seq[i++], (x) => x, ['a'])).toEqual({ value: 'b', key: 'b' });
     expect(freshDraw(() => 'a', (x) => x, ['a'], 3).key).toBe('a');
     let r: string[] = [];
-    for (let k = 0; k < seeds(100, 40); k++) r = pushRecent(r, String(k));
+    for (let k = 0; k < 100; k++) r = pushRecent(r, String(k));
     expect(r.length).toBe(VARIETY_WINDOW - 1);
     expect(r[r.length - 1]).toBe('99');
   });
