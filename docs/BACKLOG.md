@@ -563,6 +563,8 @@ Minutes: 4
 
 **Retouch (from R32).** 17 Dec 2026, found by the R32 builder, reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Brutalist Raw `clash` always sets its title across, so the Layout tab's Vertical control does nothing there; and a layout with no room for columns in its first 10 candidates sets the title across too (177 to 193 of 200 designs are vertical in the vertical runs). (2) Postmodern `pm-rubikmono-cormorant` breaks "新し/い季/節が/始ま/る": legal under 8.11, clumsy; the `chunksOf` steps are not covered by the softer breaks of review R32 M1. (3) Swiss vertical 2 x 2 columns and Swiss small kana are unchanged by review R32 M2 and M9 (they apply to Brutalist columns only); `sw-inter-tight` "の東/夜京" on `shots/japanese.jpg`. (4) The four Japanese families' css2 names are not checked against Google's servers: part of Carried R3 and H3 (the smoke `fonts` part reports 1 online check SKIPPED). Pedro to say from `shots/japanese.jpg` and the phone whether they matter; fix with his Notes.
 
+Point (4) is done, 22 Dec 2026 (step P12): the css2 check covers the Japanese families, 0 problems.
+
 Section: Carried
 
 #### For Pedro
@@ -688,30 +690,6 @@ Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Text: type �
 Paste: Wrong voice: <...>. Vertical: <reads or not>. On its side: <fine or never> (send it in a chat on apcanario/rstr)
 You see: The Japanese title, across or in columns.
 Minutes: 10
-
-### 051-h3-run-the-online-type-checks · H3. Run the online type checks (S · needs Pedro)
-
-**H3. Run the online type checks.** (Once R21 has landed, only the two Google-only checks of Carried R3 are left for this.) Where Google Fonts is reachable (your computer): `npm ci`, `npm run smoke`, `python3 tools/fetch_fonts.py --check`, `npm run sheet`; report the output or send it as `Notes:`. Detail in Carried R3. Open until done.
-
-Section: By hand (Pedro)
-
-The commands below run the one smoke part that holds the online check (`fonts`), not the whole smoke of the text above: the whole takes hours (step B4).
-
-#### For Pedro
-Device: laptop
-App: Terminal (Git Bash on Windows), in the rstr folder
-Button: Paste, then Enter
-Paste:
-```
-npm ci
-pip install -r requirements.txt
-python3 -m playwright install chromium
-python3 tools/fetch_fonts.py --check
-python3 tools/fetch_fonts.py --from npm
-GATE_TIER=small RSTR_SMOKE_PARTS=fonts npm run smoke
-```
-You see: "0 problems" from the font check, and no line "online checks SKIPPED". Send the last 20 lines in a chat on apcanario/rstr.
-Minutes: 15
 
 ### 052-h4-try-the-a3-export-on-the-phone · H4. Try the A3 export on the phone (S · needs Pedro)
 
@@ -976,12 +954,6 @@ Section: Bundle 19: mix. What to read first: `backlog/README.md`, the same headi
 ### 006-b4-the-first-nightly-run-and-the-limits-of-the-r · B4: the first nightly run and the limits of the row gate (S)
 
 **B4.** 22 Dec 2026, found by step B4 (engineering; the first chat that sees a nightly run takes it). (1) `full-nightly.yml` and the changed `pages.yml` have not run: a schedule starts only from `main`. After the merge look at the first nightly: every part's seconds against its limit (300 minutes a part, GitHub stops a job at 6 hours), and whether it is green. (2) What only the nightly sees: a fault that shows on a seed past the small counts, and every share. A row can therefore land with one; the next chat starts from the issue `Full run failed` (RUN 1). (3) A change of `package-lock.json`, `tsconfig.json` or the vite config runs all 17 parts at small, about 28 minutes of parts after 3 of unit tests on 4 cores: over ten minutes on purpose. (4) A change of `tools/smoke.py` or `tools/common.py` runs part `e1` only; the chat that changes the check of another part runs that part too (RUN 1). (5) The `app` part is the slowest at small (389 s) because it is one page tapped in order; splitting it in two parts would halve the check of a style change.
-
-Section: Carried
-
-### 008-r3-the-two-font-checks-that-need-google-s-own-se · R3: the two font checks that need Google's own servers (S · blocked by 051-h3-run-the-online-type-checks)
-
-**R3.** 28 Nov 2026 (R21 close). What is left of the old items needs Google's own servers; everything else was proved at R21 with the real font files from npm (items (1), (3), (4), (5) of the old text: every pairing passes 9.2 and 9.3 with its real fonts, no `pairings NOT LOADED` line, the vapor picked-fallback ceiling is 0 over 8,400 designs per format, every kept Brutalist face fills every line at full width with no fallback, the one-word-per-line share is in the R21 changelog entry). Left: (1) the `online checks SKIPPED` line of smoke is now one check, the used-pairing-offline check against Google itself; it must run once where fonts.googleapis.com and fonts.gstatic.com are reachable. (2) `python3 tools/fetch_fonts.py --check` must report 0 problems against the css2 API; if `Big Shoulders Display` or any other family fails, swap it for the family that replaced it as a `sources` alias in `src/data/pairings.json` (as `Archivo Expanded` is) and record the swap in the changelog; also confirm Archivo's wdth axis reaches 125 on css2 (R21 proved it only on the npm variable file). Open until H3 is done.
 
 Section: Carried
 
@@ -1302,3 +1274,37 @@ Section: Done
 **H8. Add the font-bundle step to `CLAUDE.md`.** (R21; agents may not edit `CLAUDE.md`.) Under Stack and Commands: the tools need `pip install fonttools brotli`, and `python3 tools/fetch_fonts.py --from npm` must have run once (it fills `public/fonts/gf/`; `check` fails and `smoke` and `sheet` stop with a banner without it). README "How it is built" and RUN.md section 1 already say it. The line was added to `CLAUDE.md` (Commands) by B4, 22 Dec 2026; Pedro closes this. Checked and closed 22 Dec 2026 by step D5: `AGENTS.md`, Commands, has the install line and the fetch line.
 
 Section: Done
+
+### 051-h3-run-the-online-type-checks · H3. Run the online type checks (S · closed 2026-12-22)
+
+**H3. Run the online type checks.** (Once R21 has landed, only the two Google-only checks of Carried R3 are left for this.) Where Google Fonts is reachable (your computer): `npm ci`, `npm run smoke`, `python3 tools/fetch_fonts.py --check`, `npm run sheet`; report the output or send it as `Notes:`. Detail in Carried R3. Open until done.
+
+Closed 22 Dec 2026 by step P12, with the output. `python3 tools/fetch_fonts.py --check` against the css2 API: exit 0, "114 families, 322 faces, 0 problems" (`Big Shoulders Display` ok). css2 gives Archivo at `font-stretch: 125%`. The smoke part `fonts` on GitHub Actions (check `gate` of pull request 2, run 51087385950), where Google's servers are reachable: "fonts (Google Fonts): sw-inter used once, then the font hosts cut: drawn with its own fonts from the service worker cache"; passed, nothing skipped. `npm run sheet` was not run.
+
+Section: By hand (Pedro)
+
+The commands below run the one smoke part that holds the online check (`fonts`), not the whole smoke of the text above: the whole takes hours (step B4).
+
+#### For Pedro
+Device: laptop
+App: Terminal (Git Bash on Windows), in the rstr folder
+Button: Paste, then Enter
+Paste:
+```
+npm ci
+pip install -r requirements.txt
+python3 -m playwright install chromium
+python3 tools/fetch_fonts.py --check
+python3 tools/fetch_fonts.py --from npm
+GATE_TIER=small RSTR_SMOKE_PARTS=fonts npm run smoke
+```
+You see: "0 problems" from the font check, and no line "online checks SKIPPED". Send the last 20 lines in a chat on apcanario/rstr.
+Minutes: 15
+
+### 008-r3-the-two-font-checks-that-need-google-s-own-se · R3: the two font checks that need Google's own servers (S · blocked by 051-h3-run-the-online-type-checks · closed 2026-12-22)
+
+**R3.** 28 Nov 2026 (R21 close). What is left of the old items needs Google's own servers; everything else was proved at R21 with the real font files from npm (items (1), (3), (4), (5) of the old text: every pairing passes 9.2 and 9.3 with its real fonts, no `pairings NOT LOADED` line, the vapor picked-fallback ceiling is 0 over 8,400 designs per format, every kept Brutalist face fills every line at full width with no fallback, the one-word-per-line share is in the R21 changelog entry). Left: (1) the `online checks SKIPPED` line of smoke is now one check, the used-pairing-offline check against Google itself; it must run once where fonts.googleapis.com and fonts.gstatic.com are reachable. (2) `python3 tools/fetch_fonts.py --check` must report 0 problems against the css2 API; if `Big Shoulders Display` or any other family fails, swap it for the family that replaced it as a `sources` alias in `src/data/pairings.json` (as `Archivo Expanded` is) and record the swap in the changelog; also confirm Archivo's wdth axis reaches 125 on css2 (R21 proved it only on the npm variable file). Open until H3 is done.
+
+Closed 22 Dec 2026 by step P12, with the output. `python3 tools/fetch_fonts.py --check` against the css2 API: exit 0, "114 families, 322 faces, 0 problems" (`Big Shoulders Display` ok). css2 gives Archivo at `font-stretch: 125%`. The smoke part `fonts` on GitHub Actions (check `gate` of pull request 2, run 51087385950), where Google's servers are reachable: "fonts (Google Fonts): sw-inter used once, then the font hosts cut: drawn with its own fonts from the service worker cache"; passed, nothing skipped. `npm run sheet` was not run.
+
+Section: Carried

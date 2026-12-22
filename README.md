@@ -27,7 +27,7 @@ A phone app in Simple and Advanced modes: pick a mood in Simple (row R30, below)
 
 | Bundle | What | State |
 |---|---|---|
-| 1 | Engine, colour, type, frame and Simple mode | Done: R1 to R4 and the viewer check; R3's checks against Google's own servers open (H3); the rest run with real fonts since R21 |
+| 1 | Engine, colour, type, frame and Simple mode | Done: R1 to R4 and the viewer check; R3's checks against Google's own servers passed on 22 Dec 2026 (H3); the rest run with real fonts since R21 |
 | 2 | Parts and variety, Swiss | Done: R13 (parts, variety engine) and R5 (Swiss finished) and the viewer check. Closed 24 Nov 2026 |
 | 3 | Postmodern (both dialects), finishes, marks | Done: R6 (Postmodern) and R7 (finishes, marks) closed; bundle viewer check (fix) applied. Closed 24 Nov 2026 |
 | 4 | Brutalist, Vaporwave, Advanced mode | Done: R8 (Brutalist: eight layouts, size classes, a band of 12 blunt graphics, a free strip for marks) and R9 (Vaporwave: eight layouts, six new graphics, cut-ins, a sky title that reads in every palette; Shuffle no longer repeats one of the last 59 designs) and R10 (Advanced mode: six tabs generated from each part's controls, per-design colour edit, finish strengths, marks allowed) closed; bundle viewer check applied. Closed 25 Nov 2026 (Pedro looks at Brutalist, Vaporwave and Advanced before bundle 5) |

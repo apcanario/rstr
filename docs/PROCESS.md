@@ -38,14 +38,14 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Rows: no product row. R34 not started.
 - Agents: none.
 - Reviews: none in this chat; the pull request is read by another session of the run.
-- Scripts: `adopt.py` on a scratch copy, then on the repo; a one-time script made the board (105 items, 0 of 321 lines lost); `verify.sh` OK; plans of six changes compared before and after; `dist` compared, no difference in 1603 files; a planted broken test and an edited guard file caught in a scratch clone. CIRUN `check`, `smoke` in full and `sheet`: not run.
-- Failures: (1) `adopt.py` alone read the rows R34 to R37 and R18 (headings with lists under them) as 95 separate items, one for each bullet, and the bundle table as 21 more: 220 files on the scratch copy. The board was made by hand before `adopt.py` ran on the repo. (2) `pages.yml` failed zizmor once it was read whole (rights at the top of the file, a checkout that keeps the token): both repaired. (3) A `pip install` that was only slow was stopped as if it hung; the font fetch and the first build were done again.FAILS
+- Scripts: `adopt.py` on a scratch copy, then on the repo; a one-time script made the board (105 items, 0 of 321 lines lost); `verify.sh` OK; plans of six changes compared before and after; `dist` compared, no difference in 1603 files; a planted broken test and an edited guard file caught in a scratch clone. The check `gate` on the pull request: green, 193 s: types not needed, the font tests 57 s (with the fetch), build 19 s (with Chromium), `e1` 51 s, `fonts` 40 s. `python3 tools/fetch_fonts.py --check` against Google: 114 families, 322 faces, 0 problems. `check`, `smoke` in full and `sheet`: not run.
+- Failures: (1) `adopt.py` alone read the rows R34 to R37 and R18 (headings with lists under them) as 99 separate items, one for each bullet, and the bundle table as 21 more: 220 files on the scratch copy. The board was made by hand before `adopt.py` ran on the repo. (2) `pages.yml` failed zizmor once it was read whole (rights at the top of the file, a checkout that keeps the token): both repaired. (3) A `pip install` that was only slow was stopped as if it hung; the font fetch and the first build were done again.
 - Choices taken without asking: see the changelog entries D5 and P12.
 - Human input during the chat: none.
 - Stopped: finished the steps.
 - Commits: on branch `restructure/P12`, from 22e05bc; the pull request holds the list.
 - Usage: not visible.
-- Carried out of this chat: nothing added. H8 closed.
+- Carried out of this chat: nothing added. H8, R3 and H3 closed.
 
 ### 22 Dec 2026 · Restructure run, step B4 (the row gate) · chat 1 of 1
 - Started from: a prompt written by another session of the same run (the conductor), not typed by Pedro. It quotes Pedro, 22 Dec 2026, verbatim: "Rstr is done and a open, you can do whatever you need, all repos open". Its aim, verbatim: "`npm run gate` checks one change in 10 minutes or less, and keeps what each check means." No starter, no `Notes:` line.
