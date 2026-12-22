@@ -6,6 +6,7 @@ full-size test photo read on pixels at 3x (Carried R16 from R14); and the A3 pri
 import base64, io, json, os, time
 from PIL import Image
 import psutil
+from common import few, few_of, few_step
 
 MAKE = '([s, z, b, k, lim, force]) => window.__rstr.export.make(s, z, b, k, lim || {}, force || undefined)'
 SPEC = '''([style, fmt, fin, marks, i, photo]) => { const x = window.__rstr.spec(); x.style = style; x.format = fmt; x.finish = fin;
@@ -91,7 +92,7 @@ def run(pg, fail):
         sizes = pg.evaluate('(f) => f === "A" ? ["1x", "2x", "3x", "print"] : ["1x", "2x", "3x"]', fmt)
         for zi, z in enumerate(sizes):
             for bleed in ([False, True] if z == 'print' else [False]):
-                for ki, k in enumerate(KINDS):
+                for ki, k in few_of(enumerate(KINDS), fi + zi):
                     j = fi * 7 + zi * 3 + ki
                     photo = {'id': 'test-portrait', 'treatment': None, 'place': None} if j % 3 == 0 else None
                     s = spec(pg, STYLES[j % 4], fmt, FINISHES[j % 5], ['off', 'light', 'full'][j % 3], j, photo)
@@ -124,7 +125,7 @@ def run(pg, fail):
     t1 = time.time()
     s = spec(pg, 'brutal', 'A', 'grain', 'light', 15)
     seen = []
-    for k, force in [('png', None), ('png', 'strips'), ('png', 'strips-png'), ('jpeg', None), ('jpeg', 'strips')]:
+    for k, force in few_step([('png', None), ('png', 'strips'), ('png', 'strips-png'), ('jpeg', None), ('jpeg', 'strips')], 2):
         r = pg.evaluate(MAKE, [s, 'print', True, k, None, force])
         if not r['ok']:
             fail(f'print dpi {k} {force}: {r["error"]}', s)
@@ -158,7 +159,8 @@ def run(pg, fail):
     turned['params'] = {'layout.transform': 'tilt'}
     specs.append(turned)
     nstr = restored = 0
-    for s in specs:
+    # (in the row gate every second one: the guard case at 2 and the turned photo, the last, among them)
+    for s in few_step(specs, 2):
         r = pg.evaluate('([s]) => window.__rstr.export.stripsSame(s, "3x", 512)', [s])
         nstr += 1
         restored += r['restored']
@@ -215,7 +217,7 @@ def run(pg, fail):
     # Carried R16 (from R7): marks and finishes drawn at the export size
     nsc = 0
     for i, (st, fmt, fin) in enumerate([('swiss', '3:4', 'grain'), ('brutal', '9:16', 'grunge'), ('vapor', 'A', 'grain'), ('pomo', '1:1', 'grunge')]):
-        for z in ['2x', '3x']:
+        for z in few_of(['2x', '3x'], i):
             s = spec(pg, st, fmt, fin, 'full', 20 + i)
             r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z)', [s, z])
             nsc += 1
@@ -237,8 +239,8 @@ def run(pg, fail):
     pg.evaluate('() => window.__rstr.photo.full("full-landscape", 4000, 2600, 11)')
     nfp = meas = 0
     for k, style in enumerate(STYLES):
-        for j, role in enumerate(['ground', 'box', 'disc', 'column', 'band']):
-            for t in (['colour', 'mono'] if j % 2 == 0 else ['colour']):
+        for j, role in few_of(enumerate(['ground', 'box', 'disc', 'column', 'band']), k, 2):
+            for t in few_of(['colour', 'mono'] if j % 2 == 0 else ['colour'], k):
                 s = spec(pg, style, FORMATS[(k + j) % 4], 'clean', 'off', 30 + k * 5 + j, {'id': 'full-portrait' if (k + j) % 2 else 'full-landscape', 'treatment': t, 'place': {'role': role, 'scale': 2.5, 'x': 0.5, 'y': (k + j) % 3 / 2}})
                 r = pg.evaluate('(s) => window.__rstr.photo.pixels(s, "3x")', s)
                 nfp += r['items']
@@ -247,7 +249,7 @@ def run(pg, fail):
                     fail(f'photo 3x {style} {role} {t}: {r["low"]} of {r["masked"]} text pixels over the full-size photo under spec 5 {r["lows"]}', s)
     # and the calm sky and the hills close in (as review R14 S7), so text is measured on the photo, not plated, often
     for k, style in enumerate(STYLES):
-        for i in range(3):
+        for i in range(few(3, 1)):
             for y in (0, 0.7):
                 s = spec(pg, style, FORMATS[(k + i) % 4], 'clean', 'off', 60 + k * 3 + i, {'id': 'full-landscape' if i % 2 else 'full-portrait', 'treatment': 'colour', 'place': {'role': 'ground', 'scale': 2.5, 'x': 0.5, 'y': y}})
                 r = pg.evaluate('(s) => window.__rstr.photo.pixels(s, "3x")', s)
@@ -255,7 +257,7 @@ def run(pg, fail):
                 meas += r['measured']
                 if r['low']:
                     fail(f'photo 3x calm {style}: {r["low"]} of {r["masked"]} text pixels over the full-size photo under spec 5 {r["lows"]}', s)
-    if meas < 10:
+    if meas < few(10, 1):
         fail(f'photo 3x: only {meas} text items measured over the full-size photo, want at least 10')
     # review R16 S3: the photo line at Print, the full 3000 x 4000 photo as ground at scale 2.5 in A: what the size
     # wants is the photo's cover rect at Print scale, and the photo has fewer pixels on both axes
