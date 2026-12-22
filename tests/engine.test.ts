@@ -9,6 +9,7 @@ import { mix, rng } from '../src/engine/rng';
 import type { Scene } from '../src/engine/scene';
 import { lead, slotsOf, defaultSpec, migrate, validate } from '../src/engine/spec';
 import { fit } from '../src/engine/text';
+import { FULL, seeds } from './tier';
 
 describe('seeded generator', () => {
   test('same seed, same stream; values in [0, 1)', () => {
@@ -142,7 +143,7 @@ describe('layout', () => {
     for (const style of ['swiss', 'pomo', 'brutal', 'vapor'] as const) {
       const seen = new Set<string>();
       // 120 seeds: Postmodern's eleven layouts sit in two dialects (R6)
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < seeds(120, 24); i++) {
         const s = defaultSpec({ layout: 1000 + i, colour: 8, graphic: 7, type: 6 });
         s.style = style;
         const sc = layout(s, stubMeasure);
@@ -150,7 +151,7 @@ describe('layout', () => {
         seen.add(sc.frame);
       }
       // a layout offered only in Advanced (Brutalist `cropped`, R26) is never rolled
-      expect(seen.size, style).toBe(STYLES[style].layouts.filter((l) => !STYLES[style].parts.layout.advanced?.includes(l)).length);
+      if (FULL) expect(seen.size, style).toBe(STYLES[style].layouts.filter((l) => !STYLES[style].parts.layout.advanced?.includes(l)).length);
       for (const id of STYLES[style].layouts) {
         const s = defaultSpec({ layout: 5, colour: 8, graphic: 7, type: 6 });
         s.style = style; s.pick.layout = id;

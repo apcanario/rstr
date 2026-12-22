@@ -130,7 +130,7 @@ describe('marks (spec 7.2)', () => {
 
   test('micro labels say only what the spec holds (a list of allowed sources)', () => {
     let labels = 0;
-    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30, 3), variants: 'cycle', marks: level })) {
+    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30, 1), variants: 'cycle', marks: level })) {
       const sc = solve(s, stubMeasure).scene;
       for (const l of labelsOf(sc, s)) {
         labels++;
@@ -145,7 +145,7 @@ describe('marks (spec 7.2)', () => {
 
   test('what the marks draw as text is only labels of allowed sources (a recording context, review R7 M2)', () => {
     let strings = 0;
-    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30, 3), variants: 'cycle', marks: level })) {
+    for (const level of ['light', 'full'] as const) for (const s of specs({ n: seeds(30, 1), variants: 'cycle', marks: level })) {
       const sc = solve(s, stubMeasure).scene, rec = recorder(sc.w, sc.h);
       paint(rec.ctx, sc, null, { only: (i) => i.kind === 'graphic' && i.layer === 'mark', noGround: true });
       const parts = new Set(LABEL_SOURCES.map((src) => labelOf([src], s, sc.palette)));
