@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, ubuntu-24.04]
         tier: [small]
         part: [probe]
     runs-on: ${{ matrix.os }}
@@ -35,8 +35,4 @@ jobs:
           GATE_TIER: ${{ matrix.tier }}
         run: |
           npx vite build
-          python3 tools/tmp_probe.py probe.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: probe
-          path: probe.json
+          python3 tools/tmp_probe.py compare
