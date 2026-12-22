@@ -13,7 +13,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         tier: [small]
-        part: [calls, --disable-accelerated-2d-canvas, --disable-gpu, --disable-skia-runtime-opts]
+        part: [a, b, c, d]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -35,5 +35,6 @@ jobs:
           GATE_TIER: ${{ matrix.tier }}
         run: |
           npx vite build
-          if [ "$PART" = calls ]; then python3 tools/tmp_probe.py compare; else python3 tools/tmp_acc.py "$PART"; fi
-          grep -m1 "model name" /proc/cpuinfo
+          gcc -O1 -o /tmp/cpu tools/tmp_cpu.c && /tmp/cpu
+          python3 tools/tmp_probe.py compare
+          echo "RESULT $(grep -m1 'model name' /proc/cpuinfo)"
