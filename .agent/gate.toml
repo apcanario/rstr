@@ -156,24 +156,24 @@ timeout_minutes = 300
 # "measured, for [split.seconds]". `unit` is the whole suite on one machine.
 [split.seconds]
 typecheck = 1
-unit = 491
-app = 250
+unit = 550
+app = 394
+export = 177
 e2 = 162
-export = 136
-e3 = 90
-e4 = 68
+e1 = 96
+e3 = 92
+e4 = 89
+logo = 87
+strips = 86
 bench = 67
-strips = 66
-e1 = 64
-logo = 64
-tiles = 56
-e5 = 50
-moods = 47
-fonts = 44
+moods = 65
+fonts = 59
+tiles = 57
+e5 = 54
+track = 33
+japanese = 25
 bauhaus = 23
 library = 21
-japanese = 18
-track = 16
 
 [seed]
 # nothing beside GATE_TIER=small, which gate.py sets: tests/tier.ts and tools/common.py read it

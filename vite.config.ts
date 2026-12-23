@@ -6,3 +6,4 @@ export default defineConfig({
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   test: { include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 240000 },
 } as any);
+
