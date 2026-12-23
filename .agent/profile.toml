@@ -20,6 +20,7 @@ code_lines = 48617               # docs/lean-report.md, 22 Dec 2026: 46301 non-b
 
 # What drift/ of the toolkit may not call a difference.
 [on_purpose]
+nightly = "the toolkit's run with three own things: this repo's copy of the gate, so no job needs a second repository; the font bundle, without which the bundle's tests fail; longer time limits, because one part takes more than an hour"
 release = "no release path: a web app that deploys from main; the 0.1.0 of package.json is not a version that anyone gets. The APK is in no built row yet (spec 11)"
 
 [release]
