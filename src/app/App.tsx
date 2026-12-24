@@ -463,6 +463,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   const share = async () => {
     const s = docRef.current.spec, of = JSON.stringify([s, sizes, size, bleed, kind]);
     setBusy(true);
+    setExpNote('');
     try {
       const all = made.current?.of === of ? made.current.files : await files(s);
       made.current = null;
