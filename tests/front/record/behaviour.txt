@@ -2509,6 +2509,30 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     panel says: Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · Body · Add layer · 1 · 2 -> Place · Auto · Foot · Head · Body · Add layer · 1 · 2
     focus: more=c -> nothing
 
+## text: typed on when the screen gets lower and the field goes: where the focus is
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, cff01d34 | stage: a01d4e1e:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="text"]
+    tab: mood -> text
+    lit: format=3:4 + tab=mood -> format=3:4 + chip=0 + tab=text
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Head · Slow water · Sub · Four nights of sound · Data · Where: Lisboa · When: 23 Nov · Cap · Free · 1 · 2
+    focus: nothing -> tab=text
+- focus [data-field=d]
+    focus: tab=text -> field=d
+- type "x"
+    stores rstr.app.v1  1408 letters, c5af8b4625
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, cff01d34 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 52888636
+    stage: a01d4e1e:6220800 -> 53c654fa:6220800
+    steps back: 0 -> 1
+    off: back -> -
+    panel says: Head · Slow water · Sub · Four nights of sound · Data · Where: Lisboa · When: 23 Nov · Cap · Free · 1 · 2 -> Head · Slow water · Sub · Four nights of sound · Data · Where: Lisboa · When: 23 Nov · Cap · Freex · 1 · 2
+- the screen is 390 x 640
+    lit: format=3:4 + chip=0 + tab=text -> format=3:4 + tab=text
+    panel says: Head · Slow water · Sub · Four nights of sound · Data · Where: Lisboa · When: 23 Nov · Cap · Freex · 1 · 2 -> Head · Slow water · Sub · Four nights of sound · 1/3
+    focus: field=d -> nothing
+- key Space
+- key Space
+    the levels: headline,subhead,data,caption
+
 ## keys: Logo, Photo on its page, Remove logo: where the focus is (desk)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
 - tap [data-tab="photo"]

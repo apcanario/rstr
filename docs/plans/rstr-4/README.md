@@ -43,14 +43,14 @@ Left of item 142: rows 4 and 11, with the reason in the item.
 
 ## 3. The old faults of item 149
 1. **A person's own font that is removed right after Save.** From the tap until the last file is there, the list of the fonts stays as it is (`holdOwnFonts`, `src/ownfonts.ts`): a removal, an added file and the list of another tab wait for it. The row of the font goes at once. When the app is closed in those seconds, the font stays.
-2. **A tab that starts again** has its own design, its own steps, locks and mode, from the storage of the tab (`rstr.tab.v1` in `sessionStorage`). Kept is of all tabs, as before. A new tab has the design that was written last, as before.
-3. **The focus of the keyboard.** After each drawing, when a key took its own control away or put it off, the focus goes to the same control where it is there again, else to the first one in the nearest part of the panel that is left (`src/app/keepfocus.ts`). One rule for the panel, not a name for each button. It works only after a key, not after a tap.
+2. **A tab that starts again** goes on with its own design, steps, locks and mode, from the storage of the tab (`rstr.tab.v1` in `sessionStorage`), while the tab that wrote after it is still open; and a start alone writes nothing over that one's. When it starts alone, it goes on with the design that was written last, and its own is one step back. Kept is of all tabs, as before; a new tab has what was written last, as before (`src/app/start.ts`).
+3. **The focus of the keyboard.** After each drawing, when a key took its own control away or put it off, the focus goes to the same control where it is there again, else to the first one in the nearest part of the panel that is left (`src/app/keepfocus.ts`). One rule for the panel, not a name for each button. It works only after a key, not after a tap, and never from a text field.
 
 No new word on the screen and no new look: 96 states are the same as on `main`, picture and words.
 
 ## Proof
-- `npm run front`: the record is of `7d2cdec`, with three new cases; `known.json` has three rules, one for each of them.
-- `node tests/front/own.mjs`: one new case; plants: two new. `node tests/front/tabs.mjs`: one new case; the case of the photo that only tab 2 uses is shorter, because tab 1 no longer takes that design.
+- `npm run front`: the record is of `7d2cdec`, with four new cases; `known.json` has three rules (`tools/rules.py` wrote them).
+- `node tests/front/own.mjs`: three new cases; plants: three new. `node tests/front/tabs.mjs`: three new cases; the case of the photo that only tab 2 uses is shorter, because tab 1 no longer takes that design.
 - `tests/letgo.test.ts`, `tests/aheadlogic.test.ts`.
 - Not proved by a plant: "the same control where it is there again". In each case that is known, the nearest first control is that same one.
 
@@ -63,14 +63,14 @@ From the logs of the Pages runs of `3304ced` (13 min 33 s) and `cace7ea` (stoppe
 - **The way back to about 13 minutes with no test left out:** `pages.diff` here. `pages.yml` shares the steps out over machines as the check `gate` does (`scripts/guard/run.sh split` and `cell`). By `gate.py`: 394 s for the longest machine, not 2138 s, plus the start of three jobs one after the other. **Not applied:** this row changes nothing under `.github/`. Tried here: the plan for three bases, and one machine with one step. Not tried: the workflow on GitHub.
 - With no change of `pages.yml`, this row has 7 smoke parts and 1617 s of work on one machine.
 
-## Reader (one fresh agent, 41 minutes, on 51b4cd0): to repair before the push
-1. **New, the worst.** Tab A is open and old; tab B makes a design with a photo and closes; A starts again: it writes its old design over B's at once, and B's photo is cleared 5 s later. A `?s=` address in A does the same. A start alone must write nothing over a newer design (`load`, the first autosave, the photo clean-up in App.tsx).
-2. **New.** `keepFocus` after typing: when the screen gets lower the field goes, the focus lands on a button, and the next space presses it (the Headline became `body`). Never from a text field to a button.
-3. **Old.** A font that is still being read when Save is tapped comes into that Save: `quiet()` is asked before the file is read, not again before it is written and listed. `removeFont` has the same gap for some ms.
-4. **New, small.** Two fonts removed in one Save: the row of the first comes back until the files are there (`fontGoes` holds one name).
-5. **New, only with a simulated error.** The storage of the tab cannot be written: the older text in it comes back at the next start. A damaged text drops the steps, though the storage has them.
-6. **Old, small.** After Save and a closed sheet two workers stay (`rest` skips a busy one, and nobody asks again).
-7. **Old.** A photo of a tab that was put away is cleared by the other tab.
-8. **In a model only.** Workers that go silent with big files cost 150 s each, one after the other (438 s at worst).
+## Reader (one fresh agent, 41 minutes, on 51b4cd0): what was done
+1. **New, the worst.** Tab A is open and old; tab B makes a design with a photo and closes; A starts again: it writes its old design over B's at once, and B's photo is cleared 5 s later. A `?s=` address in A does the same. A start alone must write nothing over a newer design **Repaired** (`src/app/start.ts`; two cases in `tabs.mjs`, `tests/start.test.ts`).
+2. **New.** `keepFocus` after typing: when the screen gets lower the field goes, the focus lands on a button, and the next space presses it (the Headline became `body`). **Repaired** (a case of behaviour).
+3. **Old.** A font that is still being read when Save is tapped comes into that Save: `quiet()` is asked before the file is read, not again before it is written and listed. **Repaired** (a case in `own.mjs`). `removeFont` has the same gap for some ms, and keeps it.
+4. **New, small.** Two fonts removed in one Save: the row of the first comes back until the files are there **Repaired** (a case in `own.mjs`).
+5. **New, only with a simulated error.** The storage of the tab cannot be written: the older text in it comes back at the next start. A damaged text drops the steps, though the storage has them. **Repaired** (`tests/start.test.ts`).
+6. **Old, small.** After Save and a closed sheet two workers stay **Repaired** (`tests/aheadlogic.test.ts`).
+7. **Old.** A photo of a tab that was put away is cleared by the other tab: item 152.
+8. **In a model only.** Workers that go silent with big files cost 150 s each, one after the other (438 s at worst). **Repaired:** after the first the page makes the rest (`tests/aheadlogic.test.ts`).
 
 Held: 1500 random orders of the worker list and 8 random runs of the real app with no wrong file; 90 new designs byte for byte and pixel for pixel as `cace7ea`; own fonts with two tabs; blocked storage; Enter on 182 controls; three posters by touch. Not tried: a phone, Safari, Firefox, a tab that the browser brings back, a full storage.
