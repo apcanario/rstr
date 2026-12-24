@@ -937,7 +937,7 @@ Same on every tab, both modes, nothing scrolls:
 
 Pedro, 28 Nov 2026: "we need an option to make the image full size for preview".
 
-- The expand button, or a tap on the design, opens the preview: the design alone on black, as large as the screen allows, with a close button at the top right and the zoom level at the top left. Close, or Android's back gesture, leaves it.
+- The expand button, or a tap on the design, opens the preview: the design alone on black, as large as the screen allows, with a close button at the top right and the zoom level at the top left. Close, Escape, or Android's back gesture, leaves it.
 - Pinch zooms to 4x and a drag pans. At each zoom level the engine draws the visible part at that size from the spec, so type and grain are sharp. This is the one place a finger moves the picture; nothing else in the app scrolls.
 - Not zoomed, a swipe left is Shuffle and a swipe right is Back, with the locks as set.
 - `docs/design/refs/ui-p2-3-preview.jpg` is the reference.
@@ -951,7 +951,7 @@ Pedro, 28 Nov 2026: "we need an option to make the image full size for preview".
 | Bleed | Print only: off, or 3 mm each side (3579 x 5032 px). Ground and bleeding graphics extend into it; text does not move |
 | File | JPEG (quality 0.92), PNG, WebP |
 
-- Save (download) and Share (the system share sheet with the files, shown only where the browser supports sharing files). Names: `rstr-<seed>-<format>-<width>.<ext>`.
+- Save (download) and Share (the system share sheet with the files, shown only where the browser supports sharing files). A browser opens the share sheet only for about 5 s after a tap; when the files take longer, the sheet says "Files ready: tap Share again", and that tap shares them at once (RSTR-2). Names: `rstr-<seed>-<format>-<width>.<ext>`.
 - Every size is drawn at that size from the spec, never scaled up from a smaller canvas. Finishes are generated at the export size so grain stays fine.
 - **Big renders:** if a canvas of the asked size cannot be made on the device, the engine draws it in horizontal strips and joins them. If that fails too, the sheet says which sizes this phone cannot make and offers the largest that works. Never a silent smaller file.
 - Colour is sRGB. The sheet says so beside Print, with one line: saturated colours print duller than they look on screen.

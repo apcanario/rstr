@@ -3,6 +3,7 @@ import { App } from './app/App';
 import { mount as listen } from './lib/core.js';
 import './lib/sheet.js';
 import './lib/choice.js';
+import './lib/pager.js';
 import './lib/tabs.js';
 import './lib/lib.css';
 import './app/app.css';

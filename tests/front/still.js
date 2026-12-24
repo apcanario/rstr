@@ -35,8 +35,8 @@
     if (broken === 'full' || (broken === 'full of steps' && !v.includes('"back":[]'))) throw new DOMException('the storage is full', 'QuotaExceededError');
     say('stored', `${k} ${v}`); return put.call(this, k, v); };
   Object.defineProperty(Navigator.prototype, 'clipboard', { value: broken === 'no clipboard' ? undefined : { writeText: async s => { if (broken === 'clipboard') throw new Error('refused'); say('copied', s); } } });
-  const share = window.__share; // undefined: a browser with no share. 'ok', 'cancel'
-  Object.defineProperty(Navigator.prototype, 'canShare', { value: share ? () => true : undefined }); Object.defineProperty(Navigator.prototype, 'share', { value: share ? async ({ files, ...more }) => { for (const f of files) await file(`shares ${f.name}, a File`, f); if (Object.keys(more).length) say('file', `shares more: ${Object.keys(more)}`); if (share === 'cancel') throw new DOMException('cancelled', 'AbortError'); } : undefined });
+  let late = 0; const share = window.__share; // undefined: a browser with no share. 'ok', 'cancel', 'late': the first one is refused, as Chrome does 5 s after the tap
+  Object.defineProperty(Navigator.prototype, 'canShare', { value: share ? () => true : undefined }); Object.defineProperty(Navigator.prototype, 'share', { value: share ? async ({ files, ...more }) => { for (const f of files) await file(`shares ${f.name}, a File`, f); if (Object.keys(more).length) say('file', `shares more: ${Object.keys(more)}`); if (share === 'cancel') throw new DOMException('cancelled', 'AbortError'); if (share === 'late' && !late++) throw new DOMException('the tap is too long ago', 'NotAllowedError'); } : undefined });
   const digest = SubtleCrypto.prototype.digest, bytes = Blob.prototype.arrayBuffer, urls = new Map();
   async function file(what, blob) { work++; const at = log.push(['file', what]) - 1, line = log[at]; try { const b = await bytes.call(blob), h = new Uint8Array(await digest.call(crypto.subtle, 'SHA-256', b)); line[1] = `${what} ${blob.type} ${b.byteLength} bytes ${[...h.slice(0, 10)].map(x => x.toString(16).padStart(2, '0')).join('')}`; } finally { done(); } }
   const make = URL.createObjectURL, drop = URL.revokeObjectURL; URL.createObjectURL = b => { const u = make.call(URL, b); urls.set(u, b); return u; };
@@ -105,7 +105,7 @@
       out.stage = app.stage(); out['steps back'] = String(x.back.length); out['is kept'] = `${x.kept.length} ${sum(JSON.stringify(x.kept))}`; out.locked = few(Object.keys(x.locks).filter(k => x.locks[k]));
       const v = app.preview.open() && app.preview.state(); out.preview = v ? `${v.label} at ${v.tx.toFixed(1)} ${v.ty.toFixed(1)}, ${v.sharp ? `rows ${v.sharp.y0} to ${v.sharp.y1} of ${v.sharp.H}${v.sharp.shown ? '' : ', not shown'}` : 'not sharp'}` : 'closed'; }
     out.tab = few([...document.querySelectorAll('.tabs button')].filter(on).map(b => b.dataset.tab)); out.page = $('.page')?.dataset.page ?? '-'; out.sheet = few([...document.querySelectorAll('.sheet')].filter(shown).map(s => s.getAttribute('aria-label')));
-    out.lit = few([...document.querySelectorAll('button')].filter(b => shown(b) && on(b)).map(name)); out.off = few([...document.querySelectorAll('button, input')].filter(b => shown(b) && b.disabled).map(name));
+    out.lit = few([...document.querySelectorAll('button')].filter(b => shown(b) && on(b)).map(name)); out.off = few([...document.querySelectorAll('button, input')].filter(b => shown(b) && (b.disabled || b.getAttribute('aria-disabled') === 'true')).map(name));
     for (const [k, q] of [['header', 'header *'], ['locks say', '.locks *'], ['panel says', '.panel *'], ['sheet says', '.sheet *'], ['a note', '.note *']]) out[k] = k === 'a note' ? [...document.querySelectorAll('.note span')].map(e => e.textContent).join(' · ') || '-' : say2(q) || '-';
     out.address = `${history.length} ${location.search}`; out.focus = a && a !== document.body ? name(a) : 'nothing';
     return out;

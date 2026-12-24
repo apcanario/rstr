@@ -3,7 +3,8 @@
  * At 1x it shows the stage's pixels (the 1x export's). Pinch zooms to 4x and a drag pans; once a gesture rests, the
  * rows on screen are drawn again by the engine at the zoomed size (../engine/preview), over the 1x pixels scaled up,
  * which show only until that draw lands. Not zoomed, a swipe left is Shuffle and a swipe right is Back.
- * This is the one place a finger moves the picture.
+ * This is the one place a finger moves the picture. The dialog round it is the library's (./Sheet): Escape closes it, the focus is
+ * on Close, and the page behind it is not read. The gestures are the app's own.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FORMATS } from '../engine/formats';
@@ -13,6 +14,7 @@ import type { Scene } from '../engine/scene';
 import type { Spec } from '../engine/spec';
 import { clamp, fitIn, gesture, home, NO_GESTURE, settleStep, visibleRows, zoomLabel, type Box, type Gesture, type PanZoom, type PointerIn } from './gesture';
 import { Icon } from './icons';
+import { Sheet } from './Sheet';
 
 /** A gesture rests this long (ms) before the zoomed rows are drawn. */
 const SETTLE = 160;
@@ -128,7 +130,7 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
   const k = fit.h * pz.z;
   const showSharp = !!drawn && drawn.key === key && drawn.z === pz.z && pz.z > 1;
   return (
-    <div class="preview" data-testid="preview" role="dialog" aria-label="Full-size preview">
+    <Sheet name="preview" label="Full-size preview" look="preview" onClose={onClose}>
       <div class="pvbox" ref={boxEl} data-testid="preview-box" onPointerDown={on('down')} onPointerMove={on('move')} onPointerUp={on('up')} onPointerCancel={on('cancel')}>
         <canvas ref={base} data-testid="preview-base" style={{ left: `${pz.tx}px`, top: `${pz.ty}px`, width: `${fit.w * pz.z}px`, height: `${fit.h * pz.z}px` }} />
         <canvas ref={sharp} data-testid="preview-sharp" data-shown={showSharp ? '' : undefined}
@@ -137,6 +139,6 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
       <div class="pvzoom" data-testid="preview-zoom" aria-live="polite">{zoomLabel(pz.z)}</div>
       <button ref={closeEl} class="pvclose" data-testid="preview-close" aria-label="Close preview" onClick={onClose}><Icon n="close" /></button>
       {pz.z <= 1 && <div ref={hintEl} class="pvhint" data-testid="preview-hint">Swipe to shuffle · pinch to zoom</div>}
-    </div>
+    </Sheet>
   );
 }

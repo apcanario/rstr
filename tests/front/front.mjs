@@ -6,7 +6,8 @@
 //   node tests/front/front.mjs twice           two runs of the same app: 0 differences
 //   node tests/front/front.mjs write <commit>  make the record again, from a commit of main (never to make a red check green)
 //   node tests/front/front.mjs write-run <commit>  the same for the long runs alone (run.mjs: the exported files)
-//   --only a,b  states or cases whose name begins with a or b    --screens p390,desk    --shots <dir>  keep every picture; those of the record in <dir>/record
+//   --only a,b  states or cases whose name begins with a or b    --screens p390,desk    --shots <dir>  keep every picture; those of the record in <dir>/record    --all  every difference, not the first ones
+//   --part states | cases | files  one third of the check: a session runs them on their own while it works; the gate runs all
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -20,7 +21,7 @@ import { runs } from './run.mjs';
 import { PLANTS } from './plants.mjs';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1]; };
-const only = opt('--only')?.split(','), screens = opt('--screens')?.split(','), shots = opt('--shots'), [command = 'check', from] = args;
+const all = args.includes('--all') && args.splice(args.indexOf('--all'), 1), part = opt('--part'), only = opt('--only')?.split(','), screens = opt('--screens')?.split(','), shots = opt('--shots'), [command = 'check', from] = args;
 const LOOKS = join(HERE, 'record/looks.json.gz'), WORDS = join(HERE, 'record/behaviour.txt'), RUN = join(HERE, 'record/run.txt.gz'), WORKERS = 2 * availableParallelism();
 const known = JSON.parse(readFileSync(join(HERE, 'known.json'), 'utf8')); // { names: { old: selector }, looks: [{ states, where, what, why }], words: [{ case, was, now, why }] }, those of looks each a whole regular expression
 const RULES = known.looks.map(r => { if (Object.keys(r).sort().join() !== 'states,what,where,why' || Object.values(r).some(v => typeof v !== 'string' || !v)) throw new Error(`known.json: a rule needs states, where, what and why: ${JSON.stringify(r)}`);
@@ -93,11 +94,11 @@ function differ(was, now) {
   return out.filter(([id, k, p]) => !RULES.some(r => r(id, k, p)));
 }
 const cut = v => (String(v).length > 60 ? String(v).slice(0, 57) + '...' : v);
-const tell = (d, n = 25) => { const by = new Map(); for (const [id, k, w, a, b] of d) { const key = `${k} ${w}: ${cut(a)} -> ${cut(b)}`; by.set(key, [...(by.get(key) ?? []), id]); }
+const tell = (d, n = all ? Infinity : 25) => { const by = new Map(); for (const [id, k, w, a, b] of d) { const key = `${k} ${w}: ${cut(a)} -> ${cut(b)}`; by.set(key, [...(by.get(key) ?? []), id]); }
   return [...by].slice(0, n).map(([k, ids]) => `  ${k}   (${ids.length} states: ${ids.slice(0, 3).join(', ')}${ids.length > 3 ? ', ...' : ''})`).join('\n') + (by.size > n ? `\n  and ${by.size - n} more` : ''); };
 const blocks = t => Object.fromEntries(t.split(/\n(?=## )/).map(c => [c.split('\n')[0], c.trimEnd()]));
 /** The cases that differ, by name; then their lines, was and now, as far as they fit. */
-function lines(was, now, room = 80) {
+function lines(was, now, room = all ? Infinity : 80) {
   const p = blocks(was), q = blocks(now), names = [...new Set([...Object.keys(p), ...Object.keys(q)])].filter(k => p[k] !== q[k]), out = [];
   for (const k of names) { const m = (p[k] ?? '').split('\n'), n = (q[k] ?? '').split('\n'), gone = m.filter(l => !n.includes(l)), come = n.filter(l => !m.includes(l));
     out.push(`  ${k}`, ...(gone.length + come.length ? [...gone.map(l => `  was ${l}`), ...come.map(l => `  now ${l}`)] : ['  the same lines in another order'])); }
@@ -105,7 +106,8 @@ function lines(was, now, room = 80) {
 }
 
 // ---- the commands ----
-const jobs = JOBS.filter(j => wanted(j.name) && (!screens || screens.includes(j.screen))), t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
+if (part && !['states', 'cases', 'files'].includes(part)) throw new Error(`no part ${part}`); if (part && command !== 'check') throw new Error('--part is for the check');
+const has = p => !part || part === p, jobs = JOBS.filter(j => has('states') && wanted(j.name) && (!screens || screens.includes(j.screen))), t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
 const again = async (was, now, make) => { const p = blocks(was.trim()), q = blocks(now.trim()), names = Object.keys({ ...p, ...q }).filter(k => k && p[k] !== q[k]).map(k => k.slice(3)); if (!names.length) return was; // the cases that differ, from the app of the record
   const o = await serve(`git:${app0}`), got = blocks((await make(o.url, names.map(n => n.replace(/ \((low|desk)\)$/, '')))).trim()); o.close(); console.log(`made again with the app of the record: ${names.length} (${names.slice(0, 6).join(' | ')})`); return Object.keys({ ...p, ...q }).map(k => (names.includes(k.slice(3)) ? got[k] : p[k])).filter(Boolean).join('\n\n'); };
 let app0;
@@ -129,7 +131,7 @@ try {
     const d = differ(one, two), p = jobs.filter(j => one[j.id].picture !== two[j.id].picture); console.log(`${jobs.length} states and ${cases(x)} cases twice: ${d.length} differences of style, ${p.length} pictures; behaviour ${x === y ? 'equal' : 'DIFFERENT'}; ${secs()} s`);
     if (d.length) console.log(tell(d)); if (p.length) console.log(p.map(j => j.id).join(', ')); if (x !== y) console.log(lines(x, y).join('\n')); bad = d.length + p.length + (x === y ? 0 : 1);
   } else if (command === 'plant') {
-    const { was } = unpack(readFileSync(LOOKS)), words = readFileSync(WORDS, 'utf8'); let n = 0;
+    const { was } = unpack(readFileSync(LOOKS)), words = reworded(readFileSync(WORDS, 'utf8')); let n = 0; // what is meant is not what finds a plant
     for (const { name, files, see, feel, hear, breaks } of PLANTS.filter(p => wanted(p.name))) {
       const s = await serve(ROOT, files); let found;
       if (see) { const js = JOBS.filter(j => see.includes(j.id)); if (js.length !== see.length) throw new Error(`${name}: no such state`); const got = await looks(s.url, js, b); found = tell(differ(was, got), 1) || (js.some(j => was[j.id].picture !== got[j.id].picture) ? '  only the picture' : ''); }
@@ -149,7 +151,7 @@ try {
     const drawn = jobs.filter(j => got[j.id].picture), p = drawn.filter(j => was[j.id]?.picture !== got[j.id].picture);
     if (p.length) { const o = await serve(`git:${app}`), old = await looks(o.url, p, b, false, shots && join(shots, 'record'), {}); o.close();
       const far = j => old[j.id].px.reduce((m, v, i) => Math.max(m, Math.abs(v - got[j.id].px[i])), 0), q = p.filter(j => old[j.id].picture !== got[j.id].picture && far(j) > NEAR && !RULES.some(r => r(j.id, '-', 'picture'))); if (q.length) fail(`${q.length} pictures: ${q.slice(0, 12).map(j => j.id).join(', ')}`); }
-    let w = reworded(pick(readFileSync(WORDS, 'utf8'), only)), h = pick(gunzipSync(readFileSync(RUN)).toString(), only); const now = await said(s.url), t2 = secs(), heard = await ran(s.url); s.close();
+    let w = has('cases') ? reworded(pick(readFileSync(WORDS, 'utf8'), only)) : '', h = has('files') ? pick(gunzipSync(readFileSync(RUN)).toString(), only) : ''; const now = has('cases') ? await said(s.url) : '', t2 = secs(), heard = has('files') ? await ran(s.url) : ''; s.close();
     { w = await again(w, now, async (u, names) => reworded(await behaviour(b, u, WORKERS, known.names, names))); h = await again(h, heard, (u, names) => runs(b, u, WORKERS, names)); }
     if (w.trim() !== now.trim()) fail(`behaviour\n${lines(w, now).join('\n')}`);
     if (h.trim() !== heard.trim()) fail(`the exported files\n${lines(h, heard).join('\n')}`);
