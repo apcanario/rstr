@@ -664,10 +664,11 @@ export function App({ ready }: { ready: Promise<void> }) {
     };
     const f = (e: StorageEvent) => {
       if (e.key !== STORE_KEY || !e.newValue) return;
-      // what is there now, which can be newer than what this event brings
+      // what this event brings, and what is there now: the one or the other can be the newer
+      const came = joinKept({ kept: keptRef.current, gone: gone.current }, restore(e.newValue, () => docRef.current.spec));
       let raw: string = e.newValue;
       try { raw = localStorage.getItem(STORE_KEY) ?? raw; } catch { /* the event has it */ }
-      const theirs = restore(raw, () => docRef.current.spec), j = joinKept({ kept: keptRef.current, gone: gone.current }, theirs);
+      const j = joinKept(came, restore(raw, () => docRef.current.spec));
       gone.current = j.gone;
       lastRaw = raw;
       // it wrote before it knew what is here: that is put in, when the other tab is quiet
