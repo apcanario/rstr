@@ -12,6 +12,8 @@ if (typeof document !== 'undefined') {
   addEventListener('focusin', (e) => {
     held = e.target as HTMLElement;
     around = [];
+    // a person who types and loses the field (a phone that is turned) goes on typing: the next space would press a button
+    if (held.matches('textarea, input:not([type=range])')) { held = null; return; }
     for (let p = held.parentElement; p; p = p.parentElement) { around.push(p); if (p.classList.contains('panel')) return; }
     held = null; // not in the panel: a sheet gives the focus back itself
   }, true);

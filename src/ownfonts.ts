@@ -103,6 +103,7 @@ export async function addFonts(files: readonly File[]): Promise<AddResult> {
       await new FontFace('rstr-try', buf.slice(0)).load().catch(() => { throw new FontRefused('damaged'); });
       const family = ownFamily(info.family)?.name ?? info.family;
       const face: Face = { ...info, family, id: slot({ ...info, family }), sum: sumOf(b) };
+      await quiet(); // a Save can have begun while the file was read
       const kept = await tx('readwrite', (f, y) => { f.put(face); return y.put(buf, face.id); }).then(() => true, () => false);
       if (kept) visit.delete(face.id); else { visit.set(face.id, buf); face.visit = true; out.kept = false; }
       out.added.push({ family, weight: face.weight, italic: face.italic, replaced: faces.some((f) => f.id === face.id && f.sum !== face.sum) });

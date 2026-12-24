@@ -31,6 +31,7 @@ import { Sheet as SheetPart } from './Sheet';
 import { isTap } from './gesture';
 import { Ahead, type Want } from '../ahead';
 import { keepFocus } from './keepfocus';
+import { startWith, sumOf, TAB_KEY } from './start';
 import { alone } from './tabs';
 import { threePairs, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
@@ -165,24 +166,23 @@ function preferAvailable(s: Spec, typeLocked = false): Spec {
 /** The files that are made before the tap (../ahead). Not while the app is developed: there it is not one bundle. */
 const AHEAD = new Ahead(import.meta.url, typeof document === 'undefined' ? '' : new URL(import.meta.env.BASE_URL, document.baseURI).href, (globalThis.navigator?.hardwareConcurrency ?? 1) >= 4 ? 2 : 1);
 
-/** The design, the steps, the locks and the switch of this tab alone; the browser keeps them for as long as the tab is there. */
-const TAB_KEY = 'rstr.tab.v1';
 /** The saved state as this tab last read or wrote it: another text in the storage is of another tab. */
 let lastRaw: string | null = null;
+/** The sum of the text that this tab wrote last (./start). `theirs`: at its start the design in the storage was of another open tab. */
+let wrote: string | undefined, theirs = false;
 
-function load(): Saved {
-  let raw: string | null = null;
+function load(open: boolean): Saved {
+  let raw: string | null = null, own: string | null = null;
   try { raw = localStorage.getItem(STORE_KEY); } catch { raw = null; }
+  try { own = sessionStorage.getItem(TAB_KEY); } catch { /* blocked */ }
   lastRaw = raw;
   const q = new URLSearchParams(location.search).get('s');
   // the design now lives in the saved state; a reload must not reopen the link's design over it
   if (q !== null) history.replaceState(null, '', location.pathname + location.hash);
   // a new design in Simple starts with mood Clean, energy Bold (spec 10.4)
-  let all = restore(raw, () => newDesign(newSeeds())), own: string | null = null;
-  try { own = sessionStorage.getItem(TAB_KEY); } catch { /* blocked */ }
-  // this tab starts again: the storage can have the design of another one
-  if (own) { const { kept, gone } = all; all = { ...restore(own, () => all.spec), kept, ...(gone ? { gone } : {}) }; }
-  return openLink(all, q);
+  const start = startWith(raw, own, open, () => newDesign(newSeeds())), saved = openLink(start.saved, q);
+  theirs = start.theirs && saved === start.saved;
+  return saved;
 }
 
 /** Text on the field while it is typed; follows the spec when the spec changes from elsewhere (Back, Kept). */
@@ -235,9 +235,10 @@ function Panel({ tab, pages, page, setPage }: { tab: Tab; pages: ComponentChildr
   );
 }
 
-export function App({ ready }: { ready: Promise<void> }) {
+/** `open`: another tab of the app is open while this one starts (./start). */
+export function App({ ready, open = false }: { ready: Promise<void>; open?: boolean }) {
   const init = useRef<Saved | null>(null);
-  init.current ??= load();
+  init.current ??= load(open);
   const [doc, setDoc] = useState<{ spec: Spec; back: Spec[] }>({ spec: init.current.spec, back: init.current.back });
   const [kept, setKept] = useState<Spec[]>(init.current.kept);
   const [locks, setLocks] = useState<Locks>(init.current.locks);
@@ -320,8 +321,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [ownAt, setOwnAt] = useState(0);
   const [fontSaid, setFontSaid] = useState<{ t: string; warn: boolean } | null>(null);
   const [fontEdit, setFontEdit] = useState<string | null>(null);
-  /** The family that goes when the files that draw with it are made: its row is gone at once. */
-  const [fontGoes, setFontGoes] = useState<string | null>(null);
+  /** The families that go when the files that draw with them are made: their rows are gone at once. */
+  const [fontGoes, setFontGoes] = useState<string[]>([]);
   const fontIn = useRef<HTMLInputElement>(null);
   /** The panel shows the page of the row that says how the add went, until the person turns the page or leaves the tab. */
   const [fontShow, setFontShow] = useState(false);
@@ -639,10 +640,12 @@ export function App({ ready }: { ready: Promise<void> }) {
       }
       const text = serialize({ spec: doc.spec, back, kept: list, locks, advanced, gone: gone.current });
       if (text !== raw) localStorage.setItem(STORE_KEY, text);
-      lastRaw = text;
+      lastRaw = text; wrote = sumOf(text);
       if (list !== mine) { joined.current = { kept: list, rest }; changeKept(list); }
     };
-    try { sessionStorage.setItem(TAB_KEY, serialize({ spec: doc.spec, back: doc.back, kept: [], locks, advanced })); } catch { /* the storage below is the one that counts */ }
+    const own = () => { try { sessionStorage.setItem(TAB_KEY, JSON.stringify({ ...JSON.parse(serialize({ spec: doc.spec, back: doc.back, kept: [], locks, advanced })), sum: wrote })); } catch { /* the storage below is the one that counts */ } };
+    // a start alone writes nothing over the design of a tab that is open: only a change does
+    if (!was && theirs) return own();
     try {
       write(doc.back);
       setSaveNote('');
@@ -653,6 +656,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         setSaveNote('Back steps not saved on this phone: storage full');
       } catch { setSaveNote('Not saved on this phone: storage full'); }
     }
+    own();
   }, [doc, kept, locks, advanced]);
 
   // another tab wrote: its Kept comes into this one
@@ -1297,9 +1301,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   const dropFont = async (name: string) => {
     askFont(null, '[data-testid=font-add]');
     setFontShow(true);
-    setFontGoes(name);
+    setFontGoes((l) => [...l, name]);
     const gone = await removeFont(name);
-    setFontGoes(null);
+    setFontGoes((l) => l.filter((x) => x !== name));
     setFontSaid(gone ? null : { t: `The phone did not remove ${name}`, warn: true });
   };
   const weightsOf = (F: OwnFamily) => (F.faces.length > 5 ? `${F.faces.length} fonts, ${F.faces[0].weight} to ${F.faces[F.faces.length - 1].weight}` : F.faces.map((f) => `${f.weight}${f.italic ? ' italic' : ''}${f.variable ? ' of a variable font' : ''}`).join(', ')) + (F.faces.some((f) => f.visit) ? ', until you close rstr' : '');
@@ -1310,7 +1314,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       {/* no list of types: a phone greys out the font files that it has no type for; the app says what is not a font */}
       <input ref={fontIn} type="file" multiple hidden data-testid="font-input" onChange={onFontFiles} />
     </div>,
-    ...ownFamilies().filter((F) => F.name !== fontGoes).map((F) => {
+    ...ownFamilies().filter((F) => !fontGoes.includes(F.name)).map((F) => {
       const on = ownFamily(ownName(spec.pick.pairing) ?? '') === F;
       return fontEdit === F.name ? (
         <div class="slot layer editing" key={`ask ${F.name}`} data-own={F.name}>
