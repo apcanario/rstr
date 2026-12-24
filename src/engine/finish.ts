@@ -28,7 +28,7 @@ import type { Time } from './graphics/clock';
 import type { Ctx } from './graphics/types';
 import { choosePalette } from './layout';
 import { innerCellsOf, knockText, paint, paintText, setInnerCells, textSpan, type InnerCell } from './paint';
-import { base, setView, surfaceLike, viewOf, type View } from './view';
+import { base, letGo, setView, surfaceLike, viewOf, type View } from './view';
 import { mix, noiseAt, rng, shuffle, type Rng } from './rng';
 import type { GraphicItem, Item, Scene, TextItem } from './scene';
 import type { Finish, Spec } from './spec';
@@ -635,6 +635,7 @@ function pixels(ctx: Ctx, f: (d: Uint8ClampedArray, v: View) => void) {
   const im = ctx.getImageData(0, 0, c.width, c.height);
   f(im.data, v);
   ctx.putImageData(im, 0, 0);
+  letGo(im.data);
 }
 
 const maskOf = (it: TextItem): TextItem => ({ ...it, fill: MASK, stroke: it.stroke && { ...it.stroke, paint: MASK }, echoes: it.echoes?.map((e) => ({ ...e, paint: MASK, halo: e.halo && MASK })) });
@@ -687,6 +688,7 @@ export function cellSums(ctx: Ctx, mask: Ctx, it: TextItem, ring = RING, S: Sums
       else if (A[i + 3] === 0 && R[i + 3] >= 128) { S[o + 4] += C[i]; S[o + 5] += C[i + 1]; S[o + 6] += C[i + 2]; S[o + 7]++; }
     }
   }
+  letGo(A, R, C);
   return S;
 }
 
@@ -740,7 +742,7 @@ function maskLayer(like: Ctx, items: TextItem[], padPx: number | null): Ctx {
 /**
  * Clean's pixels laid over ctx at alpha a where the mask covers (by its alpha): the title's restamp, the guard's
  * put-back. Done on the bytes, a band of rows at a time (R16): the browser's own copy from one canvas to another is
- * not the same at every canvas size, and a strip of a big render must give the pixels of the whole.
+ * not the same at every canvas size, and a strip of a big render must give the pixels of the whole. The mask is given back.
  */
 function overMasked(ctx: Ctx, clean: Ctx, M: Ctx, a: number, items: TextItem[], pad: number) {
   const W = ctx.canvas.width, H = ctx.canvas.height, step = 256, v = viewOf(ctx);
@@ -762,7 +764,9 @@ function overMasked(ctx: Ctx, clean: Ctx, M: Ctx, a: number, items: TextItem[], 
       d[i + 3] = d[i + 3] + (255 - d[i + 3]) * t;
     }
     if (any) ctx.putImageData(D, 0, y);
+    letGo(d, c, m);
   }
+  letGo(M);
 }
 
 /** Put text items and their rings back as Clean drew them, in order. */
@@ -854,7 +858,7 @@ export function innerFor(sc: Scene, it: TextItem): { cells: InnerCell[]; per: { 
  * Returns how many items it put back. (A big render drawn in strips runs the same rounds over its strips: export.ts.)
  */
 export function guard(ctx: Ctx, sc: Scene, t: Time | null, clean: Ctx | null = null): number {
-  const mask = surfaceLike(ctx), done = new Set<TextItem>(), restored = new Set<TextItem>();
+  const mask = surfaceLike(ctx), done = new Set<TextItem>(), restored = new Set<TextItem>(), given = clean;
   for (let round = 0; round < GUARD_ROUNDS; round++) {
     const bad = texts(sc).filter((it) => {
       if (done.has(it)) return false;
@@ -868,6 +872,7 @@ export function guard(ctx: Ctx, sc: Scene, t: Time | null, clean: Ctx | null = n
     restoreItems(ctx, clean!, bad);
     for (const it of bad) { done.add(it); restored.add(it); }
   }
+  letGo(mask, clean === given ? null : clean);
   return restored.size;
 }
 export const GUARD_ROUNDS = 4;
@@ -900,6 +905,7 @@ export function heldMask(sc: Scene, ctx?: Ctx): Uint8Array {
   for (const it of texts(sc)) knockText(M, it, RING);
   const d = M.getImageData(0, 0, W, H).data, a = new Uint8Array(W * H);
   for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+  letGo(M, d);
   return dilate(a, W, H, Math.round((HOLD - RING) * v.sx));
 }
 /** Text under this size (scene px) is small for Grunge: its blemishes keep off it (`grungeKernel`'s quiet). */
@@ -925,8 +931,10 @@ export function quietMask(sc: Scene, ctx: Ctx): Uint8Array | null {
     knockText(M, it, RING);
     const d = M.getImageData(0, r0, W, r1 - r0).data, bit = it.px < QUIET_PX ? QUIET_TYPE | QUIET_SMALL : QUIET_TYPE;
     for (let i = 0, j = r0 * W; i < d.length; i += 4, j++) if (d[i + 3] >= 128 && out[j] < bit) out[j] = bit;
+    letGo(d);
     spans.push([r0, r1]);
   }
+  letGo(M);
   // grown by `grow` px over the rows the items reach (the bits nest, small type being type, so one max filter grows both)
   spans.sort((p, q) => p[0] - q[0]);
   const merged: [number, number][] = [];
@@ -990,11 +998,11 @@ export function finishBody(ctx: Ctx, sc: Scene, spec: Spec, t: Time | null, rep:
     if (f === 'vhs') {
       // dropouts keep off every text item's box and HOLD px round it, in image px (review bundle 7 M2)
       const off = textBoxes(sc).map((b) => { const q = pad(b, HOLD * sc.w / 1080); return { x: q.x * v.sx + v.ox, y: q.y * v.sy + v.oy, w: q.w * v.sx, h: q.h * v.sy }; });
-      pixels(ctx, (d, V) => { const keep = d.slice(); vhsKernel(d, V.W, V.H, seed, k, V.top, {}, off); holdMask(d, keep, held); });
+      pixels(ctx, (d, V) => { const keep = d.slice(); vhsKernel(d, V.W, V.H, seed, k, V.top, {}, off); holdMask(d, keep, held); letGo(keep); });
     }
     else {
       const sm = smearIn(smearOf(sc, r), v);
-      pixels(ctx, (d, V) => { const keep = d.slice(); glitchKernel(d, V.W, V.H, seed, k, sm, V.top); holdMask(d, keep, held); });
+      pixels(ctx, (d, V) => { const keep = d.slice(); glitchKernel(d, V.W, V.H, seed, k, sm, V.top); holdMask(d, keep, held); letGo(keep); });
       corruption(ctx, sc, spec, r, k);
     }
     rep.effect = now() - t0; t0 = now();
@@ -1012,9 +1020,10 @@ export function paintFinished(ctx: Ctx, sc: Scene, spec: Spec, t: Time | null = 
   const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
   const rep: FinishReport = { paint: 0, effect: 0, text: 0, guard: 0, restored: 0 };
   const clean = finishBody(ctx, sc, spec, t, rep);
-  if (spec.finish === 'clean' || o.guard === false) return rep;
+  if (spec.finish === 'clean' || o.guard === false) { letGo(clean); return rep; }
   const t0 = now();
   rep.restored = guard(ctx, sc, t, clean);
+  letGo(clean);
   rep.guard = now() - t0;
   return rep;
 }

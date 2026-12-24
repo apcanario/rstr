@@ -143,7 +143,7 @@ export class Ahead {
       if (a.id !== hand.id) return;
       hand.heard = performance.now();
       if ('at' in a) { j?.at?.(...a.at); return; }
-      hand.key = '';
+      if (hand.big) this.dismiss(i); else hand.key = ''; // what a big file took stays with its worker for as long as it lives (measured): both go
       // nobody wants it any more: it was small, so it was let run to its end
       if (j) { j.state = 'made'; j.end(a.blob); }
       this.go();

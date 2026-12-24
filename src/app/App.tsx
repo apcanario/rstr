@@ -45,6 +45,7 @@ import type { GraphicItem } from '../engine/scene';
 import { FAMILIES } from '../engine/elements';
 import { TREATMENT_LABEL, treatmentsFor, treatOffered, type Treatment } from '../engine/treat';
 import { focusAt, photoThumb } from '../engine/photothumb';
+import { canShare, save as saveFile } from '../engines/file-out.js';
 
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
 export interface Drawn {
@@ -549,11 +550,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     await new Promise((r) => setTimeout(r, 30));
     try {
       for (const file of await files(s)) {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(file);
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        saveFile(file, 4000);
         await new Promise((r) => setTimeout(r, 150));
       }
     } catch { /* said on the sheet */ } finally { setBusy(false); }
@@ -561,9 +558,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   // Save and Share are off while they work, and an element that is off loses the focus: it comes back to Save, not to the page
   const saveBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (!busy && sheet === 'export' && document.activeElement === document.body) saveBtn.current?.focus(); }, [busy]);
-  const canShare = (() => {
-    try { return typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([new Blob(['x'])], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; }
-  })();
+  const shares = canShare([new File([new Blob(['x'])], 'x.jpg', { type: 'image/jpeg' })]);
   /** The design and the choices of the sheet as they are now, in one word. */
   const asked = useRef('');
   asked.current = JSON.stringify([spec, sizes, size, bleed, kind]);
@@ -576,6 +571,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       const all = late.current?.of === of ? late.current.files : await files(s);
       late.current = null;
       setExpNote('');
+      // not `share` of the engine file-out: it gives false both for a sheet that was closed and for a tap that came too late
       try { await navigator.share({ files: all }); } catch (e) {
         // the phone no longer took the tap for the share (Chrome: after about 5 s). The files are there for the next tap, but for
         // a choice that changed meanwhile
@@ -1529,7 +1525,7 @@ export function App({ ready }: { ready: Promise<void> }) {
           </div>
           <div class="go">
             <button ref={saveBtn} class="primary" data-testid="save" disabled={busy} onClick={save}><Icon n="save" /><L t={busy ? (making ? `Making… ${making[0]} of ${making[1]}` : 'Making…') : `Save ${sizes.length} ${sizes.length === 1 ? 'file' : 'files'}`} /></button>
-            {canShare && <button class="act" data-testid="share" aria-label="Share" disabled={busy} onClick={share}><Icon n="share" /></button>}
+            {shares && <button class="act" data-testid="share" aria-label="Share" disabled={busy} onClick={share}><Icon n="share" /></button>}
           </div>
         </SheetPart>
       )}
