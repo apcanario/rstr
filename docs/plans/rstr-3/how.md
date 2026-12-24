@@ -21,6 +21,7 @@ When a row is merged, the next one starts the record again from that merge, with
 - **State that two events change before a drawing** goes through a ref (`changeKept`): a `setState` with a ready list throws away the one that waits.
 - **A control that goes off with `disabled` loses the focus.** `nextFocus` names who gets it, or it is off with `aria-disabled`.
 - **`npx vitest` without `GATE_TIER=small`** runs the full counts, which only the nightly does.
+- **vitest sets `NODE_ENV=test`**, and a build that it starts is then not a production build: the app started no worker there. `serve()` of `tests/front/app.mjs` sets it back.
 - A change of `vite.config.ts`, `tsconfig.json` or `package-lock.json` makes the gate run all 17 smoke parts.
 
 ## Open, and why
