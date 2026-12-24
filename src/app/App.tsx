@@ -29,7 +29,8 @@ import { Preview, type PreviewHooks } from './Preview';
 import { oneOf, onPart, someOf } from './part';
 import { Sheet as SheetPart } from './Sheet';
 import { isTap } from './gesture';
-import { addKept, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { alone } from './tabs';
+import { addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { addLogo, ensureLogo, pruneLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
@@ -153,9 +154,13 @@ function preferAvailable(s: Spec, typeLocked = false): Spec {
   return next;
 }
 
+/** The saved state as this tab last read or wrote it: another text in the storage is of another tab. */
+let lastRaw: string | null = null;
+
 function load(): Saved {
   let raw: string | null = null;
   try { raw = localStorage.getItem(STORE_KEY); } catch { raw = null; }
+  lastRaw = raw;
   const q = new URLSearchParams(location.search).get('s');
   // the design now lives in the saved state; a reload must not reopen the link's design over it
   if (q !== null) history.replaceState(null, '', location.pathname + location.hash);
@@ -292,6 +297,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [keptDrawn, setKeptDrawn] = useState(0);
   const docRef = useRef(doc);
   docRef.current = doc;
+  /** What was deleted from Kept, for the other tabs (item 143). */
+  const gone = useRef<Gone>(init.current.gone ?? {});
   const keptRef = useRef(kept);
   keptRef.current = kept;
   const locksRef = useRef(locks);
@@ -390,6 +397,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   const onText = (id: string, v: string) => commit((s) => setLayerText(s, id, v), 'text:' + id);
   const keep = () => {
     const s = docRef.current.spec;
+    gone.current = undrop(gone.current, s);
     setKept((k) => addKept(k, s));
     setFlash('kept');
     setTimeout(() => setFlash(''), 1200);
@@ -400,7 +408,8 @@ export function App({ ready }: { ready: Promise<void> }) {
     commit(() => s);
     setSheet(null);
   };
-  const deleteKept = (i: number) => setKept((k) => k.filter((_, j) => j !== i));
+  // by the design and not by its place: another tab can add one while a finger holds
+  const deleteKept = (s: Spec) => { gone.current = drop(gone.current, s); setKept((k) => k.filter((x) => idOf(x) !== idOf(s))); };
   const copySeed = () => {
     const show = (f: 'copied' | 'copyfail') => { setFlash(f); setTimeout(() => setFlash(''), 1200); };
     const w = navigator.clipboard?.writeText(seedCode(spec.seeds));
@@ -514,24 +523,62 @@ export function App({ ready }: { ready: Promise<void> }) {
   useEffect(() => { if (loaded) draw(spec); }, [spec, loaded, ownAt]);
 
   // autosave: the design, Back steps, Kept, locks and the Simple/Advanced switch (spec 10.1)
+  // Read again before each write: what another tab kept meanwhile is joined, not written over (item 143)
+  const joined = useRef<{ kept: Spec[]; rest: unknown[] } | null>(null);
   useEffect(() => {
-    const all = { spec: doc.spec, back: doc.back, kept, locks, advanced };
+    const rest = [doc, locks, advanced], was = joined.current;
+    joined.current = { kept, rest };
+    // only the list of another tab came in: this tab, which may be behind the other, does not write its design over that one's
+    if (was && was.kept === kept && was.rest.every((x, i) => x === rest[i])) return;
+    const write = (back: Spec[]) => {
+      const raw = localStorage.getItem(STORE_KEY);
+      let list = kept;
+      if (raw !== null && raw !== lastRaw) {
+        const j = joinKept({ kept, gone: gone.current }, restore(raw, () => doc.spec));
+        gone.current = j.gone;
+        if (j.kept.length !== kept.length || j.kept.some((s, i) => idOf(s) !== idOf(kept[i]))) list = j.kept;
+      }
+      const text = serialize({ spec: doc.spec, back, kept: list, locks, advanced, gone: gone.current });
+      if (text !== raw) localStorage.setItem(STORE_KEY, text);
+      lastRaw = text;
+      if (list !== kept) { joined.current = { kept: list, rest }; setKept(list); }
+    };
     try {
-      localStorage.setItem(STORE_KEY, serialize(all));
+      write(doc.back);
       setSaveNote('');
     } catch {
       // full or blocked: try once without the Back steps, and say what was not saved
       try {
-        localStorage.setItem(STORE_KEY, serialize({ ...all, back: [] }));
+        write([]);
         setSaveNote('Back steps not saved on this phone: storage full');
       } catch { setSaveNote('Not saved on this phone: storage full'); }
     }
   }, [doc, kept, locks, advanced]);
 
-  // photos no design refers to any more (current, Back, Kept) leave the phone, a little after the last change
+  // another tab wrote: its Kept comes into this one
+  useEffect(() => {
+    const f = (e: StorageEvent) => {
+      if (e.key !== STORE_KEY || !e.newValue) return;
+      const theirs = restore(e.newValue, () => docRef.current.spec), j = joinKept({ kept: keptRef.current, gone: gone.current }, theirs);
+      gone.current = j.gone;
+      lastRaw = e.newValue;
+      // it wrote before it knew what is here: put that in, and leave its design as it is
+      if (j.lacks) try { localStorage.setItem(STORE_KEY, lastRaw = serialize({ ...theirs, kept: j.kept, gone: j.gone })); } catch { /* full: the next write here says so */ }
+      if (j.kept.length === keptRef.current.length && j.kept.every((s, i) => idOf(s) === idOf(keptRef.current[i]))) return;
+      if (joined.current) joined.current = { ...joined.current, kept: j.kept };
+      keptRef.current = j.kept;
+      setKept(j.kept);
+    };
+    addEventListener('storage', f);
+    return () => removeEventListener('storage', f);
+  }, []);
+
+  // photos no design refers to any more (current, Back, Kept) leave the phone, a little after the last change; not while
+  // another tab is open, whose design can hold one that this tab does not know
   useEffect(() => {
     if (!loaded) return;
-    const t = setTimeout(() => {
+    const t = setTimeout(async () => {
+      if (!(await alone())) return;
       // every photo of each (R39: a Tiles design's further photos too, kept through a style change)
       prune(usedPhotoIds([doc.spec, ...doc.back, ...kept])).catch(() => undefined);
       // and logos (spec 8.10), the same way
@@ -1353,7 +1400,7 @@ export function App({ ready }: { ready: Promise<void> }) {
                 if (!kept[i]) return <span class="cell" />;
                 return (
                   <button class="cell" data-kept={i} aria-label={`Kept design ${i + 1}`}
-                    onPointerDown={() => { hold.current.fired = false; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(i); }, 600); }}
+                    onPointerDown={() => { hold.current.fired = false; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
                     onPointerUp={() => clearTimeout(hold.current.t)} onPointerLeave={() => clearTimeout(hold.current.t)} onPointerCancel={() => clearTimeout(hold.current.t)}
                     onContextMenu={(e) => e.preventDefault()}
                     onClick={() => { if (!hold.current.fired) openKept(i); hold.current.fired = false; }}>

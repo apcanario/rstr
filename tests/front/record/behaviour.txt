@@ -840,7 +840,6 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     lit: advanced + format=3:4 + layerOn=a + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text -> advanced + format=3:4 + ctl=pos.subtitle null + layerOn=a + ctl=pos.title null + chip=0 + tab=text
     off: up=a + back -> -
     panel says: Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2 -> Sub · Four nights of sound · Place · Auto · Under · Over · Place · Auto · Top · Low · 1 · 2
-    focus: down=a -> nothing
 - tap [data-up]
     stores rstr.app.v1  1861 letters, 7707fb8fec
     design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, bfeb18c9 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801
@@ -848,6 +847,149 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     lit: advanced + format=3:4 + ctl=pos.subtitle null + layerOn=a + ctl=pos.title null + chip=0 + tab=text -> advanced + format=3:4 + layerOn=a + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text
     off: - -> up=a
     panel says: Sub · Four nights of sound · Place · Auto · Under · Over · Place · Auto · Top · Low · 1 · 2 -> Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2
+    focus: down=a -> nothing
+
+## text: Up two times at one place, 0.2 s apart
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rul… · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="text"]
+    tab: style -> text
+    lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rul… · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Head · Slow water · Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2
+    focus: nothing -> tab=text
+- tap .chips button:last-child
+    page: 0 -> 1
+    lit: advanced + format=3:4 + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text -> advanced + format=3:4 + ctl=pos.info null + chip=1 + tab=text
+    panel says: Head · Slow water · Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2 -> Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · Body · Add layer · 1 · 2
+    focus: tab=text -> chip=1
+- tap [data-more=c]
+    lit: advanced + format=3:4 + ctl=pos.info null + chip=1 + tab=text -> advanced + format=3:4 + layerOn=c + ctl=pos.info null + chip=1 + tab=text
+    off: back -> down=c + back
+    panel says: Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · Body · Add layer · 1 · 2 -> Place · Auto · Foot · Head · Body · Add layer · 1 · 2
+    focus: chip=1 -> nothing
+- two taps on [data-up=c], 0.2 s apart
+    stores 2 times, the last rstr.app.v1  1858 letters, d8e8d404b3
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 018a3395
+    stage: 686643d1:6220800 -> 2546b66e:6220800
+    steps back: 0 -> 2
+    lit: advanced + format=3:4 + layerOn=c + ctl=pos.info null + chip=1 + tab=text -> advanced + format=3:4 + ctl=layer.b null + chip=1 + tab=text
+    off: down=c + back -> -
+    panel says: Place · Auto · Foot · Head · Body · Add layer · 1 · 2 -> Body · Four nights of sound · Place · Auto · Head · Foot · Body · Add layer · 1 · 2
+    focus: nothing -> levelOf=b
+    the layers: [["headline","Slow water"],["data",[{"k":"Where","v":"Lisboa"},{"k":"When","v":"23 Nov"}]],["body","Four nights of sound"]]
+
+## text: the level goes round, and the words of a long layer
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 8d35410c | stage: ea239b40:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="text"]
+    tab: mood -> text
+    lit: format=3:4 + tab=mood -> format=3:4 + tab=text
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Head · Slow water · Body · Doors 8; bar | food: yes, all night · and more · five · Body · Add layer
+    focus: nothing -> tab=text
+- tap [data-level-of=b]
+    stores rstr.app.v1  1134 letters, a86543de4c
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 8d35410c -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 83c816aa
+    stage: ea239b40:6220800 -> 1d4f18b2:6220800
+    steps back: 0 -> 1
+    off: back -> -
+    panel says: Head · Slow water · Body · Doors 8; bar | food: yes, all night · and more · five · Body · Add layer -> Head · Slow water · Label · Doors 8; bar | food: yes, all night · and more · five · Body · Add layer
+    focus: tab=text -> levelOf=b
+- tap [data-level-of=b]
+    stores rstr.app.v1  1638 letters, 206a3f2aa7
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 83c816aa -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 0063d4b6
+    stage: 1d4f18b2:6220800 -> 5e90e937:6220800
+    steps back: 1 -> 2
+    panel says: Head · Slow water · Label · Doors 8; bar | food: yes, all night · and more · five · Body · Add layer -> Head · Slow water · Cap · Doors 8; bar | food: yes, all night · and more · five · Body · Add layer
+- tap [data-level-of=b]
+    stores rstr.app.v1  2161 letters, 08bb6565e8
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 0063d4b6 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 8deb3350
+    stage: 5e90e937:6220800 -> 4f6dc587:6220800
+    steps back: 2 -> 3
+    panel says: Head · Slow water · Cap · Doors 8; bar | food: yes, all night · and more · five · Body · Add layer -> Head · Slow water · Data · Doors 8 · bar · food: yes, all night · Body · Add layer
+- tap [data-level-of=b]
+    stores rstr.app.v1  2649 letters, 2dd81a15dd
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 8deb3350 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 6ce9791f
+    stage: 4f6dc587:6220800 -> 17d5bb7d:6220800
+    steps back: 3 -> 4
+    panel says: Head · Slow water · Data · Doors 8 · bar · food: yes, all night · Body · Add layer -> Head · Slow water · Head · Doors 8 · bar · food: yes, all night · Body · Add layer
+- tap [data-level-of=b]
+    stores rstr.app.v1  3136 letters, 97969e1771
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 6ce9791f -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 67f081ab
+    stage: 17d5bb7d:6220800 -> 4f1697a6:6220800
+    steps back: 4 -> 5
+    panel says: Head · Slow water · Head · Doors 8 · bar · food: yes, all night · Body · Add layer -> Head · Slow water · Sub · Doors 8 · bar · food: yes, all night · Body · Add layer
+- tap [data-level-of=b]
+    stores rstr.app.v1  3620 letters, d0666fabd7
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 67f081ab -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, d14dfd77
+    stage: 4f1697a6:6220800 -> 5535a0ef:6220800
+    steps back: 5 -> 6
+    panel says: Head · Slow water · Sub · Doors 8 · bar · food: yes, all night · Body · Add layer -> Head · Slow water · Body · Doors 8 · bar · food: yes, all night · Body · Add layer
+    the layers: [["headline","Slow water"],["body","Doors 8 · bar · food: yes, all night"]]
+
+## text: a fourth pair in a Data field
+- tap [data-tab="text"]
+    tab: mood -> text
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + chip=0 + tab=text
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2
+    focus: nothing -> tab=text
+- tap [data-level=data]
+    focus: tab=text -> field=t3
+- type " · Door: 22h"
+    panel says: Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2 -> Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Door: 22h · Cap · Vol. 01 — generated, not drawn · 1 · 2
+    the field: Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Door: 22h
+    the layers: [["headline","Signal and noise"],["subhead","A modular identity system"],["data",[{"k":"Where","v":"Lisboa"},{"k":"When","v":"23 Nov 2026"},{"k":"Edition","v":"01"}]],["caption","Vol. 01 — generated, not drawn"]]
+
+## text: the focus after Done, Remove, Up at the top and Down off the page (desk)
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="text"]
+    tab: style -> text
+    lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Head · Slow water · Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2
+    focus: nothing -> tab=text
+- focus [data-more=a]
+    focus: tab=text -> more=a
+- key Enter
+    lit: advanced + format=3:4 + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text -> advanced + format=3:4 + layerOn=a + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text
+    off: back -> up=a + back
+    panel says: Head · Slow water · Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2 -> Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2
+    focus: more=a -> down=a
+- focus [data-done=a]
+    focus: down=a -> done=a
+- key Enter
+    lit: advanced + format=3:4 + layerOn=a + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text -> advanced + format=3:4 + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text
+    off: up=a + back -> back
+    panel says: Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2 -> Head · Slow water · Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2
+    focus: done=a -> nothing
+- focus [data-more=b]
+    focus: nothing -> more=b
+- key Enter
+    lit: advanced + format=3:4 + ctl=pos.title null + ctl=pos.subtitle null + chip=0 + tab=text -> advanced + format=3:4 + ctl=pos.title null + layerOn=b + ctl=pos.subtitle null + chip=0 + tab=text
+    panel says: Head · Slow water · Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2 -> Head · Slow water · Place · Auto · Top · Low · Place · Auto · Under · Over · 1 · 2
+    focus: more=b -> down=b
+- focus [data-up=b]
+    focus: down=b -> up=b
+- key Enter
+    stores rstr.app.v1  1284 letters, ec09f52036
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, bfeb18c9
+    steps back: 0 -> 1
+    lit: advanced + format=3:4 + ctl=pos.title null + layerOn=b + ctl=pos.subtitle null + chip=0 + tab=text -> advanced + format=3:4 + layerOn=b + ctl=pos.subtitle null + ctl=pos.title null + chip=0 + tab=text
+    off: back -> up=b
+    panel says: Head · Slow water · Place · Auto · Top · Low · Place · Auto · Under · Over · 1 · 2 -> Place · Auto · Under · Over · Head · Slow water · Place · Auto · Top · Low · 1 · 2
+    focus: up=b -> nothing
+- focus [data-down=b]
+    focus: nothing -> down=b
+- key Enter
+    stores rstr.app.v1  1861 letters, 7707fb8fec
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, bfeb18c9 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801
+    steps back: 1 -> 2
+    lit: advanced + format=3:4 + layerOn=b + ctl=pos.subtitle null + ctl=pos.title null + chip=0 + tab=text -> advanced + format=3:4 + ctl=pos.title null + layerOn=b + ctl=pos.subtitle null + chip=0 + tab=text
+    off: up=b -> -
+    panel says: Place · Auto · Under · Over · Head · Slow water · Place · Auto · Top · Low · 1 · 2 -> Head · Slow water · Place · Auto · Top · Low · Place · Auto · Under · Over · 1 · 2
+- key Enter
+    stores rstr.app.v1  2438 letters, fdaf0a5b9d
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, ea387bbf
+    steps back: 2 -> 3
+    lit: advanced + format=3:4 + ctl=pos.title null + layerOn=b + ctl=pos.subtitle null + chip=0 + tab=text -> advanced + format=3:4 + ctl=pos.title null + ctl=pos.info null + chip=0 + tab=text
+    panel says: Head · Slow water · Place · Auto · Top · Low · Place · Auto · Under · Over · 1 · 2 -> Head · Slow water · Place · Auto · Top · Low · Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · 1 · 2
+    focus: down=b -> nothing
 
 ## text: layers are added until there are eight
 - tap [data-tab="text"]
@@ -869,29 +1011,24 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     steps back: 0 -> 1
     off: back -> -
     panel says: Label · Add layer · 1 · 2 -> Label ·  · Label · Add layer · 1 · 2
-    focus: addLevel=label -> more=t5
+    focus: addLevel=label -> add=label
 - tap [data-add]
     stores rstr.app.v1  2492 letters, 63e913ecd5
     design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, 30885f32 -> swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, cc2590b9
     steps back: 1 -> 2
     panel says: Label ·  · Label · Add layer · 1 · 2 -> Label ·  · Label ·  · Label · Add layer · 1 · 2
-    focus: more=t5 -> more=t6
 - tap [data-add]
     stores rstr.app.v1  3391 letters, dc0bf975f6
     design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, cc2590b9 -> swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d630e641
     steps back: 2 -> 3
     panel says: Label ·  · Label ·  · Label · Add layer · 1 · 2 -> Label ·  · Label ·  · Label ·  · Label · Add layer · 1 · 2
-    focus: more=t6 -> more=t7
 - tap [data-add]
     stores rstr.app.v1  4346 letters, b2cf9b3bed
     design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d630e641 -> swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, a0d77e9c
     steps back: 3 -> 4
-    page: 1 -> 2
     lit: format=3:4 + chip=1 + tab=text -> format=3:4 + tab=text
-    off: - -> add=label
-    panel says: Label ·  · Label ·  · Label ·  · Label · Add layer · 1 · 2 -> Label · Eight layers · 3/3
-    focus: more=t7 -> nothing
-- tap [data-add]
+    panel says: Label ·  · Label ·  · Label ·  · Label · Add layer · 1 · 2 -> Label ·  · Label ·  · Label ·  · Label ·  · 2/3
+    focus: add=label -> levelOf=t8
 
 ## text: the eighth layer, with Add on its page: where the focus is (low)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 252995e1 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -929,9 +1066,8 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 2529
     steps back: 0 -> 1
     off: back -> add=body
     panel says: Body · Add layer · 6/6 -> Body ·  · Body · Eight layers · 6/6
-    focus: step=5 -> more=t1
+    focus: step=5 -> add=body
 - tap [data-add]
-    focus: more=t1 -> nothing
 
 ## text: a layer is added, and words are typed in it: Advanced, a short phone (low)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -961,18 +1097,17 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     steps back: 0 -> 1
     off: back -> -
     panel says: Body · Add layer · 4/4 -> Body ·  · Body · Add layer · 4/4
-    focus: step=3 -> more=t1
+    focus: step=3 -> add=body
 - tap [data-field=t1]
-    focus: more=t1 -> field=t1
+    focus: add=body -> field=t1
 - type "Free entry"
-    stores rstr.app.v1  1972 letters, cd752667f3
-    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 477db03d -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dcb0002f
-    stage: 686643d1:6220800 -> 9627ef53:6220800
+    stores 10 times, the last rstr.app.v1  1981 letters, 4911d0d8a7
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 477db03d -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 9dca587f
+    stage: 686643d1:6220800 -> 7bddf191:6220800
     steps back: 1 -> 2
-    page: 3 -> 4
-    panel says: Body ·  · Body · Add layer · 4/4 -> Body · Add layer · 5/5
-    focus: field=t1 -> nothing
-    the layers: ["Slow water","Four nights of sound",[{"k":"Where","v":"Lisboa"},{"k":"When","v":"23 Nov"}],"F"]
+    lit: advanced + format=3:4 + tab=text -> advanced + format=3:4 + ctl=layer.t1 null + tab=text
+    panel says: Body ·  · Body · Add layer · 4/4 -> Body · Free entry · Place · Auto · Head · Foot · 4/5
+    the layers: ["Slow water","Four nights of sound",[{"k":"Where","v":"Lisboa"},{"k":"When","v":"23 Nov"}],"Free entry"]
 
 ## kept: Keep, the same again, another, the sheet, one is opened
 - tap [data-testid=keep]
@@ -1043,13 +1178,15 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - tap [data-testid=kept-next]
     off: back + kept-prev -> back + kept-next
     sheet says: Kept · 8 · 1 / 2 · tap opens, hold deletes -> Kept · 8 · 2 / 2 · tap opens, hold deletes
-    focus: close -> nothing
+    focus: close -> kept-next
 - tap [data-testid=kept-prev]
     off: back + kept-next -> back + kept-prev
     sheet says: Kept · 8 · 2 / 2 · tap opens, hold deletes -> Kept · 8 · 1 / 2 · tap opens, hold deletes
+    focus: kept-next -> kept-prev
 - tap [data-testid=kept-next]
     off: back + kept-prev -> back + kept-next
     sheet says: Kept · 8 · 1 / 2 · tap opens, hold deletes -> Kept · 8 · 2 / 2 · tap opens, hold deletes
+    focus: kept-prev -> kept-next
 - tap [data-kept="7"]
     stores rstr.app.v1  5895 letters, 47db9cd051
     design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> brutal A dark clean marks off, no mood , 8hs.gzc.pgw.xyg, 2c3b8786
@@ -1061,7 +1198,7 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     header: #0007-1CC0 · 8 · Advanced -> #0007-1D00 · 8 · Advanced
     locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Cards · Colour · Klein · Graphic · Squares · Type · Archivo Black
     sheet says: Kept · 8 · 2 / 2 · tap opens, hold deletes -> -
-    focus: nothing -> kept
+    focus: kept-next -> kept
 
 ## kept: a hold of 0.6 s deletes, 0.5 s opens
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 3 722f0d8e | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 3 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -1130,13 +1267,14 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - tap [data-testid=kept-next]
     off: back + kept-prev -> back + kept-next
     sheet says: Kept · 7 · 1 / 2 · tap opens, hold deletes -> Kept · 7 · 2 / 2 · tap opens, hold deletes
-    focus: close -> nothing
+    focus: close -> kept-next
 - press [data-kept="6"]
     stores rstr.app.v1  4168 letters, 322266288d
     is kept: 7 ecf397ad -> 6 eff7d478
     off: back + kept-next -> back + kept-prev + kept-next
     header: #0007-1CC0 · 7 · Advanced -> #0007-1CC0 · 6 · Advanced
     sheet says: Kept · 7 · 2 / 2 · tap opens, hold deletes -> Kept · 6 · 1 / 1 · tap opens, hold deletes
+    focus: kept-next -> nothing
 - let go
     focus: nothing -> kept=0
 
@@ -1152,17 +1290,57 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - key Enter
     off: back + kept-prev -> back + kept-next
     sheet says: Kept · 8 · 1 / 2 · tap opens, hold deletes -> Kept · 8 · 2 / 2 · tap opens, hold deletes
-    focus: kept-next -> nothing
 - key Enter
 - key Tab
-    focus: nothing -> close
+    focus: kept-next -> close
 - focus [data-testid=kept-prev]
     focus: close -> kept-prev
 - key Space
     off: back + kept-next -> back + kept-prev
     sheet says: Kept · 8 · 2 / 2 · tap opens, hold deletes -> Kept · 8 · 1 / 2 · tap opens, hold deletes
-    focus: kept-prev -> nothing
 - key Space
+
+## kept: what stands beside Close, and a tap on a picture after it
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 8 102874b0 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 8 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-testid=kept]
+    sheet: - -> Kept
+    off: back -> back + kept-prev
+    sheet says: - -> Kept · 8 · 1 / 2 · tap opens, hold deletes
+    focus: nothing -> close
+- tap [data-kept="0"]
+    stores rstr.app.v1  5897 letters, 5cc1a3144a
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> swiss 1:1 light clean marks off, no mood , 8hl.gz5.pgp.xy9, e990f16c
+    stage: 686643d1:6220800 -> 8112ac5d:4665600
+    steps back: 0 -> 1
+    sheet: Kept -> -
+    lit: format=3:4 + tab=mood -> format=1:1 + tab=mood
+    off: back + kept-prev -> -
+    header: #0007-1CC0 · 8 · Advanced -> #0007-1C80 · 8 · Advanced
+    locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Contrast · Colour · Ultramarine · Graphic · Steps · Type · Be Vietnam Pro
+    sheet says: Kept · 8 · 1 / 2 · tap opens, hold deletes -> -
+    focus: close -> kept
+
+## kept: delete with the keys (desk)
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 3 722f0d8e | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 3 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-testid=kept]
+    sheet: - -> Kept
+    off: back -> back + kept-prev + kept-next
+    sheet says: - -> Kept · 3 · 1 / 1 · tap opens, hold deletes
+    focus: nothing -> close
+    RootWebArea "rstr"
+      dialog "Kept" modal true
+        button "Close"
+        button "Kept design 1"
+        button "Kept design 2"
+        button "Kept design 3"
+        group "Pages"
+          button "Previous page" disabled true
+          button "Next page" disabled true
+- key Escape
+    sheet: Kept -> -
+    off: back + kept-prev + kept-next -> back
+    sheet says: Kept · 3 · 1 / 1 · tap opens, hold deletes -> -
+    focus: close -> kept
 
 ## sheet: a tap on the scrim closes it
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 2 4e539a71 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 2 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -1459,6 +1637,54 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     locks say: Layout · Contrast · Colour · Brown + Sky Blue… · Graphic · Lines · Type · Archivo -> Layout · Modules · Colour · System.# 07 · Graphic · Steps · Type · Franklin
     focus: export -> shuffle
 
+## sheet: two taps on Close, 0.1 s apart
+- tap [data-tab="look"]
+    tab: mood -> look
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + finish=clean + marks=off + tab=look
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Clean · Grain · Grunge · VHS · Glitch · Marks · Off · Light · Full · New · Layout · Graphic · Type
+    focus: nothing -> tab=look
+- tap [data-testid=export]
+    sheet: - -> Export
+    lit: format=3:4 + finish=clean + marks=off + tab=look -> format=3:4 + finish=clean + marks=off + tab=look + fmt=3:4 + size=1x + kind=jpeg
+    sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
+    focus: tab=look -> close
+- two taps on [data-testid=close], 0.1 s apart
+    stores rstr.app.v1  1594 letters, 7271d90ca3
+    design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> swiss 3:4 light glitch marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, aabe0aa4
+    stage: 91309d03:6220800 -> 141195d9:6220800
+    steps back: 0 -> 1
+    sheet: Export -> -
+    lit: format=3:4 + finish=clean + marks=off + tab=look + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + finish=glitch + marks=off + tab=look
+    off: back -> -
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file -> -
+    focus: close -> finish=glitch
+- tap [data-testid=kept]
+    sheet: - -> Kept
+    off: - -> kept-prev + kept-next
+    sheet says: - -> Kept · 0 · Nothing kept yet · Keep saves the design here
+    focus: finish=glitch -> close
+- two taps on [data-testid=close], 0.1 s apart
+    stores rstr.app.v1  2324 letters, b3b8206259
+    design: swiss 3:4 light glitch marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, aabe0aa4 -> swiss A light glitch marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, 0ad7dfec
+    stage: 141195d9:6220800 -> ba91f13a:6596640
+    steps back: 1 -> 2
+    sheet: Kept -> -
+    lit: format=3:4 + finish=glitch + marks=off + tab=look -> format=A + finish=glitch + marks=off + tab=look
+    off: kept-prev + kept-next -> -
+    sheet says: Kept · 0 · Nothing kept yet · Keep saves the design here -> -
+    focus: close -> format=A
+- tap [data-testid=expand]
+    preview: closed -> 1x at 0.0 152.8, not sharp
+    address: 2  -> 3 
+    focus: format=A -> preview-close
+- two taps on [data-testid=preview-close], 0.1 s apart
+    stores rstr.app.v1  2323 letters, 3f93956dac
+    preview: 1x at 0.0 152.8, not sharp -> closed
+    tab: look -> style
+    lit: format=A + finish=glitch + marks=off + tab=look -> advanced + format=A + style=swiss + tab=style
+    panel says: Clean · Grain · Grunge · VHS · Glitch · Marks · Off · Light · Full · New · Layout · Graphic · Type -> Swiss · Grid, one accent · Brutalist · Heavy type, hard rul… · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3
+    focus: preview-close -> advanced
+
 ## export: each format, size and file, Print and its bleed
 - tap [data-testid=export]
     sheet: - -> Export
@@ -1526,6 +1752,29 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + fmt=A + size=3x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + fmt=A + size=1x + kind=jpeg
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 2 files, 3240 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files
     focus: fmt=3:4 -> size=1x
+
+## export: Print and back: the other formats
+- tap [data-testid=export]
+    sheet: - -> Export
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg
+    sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
+    focus: nothing -> close
+- tap [data-fmt="A"]
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + fmt=A + size=1x + kind=jpeg
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files
+    focus: close -> fmt=A
+- tap [data-fmt="1:1"]
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + fmt=A + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + fmt=A + size=1x + kind=jpeg
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 3 files, 1080 px wide · Save 3 files
+    focus: fmt=A -> fmt=1:1
+- tap [data-size="print"]
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + fmt=A + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=A + size=print + bleed=off + kind=jpeg
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 3 files, 1080 px wide · Save 3 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · Bleed · Off · 3 mm · File · JPEG · PNG · WebP · A3 at 300 dpi, 3508×4961 px · sRGB: saturated colours print duller · Save 1 file
+    focus: fmt=1:1 -> size=print
+- tap [data-size="1x"]
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=A + size=print + bleed=off + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=A + size=1x + kind=jpeg
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · Bleed · Off · 3 mm · File · JPEG · PNG · WebP · A3 at 300 dpi, 3508×4961 px · sRGB: saturated colours print duller · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 1080×1527 px · Save 1 file
+    focus: size=print -> size=1x
 
 ## export: a choice stays for the next time, the format does not
 begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf79 | stage: 8647b8d1:6596640 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=A + tab=mood | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -1610,7 +1859,7 @@ begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf
     locks say: Layout · Contrast · Colour · Brown + Sky Blue… · Graphic · Lines · Type · Archivo -> Layout · Modules · Colour · System.# 07 · Graphic · Steps · Type · Franklin
     focus: export -> shuffle
 - wait 5 s
-    file saves rstr-DCFB-502E-3x4-1080.jpg image/jpeg 136294 bytes 251638d1f03a06bc652c
+    file saves rstr-97CF-88DB-3x4-1080.jpg image/jpeg 79670 bytes e1975e79e113aac9f7b1
     freed the address of a file
 
 ## export: Save, the sheet closes, shuffle after 0.05 s: the file is of the design that was there
@@ -1681,10 +1930,12 @@ begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files
     focus: close -> fmt=1:1
 - tap [data-testid=share]
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · Files ready: tap Share again · 2 files, 1080 px wide · Save 2 files
     focus: fmt=1:1 -> save
     file shares rstr-97CF-88DB-1x1-1080.jpg, a File image/jpeg 65019 bytes 996b5c513fb79ca0a26f
     file shares rstr-97CF-88DB-3x4-1080.jpg, a File image/jpeg 79670 bytes e1975e79e113aac9f7b1
 - tap [data-testid=share]
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · Files ready: tap Share again · 2 files, 1080 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files
     file shares rstr-97CF-88DB-1x1-1080.jpg, a File image/jpeg 65019 bytes 996b5c513fb79ca0a26f
     file shares rstr-97CF-88DB-3x4-1080.jpg, a File image/jpeg 79670 bytes e1975e79e113aac9f7b1
 
@@ -1695,10 +1946,12 @@ begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf
     sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
     focus: nothing -> close
 - tap [data-testid=share]
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · Files ready: tap Share again · 1080×1440 px · Save 1 file
     focus: close -> save
     file shares rstr-97CF-88DB-3x4-1080.jpg, a File image/jpeg 79670 bytes e1975e79e113aac9f7b1
 - tap [data-kind="png"]
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=png
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · Files ready: tap Share again · 1080×1440 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
     focus: save -> kind=png
 - tap [data-testid=share]
     focus: kind=png -> save
@@ -1902,16 +2155,19 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
 - tap [data-testid=stage]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 3 
+    focus: nothing -> preview-close
 - tap [data-testid=preview-close]
     preview: 1x at 0.0 168.5, not sharp -> closed
+    focus: preview-close -> nothing
 
 ## preview: the button opens it, the way back closes it
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 3 
-    focus: nothing -> expand
+    focus: nothing -> preview-close
 - the way back
     preview: 1x at 0.0 168.5, not sharp -> closed
+    focus: preview-close -> expand
 
 ## preview: a drag on the poster does not open it
 - press [data-testid=stage]
@@ -1927,7 +2183,7 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 3 
-    focus: nothing -> expand
+    focus: nothing -> preview-close
 - one finger 0 0 > -60 0 > -120 0
     stores rstr.app.v1  1601 letters, 82f4f68fda
     design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> swiss 3:4 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, e661acdc
@@ -1951,7 +2207,7 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 3 
-    focus: nothing -> expand
+    focus: nothing -> preview-close
 - two fingers -40 0 and 40 0 > -60 10 and 60 10 > -90 20 and 90 20
     preview: 1x at 0.0 168.5, not sharp -> 2.3x at -253.5 -141.0, rows 0 to 3072 of 3312
 - one finger 0 0 > 50 60 > 90 140
@@ -1965,22 +2221,24 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 3 
-    focus: nothing -> expand
+    focus: nothing -> preview-close
 - two fingers -20 0 and 20 0 > -90 0 and 90 0 > -180 0 and 180 0
     preview: 1x at 0.0 168.5, not sharp -> 4x at -585.0 -592.0, rows 1536 to 4096 of 5760
 - tap [data-testid=preview-close]
     preview: 4x at -585.0 -592.0, rows 1536 to 4096 of 5760 -> closed
-    focus: expand -> nothing
+    focus: preview-close -> expand
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
-    focus: nothing -> expand
+    focus: expand -> preview-close
 
 ## preview: the keys (desk)
 - tap [data-testid=expand]
     preview: closed -> 1x at 390.6 74.0, not sharp
     address: 2  -> 3 
-    focus: nothing -> expand
+    focus: nothing -> preview-close
 - key Escape
+    preview: 1x at 390.6 74.0, not sharp -> closed
+    focus: preview-close -> expand
 - key Tab
     focus: expand -> format=3:4
 - key Tab
@@ -1996,24 +2254,27 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
 - key Enter
     preview: closed -> 1x at 390.6 74.0, not sharp
     address: 2  -> 3 
+    focus: expand -> preview-close
 - the way back
     preview: 1x at 390.6 74.0, not sharp -> closed
+    focus: preview-close -> expand
 
 ## preview: four taps on Close before the browser answers
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 7 
-    focus: nothing -> expand
+    focus: nothing -> preview-close
 - 4 taps on [data-testid=preview-close] at one time
     preview: 1x at 0.0 168.5, not sharp -> closed
-    the place in the history: {"mine":1}
+    focus: preview-close -> expand
+    the place in the history: {"mine":4}
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
-    address: 7  -> 4 
+    focus: expand -> preview-close
 - tap [data-testid=preview-close]
     preview: 1x at 0.0 168.5, not sharp -> closed
-    focus: expand -> nothing
-    the place in the history: {"mine":1}
+    focus: preview-close -> expand
+    the place in the history: {"mine":4}
 
 ## photo: added, a treatment, New crop, changed, removed, back
 - tap [data-tab="photo"]
@@ -2104,6 +2365,36 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     focus: nothing -> tab=photo
 - tap [data-testid=photo-add]: the phone is asked for one file, image/*
     focus: tab=photo -> photo-add
+
+## photo: the focus after Remove (desk)
+begins: design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b | stage: c18c48b3:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4 | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="photo"]
+    tab: style -> photo
+    lit: advanced + format=3:4 + tab=style -> advanced + format=3:4 + treat=auto + tab=photo
+    off: back -> photo-remove + treat=auto + treat=colour + treat=mono + back
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Add · Add photo · Remove · Logo · Kept on this phone only · Auto · Colour · Mono · 1/4
+    focus: nothing -> tab=photo
+- the file photo into photo-input
+    stores rstr.app.v1  1337 letters, b03146d943
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 76e31f37
+    stage: c18c48b3:6220800 -> bdc8d35:6220800
+    steps back: 0 -> 1
+    lit: advanced + format=3:4 + treat=auto + tab=photo -> advanced + format=3:4 + slot=0 + treat=auto + tab=photo
+    off: photo-remove + treat=auto + treat=colour + treat=mono + back -> -
+    locks say: Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4 -> Layout · Columns · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4
+    panel says: Add · Add photo · Remove · Logo · Kept on this phone only · Auto · Colour · Mono · 1/4 -> 1 · Add · Change · Remove · Logo · 900 × 1200 px · Auto · Colour · Mono · 1/5
+- focus [data-testid=photo-remove]
+    focus: tab=photo -> photo-remove
+- key Enter
+    stores rstr.app.v1  1914 letters, b4f117508c
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 76e31f37 -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b
+    stage: bdc8d35:6220800 -> c18c48b3:6220800
+    steps back: 1 -> 2
+    lit: advanced + format=3:4 + slot=0 + treat=auto + tab=photo -> advanced + format=3:4 + treat=auto + tab=photo
+    off: - -> photo-remove + treat=auto + treat=colour + treat=mono
+    locks say: Layout · Columns · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4 -> Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4
+    panel says: 1 · Add · Change · Remove · Logo · 900 × 1200 px · Auto · Colour · Mono · 1/5 -> Add · Add photo · Remove · Logo · Kept on this phone only · Auto · Colour · Mono · 1/4
+    focus: photo-remove -> nothing
 
 ## photo: it is there after a new start
 - tap [data-tab="photo"]
@@ -2235,8 +2526,11 @@ begins: design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20fe
 - tap [data-slot="1"]
 - focus [data-slot="1"]
 - key ArrowLeft
+    lit: advanced + format=3:4 + slot=1 + treat=auto + tab=photo -> advanced + format=3:4 + slot=0 + treat=auto + tab=photo
+    panel says: 1 · 2 · Add · Change · Remove · Logo · 1200 × 700 px · Auto · Colour · Mono · 1/4 -> 1 · 2 · Add · Change · Remove · Logo · 900 × 1200 px · Auto · Colour · Mono · 1/5
+    focus: slot=1 -> slot=0
 - key Tab
-    focus: slot=1 -> photo-slot-add
+    focus: slot=0 -> photo-slot-add
 - key Tab
     focus: photo-slot-add -> photo-add
       group "Locks"
@@ -2245,20 +2539,133 @@ begins: design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20fe
         button "Graphic Loop" pressed false
         button "Type Bebas Neue + Source Serif 4" pressed false
       tabpanel "PHOTO"
-        group ""
-          button "Photo 1" pressed false
-          button "Photo 2" pressed true
-          button "Add a photo"
-        group ""
+        radiogroup "Photos"
+          radio "Photo 1" checked true
+          radio "Photo 2" checked false
+        button "Add a photo"
+        group "Photo"
           button "Change"
           button "Remove"
           button "Logo page"
-        group ""
+        group "Treatment"
           button "Auto" pressed true
           button "Colour" pressed false
           button "Mono" pressed false
         group "Pages"
-          button "Page 1 of 4, next page"
+          button "Page 1 of 5, next page"
+
+## focus: a tap, a drag, two taps, and Back
+begins: design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b | stage: c18c48b3:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Sou… | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rul… · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="photo"]
+    tab: style -> photo
+    lit: advanced + format=3:4 + tab=style -> advanced + format=3:4 + treat=auto + tab=photo
+    off: back -> photo-remove + treat=auto + treat=colour + treat=mono + back
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rul… · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Add · Add photo · Remove · Logo · Kept on this phone only · Auto · Colour · Mono · 1/4
+    focus: nothing -> tab=photo
+- the file photo into photo-input
+    stores rstr.app.v1  1337 letters, b03146d943
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 76e31f37
+    stage: c18c48b3:6220800 -> bdc8d35:6220800
+    steps back: 0 -> 1
+    lit: advanced + format=3:4 + treat=auto + tab=photo -> advanced + format=3:4 + slot=0 + treat=auto + tab=photo
+    off: photo-remove + treat=auto + treat=colour + treat=mono + back -> -
+    locks say: Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Sou… -> Layout · Columns · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Sou…
+    panel says: Add · Add photo · Remove · Logo · Kept on this phone only · Auto · Colour · Mono · 1/4 -> 1 · Add · Change · Remove · Logo · 900 × 1200 px · Auto · Colour · Mono · 1/5
+- tap .chips button:last-child
+    page: 0 -> 1
+    lit: advanced + format=3:4 + slot=0 + treat=auto + tab=photo -> advanced + format=3:4 + tab=photo
+    panel says: 1 · Add · Change · Remove · Logo · 900 × 1200 px · Auto · Colour · Mono · 1/5 -> Duotone · Halftone · Threshold · Posterise · Dither · Tile · Focus · 2/5
+    focus: tab=photo -> step=1
+- tap [data-testid=photo-focus] at 0.45,0.3
+    stores rstr.app.v1  1997 letters, f1ff9cdf00
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 76e31f37 -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, e583dd23
+    stage: bdc8d35:6220800 -> 8d85e540:6220800
+    steps back: 1 -> 2
+    focus: step=1 -> photo-focus
+- press [data-testid=photo-focus] at 0.5,0.5
+- move to [data-testid=photo-focus] at 0.55,0.6
+- move to [data-testid=photo-focus] at 0.52,0.8
+- let go
+- tap [data-testid=photo-focus] at 0.02,0.5
+    stores rstr.app.v1  2651 letters, d3ac105ffc
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, e583dd23 -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, a0e2ec53
+    stage: 8d85e540:6220800 -> 94796442:6220800
+    steps back: 2 -> 3
+    the focus point: {"x":0,"y":0.5}
+- tap [data-testid=back]
+    stores rstr.app.v1  1997 letters, f1ff9cdf00
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, a0e2ec53 -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, e583dd23
+    stage: 94796442:6220800 -> 8d85e540:6220800
+    steps back: 3 -> 2
+    focus: photo-focus -> back
+    the focus point: {"x":0.343,"y":0.304}
+- tap [data-testid=back]
+    stores rstr.app.v1  1337 letters, b03146d943
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, e583dd23 -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 76e31f37
+    stage: 8d85e540:6220800 -> bdc8d35:6220800
+    steps back: 2 -> 1
+    the focus point: null
+
+## focus: the keys (desk)
+begins: design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b | stage: c18c48b3:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4 | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="photo"]
+    tab: style -> photo
+    lit: advanced + format=3:4 + tab=style -> advanced + format=3:4 + treat=auto + tab=photo
+    off: back -> photo-remove + treat=auto + treat=colour + treat=mono + back
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Add · Add photo · Remove · Logo · Kept on this phone only · Auto · Colour · Mono · 1/4
+    focus: nothing -> tab=photo
+- the file photo into photo-input
+    stores rstr.app.v1  1337 letters, b03146d943
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 76e31f37
+    stage: c18c48b3:6220800 -> bdc8d35:6220800
+    steps back: 0 -> 1
+    lit: advanced + format=3:4 + treat=auto + tab=photo -> advanced + format=3:4 + slot=0 + treat=auto + tab=photo
+    off: photo-remove + treat=auto + treat=colour + treat=mono + back -> -
+    locks say: Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4 -> Layout · Columns · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4
+    panel says: Add · Add photo · Remove · Logo · Kept on this phone only · Auto · Colour · Mono · 1/4 -> 1 · Add · Change · Remove · Logo · 900 × 1200 px · Auto · Colour · Mono · 1/5
+- tap .chips button:last-child
+    page: 0 -> 1
+    lit: advanced + format=3:4 + slot=0 + treat=auto + tab=photo -> advanced + format=3:4 + tab=photo
+    panel says: 1 · Add · Change · Remove · Logo · 900 × 1200 px · Auto · Colour · Mono · 1/5 -> Duotone · Halftone · Threshold · Posterise · Dither · Tile · Focus · 2/5
+    focus: tab=photo -> step=1
+- focus .chips button:last-child
+- key Shift+Tab
+    focus: step=1 -> photo-focus
+- key ArrowRight
+- key ArrowRight
+- key ArrowUp
+- key Home
+- key PageDown
+    the focus point: null
+- key Tab
+    focus: photo-focus -> step=1
+      group "Locks"
+        button "Layout Columns" pressed false
+        button "Colour Mineral" pressed false
+        button "Graphic Loop" pressed false
+        button "Type Bebas Neue + Source Serif 4" pressed false
+      tabpanel "PHOTO"
+        group "Treatment"
+          button "Duotone" pressed false
+          button "Halftone" pressed false
+          button "Threshold" pressed false
+        group "Treatment"
+          button "Posterise" pressed false
+          button "Dither" pressed false
+          button "Tile" pressed false
+        button "Focus: tap the point of the photo that must stay in view"
+        group "Pages"
+          button "Page 2 of 5, next page"
+- tap [data-testid=back]
+    stores rstr.app.v1  708 letters, 862c34d8d3
+    design: tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 76e31f37 -> tiles 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 20feba1b
+    stage: bdc8d35:6220800 -> c18c48b3:6220800
+    steps back: 1 -> 0
+    off: - -> treat=duotone + treat=halftone + treat=threshold + treat=posterise + treat=dither + treat=tile + back
+    locks say: Layout · Columns · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4 -> Layout · Head · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Source Serif 4
+    panel says: Duotone · Halftone · Threshold · Posterise · Dither · Tile · Focus · 2/5 -> Duotone · Halftone · Threshold · Posterise · Dither · Tile · 2/4
+    focus: step=1 -> nothing
+    the focus point: null
 
 ## logo: an SVG, each colour, place and size, a PNG, a bad file, removed
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rul… · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -2835,17 +3242,7 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - key Tab
     focus: lock=type -> mood=clean
 - key Tab
-    focus: mood=clean -> mood=geometric
-- key Tab
-    focus: mood=geometric -> mood=textonly
-- key Tab
-    focus: mood=textonly -> mood=quirky
-- key Tab
-    focus: mood=quirky -> mood=raw
-- key Tab
-    focus: mood=raw -> mood=dreamy
-- key Tab
-    focus: mood=dreamy -> energy=bold
+    focus: mood=clean -> energy=bold
 - key Tab
     focus: energy=bold -> shuffle
 - key Tab
@@ -2877,11 +3274,21 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - key Tab
     focus: lock=type -> mood=clean
 - key Tab
-    focus: mood=clean -> mood=geometric
+    focus: mood=clean -> energy=bold
 - key Tab
-    focus: mood=geometric -> mood=textonly
+    focus: energy=bold -> shuffle
 - key Tab
-    focus: mood=textonly -> mood=quirky
+    focus: shuffle -> keep
+- key Tab
+    focus: keep -> export
+- key Tab
+    focus: export -> tab=mood
+- key Tab
+    focus: tab=mood -> nothing
+- key Tab
+    focus: nothing -> seed
+- key Tab
+    focus: seed -> kept
 
 ## keys: Shift+Tab from the end, Advanced (desk)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -2896,13 +3303,7 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - key Shift+Tab
     focus: shuffle -> step=0
 - key Shift+Tab
-    focus: step=0 -> style=vapor
-- key Shift+Tab
-    focus: style=vapor -> style=pomo
-- key Shift+Tab
-    focus: style=pomo -> style=brutal
-- key Shift+Tab
-    focus: style=brutal -> style=swiss
+    focus: step=0 -> style=swiss
 - key Shift+Tab
     focus: style=swiss -> lock=type
 - key Shift+Tab
@@ -2925,6 +3326,12 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     focus: seed -> nothing
 - key Shift+Tab
     focus: nothing -> tab=style
+- key Shift+Tab
+    focus: tab=style -> export
+- key Shift+Tab
+    focus: export -> keep
+- key Shift+Tab
+    focus: keep -> shuffle
 
 ## keys: Enter and Space on a button, a letter does nothing (desk)
 - focus [data-testid=shuffle]
@@ -2947,6 +3354,64 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - key s
 - key ArrowLeft
 - key Escape
+
+## keys: Enter held on Shuffle, and Back to its end (desk)
+- focus [data-testid=shuffle]
+    focus: nothing -> shuffle
+- key Enter held, 6 times
+    stores 6 times, the last rstr.app.v1  5289 letters, 048f2b36b1
+    design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> swiss 3:4 light clean marks off, clean bold, 1o3qsa9.11fezfv.6j5xau.1ag5771, cd8f7dcd
+    stage: 91309d03:6220800 -> b94fd345:6220800
+    steps back: 0 -> 6
+    off: back -> -
+    header: #97CF-88DB · 0 · Advanced -> #AA55-A2E5 · 0 · Advanced
+    locks say: Layout · Contrast · Colour · Brown + Sky Blue + Yellow · Graphic · Lines · Type · Archivo -> Layout · Counter · Colour · Hersche · Graphic · Form · Type · DM Sans
+- focus [data-testid=back]
+    focus: shuffle -> back
+- key Enter
+    stores rstr.app.v1  4553 letters, db152a95ce
+    design: swiss 3:4 light clean marks off, clean bold, 1o3qsa9.11fezfv.6j5xau.1ag5771, cd8f7dcd -> swiss 3:4 light clean marks off, clean bold, tnk40u.1cs5l43.15u2v6j.1u38b9n, 7d2ff1ba
+    stage: b94fd345:6220800 -> 87ea2527:6220800
+    steps back: 6 -> 5
+    header: #AA55-A2E5 · 0 · Advanced -> #1725-19BD · 0 · Advanced
+    locks say: Layout · Counter · Colour · Hersche · Graphic · Form · Type · DM Sans -> Layout · Matrix · Colour · Orchard · Graphic · Disc · Type · Geist
+- key Enter
+    stores rstr.app.v1  3812 letters, e5875e010f
+    design: swiss 3:4 light clean marks off, clean bold, tnk40u.1cs5l43.15u2v6j.1u38b9n, 7d2ff1ba -> swiss 3:4 light clean marks off, clean bold, 1bo7d4f.jonxe.r8fqcw.4qx8dk, 4741f1e1
+    stage: 87ea2527:6220800 -> 797cc49b:6220800
+    steps back: 5 -> 4
+    header: #1725-19BD · 0 · Advanced -> #3334-5521 · 0 · Advanced
+    locks say: Layout · Matrix · Colour · Orchard · Graphic · Disc · Type · Geist -> Layout · Contrast · Colour · Wada 69 · Graphic · None · Type · Instrument Sans
+- key Enter
+    stores rstr.app.v1  3078 letters, 2fde0e3dac
+    design: swiss 3:4 light clean marks off, clean bold, 1bo7d4f.jonxe.r8fqcw.4qx8dk, 4741f1e1 -> swiss 3:4 light clean marks off, clean bold, 1n0ve3d.2geklg.3spgti.11mi3yn, 63177cd3
+    stage: 797cc49b:6220800 -> 5323c747:6220800
+    steps back: 4 -> 3
+    header: #3334-5521 · 0 · Advanced -> #3F60-4942 · 0 · Advanced
+    locks say: Layout · Contrast · Colour · Wada 69 · Graphic · None · Type · Instrument Sans -> Layout · Centred low · Colour · Brown + Sky Blue + Yellow · Graphic · Blocks · Type · Arimo
+- key Enter
+    stores rstr.app.v1  2342 letters, ee0cd6c172
+    design: swiss 3:4 light clean marks off, clean bold, 1n0ve3d.2geklg.3spgti.11mi3yn, 63177cd3 -> swiss 3:4 light clean marks off, clean bold, 1c91chz.1ue4523.r8nos0.10w7f6z, d6fb2c45
+    stage: 5323c747:6220800 -> bcd41bbe:6220800
+    steps back: 3 -> 2
+    header: #3F60-4942 · 0 · Advanced -> #2814-FE0B · 0 · Advanced
+    locks say: Layout · Centred low · Colour · Brown + Sky Blue + Yellow · Graphic · Blocks · Type · Arimo -> Layout · Matrix · Colour · Wada 62 · Graphic · Quarter · Type · Onest
+- key Enter
+    stores rstr.app.v1  1601 letters, 82f4f68fda
+    design: swiss 3:4 light clean marks off, clean bold, 1c91chz.1ue4523.r8nos0.10w7f6z, d6fb2c45 -> swiss 3:4 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, e661acdc
+    stage: bcd41bbe:6220800 -> 9fbed094:6220800
+    steps back: 2 -> 1
+    header: #2814-FE0B · 0 · Advanced -> #DCFB-502E · 0 · Advanced
+    locks say: Layout · Matrix · Colour · Wada 62 · Graphic · Quarter · Type · Onest -> Layout · Modules · Colour · System.# 07 · Graphic · Steps · Type · Franklin
+- key Enter
+    stores rstr.app.v1  863 letters, 1e9491a6b4
+    design: swiss 3:4 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, e661acdc -> swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230
+    stage: 9fbed094:6220800 -> 91309d03:6220800
+    steps back: 1 -> 0
+    off: - -> back
+    header: #DCFB-502E · 0 · Advanced -> #97CF-88DB · 0 · Advanced
+    locks say: Layout · Modules · Colour · System.# 07 · Graphic · Steps · Type · Franklin -> Layout · Contrast · Colour · Brown + Sky Blue + Yellow · Graphic · Lines · Type · Archivo
+    focus: back -> nothing
 
 ## keys: the arrow keys on a row of choices (desk)
 - focus [data-format="3:4"]
@@ -3111,22 +3576,58 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - focus [data-mood="clean"]
     focus: nothing -> mood=clean
 - key ArrowRight
+    stores rstr.app.v1  1688 letters, 74252e4264
+    design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> tiles 3:4 light clean marks off, geometric bold, pxq.9ccule.1ho61mb.wktis4, 2426b62e
+    stage: 91309d03:6220800 -> f598fb96:6220800
+    steps back: 0 -> 1
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + mood=geometric + energy=bold + tab=mood
+    off: back -> -
+    locks say: Layout · Contrast · Colour · Brown + Sky Blue + Yellow · Graphic · Lines · Type · Archivo -> Layout · Columns · Colour · Wada 295 · Graphic · Squares · Type · League Gothic + Newsreader
+    focus: mood=clean -> mood=geometric
 - key ArrowLeft
+    stores rstr.app.v1  2419 letters, 6ec3f08300
+    design: tiles 3:4 light clean marks off, geometric bold, pxq.9ccule.1ho61mb.wktis4, 2426b62e -> swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230
+    stage: f598fb96:6220800 -> 91309d03:6220800
+    steps back: 1 -> 2
+    lit: format=3:4 + mood=geometric + energy=bold + tab=mood -> format=3:4 + mood=clean + energy=bold + tab=mood
+    locks say: Layout · Columns · Colour · Wada 295 · Graphic · Squares · Type · League Gothic + Newsreader -> Layout · Contrast · Colour · Brown + Sky Blue + Yellow · Graphic · Lines · Type · Archivo
+    focus: mood=geometric -> mood=clean
 - key End
+    stores rstr.app.v1  3149 letters, a6227353ea
+    design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> swiss 3:4 light clean marks off, dreamy bold, pxq.9ccule.1ho61mb.wktis4, d44dde6c
+    stage: 91309d03:6220800 -> bc3dff67:6220800
+    steps back: 2 -> 3
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + mood=dreamy + energy=bold + tab=mood
+    locks say: Layout · Contrast · Colour · Brown + Sky Blue + Yellow · Graphic · Lines · Type · Archivo -> Layout · Orbit · Colour · Brown + Sky Blue + Yellow · Graphic · Arcs · Type · Archivo
+    focus: mood=clean -> mood=dreamy
 - key Enter
 - key Tab
-    focus: mood=clean -> mood=geometric
+    focus: mood=dreamy -> energy=bold
 - tap [data-tab="colour"]
     tab: mood -> colour
-    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + offer=riso-brown-skyblue-yellow + mode=light + tab=colour
+    lit: format=3:4 + mood=dreamy + energy=bold + tab=mood -> format=3:4 + offer=riso-brown-skyblue-yellow + mode=light + tab=colour
     panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Brown + Sky Blue + Yellow · Alarm · Sunset · Rag taj · Wada 27 · Light · Dark · New palettes
-    focus: mood=geometric -> tab=colour
+    focus: energy=bold -> tab=colour
 - focus .offer:nth-child(2)
     focus: tab=colour -> offer=brutal-alarm
 - key ArrowRight
-- key Home
-- key Tab
+    stores rstr.app.v1  3889 letters, 28803ec75e
+    design: swiss 3:4 light clean marks off, dreamy bold, pxq.9ccule.1ho61mb.wktis4, d44dde6c -> swiss 3:4 light clean marks off, dreamy bold, pxq.9ccule.1ho61mb.wktis4, 3a4d3a08
+    stage: bc3dff67:6220800 -> 1ea8c00e:6220800
+    steps back: 3 -> 4
+    lit: format=3:4 + offer=riso-brown-skyblue-yellow + mode=light + tab=colour -> format=3:4 + offer=vapor-sunset + mode=light + tab=colour
+    locks say: Layout · Orbit · Colour · Brown + Sky Blue + Yellow · Graphic · Arcs · Type · Archivo -> Layout · Orbit · Colour · Sunset · Graphic · Arcs · Type · Archivo
     focus: offer=brutal-alarm -> offer=vapor-sunset
+- key Home
+    stores rstr.app.v1  4642 letters, 32b7200924
+    design: swiss 3:4 light clean marks off, dreamy bold, pxq.9ccule.1ho61mb.wktis4, 3a4d3a08 -> swiss 3:4 light clean marks off, dreamy bold, pxq.9ccule.1ho61mb.wktis4, 18c77ce0
+    stage: 1ea8c00e:6220800 -> bc3dff67:6220800
+    steps back: 4 -> 5
+    lit: format=3:4 + offer=vapor-sunset + mode=light + tab=colour -> format=3:4 + offer=riso-brown-skyblue-yellow + mode=light + tab=colour
+    locks say: Layout · Orbit · Colour · Sunset · Graphic · Arcs · Type · Archivo -> Layout · Orbit · Colour · Brown + Sky Blue + Yellow · Graphic · Arcs · Type · Archivo
+    focus: offer=vapor-sunset -> offer=riso-brown-skyblue-yellow
+- key Tab
+    focus: offer=riso-brown-skyblue-yellow -> mode=light
 
 ## keys: the arrow keys on the offers, when the chosen palette is not one of them (desk)
 begins: design: swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, bf6f7126 | stage: bdd68f99:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + mood=clean + energy=bold + tab=mood | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Wada 62 · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -3138,7 +3639,23 @@ begins: design: swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, bf
 - focus .offer.on
     focus: tab=colour -> offer=wada-62
 - key ArrowRight
+    stores rstr.app.v1  1306 letters, 5876314fd1
+    design: swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, bf6f7126 -> swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, 068e443f
+    stage: bdd68f99:6220800 -> 5ba0c363:6220800
+    steps back: 0 -> 1
+    lit: format=3:4 + offer=wada-62 + mode=light + tab=colour -> format=3:4 + offer=wada-335 + mode=light + tab=colour
+    off: back -> -
+    locks say: Layout · Letter · Colour · Wada 62 · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Letter · Colour · Wada 335 · Graphic · Glyph · Type · Hanken Grotesk
+    panel says: Wada 62 · Wada 335 · Riff · Tricolor · Wada 265 · Light · Dark · New palettes -> Wada 335 · Riff · Tricolor · Wada 265 · Night · Light · Dark · New palettes
+    focus: offer=wada-62 -> offer=wada-335
 - key ArrowRight
+    stores rstr.app.v1  1901 letters, e16b8d13c0
+    design: swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, 068e443f -> swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, d47eef89
+    stage: 5ba0c363:6220800 -> 30b9fec3:6220800
+    steps back: 1 -> 2
+    lit: format=3:4 + offer=wada-335 + mode=light + tab=colour -> format=3:4 + offer=chromotome-riff + mode=light + tab=colour
+    locks say: Layout · Letter · Colour · Wada 335 · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Letter · Colour · Riff · Graphic · Glyph · Type · Hanken Grotesk
+    focus: offer=wada-335 -> offer=chromotome-riff
 
 ## keys: Enter held on the button of the preview (desk)
 - focus [data-testid=expand]
@@ -3146,23 +3663,46 @@ begins: design: swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, bf
 - key Enter held, 6 times
     preview: closed -> 1x at 390.6 74.0, not sharp
     address: 2  -> 3 
+    focus: expand -> preview-close
 
 ## keys: the arrow keys on the styles, and their second page (desk)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
 - focus [data-style="swiss"]
     focus: nothing -> style=swiss
 - key ArrowRight
-- key End
-- key ArrowRight
-- key Tab
+    stores rstr.app.v1  1285 letters, a3ad976153
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> brutal 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 0dd4531e
+    stage: 686643d1:6220800 -> a5c8fa4c:6220800
+    steps back: 0 -> 1
+    lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + style=brutal + tab=style
+    off: back -> -
+    locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Title bottom · Colour · Link · Graphic · Asterisks · Type · Dela Gothic
     focus: style=swiss -> style=brutal
+- key End
+    stores rstr.app.v1  1862 letters, 269b0b90ec
+    design: brutal 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 0dd4531e -> vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc4289ba
+    stage: a5c8fa4c:6220800 -> d4f15883:6220800
+    steps back: 1 -> 2
+    lit: advanced + format=3:4 + style=brutal + tab=style -> advanced + format=3:4 + style=vapor + tab=style
+    locks say: Layout · Title bottom · Colour · Link · Graphic · Asterisks · Type · Dela Gothic -> Layout · Title floor · Colour · Outrun · Graphic · Stars · Type · Krona One
+    focus: style=brutal -> style=vapor
+- key ArrowRight
+    stores rstr.app.v1  2439 letters, 6737b1f401
+    design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc4289ba -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801
+    stage: d4f15883:6220800 -> 686643d1:6220800
+    steps back: 2 -> 3
+    lit: advanced + format=3:4 + style=vapor + tab=style -> advanced + format=3:4 + style=swiss + tab=style
+    locks say: Layout · Title floor · Colour · Outrun · Graphic · Stars · Type · Krona One -> Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk
+    focus: style=vapor -> style=swiss
+- key Tab
+    focus: style=swiss -> step=0
 - tap .chips .step
     page: 0 -> 1
     lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + tab=style
     panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Tiles · Flat tiles, one thing in each · Bauhaus · Bars, forms, lower case · 2/3
-    focus: style=brutal -> step=1
+    focus: step=0 -> step=1
 - key Tab
-    focus: step=1 -> shuffle
+    focus: step=1 -> back
 
 ## keys: the arrow keys and Space on the formats of Export (desk)
 - tap [data-testid=export]
@@ -3174,9 +3714,12 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     focus: close -> fmt=3:4
 - key Space
 - key ArrowRight
-- key Space
-- key Tab
     focus: fmt=3:4 -> fmt=9:16
+- key Space
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + fmt=9:16 + size=1x + kind=jpeg
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files
+- key Tab
+    focus: fmt=9:16 -> fmt=A
 
 ## click: with no finger and no key, as a screen reader does it
 - click [data-testid=shuffle]
@@ -3236,8 +3779,10 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - click [data-testid=expand]
     preview: closed -> 1x at 0.0 152.8, not sharp
     address: 2  -> 3 
+    focus: nothing -> preview-close
 - click [data-testid=preview-close]
     preview: 1x at 0.0 152.8, not sharp -> closed
+    focus: preview-close -> nothing
 
 ## start: a new start brings the design, the steps, Kept, the locks and Advanced back
 - tap [data-testid=shuffle]
@@ -3418,18 +3963,30 @@ at the start: asks https://fonts.googleapis.com/css2?family=VT323:wght@400&displ
     lit: format=3:4 + mood=clean + chip=0 + tab=mood -> format=3:4 + mood=clean + energy=bold + tab=mood
     panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · 1 · 2 -> Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild
 
+## start: a new start while the preview is open, then the way back
+- tap [data-testid=expand]
+    preview: closed -> 1x at 0.0 168.5, not sharp
+    address: 2  -> 4 
+    focus: nothing -> preview-close
+- a new start
+    preview: 1x at 0.0 168.5, not sharp -> closed
+    focus: preview-close -> nothing
+    the place in the history: {"rstrPreview":true}
+- the way back
+    the place in the history: {"mine":7}
+
 ## names: the page
 TODAY: FAULT: no control shows that it has the focus: app.css takes the outline of each button away (names: the page)
 begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 | stage: 91309d03:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + mood=clean + energy=bold + tab=mood | off: back | header: #97CF-88DB · 0 · Advanced | locks say: Layout · Contrast · Colour · Brown + Sky Blue… · Graphic · Lines · Type · Archivo | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
     RootWebArea "rstr"
       banner ""
         generic "rstr"
-        button "Copy seed"
-        button "Kept"
+        button "Copy seed #97CF-88DB"
+        button "Kept: 0"
         button "Advanced" pressed false
-      Canvas ""
+      image "Poster: Signal and noise. A modular identity system. Where: Lisboa · When: 23 Nov 2026 · Edition: 01. Vol. 01 — generated, not drawn"
       button "Full-size preview"
-      radiogroup ""
+      radiogroup "Format"
         radio "1:1" checked false
         radio "3:4" checked true
         radio "9:16" checked false
@@ -3440,13 +3997,14 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
         button "Graphic Lines" pressed false
         button "Type Archivo" pressed false
       tabpanel "MOOD"
-        button "Clean" pressed true
-        button "Geometric" pressed false
-        button "Text only" pressed false
-        button "Quirky" pressed false
-        button "Raw" pressed false
-        button "Dreamy" pressed false
-        radiogroup ""
+        radiogroup "Mood"
+          radio "Clean" checked true
+          radio "Geometric" checked false
+          radio "Text only" checked false
+          radio "Quirky" checked false
+          radio "Raw" checked false
+          radio "Dreamy" checked false
+        radiogroup "Energy"
           radio "Soft" checked false
           radio "Bold" checked true
           radio "Wild" checked false
@@ -3500,17 +4058,16 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
         button "Graphic Lines" pressed false
         button "Type Archivo" pressed false
       tabpanel "PHOTO"
-        group ""
+        group "Photo"
           button "Add photo"
           button "Remove" disabled true
-        group ""
-          button "New crop" disabled true
-        group ""
+        button "New crop" disabled true
+        group "Treatment"
           button "Auto" disabled true, pressed true
           button "Colour" disabled true, pressed false
           button "Mono" disabled true, pressed false
           button "Duotone" disabled true, pressed false
-        group ""
+        group "Treatment"
           button "Halftone" disabled true, pressed false
           button "Threshold" disabled true, pressed false
           button "Posterise" disabled true, pressed false
@@ -3527,12 +4084,13 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
         button "Graphic Lines" pressed false
         button "Type Archivo" pressed false
       tabpanel "COLOUR"
-        button "Brown + Sky Blue + Yellow" pressed true
-        button "Alarm" pressed false
-        button "Sunset" pressed false
-        button "Rag taj" pressed false
-        button "Wada 27" pressed false
-        radiogroup ""
+        radiogroup "Palette"
+          radio "Brown + Sky Blue + Yellow" checked true
+          radio "Alarm" checked false
+          radio "Sunset" checked false
+          radio "Rag taj" checked false
+          radio "Wada 27" checked false
+        radiogroup "Light or dark"
           radio "Light" checked true
           radio "Dark" checked false
         button "New palettes"
@@ -3547,17 +4105,17 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
         button "Graphic Lines" pressed false
         button "Type Archivo" pressed false
       tabpanel "LOOK"
-        radiogroup ""
+        radiogroup "Finish"
           radio "Clean" checked true
           radio "Grain" checked false
           radio "Grunge" checked false
           radio "VHS" checked false
           radio "Glitch" checked false
-        radiogroup ""
+        radiogroup "Marks"
           radio "Off" checked true
           radio "Light" checked false
           radio "Full" checked false
-        group ""
+        group "New"
           button "New layout"
           button "New graphic"
           button "New type"
@@ -3572,10 +4130,11 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
         button "Graphic Glyph" pressed false
         button "Type Hanken Grotesk" pressed false
       tabpanel "STYLE"
-        button "Swiss Grid, one accent" pressed true
-        button "Brutalist Heavy type, hard rul…" pressed false
-        button "Postmodern Tilt, pattern, shadow" pressed false
-        button "Vaporwave Sun, grid, chrome" pressed false
+        radiogroup "Style"
+          radio "Swiss Grid, one accent" checked true
+          radio "Brutalist Heavy type, hard rul…" checked false
+          radio "Postmodern Tilt, pattern, shadow" checked false
+          radio "Vaporwave Sun, grid, chrome" checked false
         group "Pages"
           button "Page 1 of 3, next page"
 - tap [data-tab="layout"]
@@ -3593,11 +4152,11 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
         button "Dialect: next"
         button "Layout: previous"
         button "Layout: next"
-        radiogroup ""
+        radiogroup "Turn"
           radio "Auto" checked true
           radio "None" checked false
           radio "Quarter" checked false
-        radiogroup ""
+        radiogroup "Title"
           radio "Auto" checked true
           radio "Small" checked false
           radio "Normal" checked false
@@ -3617,13 +4176,12 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
       tabpanel "GRAPHIC"
         button "Graphic: previous"
         button "Graphic: next"
-        group ""
-          button "New graphic"
-        group ""
+        button "New graphic"
+        group "Elements"
           button "Topo" pressed true
           button "Blocks" pressed true
           button "Bars" pressed true
-        group ""
+        group "Elements"
           button "Dots" pressed true
           button "Disc" pressed true
           button "Lines" pressed true
@@ -3642,7 +4200,7 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
       tabpanel "TYPE"
         button "Pairing: previous"
         button "Pairing: next"
-        radiogroup ""
+        radiogroup "Case"
           radio "Auto" checked true
           radio "As typed" checked false
           radio "Upper" checked false
@@ -3693,14 +4251,14 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
         button "Headline: change to Subhead"
         textbox "Headline" is Slow water
         button "More for Headline"
-        radiogroup ""
+        radiogroup "Place"
           radio "Auto" checked true
           radio "Top" checked false
           radio "Low" checked false
         button "Subhead: change to Body"
         textbox "Subhead" is Four nights of sound
         button "More for Subhead"
-        radiogroup ""
+        radiogroup "Place"
           radio "Auto" checked true
           radio "Under" checked false
           radio "Over" checked false
@@ -3719,18 +4277,17 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
         button "Graphic Glyph" pressed false
         button "Type Hanken Grotesk" pressed false
       tabpanel "PHOTO"
-        group ""
+        group "Photo"
           button "Add photo"
           button "Remove" disabled true
           button "Logo page"
-        group ""
-          button "New crop" disabled true
-        group ""
+        button "New crop" disabled true
+        group "Treatment"
           button "Auto" disabled true, pressed true
           button "Colour" disabled true, pressed false
           button "Mono" disabled true, pressed false
           button "Duotone" disabled true, pressed false
-        group ""
+        group "Treatment"
           button "Halftone" disabled true, pressed false
           button "Threshold" disabled true, pressed false
           button "Posterise" disabled true, pressed false
@@ -3754,8 +4311,9 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
         button "Kept design 4"
         button "Kept design 5"
         button "Kept design 6"
-        button "Previous page" disabled true
-        button "Next page"
+        group "Pages"
+          button "Previous page" disabled true
+          button "Next page"
 
 ## names: Export
 begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf79 | stage: 8647b8d1:6596640 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=A + tab=mood | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -3771,20 +4329,20 @@ begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf
     RootWebArea "rstr"
       dialog "Export" modal true
         button "Close"
-        group ""
+        group "Formats"
           button "1:1" pressed false
           button "3:4" pressed false
           button "9:16" pressed false
           button "A" pressed true
-        radiogroup ""
+        radiogroup "Size"
           radio "1x" checked false
           radio "2x" checked false
           radio "3x" checked false
           radio "Print" checked true
-        radiogroup ""
+        radiogroup "Bleed"
           radio "Off" checked true
           radio "3 mm" checked false
-        radiogroup ""
+        radiogroup "File"
           radio "JPEG" checked true
           radio "PNG" checked false
           radio "WebP" checked false
@@ -3794,47 +4352,9 @@ begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 3 
-    focus: nothing -> expand
+    focus: nothing -> preview-close
     RootWebArea "rstr"
-      banner ""
-        generic "rstr"
-        button "Copy seed"
-        button "Kept"
-        button "Advanced" pressed false
-      Canvas ""
-      button "Full-size preview"
-      radiogroup ""
-        radio "1:1" checked false
-        radio "3:4" checked true
-        radio "9:16" checked false
-        radio "A" checked false
-      group "Locks"
-        button "Layout Contrast" pressed false
-        button "Colour Brown + Sky Blue…" pressed false
-        button "Graphic Lines" pressed false
-        button "Type Archivo" pressed false
-      tabpanel "MOOD"
-        button "Clean" pressed true
-        button "Geometric" pressed false
-        button "Text only" pressed false
-        button "Quirky" pressed false
-        button "Raw" pressed false
-        button "Dreamy" pressed false
-        radiogroup ""
-          radio "Soft" checked false
-          radio "Bold" checked true
-          radio "Wild" checked false
-      button "Back" disabled true
-      button "SHUFFLE"
-      button "Keep"
-      button "Export"
-      tablist ""
-        tab "MOOD" selected true
-        tab "TEXT" selected false
-        tab "PHOTO" selected false
-        tab "COLOUR" selected false
-        tab "LOOK" selected false
-      dialog "Full-size preview" modal false
+      dialog "Full-size preview" modal true
         Canvas ""
         button "Close preview"
 
@@ -3859,12 +4379,11 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
         button "Size cap: auto" pressed true
         slider "Tracking" is 0 valuetext 0
         button "Tracking: auto" pressed true
-        group ""
-          button "New type"
+        button "New type"
         group "Pages"
           button "Page 1" pressed true
           button "Page 2" pressed false
-    the range says: null
+    the range says: 1, auto
 - key ArrowLeft
     stores rstr.app.v1  1299 letters, 4b107af396
     design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc4289ba -> vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 651c2866
@@ -3873,7 +4392,7 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
     lit: advanced + format=3:4 + ctlAuto=type.cap + ctlAuto=type.track + chip=0 + tab=type -> advanced + format=3:4 + ctlAuto=type.track + chip=0 + tab=type
     off: back -> -
     panel says: Pairing · Krona One · Size cap · 1 · 1 · Auto · Tracking · 0 · 0 · Auto · New · Type · 1 · 2 -> Pairing · Krona One · Size cap · 0.95 · 0.95 · Auto · Tracking · 0 · 0 · Auto · New · Type · 1 · 2
-    the range says: null
+    the range says: 0.95
 - tap [data-tab="graphic"]
     tab: type -> graphic
     lit: advanced + format=3:4 + ctlAuto=type.track + chip=0 + tab=type -> advanced + format=3:4 + ctl=vapor.extras null + ctl=graphics.cut null + tab=graphic
@@ -3892,8 +4411,7 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
         button "Graphic Stars" pressed false
         button "Type Krona One" pressed false
       tabpanel "GRAPHIC"
-        group ""
-          button "New graphic"
+        button "New graphic"
         button "Tune: previous graphic"
         button "Tune: next graphic"
         slider "Count" is 26 valuetext 26
@@ -3902,7 +4420,7 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
         button "Size: auto" pressed true
         group "Pages"
           button "Page 2 of 4, next page"
-    the range says: null
+    the range says: 0.852, auto
 - key ArrowLeft
     stores rstr.app.v1  1913 letters, 00aa8a6ac6
     design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 651c2866 -> vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 335cb15e
@@ -3910,4 +4428,4 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
     steps back: 1 -> 2
     lit: advanced + format=3:4 + ctlAuto=g.stars.count + ctlAuto=g.stars.size + tab=graphic -> advanced + format=3:4 + ctlAuto=g.stars.count + tab=graphic
     panel says: New · Graphic · Tune · Stars · Count · 26 · 26 · Auto · Size · 413 · 0.852 · Auto · 2/4 -> New · Graphic · Tune · Stars · Count · 26 · 26 · Auto · Size · 412 · 0.851 · Auto · 2/4
-    the range says: null
+    the range says: 0.851

@@ -267,9 +267,14 @@ export interface Saved {
   kept: Spec[];
   locks: Locks;
   advanced: boolean;
+  /** Kept designs that were deleted, by their id (`idOf`), and when: another tab that still holds one does not bring it back. */
+  gone?: Gone;
 }
+export type Gone = Record<string, number>;
+/** As many deletions as the state remembers: the newest. */
+const GONE_MAX = 200;
 
-export const serialize = (s: Saved): string => JSON.stringify({ v: 1, ...s });
+export const serialize = ({ gone = {}, ...s }: Saved): string => JSON.stringify({ v: 1, ...s, ...(Object.keys(gone).length ? { gone } : {}) });
 
 /** Read the saved state; anything missing or broken takes its default, and every spec is migrated. Never throws. */
 export function restore(raw: string | null, fallback: () => Spec): Saved {
@@ -278,7 +283,7 @@ export function restore(raw: string | null, fallback: () => Spec): Saved {
   if (!r || typeof r !== 'object') return { spec: fallback(), back: [], kept: [], locks: { ...NO_LOCKS }, advanced: false };
   // Back is newest last (keep the end); Kept is newest first (keep the start)
   const list = (x: unknown, from: (a: unknown[]) => unknown[]) => (Array.isArray(x) ? from(x).map((s) => migrate(s)) : []);
-  const locks = { ...NO_LOCKS };
+  const locks = { ...NO_LOCKS }, gone = goneOf(r.gone);
   for (const f of FACETS) locks[f] = r.locks?.[f] === true;
   return {
     spec: r.spec ? migrate(r.spec) : fallback(),
@@ -286,13 +291,50 @@ export function restore(raw: string | null, fallback: () => Spec): Saved {
     kept: list(r.kept, (a) => a.slice(0, KEPT_MAX)),
     locks,
     advanced: r.advanced === true,
+    ...(Object.keys(gone).length ? { gone } : {}),
   };
+}
+const goneOf = (x: unknown): Gone => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).filter(([, t]) => typeof t === 'number')) as Gone : {});
+
+// ---------------------------------------------------------------------------------------------------------------
+// two tabs of the app (item 143): one storage. The design, the steps and the locks are those of the tab that wrote last;
+// what was kept is of all tabs, and goes only when a person deletes it.
+
+const ids = new WeakMap<Spec, string>();
+const sorted = (x: unknown): unknown => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, sorted(v)])) : x);
+/** The same design has the same id in each tab, also when the order of its fields is another one. */
+export function idOf(s: Spec): string {
+  let id = ids.get(s);
+  if (id === undefined) {
+    const t = JSON.stringify(sorted(migrate(JSON.parse(JSON.stringify(s)))));
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = (Math.imul(b, 33) + t.charCodeAt(i)) | 0; }
+    ids.set(s, id = (a >>> 0).toString(36) + (b >>> 0).toString(36));
+  }
+  return id;
+}
+/** A deletion, written down; and one taken back, when the same design is kept again (0: not gone, and newer than the deletion). */
+export const drop = (gone: Gone, s: Spec, now = Date.now()): Gone => newest({ ...gone, [idOf(s)]: now });
+export const undrop = (gone: Gone, s: Spec, now = Date.now()): Gone => (gone[idOf(s)] > 0 ? { ...gone, [idOf(s)]: -now } : gone);
+const newest = (g: Gone): Gone => Object.fromEntries(Object.entries(g).sort(([, a], [, b]) => Math.abs(b) - Math.abs(a)).slice(0, GONE_MAX));
+
+export interface KeptState { kept: Spec[]; gone: Gone; }
+/**
+ * What this tab and the storage hold, joined: each design that is in one of them and was not deleted, those of the storage in
+ * their order, the ones that only this tab has before them. `lacks`: the storage has not all of it yet.
+ */
+export function joinKept(mine: KeptState, theirs: { kept: Spec[]; gone?: Gone }): KeptState & { lacks: boolean } {
+  const was = theirs.gone ?? {}, gone: Gone = { ...was };
+  for (const [k, t] of Object.entries(mine.gone)) if (!(Math.abs(gone[k] ?? 0) >= Math.abs(t))) gone[k] = t;
+  const there = new Set(theirs.kept.map(idOf)), left = (s: Spec) => !(gone[idOf(s)] > 0), own = mine.kept.filter((s) => !there.has(idOf(s)) && left(s));
+  const kept = [...own, ...theirs.kept.filter(left)].slice(0, KEPT_MAX);
+  return { kept, gone: newest(gone), lacks: (own.length > 0 && theirs.kept.length < KEPT_MAX) || kept.length !== theirs.kept.length || Object.keys(mine.gone).some((k) => mine.gone[k] !== was[k] && mine.gone[k] === gone[k]) };
 }
 
 /** Keep: the design goes first, unless it is already kept; the list stays within KEPT_MAX. */
 export function addKept(kept: Spec[], s: Spec): Spec[] {
-  const key = JSON.stringify(s);
-  return kept.some((x) => JSON.stringify(x) === key) ? kept : [s, ...kept].slice(0, KEPT_MAX);
+  const key = idOf(s);
+  return kept.some((x) => idOf(x) === key) ? kept : [s, ...kept].slice(0, KEPT_MAX);
 }
 
 /**

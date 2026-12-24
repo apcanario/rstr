@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addKept, BACK_STEPS, infoText, KEPT_MAX, NO_LOCKS, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffle, shuffleFresh, withStyle, type Locks } from '../src/app/state';
+import { addKept, BACK_STEPS, infoText, KEPT_MAX, NO_LOCKS, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffle, shuffleFresh, withStyle, type Locks, drop, joinKept, undrop } from '../src/app/state';
 import { varietyKey } from '../src/engine/proof';
 import { STYLES } from '../src/engine/styles';
 import { choosePalette, choosePairing, layout } from '../src/engine/layout';
@@ -250,5 +250,27 @@ describe('Layout lock holds the photo (spec 8.9, Carried R12 from R17)', () => {
     expect(write(held, ctl.where, null).photo?.place).toBeNull();
     // a role pinned by hand is not marked held, and holdPhoto leaves it alone
     expect(holdPhoto(picked, layout(picked, stubMeasure))).toBe(picked);
+  });
+});
+
+describe('two tabs (item 143)', () => {
+  const [a, b, c] = [1, 2, 3].map((n) => defaultSpec({ layout: n, colour: n, graphic: n, type: n } as never));
+  test('what either tab kept is there, the ones that only this tab has first', () => {
+    const j = joinKept({ kept: [a, b], gone: {} }, { kept: [c, b] });
+    expect(j.kept).toEqual([a, c, b]);
+    expect(j.lacks).toBe(true);
+    expect(joinKept({ kept: [c, b], gone: {} }, { kept: j.kept })).toMatchObject({ kept: j.kept, lacks: false });
+  });
+  test('a deletion holds against a tab that still has the design, until it is kept again', () => {
+    const gone = drop({}, b, 10);
+    expect(joinKept({ kept: [a], gone }, { kept: [a, b] })).toMatchObject({ kept: [a], lacks: true });
+    expect(joinKept({ kept: [a, b], gone: {} }, { kept: [a], gone })).toMatchObject({ kept: [a], lacks: false });
+    const back = undrop(gone, b, 20);
+    expect(joinKept({ kept: [b, a], gone: back }, { kept: [a], gone }).kept).toEqual([b, a]);
+    expect(joinKept({ kept: [a], gone }, { kept: [b, a], gone: back }).kept).toEqual([b, a]);
+  });
+  test('the same design with its fields in another order is the same design', () => {
+    const turned = Object.fromEntries(Object.entries(b).reverse()) as typeof b;
+    expect(joinKept({ kept: [turned], gone: {} }, { kept: [b] }).kept).toEqual([b]);
   });
 });
