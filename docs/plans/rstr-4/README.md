@@ -11,7 +11,7 @@ One pull request; the conductor merges on green. A new word on the screen or a c
 
 ## State
 - 21:13 UTC: begun. Nothing built.
-- Before (1): item 150, a fault of RSTR-3 that was live (Save in Export waited for ever); a pull request of its own.
+- Before (1): item 150, a fault of RSTR-3 that was on `main` (Save in Export waited for ever); its deploy was replaced by the next one before it was done, so it was never on the site; a pull request of its own.
 - Item 150 is on `main` (pull request 22).
 
 ## 1. The memory of Export
@@ -53,3 +53,12 @@ No new word on the screen and no new look: 96 states are the same as on `main`, 
 - `node tests/front/own.mjs`: one new case; plants: two new. `node tests/front/tabs.mjs`: one new case; the case of the photo that only tab 2 uses is shorter, because tab 1 no longer takes that design.
 - `tests/letgo.test.ts`, `tests/aheadlogic.test.ts`.
 - Not proved by a plant: "the same control where it is there again". In each case that is known, the nearest first control is that same one.
+
+## 4. The gate on `main`: 13 minutes, then over 27
+From the logs of the Pages runs of `3304ced` (13 min 33 s) and `cace7ea` (stopped in the gate after 27 min, with 6 of 17 smoke parts still to do).
+
+- **Cause.** Pull request 21 changed two lines of `vite.config.ts` (the bundle runs as a worker too). `.agent/gate.toml` says that such a file can break anything (`force`): all 47 test files and all 17 smoke parts, 2138 s of work by the numbers of `gate.py`. The pull request had six machines for it (8 min); `pages.yml` has one. RSTR-2 ran 8 test files and 2 parts.
+- **It stays so until one run deploys.** The base is the last commit that was deployed. The run of 21 was replaced, so the run of 22 has the same work again.
+- **It would not have deployed.** `tests/ahead.test.ts` had failed in it: 26.3 s for a file that my test wanted in 25, on a machine with other tests beside it. A fault of the test. The two times of the clock in `tests/front/ahead.mjs` are gone: one asks now if the page drew a file, the other is a test on a held clock (`tests/aheadlogic.test.ts`: a tap waits 3 s for a worker that hangs, 45 s and 150 s for one that goes silent).
+- **The way back to about 13 minutes with no test left out:** `pages.diff` here. `pages.yml` shares the steps out over machines as the check `gate` does (`scripts/guard/run.sh split` and `cell`). By `gate.py`: 394 s for the longest machine, not 2138 s, plus the start of three jobs one after the other. **Not applied:** this row changes nothing under `.github/`. Tried here: the plan for three bases, and one machine with one step. Not tried: the workflow on GitHub.
+- With no change of `pages.yml`, this row has 7 smoke parts and 1617 s of work on one machine.
