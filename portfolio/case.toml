@@ -57,7 +57,7 @@ text = "I asked for mock-ups. Fourteen minutes later I had a working prototype w
 [[decisions]]
 title = "Plug and play."
 key = true
-text = "I cut custom fonts and saved palettes from the plan. I bring the words, photos and a logo. The font pairings and every palette, in light and dark, are built in."
+text = "I cut saved palettes from the plan. I bring the words, photos and a logo. The font pairings and every palette, in light and dark, are built in."
 
 [[decisions]]
 title = "A design is four seeds."
