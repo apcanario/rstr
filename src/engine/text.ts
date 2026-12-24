@@ -10,11 +10,11 @@ export function wrap(m: Measure, text: string, font: FontRef, px: number, tracki
   const out: string[] = [];
   for (const para of String(text).split('\n')) {
     // the units a line may break between (spec 8.11: inside Japanese, between characters, by its rule)
-    let line: string[] = [];
-    const fits = (t: string[]) => inkW(m(joinWords(t), font, px, tracking)) <= maxW;
+    let line: string[] = [], said = '';   // `said`: the units of the line as one text
+    const fits = (t: string) => inkW(m(t, font, px, tracking)) <= maxW;
     for (const w of wordsOf(para)) {
-      const t = [...line, w];
-      if (!line.length || fits(t)) { line = t; continue; }
+      const t = !line.length ? bare(w) : w.startsWith(GLUE) ? said + w.slice(1) : `${said} ${w}`;
+      if (!line.length || fits(t)) { line.push(w); said = t; continue; }
       // a break inside a run of Japanese: where a softer break (a space, a change of script, a phrase's end) lies within
       // the last few characters, the line ends there instead (review R32 M1); Latin text breaks only at spaces, as before
       let cut = line.length;
@@ -27,11 +27,12 @@ export function wrap(m: Measure, text: string, font: FontRef, px: number, tracki
         }
       }
       // only where the carried units and the next one fit a line together (no extra short line)
-      if (cut < line.length && !fits([...line.slice(cut), w])) cut = line.length;
+      if (cut < line.length && !fits(joinWords([...line.slice(cut), w]))) cut = line.length;
       out.push(joinWords(line.slice(0, cut)));
       line = [...line.slice(cut), w];
+      said = joinWords(line);
     }
-    out.push(joinWords(line));
+    out.push(said);
   }
   return out;
 }
@@ -110,8 +111,23 @@ function softerBelow(m: Measure, o: FitIn, text: string, px0: number, b0: Fit): 
   return b0;
 }
 
+/**
+ * What was fitted with one measure. `solve` makes a measure for each design and composes the design once for every palette and
+ * mode of its style, some twenty times: the words and the boxes are the same each time, so each text is fitted once.
+ */
+const fitted = new WeakMap<Measure, Map<string, Fit | null>>(), fontIds = new WeakMap<FontRef, number>();
+let fontN = 0;
 /** The largest size, stepping down from start, at which the text fits; null if it does not fit at min. */
 export function fit(m: Measure, o: FitIn): Fit | null {
+  let of = fitted.get(m), id = fontIds.get(o.font);
+  if (!of) fitted.set(m, of = new Map());
+  if (id === undefined) fontIds.set(o.font, id = fontN++);
+  const key = `${id}|${o.maxW}|${o.maxH}|${o.start}|${o.min}|${o.lh}|${o.maxLines}|${o.track}|${o.step}|${o.force}|${o.text}`;
+  let f = of.get(key);
+  if (f === undefined) { if (of.size >= 5000) of.clear(); of.set(key, f = fitNow(m, o)); }
+  return f && { ...f, lines: [...f.lines], metrics: [...f.metrics] };
+}
+function fitNow(m: Measure, o: FitIn): Fit | null {
   const step = o.step ?? 2;
   const text = o.text.trim();
   if (!text) return null;

@@ -14,9 +14,17 @@ export function toHex([r, g, b]: [number, number, number]): string {
   const f = (v: number) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0');
   return ('#' + f(r) + f(g) + f(b)).toUpperCase();
 }
+/** Each colour is worked out once: a design is read against the same few many times, and by the rules after it. */
+const lums = new Map<string, number>();
 export function luminance(hex: string): number {
-  const [r, g, b] = parseHex(hex);
-  return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+  let v = lums.get(hex);
+  if (v === undefined) {
+    const [r, g, b] = parseHex(hex);
+    v = 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+    if (lums.size >= 20000) lums.clear();
+    lums.set(hex, v);
+  }
+  return v;
 }
 export function contrast(a: string, b: string): number {
   const la = luminance(a), lb = luminance(b);

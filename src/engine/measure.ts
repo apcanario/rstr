@@ -49,13 +49,23 @@ function stubK(family: string, weight: number): number {
   return 0.44 + ((h >>> 0) % 31) / 100;
 }
 
-/** A font-free measure for unit tests: fixed advance per character (by family), cap-height ascent. */
-export const stubMeasure: Measure = (s, font, px, tracking = 0) => {
-  const k = stubK(font.family, font.weight);
+/** What the stub needs of a text, read once for each: `fit` asks for the same words at many sizes. */
+const stubKs = new WeakMap<FontRef, number>(), read = new Map<string, { n: number; jp: number; low: number }>();
+function readText(s: string): { n: number; jp: number; low: number } {
   // a Japanese character (spec 8.11) is a full em wide, its ink 0.84 em above the baseline and 0.1 below; GLUE is nothing
   let n = 0, jp = 0;
   for (const ch of s) { if (ch === GLUE) continue; n++; if (isJpChar(ch)) jp++; }
+  return { n, jp, low: /[gjpqy,;Q]/.test(s) ? 0.2 : /[a-z]/.test(s) ? 0.01 : 0 };
+}
+
+/** A font-free measure for unit tests: fixed advance per character (by family), cap-height ascent. */
+export const stubMeasure: Measure = (s, font, px, tracking = 0) => {
+  let k = stubKs.get(font);
+  if (k === undefined) stubKs.set(font, k = stubK(font.family, font.weight));
+  let r = read.get(s);
+  if (!r) { if (read.size >= 50000) read.clear(); read.set(s, r = readText(s)); }
+  const { n, jp, low } = r;
   const width = (n - jp) * (px * k + tracking) + jp * (px + tracking);
-  const desc = jp ? px * 0.1 : /[gjpqy,;Q]/.test(s) ? px * 0.2 : /[a-z]/.test(s) ? px * 0.01 : 0;
+  const desc = jp ? px * 0.1 : px * low;
   return { width, left: n ? -px * 0.04 : 0, right: n ? width - px * 0.04 - tracking : 0, ascent: n ? px * (jp ? 0.84 : 0.72) : 0, descent: n ? desc : 0 };
 };
