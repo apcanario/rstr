@@ -9,6 +9,7 @@ A phone app in Simple and Advanced modes: pick a mood in Simple (row R30, below)
 ## Where it is going
 
 - **Plug and play:** fonts, palettes and graphics are built in. Nothing to manage.
+- **Your own fonts:** add OTF, TTF, WOFF or WOFF2 files at the end of Advanced's Type tab. The app reads the family and its weights, Shuffle can use it, and the note under the poster names letters that it does not have. The files stay on the device.
 - **Six styles:** Swiss, Postmodern (ice cream and photocopy grunge), Brutalist, Vaporwave, Tiles (flat-colour tiles, one thing in each), Bauhaus (Dessau and Neue), each with wide variety: many layouts, tilts and turns, graphics combined and pushed to extremes.
 - **Two prime styles:** Swiss (dialects Zurich, Basel, Programme, Now) and Brutalist (dialects Heavy, Raw, Neo), with the most layouts, graphics, palettes and faces; constructed geometry on named progressions, graded grids and shaped gradients, and topography drawn many ways. An Elements filter picks which graphics Shuffle may use.
 - **Five finishes** over any style: Clean, Grain, Grunge (a photocopy of the whole page), VHS, Glitch.
@@ -63,5 +64,7 @@ python3 tools/fetch_fonts.py --from npm   # every pairing's Google Fonts files, 
 Without the bundle, `npm run gate` fetches it first (`tools/ready.py`), `npm run check` fails its bundle test and `npm run smoke` and `npm run sheet` stop at once with a banner giving these lines (review R21 S2). fontTools and brotli are a tool dependency, not part of the app; nothing is added to `package.json`.
 
 `npm run front` compares the page with a record: 96 states, 99 cases of what a hand and a keyboard do, and 43 exported files byte for byte (`tests/front/`). The sheets, tabs and choices are parts of apcanario/toolkit, taken by copy with a lock (`src/lib/`, `src/engines/`).
+
+`node tests/front/own.mjs` does what a person does with fonts of their own, and `node tests/front/own.mjs plant` proves that it finds planted faults (`tests/fixtures/own/`: seven small fonts, SIL Open Font License).
 
 `npm run gate` checks one change: only what the changed files can break, at small seed counts (`.agent/gate.toml`; a docs-only change runs nothing). The full counts, `npm run check` and every part of `npm run smoke`, run every night on GitHub Actions (`.github/workflows/full-nightly.yml`), and a failure there opens the issue `Full run failed`.

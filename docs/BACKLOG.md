@@ -973,6 +973,10 @@ RSTR-1, 24 Dec 2026. The order, the reasons and the traps are in docs/plans/rstr
 
 Each is a word `fault` in tests/front/cases.mjs. (1) No control shows that it has the focus: a new look, so Pedro says yes first. (2) The rows of choices have no name for a screen reader, though a caption stands beside them. (3) Kept, the seed and the poster do not say their value. (4) After Add layer the focus is on More of the new row. (5) Save, close and Shuffle in 0.03 s: the file is of the new design. (6) Escape does not close the preview, and the focus stays behind it. (7) The page behind the preview is still read. Beside them, found by the fresh reader and old: 3 or 4 very fast taps on Close of the preview can leave the app (closePreview calls history.back() again before popstate comes).
 
+### 138-the-weights-of-a-variable-font-of-a-person-s-own · The weights of a variable font of a person's own (from RSTR-FONTS) (M)
+
+RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6.1). The reader finds the axis already. Other axes need a control each and are not in this item.
+
 ## Inbox
 
 ### 030-r20-from-r26-the-app-part-of-the-smoke-is-flaky · R20 (from R26): the app part of the smoke is flaky (S)

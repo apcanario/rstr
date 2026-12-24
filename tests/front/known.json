@@ -1,1 +1,3 @@
-{ "names": {}, "looks": [] }
+{ "names": {}, "looks": [],
+  "words": [{ "case": "advanced: a tap on the choice that is chosen, in each tab", "was": "Auto · New · Type · 1 · 2", "now": "Auto · New · Type · Fonts · Yours, kept on this phone only · Add font · 1 · 2",
+    "why": "spec 6.1: the row to add a font of one's own, the last of Advanced's Type tab; nothing else of the page changes for a person who adds none" }] }

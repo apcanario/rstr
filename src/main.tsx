@@ -7,11 +7,13 @@ import './lib/tabs.js';
 import './lib/lib.css';
 import './app/app.css';
 import { loadCoreFonts } from './fonts';
+import { loadOwnFonts } from './ownfonts';
 
 // spec 6: the service worker caches every font file fetched, so a pairing used once works offline
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
 
 // the parts of the library in the page: their listeners are on the document, once
 listen(document);
-const ready = loadCoreFonts();
+// and the list of the fonts a person brought (spec 6.1), so the first design drawn can name one
+const ready = Promise.all([loadCoreFonts(), loadOwnFonts()]).then(() => undefined);
 mount(<App ready={ready} />, document.getElementById('app')!);

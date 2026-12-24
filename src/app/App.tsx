@@ -9,11 +9,14 @@ import { choosePairing, render, scene as sceneOf, thumb, type Use } from '../eng
 import { varietyKey } from '../engine/proof';
 import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
-import { defaultPairing, facesOf } from '../data/pairings';
+import { defaultPairing, facesOf, pairingOf } from '../data/pairings';
+import { ownFamilies, ownFamily, ownId, ownName, shortName, type OwnFamily } from '../data/own';
+import { addFonts, brotliWords, onOwnChange, removeFont } from '../ownfonts';
+import { missingOf, missingWords } from '../own/missing';
 import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
 import { ENERGY_LIST, RECIPES } from '../data/moods';
 import { chipsFor } from '../engine/mood';
-import { available, coreFailures, ensure, isLoaded, onFontsChange } from '../fonts';
+import { available, coreFailures, ensure, holdFaces, isLoaded, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
 import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeeds, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
 import { STYLES } from '../engine/styles';
@@ -126,8 +129,12 @@ async function fontsFor(ready: Promise<void>, spec: Spec): Promise<{ use: Use; d
   // asked for draws, its Japanese in whatever face the browser has, and the note names the Japanese font
   const latin = !ok && facesOf(want).every(isLoaded);
   const notes: string[] = [];
+  // a person's own font that is not on this phone, or not any more (spec 6.1): the design keeps its name, and the note
+  // says what draws in its place
+  const own = ownName(spec.pick.pairing), gone = !!own && (want.id !== ownId(ownFamily(own)?.name ?? '') || (!ok && !latin));
+  if (gone) notes.push(`${shortName(own)} is not on this phone: ${(ok || latin ? want : def).name} in its place`);
   if (latin) notes.push('Japanese font offline');
-  else if (!ok) notes.push(`${want.name} offline · ${def.name}`);
+  else if (!ok && !gone) notes.push(`${want.name} offline · ${def.name}`);
   const failed = coreFailures();
   if (failed.length) notes.push(`Bundled font failed: ${failed.join(', ')}`);
   const use = ok || latin ? want.id : def.id;
@@ -260,6 +267,16 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [logoGone, setLogoGone] = useState(false);
   const [logoFrom, setLogoFrom] = useState(0);
   const logoIn = useRef<HTMLInputElement>(null);
+  /** The person's own fonts (spec 6.1): bumped when the list changes; what the row says; the family whose row asks before it goes. */
+  const [ownAt, setOwnAt] = useState(0);
+  const [fontSaid, setFontSaid] = useState<{ t: string; warn: boolean } | null>(null);
+  const [fontEdit, setFontEdit] = useState<string | null>(null);
+  const fontIn = useRef<HTMLInputElement>(null);
+  /** The panel shows the page of the row that says how the add went, until the person turns the page or leaves the tab. */
+  const [fontShow, setFontShow] = useState(false);
+  /** A row that changed took the button with the focus with it: the control that gets it. Not the bin's own yes. */
+  const fontFocus = useRef<string | null>(null);
+  useEffect(() => { const q = fontFocus.current; fontFocus.current = null; if (q) document.querySelector<HTMLElement>(q)?.focus(); });
   /** How many pages the Advanced Photo tab has before its Logo page. */
   const photoAdvN = useRef(0);
   const spec = doc.spec;
@@ -310,7 +327,8 @@ export function App({ ready }: { ready: Promise<void> }) {
       drawn.current = d;
       drawnSpec.current = s;
       drawnScene.current = sc;
-      setNote(d.note);
+      const unfit = ownName(use.pairing) && sc.pairing !== use.pairing ? `${shortName(ownName(use.pairing)!)} does not fit here: ${defaultPairing(s.style).name} in its place` : '';
+      setNote([d.note, unfit, ...missingOf(sc, s.text.map(layerText).join(' ')).map(missingWords)].filter(Boolean).join(' · '));
       setScene(sc);
     });
     pending.current = job;
@@ -388,6 +406,10 @@ export function App({ ready }: { ready: Promise<void> }) {
    * smaller in silence: the sheet says so and offers the largest that works.
    */
   const files = async (): Promise<File[]> => {
+    const release = holdFaces();
+    try { return await makeFiles(); } finally { release(); }
+  };
+  const makeFiles = async (): Promise<File[]> => {
     const s = docRef.current.spec, out: File[] = [];
     setExpNote('');
     for (const f of FORMAT_LIST.filter((x) => sizes.includes(x))) {
@@ -461,7 +483,8 @@ export function App({ ready }: { ready: Promise<void> }) {
       if (d && (d.pairing !== d.wanted || d.jpWait) && available(choosePairing(docRef.current.spec))) draw(docRef.current.spec);
     });
   }, []);
-  useEffect(() => { if (loaded) draw(spec); }, [spec, loaded]);
+  useEffect(() => onOwnChange(() => setOwnAt((n) => n + 1)), []);
+  useEffect(() => { if (loaded) draw(spec); }, [spec, loaded, ownAt]);
 
   // autosave: the design, Back steps, Kept, locks and the Simple/Advanced switch (spec 10.1)
   useEffect(() => {
@@ -523,7 +546,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     const t = setTimeout(next, 150);
     return () => { stop = true; clearTimeout(t); };
   // the page too (R38: Tiles' tile is on the Style tab's second page)
-  }, [spec, loaded, tab, sheet, pages.style]);
+  }, [spec, loaded, tab, sheet, pages.style, ownAt]);
 
   // mood tiles (spec 10.2, R30): each a small live render of the design in hand with that mood's draw written in, as a
   // tap would make it; drawn Clean, one per frame after the stage, as the style tiles are
@@ -545,7 +568,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     };
     const t = setTimeout(next, 150);
     return () => { stop = true; clearTimeout(t); };
-  }, [spec, loaded, tab, sheet, advanced, pages.mood]);
+  }, [spec, loaded, tab, sheet, advanced, pages.mood, ownAt]);
 
   // Kept thumbnails of the page shown
   useEffect(() => {
@@ -560,7 +583,9 @@ export function App({ ready }: { ready: Promise<void> }) {
         if (!c || !s) continue;
         const ids = drawnPhotoIdsOf(s);
         keptShown.current = ids;
-        await Promise.all([...ids.map((id) => ensurePhoto(id)), ensureLogo(s.logo?.id)]);
+        // and a person's own font from the phone (spec 6.1): no other pairing is waited for here
+        const own = pairingOf(s.style, ownName(s.pick.pairing) && s.pick.pairing);
+        await Promise.all([...ids.map((id) => ensurePhoto(id)), ensureLogo(s.logo?.id), ...(own ? [ensure(choosePairing(s))] : [])]);
         if (!stop && c.parentElement) {
           const box = c.parentElement.getBoundingClientRect(), [W, H] = FORMATS[s.format];
           thumb(c, s, Math.min(box.width - 8, ((box.height - 8) * W) / H) * devicePixelRatio, resolvePairing(s, available));
@@ -590,7 +615,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     return human(g.find((n) => STYLES[spec.style].motifs.includes(n)) ?? g[0] ?? 'none');
   };
 
-  const setPage = (n: number) => setPages((p) => ({ ...p, [tab]: n }));
+  const setPage = (n: number) => { setFontShow(false); setPages((p) => ({ ...p, [tab]: n })); };
   // a segmented row: every option with its icon (spec 10.1, R30); `wide` sets icon and label side by side (the format
   // row, Light/Dark, the energy), else the icon sits over the label so five options keep their words at 360 wide
   const seg = <T extends string>(list: Opt<T>[], cur: T, on: (v: T) => void, attr: string, wide = false) => {
@@ -721,7 +746,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   // only when the design or the stage changes
   // the shelf filter holds only shelves the list has (with Any style off, House alone); a shelf the list lacks reads as all
   const palList = pickerList(spec.style, anyStyle), shelves = shelvesIn(palList), shelfOn = shelf && shelves.includes(shelf) ? shelf : null;
-  const adv: Advanced | null = useMemo(() => (advanced && scene ? advancedOf(spec, scene, (s) => sceneOf(s, undefined, { pairing: scene.pairing }), { any: anyStyle, shelf: shelfOn }) : null), [advanced, spec, scene, anyStyle, shelfOn]);
+  const adv: Advanced | null = useMemo(() => (advanced && scene ? advancedOf(spec, scene, (s) => sceneOf(s, undefined, { pairing: scene.pairing }), { any: anyStyle, shelf: shelfOn }) : null), [advanced, spec, scene, anyStyle, shelfOn, ownAt]);
   const setCtl = (c: Control, v: Value, merge = false) => commit((s) => apply(s, c, v), merge ? 'ctl:' + c.id : null);
   const ctlRow = (c: Control): ComponentChildren => {
     const cur = read(spec, c.where);
@@ -1018,6 +1043,54 @@ export function App({ ready }: { ready: Promise<void> }) {
     </div>,
   ];
 
+  // A person's own fonts (spec 6.1), at the end of Advanced's Type tab: one row to add files, one for each family. A tap on a
+  // family sets the design in it, a second tap gives the choice back to the seed; the bin asks first, as a text layer does
+  const onFontFiles = async (e: Event) => {
+    const input = e.target as HTMLInputElement, files = [...(input.files ?? [])];
+    input.value = '';
+    if (!files.length) return;
+    const design = docRef.current.spec;
+    setFontShow(true);
+    setFontSaid({ t: 'Reading font', warn: false });
+    const r = await addFonts(files), no = r.refused, again = r.added.find((a) => a.replaced);
+    const why = { notfont: 'Not a font rstr can read', damaged: 'Damaged font file', large: 'Too large for a font', offline: 'Go online to add a WOFF2' };
+    setFontSaid(no.length > 1 ? { t: `Not added: ${no.map((x) => x.file).join(', ')}`, warn: true } : no.length ? { t: files.length > 1 ? `${why[no[0].why]}: ${no[0].file}` : why[no[0].why], warn: true }
+      : !r.kept ? { t: 'No room: gone when you close rstr', warn: true } : again ? { t: `${again.family} ${again.weight} replaced`, warn: false } : null);
+    // the family just added is drawn at once, so the person sees it; not on another design that was opened meanwhile
+    if (r.added.length && docRef.current.spec === design) commit((s) => ({ ...s, pick: { ...s.pick, pairing: ownId(r.added[0].family) } }));
+  };
+  const askFont = (name: string | null, focus: string) => { setFontEdit(name); fontFocus.current = focus; };
+  const dropFont = async (name: string) => {
+    askFont(null, '[data-testid=font-add]');
+    setFontShow(true);
+    setFontSaid((await removeFont(name)) ? null : { t: `The phone did not remove ${name}`, warn: true });
+  };
+  const weightsOf = (F: OwnFamily) => (F.faces.length > 5 ? `${F.faces.length} fonts, ${F.faces[0].weight} to ${F.faces[F.faces.length - 1].weight}` : F.faces.map((f) => `${f.weight}${f.italic ? ' italic' : ''}${f.variable ? ' of a variable font' : ''}`).join(', ')) + (F.faces.some((f) => f.visit) ? ', until you close rstr' : '');
+  const fontRows = [
+    <div class="captioned" key="font-add" data-row="font-add"><L t="Fonts" c="cap" />
+      <div class="said" role="status"><L t={fontSaid?.t ?? 'Yours, kept on this phone only'} c={fontSaid?.warn ? 'hint warn' : 'hint'} /></div>
+      <div class="seg rerolls one" role="group"><button data-testid="font-add" onClick={() => { brotliWords().catch(() => undefined); fontIn.current?.click(); }}><Icon n="add" /><L t="Add font" /></button></div>
+      {/* no list of types: a phone greys out the font files that it has no type for; the app says what is not a font */}
+      <input ref={fontIn} type="file" multiple hidden data-testid="font-input" onChange={onFontFiles} />
+    </div>,
+    ...ownFamilies().map((F) => {
+      const on = ownFamily(ownName(spec.pick.pairing) ?? '') === F;
+      return fontEdit === F.name ? (
+        <div class="slot layer editing" key={`ask ${F.name}`} data-own={F.name}>
+          <button class="icon wide" data-own-remove={F.name} onClick={() => void dropFont(F.name)}><Icon n="remove" /><L t={`Remove ${F.name}`} /></button>
+          <button class="icon" data-own-done aria-label="Done" onClick={() => askFont(null, `[data-own=${CSS.escape(F.name)}] [data-own-more]`)}><Icon n="check" /></button>
+        </div>
+      ) : (
+        <div class="slot layer" key={`own ${F.name}`} data-own={F.name}>
+          <div class="seg own"><button class={on ? 'on' : ''} aria-pressed={on} data-own-use={F.name} onClick={() => commit((s) => ({ ...s, pick: { ...s.pick, pairing: on ? null : ownId(F.name) } }))}><L t={F.name} /><L t={weightsOf(F)} c="weights" /></button></div>
+          <button class="icon" data-own-more={F.name} aria-label={`Remove ${F.name}`} onClick={() => askFont(F.name, '[data-own-done]')}><Icon n="remove" /></button>
+        </div>
+      );
+    }),
+  ];
+  // the page of the row that speaks: a new weight or family can move the row to another page of the panel
+  const fontPage = Math.floor((tabRows('type').length + 1) / (tall ? 4 : 2));
+
   const advPages: Record<Tab, ComponentChildren[]> = {
     style: [...stylePages, ...paged([
       modeRow, finishRow,
@@ -1038,7 +1111,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     // the Elements filter last (spec 8.0, 10.3): every graphic of the style by name, on or off
     graphic: paged([...gAll.filter((c) => !gLib.includes(c) && c.where.at !== 'element').map(ctlRow), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctlRow),
       ...switchRows(gAll.filter((c) => c.where.at === 'element'), 'Elements')]),
-    type: paged([...tabRows('type').map(ctlRow), newRow('type')]),
+    type: paged([...tabRows('type').map(ctlRow), newRow('type'), ...fontRows]),
     // the palette first, then Any style and the shelf (review R29 M7: at 360 x 640 the palette had moved to page 2)
     colour: paged([
       ...(adv?.tabs.colour ?? []).map(ctlRow),
@@ -1159,14 +1232,14 @@ export function App({ ready }: { ready: Promise<void> }) {
           </button>
         ))}
       </div>
-      <Panel tab={tab} pages={panel} page={pages[tab]} setPage={setPage} />
+      <Panel tab={tab} pages={panel} page={advanced && tab === 'type' && fontShow ? fontPage : pages[tab]} setPage={setPage} />
       <div class="actions">
         <button class="act" data-testid="back" aria-label="Back" disabled={!doc.back.length} onClick={goBack}><Icon n="back" /></button>
         <button class="shuffle" data-testid="shuffle" onClick={doShuffle}><Icon n="shuffle" /><L t="Shuffle" /></button>
         <button class={flash === 'kept' ? 'act done' : 'act'} data-testid="keep" aria-label="Keep" onClick={keep}><Icon n="keep" /></button>
         <button class="act" data-testid="export" aria-label="Export" disabled={!loaded} onClick={() => { setSizes([spec.format]); if (size === 'print' && spec.format !== 'A') setSize('3x'); setExpNote(''); setSheet('export'); }}><Icon n="save" /></button>
       </div>
-      <nav class="tabs" role="tablist" data-part="tabs" data-controlled {...onPart((d) => setTab(d.item.dataset.tab as Tab))}>
+      <nav class="tabs" role="tablist" data-part="tabs" data-controlled {...onPart((d) => { if (fontShow) { setFontShow(false); setPages((p) => ({ ...p, type: fontPage })); } setTab(d.item.dataset.tab as Tab); })}>
         {(advanced ? ADV_TABS : SIMPLE_TABS).map((t) => (
           <button role="tab" data-el="tab" id={`tab-${t}`} aria-controls="panel" aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} class={tab === t ? 'on' : ''} data-tab={t}><Icon n={t} /><L t={human(t)} /></button>
         ))}

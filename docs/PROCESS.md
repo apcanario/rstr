@@ -634,3 +634,10 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - One chat: Sonnet 5.6 (claude-sonnet-5-6), one fresh review agent. No full run: under 200 lines deleted.
 - Went wrong: the first baseline build failed (no fontTools in the container); installed from `requirements.txt`. A first gate run was killed by the chat to edit four more lines, then started again. One shell command reading `.agent/board.py` was refused by the permission mode; the board's `--help` was used.
 - Checks and rulings: the changelog row of the same date. Usage: not visible.
+
+### 24 Dec 2026 · Restructure run, step RSTR-FONTS (a person's own fonts; no product row)
+
+- Started by another session of the same run, unattended. The model is in the commit trailer.
+- One chat, one fresh agent, which tried to break the work before the first commit: 14 faults proved, 4 suspected, about 15 minutes. All 14 repaired in the chat; the agent did not read the repairs. Its own scripts were run again on the repaired app for the hostile files, the wide fonts, the two tabs, the storage, the slow phone and the export.
+- Went wrong: two tables of the Brotli decoder were written from memory and were wrong; found by its first test. Three planted faults were not found on the first run, and one was found for a wrong reason (its case was red without the fault). The guard at the end of a turn stopped the chat one time, because the changelog had no line yet.
+- Checks and rulings: the changelog row of the same date. Usage: not visible.

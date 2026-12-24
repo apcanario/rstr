@@ -9,6 +9,7 @@
 import { energyOf, recipeOf, STYLES_OFF, type RecipeLine } from '../data/moods';
 import { HOUSE_LISTS, LIBRARY, libraryPalette, type LibraryPalette } from '../data/palettes/library';
 import { servesTiles } from '../data/palettes/fields';
+import { keepOwn } from '../data/own';
 import { FAMILIES, filterable } from './elements';
 import { mix, rng } from './rng';
 import { STYLES } from './styles';
@@ -126,7 +127,7 @@ export function moodLayout(s: Spec): Spec {
   const held = s.pick.palette ? carryPalette(s.style, s.pick.palette) : null;
   const d = moodDraw(s.pick.mood, s.seeds.layout, !!held && !idServesTiles(held)), same = d.style === s.style;
   const params = same ? s.params : Object.fromEntries(Object.entries(s.params).filter(([k]) => facetOfParam(k) === null));
-  const pick: Spec['pick'] = same ? { ...s.pick } : { ...s.pick, pairing: null, motif: null, layout: null, palette: carryPalette(s.style, s.pick.palette) };
+  const pick: Spec['pick'] = same ? { ...s.pick } : { ...s.pick, pairing: keepOwn(s.pick.pairing), motif: null, layout: null, palette: carryPalette(s.style, s.pick.palette) };
   return { ...s, style: d.style, params, pick: { ...pick, dialect: d.dialect, elements: d.elements, layout: s.pick.dialect === d.dialect ? pick.layout : null } };
 }
 

@@ -6,8 +6,9 @@ import type { Mix } from './colour';
 /**
  * A face. `jp` (spec 8.11, R32): the Japanese voice paired with it, set only on a design that holds Japanese; the browser
  * sets each Japanese character in it, the rest in the face itself (a fallback in the font list, per character).
+ * `alt` (spec 6.1): the bundled family that draws a letter which a person's own font does not have.
  */
-export interface FontRef { family: string; weight: number; italic?: boolean; jp?: JpRef; }
+export interface FontRef { family: string; weight: number; italic?: boolean; jp?: JpRef; alt?: string; }
 /** A Japanese voice's family at one weight (spec 8.11). */
 export interface JpRef { family: string; weight: number; }
 /**
@@ -15,7 +16,7 @@ export interface JpRef { family: string; weight: number; }
  * weight and style asked for, so the face drawn is always this one whatever weight its Latin face asks for.
  */
 export const jpAlias = (j: JpRef) => `rstr-jp ${j.family} ${j.weight}`;
-export const fontCss = (f: FontRef, px: number) => `${f.italic ? 'italic ' : ''}${f.weight} ${px}px "${f.family}"${f.jp ? `, "${jpAlias(f.jp)}"` : ''}`;
+export const fontCss = (f: FontRef, px: number) => `${f.italic ? 'italic ' : ''}${f.weight} ${px}px "${f.family}"${f.alt ? `, "${f.alt}"` : ''}${f.jp ? `, "${jpAlias(f.jp)}"` : ''}`;
 
 /** A vertical or angled linear gradient. With em: true the coordinates are in ems relative to each run's baseline origin. */
 export interface Linear { kind: 'linear'; x0: number; y0: number; x1: number; y1: number; stops: [number, string][]; em?: boolean; }

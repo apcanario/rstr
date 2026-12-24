@@ -8,7 +8,8 @@
  * Nothing here draws or chooses at random; reading and writing a control are pure functions of the spec.
  */
 import { leadsOf } from './spec';
-import { PAIRINGS } from '../data/pairings';
+import { pairingOf, pairingsOf } from '../data/pairings';
+import { ownName } from '../data/own';
 import type { Form } from '../data/palettes';
 import { GRAPHICS } from './graphics';
 import { paramKey } from './graphics/params';
@@ -371,8 +372,14 @@ export function photoControls(q: ControlQuery, form?: Form): Control[] {
     treatmentControl(String(P.treat), form, q.spec.style), ...(form ? treatControls(g, form) : [])];
 }
 
-/** The style's pairings by full name (spec 6; the Type lock shows only the display family, review R4 M6). */
-export const pairingPicker = (s: Spec) => choice('pick.pairing', 'Pairing', { at: 'pick', key: 'pairing' }, 'type', PAIRINGS[s.style].map((p) => p.id), (v) => PAIRINGS[s.style].find((p) => p.id === v)?.name ?? String(v));
+/**
+ * The style's pairings by full name (spec 6; the Type lock shows only the display family, review R4 M6), then the families
+ * a person brought (6.1); one that is not on this phone is named.
+ */
+export function pairingPicker(s: Spec): Choice {
+  const c = choice('pick.pairing', 'Pairing', { at: 'pick', key: 'pairing' }, 'type', pairingsOf(s.style).map((p) => p.id), (v) => pairingOf(s.style, v as string)?.name ?? String(v)), gone = ownName(s.pick.pairing);
+  return gone && !pairingOf(s.style, s.pick.pairing) ? { ...c, outside: gone } : c;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // colours (spec 5, edit for this design)
