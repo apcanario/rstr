@@ -50,8 +50,8 @@ export const PLANTS = [
   { name: 'the page behind the preview is read', files: sheet('d.showModal()', "(look === 'preview' ? d.show() : d.showModal())"), feel: ['names: the preview'] },
   { name: 'each tap on Close is a step back of the browser', files: app('previewRef.current && !leaving.current', 'previewRef.current'), feel: ['preview: four taps'] },
   { name: 'a share that comes too late says nothing', files: app("setExpNote('Files ready: tap Share again');", ''), feel: ['export: a share that comes too late: '] },
-  { name: 'the line of a late share stays when the share is done', files: app("setBusy(true);\n    setExpNote('');", 'setBusy(true);'), feel: ['export: a share that comes too late: '] },
-  { name: 'Add turns to the last page, and not to the new row', files: app('setNewLayer(id);', 'setPages((p) => ({ ...p, text: 99 }));'), feel: ['text: a layer is added'] },
+  { name: 'the line of a late share stays when the share is done', files: app("const out: File[] = [];\n    setExpNote('');", 'const out: File[] = [];'), feel: ['export: a share that comes too late: '] },
+  { name: 'Add turns to the last page, and not to the new row', files: app('setNewLayer(id);\n    nextFocus', 'setPages((p) => ({ ...p, text: 99 }));\n    nextFocus'), feel: ['text: a layer is added'] },
   { name: 'the line of a late share is said for files of another choice', files: app(' || asked.current !== of) throw e;', ') throw e;'), feel: ['export: a share that comes too late, and'] },
   // ---- RSTR-3 ----
   { name: 'a hold of 0.7 s deletes, not of 0.6 s', files: app('deleteKept(kept[i]); }, 600)', 'deleteKept(kept[i]); }, 700)'), feel: ['kept: a hold of'] },

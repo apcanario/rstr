@@ -566,7 +566,6 @@ export function App({ ready }: { ready: Promise<void> }) {
   const share = async () => {
     const s = docRef.current.spec, of = asked.current;
     setBusy(true);
-    setExpNote('');
     try {
       const all = await files(s);
       try { await navigator.share({ files: all }); } catch (e) {
