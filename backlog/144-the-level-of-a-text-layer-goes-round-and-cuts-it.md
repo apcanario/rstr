@@ -2,7 +2,7 @@
 id: 144-the-level-of-a-text-layer-goes-round-and-cuts-it
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/app/state.ts
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: six taps on the level button give the words back as they were; a fourth pair typed in a Data field is kept or is not taken
 claim:
+closed: 2026-12-24
 ---
 
 # The level of a text layer goes round and cuts its words (from RSTR-2)

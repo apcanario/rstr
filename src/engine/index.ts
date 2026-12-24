@@ -14,7 +14,7 @@ let sharedFaces = '';
  * not yet in the set, or in it and still loading, is measured in a fallback face; the count moves when it lands.
  */
 function facesKey(): string {
-  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+  const fonts = typeof document !== 'undefined' ? document.fonts : (globalThis as { fonts?: FontFaceSet }).fonts;
   if (!fonts) return '';
   let loaded = 0;
   fonts.forEach((f) => { if (f.status === 'loaded') loaded++; });

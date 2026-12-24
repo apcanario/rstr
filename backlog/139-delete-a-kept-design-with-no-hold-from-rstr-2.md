@@ -2,7 +2,7 @@
 id: 139-delete-a-kept-design-with-no-hold-from-rstr-2
 type: code
 size: S
-state: waiting
+state: done
 blocked_by: []
 touches: src/app/
 needs_pedro: Do you want a bin beside Close in Kept: a tap on it, then a tap on a picture deletes that design?
@@ -10,6 +10,7 @@ place: phone
 model:
 done_when: Pedro's answer is written here; with a yes it is built and npm run front has a case for it
 claim:
+closed: 2026-12-24
 ---
 
 # Delete a kept design with no hold (from RSTR-2)

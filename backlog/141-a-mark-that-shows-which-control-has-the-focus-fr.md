@@ -2,7 +2,7 @@
 id: 141-a-mark-that-shows-which-control-has-the-focus-fr
 type: code
 size: S
-state: waiting
+state: done
 blocked_by: []
 touches: src/app/app.css, tests/front/cases.mjs
 needs_pedro: Do you want mark A, a light line round the control that has the focus, seen only after a key?
@@ -10,6 +10,7 @@ place: phone
 model:
 done_when: Pedro's answer is written here; with a yes it is built, and the word fault in tests/front/cases.mjs is gone
 claim:
+closed: 2026-12-24
 ---
 
 # A mark that shows which control has the focus (from item 137)

@@ -24,7 +24,7 @@ export async function serve(from = ROOT, plant = {}) {
   else for (const p of parts) cpSync(resolve(from, p), join(app, p), { recursive: true, filter: f => !f.endsWith(join('fonts', 'gf')) });
   for (const [file, change] of Object.entries(plant)) { const text = readFileSync(join(app, file), 'utf8'), next = change(text); if (next === text) throw new Error(`the plant in ${file} changes nothing`); writeFileSync(join(app, file), next); }
   symlinkSync(join(ROOT, 'node_modules'), join(app, 'node_modules'));
-  execFileSync(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error', '--outDir', out, '--emptyOutDir'], { cwd: app, stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error', '--outDir', out, '--emptyOutDir'], { cwd: app, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, NODE_ENV: 'production' } }); // as it is deployed: vitest says `test`, and that build starts no worker
   // the bundle of the fonts (tools/fetch_fonts.py) is not in git: it is served from this folder, so a design draws with its real fonts and no network
   const gf = join(ROOT, 'public/fonts/gf'); if (!existsSync(join(gf, 'manifest.json'))) throw new Error('no font bundle: python3 tools/fetch_fonts.py --from npm');
   const kept = new Map(), read = path => { if (!kept.has(path)) { const [root, p] = path.startsWith('fonts/gf/') ? [gf, path.slice(9)] : [out, path], f = resolve(root, p); if (!f.startsWith(root + sep)) throw new Error('outside'); kept.set(path, readFileSync(f)); } return kept.get(path); };

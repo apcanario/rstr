@@ -24,7 +24,12 @@ type Local = Record<string, { file: string; range?: string }[]>;
 let localJp: Record<string, { file: string; range?: string }[]> = {};
 let manifest: Promise<Local | null> | null = null;
 
-const base = () => import.meta.env.BASE_URL;
+/** Where the bundled fonts are. In the worker (./makework) the page says it: there an address is read from the script's place. */
+let where: string = import.meta.env.BASE_URL;
+export const setFontBase = (url: string): void => { where = url; };
+const base = () => where;
+/** The fonts of the page, or of the worker that makes files. */
+const fontSet: FontFaceSet = typeof document !== 'undefined' ? document.fonts : (globalThis as unknown as { fonts: FontFaceSet }).fonts;
 const desc = (f: FontRef, unicodeRange?: string): FontFaceDescriptors => ({ weight: String(f.weight), style: f.italic ? 'italic' : 'normal', ...(unicodeRange ? { unicodeRange } : {}) });
 const label = (f: FontRef) => `${f.family} ${f.weight}${f.italic ? ' italic' : ''}`;
 
@@ -39,7 +44,7 @@ export function loadCoreFonts(): Promise<void> {
   const all = [...CORE_FONTS, ...UI_FONTS].map((f) => {
     const ref: FontRef = { family: f.family, weight: f.weight, italic: (f as { italic?: boolean }).italic };
     const face = new FontFace(f.family, `url(${base()}fonts/${f.file}) format('woff2')`, desc(ref));
-    document.fonts.add(face);
+    fontSet.add(face);
     return face.load().then(
       () => { faces.set(faceKey(ref), 'loaded'); },
       () => { faces.set(faceKey(ref), 'failed'); failedCore.push(label(ref)); },
@@ -89,7 +94,7 @@ function registerJp(j: JpRef): Promise<Slice[] | null> {
 /** A slice as a face of the voice's alias family, added to the page (not loaded): every weight and style asked for maps to it. */
 function sliceFace(family: string, url: string, range?: string): FontFace {
   const face = new FontFace(family, `url(${url}) format('woff2')`, { weight: '1 1000', ...(range ? { unicodeRange: range } : {}) });
-  document.fonts.add(face);
+  fontSet.add(face);
   return face;
 }
 const codes = (chars: string) => [...chars].map((c) => c.codePointAt(0)!);
@@ -112,7 +117,7 @@ async function loadJp(j: JpRef, chars: string): Promise<boolean> {
     if (x.state === 'loaded') return Promise.resolve(true);
     if (x.state instanceof Promise) return x.state;
     // a slice that failed before is tried again as a new face (a FontFace that failed stays failed): the network may be back
-    if (x.state === 'failed') { document.fonts.delete(x.face); x.face = sliceFace(x.family, x.url, x.range); }
+    if (x.state === 'failed') { fontSet.delete(x.face); x.face = sliceFace(x.family, x.url, x.range); }
     const p = x.face.load().then(() => true, () => false).then((ok) => { x.state = ok ? 'loaded' : 'failed'; changed(); return ok; });
     x.state = p;
     return p;
@@ -165,7 +170,7 @@ async function addFace(f: FontRef, url: string, unicodeRange?: string): Promise<
   if (!res.ok) throw new Error(`font ${res.status}`);
   const face = new FontFace(f.family, await res.arrayBuffer(), desc(f, unicodeRange));
   await face.load();
-  document.fonts.add(face);
+  fontSet.add(face);
 }
 
 /** The faces of a person's own family in the page, to take out when the family goes or changes. */
@@ -178,7 +183,7 @@ async function loadOwnFamily(css: string, want: FontRef[]): Promise<void> {
     // the family can be taken away, or get another file, while this one is read
     if (!ownByCss(css)) throw new Error('gone');
     if (own.has(faceKey(f))) continue;   // taken away and added again meanwhile: the first one is in
-    document.fonts.add(face);
+    fontSet.add(face);
     own.set(faceKey(f), face);
   }
 }
@@ -187,14 +192,14 @@ let holds = 0;
 const leaving = new Set<FontFace>();
 export function holdFaces(): () => void {
   holds++;
-  return () => { if (--holds === 0) { leaving.forEach((f) => document.fonts.delete(f)); leaving.clear(); } };
+  return () => { if (--holds === 0) { leaving.forEach((f) => fontSet.delete(f)); leaving.clear(); } };
 }
 onOwnChange(() => {
   for (const k of [...faces.keys()]) {
     const css = k.split('|')[0];
     if (!isOwnCss(css) || ownByCss(css)) continue;
     const face = own.get(k);
-    if (face) { if (holds) leaving.add(face); else document.fonts.delete(face); }
+    if (face) { if (holds) leaving.add(face); else fontSet.delete(face); }
     own.delete(k); faces.delete(k);
   }
 });

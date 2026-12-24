@@ -253,8 +253,17 @@ export function stepBack<D extends { spec: Spec; back: Spec[] }>(d: D): D {
 export function infoText(v: InfoPair[]): string {
   return v.map((p) => (p.k ? `${p.k}: ${p.v}` : p.v)).join(' · ');
 }
+const partsOf = (t: string) => t.split(/[·|;]/).map((x) => x.trim()).filter(Boolean);
+/** Data holds three pairs: a field takes no fourth. */
+export const PAIRS_MAX = 3;
+/** A text up to where its fourth pair begins, the mark before that included, so a letter that is not taken does not run into the third. */
+export function threePairs(t: string): string {
+  let n = 0;
+  for (const m of t.matchAll(/[^·|;]+/g)) if (m[0].trim() && ++n > PAIRS_MAX) return t.slice(0, m.index + m[0].length - m[0].trimStart().length);
+  return t;
+}
 export function parseInfo(t: string): InfoPair[] {
-  return t.split(/[·|;]/).map((x) => x.trim()).filter(Boolean).slice(0, 3).map((x) => {
+  return partsOf(t).slice(0, PAIRS_MAX).map((x) => {
     const i = x.indexOf(':');
     return i < 0 ? { k: '', v: x } : { k: x.slice(0, i).trim(), v: x.slice(i + 1).trim() };
   });
@@ -267,9 +276,14 @@ export interface Saved {
   kept: Spec[];
   locks: Locks;
   advanced: boolean;
+  /** Kept designs that were deleted, by their id (`idOf`), and when: another tab that still holds one does not bring it back. */
+  gone?: Gone;
 }
+export type Gone = Record<string, number>;
+/** As many deletions as the state remembers: the newest. */
+const GONE_MAX = 200;
 
-export const serialize = (s: Saved): string => JSON.stringify({ v: 1, ...s });
+export const serialize = ({ gone = {}, ...s }: Saved): string => JSON.stringify({ v: 1, ...s, ...(Object.keys(gone).length ? { gone } : {}) });
 
 /** Read the saved state; anything missing or broken takes its default, and every spec is migrated. Never throws. */
 export function restore(raw: string | null, fallback: () => Spec): Saved {
@@ -278,7 +292,7 @@ export function restore(raw: string | null, fallback: () => Spec): Saved {
   if (!r || typeof r !== 'object') return { spec: fallback(), back: [], kept: [], locks: { ...NO_LOCKS }, advanced: false };
   // Back is newest last (keep the end); Kept is newest first (keep the start)
   const list = (x: unknown, from: (a: unknown[]) => unknown[]) => (Array.isArray(x) ? from(x).map((s) => migrate(s)) : []);
-  const locks = { ...NO_LOCKS };
+  const locks = { ...NO_LOCKS }, gone = goneOf(r.gone);
   for (const f of FACETS) locks[f] = r.locks?.[f] === true;
   return {
     spec: r.spec ? migrate(r.spec) : fallback(),
@@ -286,13 +300,58 @@ export function restore(raw: string | null, fallback: () => Spec): Saved {
     kept: list(r.kept, (a) => a.slice(0, KEPT_MAX)),
     locks,
     advanced: r.advanced === true,
+    ...(Object.keys(gone).length ? { gone } : {}),
   };
+}
+const goneOf = (x: unknown): Gone => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).filter(([, t]) => typeof t === 'number')) as Gone : {});
+
+// ---------------------------------------------------------------------------------------------------------------
+// two tabs of the app (item 143): one storage. The design, the steps and the locks are those of the tab that wrote last;
+// what was kept is of all tabs, and goes only when a person deletes it.
+
+const ids = new WeakMap<Spec, string>();
+const sorted = (x: unknown): unknown => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, sorted(v)])) : x);
+/** The same design has the same id in each tab, also when the order of its fields is another one. */
+export function idOf(s: Spec): string {
+  let id = ids.get(s);
+  if (id === undefined) {
+    const t = JSON.stringify(sorted(migrate(JSON.parse(JSON.stringify(s)))));
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619); b = (Math.imul(b, 33) + t.charCodeAt(i)) | 0; }
+    ids.set(s, id = (a >>> 0).toString(36) + (b >>> 0).toString(36));
+  }
+  return id;
+}
+/** A deletion, written down; and one taken back, when the same design is kept again (0: not gone, and newer than the deletion). */
+export const drop = (gone: Gone, s: Spec, now = Date.now()): Gone => newest({ ...gone, [idOf(s)]: now });
+export const undrop = (gone: Gone, s: Spec, now = Date.now()): Gone => (gone[idOf(s)] > 0 ? { ...gone, [idOf(s)]: -now } : gone);
+const newest = (g: Gone): Gone => Object.fromEntries(Object.entries(g).sort(([, a], [, b]) => Math.abs(b) - Math.abs(a)).slice(0, GONE_MAX));
+
+export interface KeptState { kept: Spec[]; gone: Gone; }
+/**
+ * What this tab and the storage hold, joined: each design that is in one of them and was not deleted, those of the storage in
+ * their order. `lacks`: the storage has not all of it yet.
+ */
+export function joinKept(mine: KeptState, theirs: { kept: Spec[]; gone?: Gone }): KeptState & { lacks: boolean } {
+  const was = theirs.gone ?? {}, gone: Gone = { ...was };
+  for (const [k, t] of Object.entries(mine.gone)) if (!(Math.abs(gone[k] ?? 0) >= Math.abs(t))) gone[k] = t;
+  const there = new Set(theirs.kept.map(idOf)), left = (s: Spec) => !(gone[idOf(s)] > 0);
+  // a design that only this tab has stands after the one that it stands after here, or first: one that the other tab cut off at the
+  // end of a full list comes back to the end, and is cut off here too
+  const all = theirs.kept.filter(left);
+  let at = 0;
+  for (const s of mine.kept.filter(left)) {
+    if (there.has(idOf(s))) at = all.findIndex((x) => idOf(x) === idOf(s)) + 1;
+    else all.splice(at++, 0, s);
+  }
+  const kept = all.slice(0, KEPT_MAX), lacking = kept.some((s) => !there.has(idOf(s)));
+  return { kept, gone: newest(gone), lacks: lacking || theirs.kept.some((s) => !left(s)) || Object.keys(mine.gone).some((k) => mine.gone[k] !== was[k] && mine.gone[k] === gone[k]) };
 }
 
 /** Keep: the design goes first, unless it is already kept; the list stays within KEPT_MAX. */
 export function addKept(kept: Spec[], s: Spec): Spec[] {
-  const key = JSON.stringify(s);
-  return kept.some((x) => JSON.stringify(x) === key) ? kept : [s, ...kept].slice(0, KEPT_MAX);
+  const key = idOf(s);
+  return kept.some((x) => idOf(x) === key) ? kept : [s, ...kept].slice(0, KEPT_MAX);
 }
 
 /**
@@ -329,11 +388,12 @@ export function moveLayer(s: Spec, id: string, by: -1 | 1): Spec {
 /** The words of a layer as its field shows them: data as "Label: value · ...". */
 export const layerText = (l: TextLayer): string => (Array.isArray(l.v) ? infoText(l.v) : l.v);
 /** A new level: the words carry over (to and from data through the field's form); a position, which names a slot's place, goes. */
-export function setLevel(s: Spec, id: string, level: Level): Spec {
+/** `words`: what the layer said before Data cut it to three pairs, given back when the level goes on. */
+export function setLevel(s: Spec, id: string, level: Level, words?: string): Spec {
   return { ...s, text: s.text.map((l) => {
     if (l.id !== id || l.level === level) return l;
-    const words = layerText(l);
-    return { ...l, level, v: level === 'data' ? parseInfo(words) : words, pos: null };
+    const said = words ?? layerText(l);
+    return { ...l, level, v: level === 'data' ? parseInfo(said) : said, pos: null };
   }) };
 }
 export const setLayerText = (s: Spec, id: string, t: string): Spec => ({ ...s, text: s.text.map((l) => (l.id === id ? { ...l, v: l.level === 'data' ? parseInfo(t) : t } : l)) });

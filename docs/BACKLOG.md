@@ -747,41 +747,17 @@ Paste: Off: <style, what>. Marks moves the title: <fine or bad> (send it in a ch
 You see: The title gets smaller when Marks is on.
 Minutes: 10
 
-### 139-delete-a-kept-design-with-no-hold-from-rstr-2 · Delete a kept design with no hold (from RSTR-2) (S · needs Pedro)
+### 148-a-phone-on-its-side-what-the-page-shows-from-ite · A phone on its side: what the page shows (from item 147) (M · needs Pedro)
 
-RSTR-2, 24 Dec 2026. Today only a hold of 0.6 s deletes, so a person with a keyboard or a screen reader cannot. Proposal 1 of docs/plans/rstr-2/README.md; row 14 of the map.
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Show me proposal 1 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
-You see: The proposal in the chat, then the question.
-Minutes: 2
-
-### 140-the-focus-point-of-a-photo-with-keys-and-a-drag · The focus point of a photo with keys and a drag (from RSTR-2) (M · needs Pedro)
-
-RSTR-2, 24 Dec 2026. Today only a tap sets it. Proposal 2 of docs/plans/rstr-2/README.md; row 18 of the map.
+At 844 x 390 the page shows no poster, the expand button lies over Advanced, and Save of the Export sheet is cut (RSTR-2's fresh reader; it was always so). The recommendation: the poster on the left, the controls on the right. The alternative: nothing, as the app is made for an upright phone.
 
 #### For Pedro
 Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Show me proposal 2 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
-You see: The proposal in the chat, then the question.
-Minutes: 2
-
-### 141-a-mark-that-shows-which-control-has-the-focus-fr · A mark that shows which control has the focus (from item 137) (S · needs Pedro)
-
-Fault 1 of item 137: app.css takes the outline of each control away, so a person with a keyboard does not see where they are. Proposal 3 of docs/plans/rstr-2/README.md, with a picture.
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Show me proposal 3 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
-You see: The proposal in the chat, then the question.
-Minutes: 2
+App: rstr in the browser
+Button: Turn the phone on its side with rstr open.
+Paste: nothing
+You see: No poster, and the controls over each other.
+Minutes: 1
 
 ## Ready
 
@@ -1009,25 +985,9 @@ RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6
 
 What is left and why: docs/plans/rstr-2/README.md. Row 11 needs a pager that goes round and says its value, row 25 the engine file-out: both first in apcanario/toolkit.
 
-### 143-two-tabs-of-the-app-one-wipes-what-the-other-kep · Two tabs of the app: one wipes what the other kept (from RSTR-2) (M)
+### 149-old-faults-that-the-reader-of-rstr-3-found · Old faults that the reader of RSTR-3 found (S)
 
-RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. Keep two designs in tab 1, tap Shuffle in tab 2, reload tab 1: Kept goes from 2 to 0. Each tab writes its whole state (the autosave in App.tsx). From the code only, not tried: the prune of photos and logos deletes those of the other tab too.
-
-### 144-the-level-of-a-text-layer-goes-round-and-cuts-it · The level of a text layer goes round and cuts its words (from RSTR-2) (S)
-
-RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. A layer with more than three pairs loses the rest when the level passes Data, and the separators are written anew (parseInfo in state.ts keeps three). A fourth pair typed in a Data field is seen in the field and is not in the design. Back gives the words back.
-
-### 145-a-second-tap-at-the-same-place-hits-another-cont · A second tap at the same place hits another control (from RSTR-2) (S)
-
-RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. (1) Two taps on Close of a sheet or of the preview: the second one lands on the page: it can set a mood, a palette, a finish or the format, or turn Advanced on. (2) Advanced, Text, More, Up two times: the row moved, and the second tap changes the level of the layer that came there.
-
-### 146-the-focus-of-the-keyboard-falls-to-the-page-and · The focus of the keyboard falls to the page, and a held Enter shuffles (from RSTR-2) (S)
-
-RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. The focus is lost after Done and Remove of a text layer, after Up at the top and Down off the page, after a photo of Tiles is removed, and when Back has no step left. Enter held on Shuffle is a step of Back for each repeat, 30 push out each older design.
-
-### 147-smaller-faults-of-the-page-from-rstr-2 · Smaller faults of the page (from RSTR-2) (S)
-
-RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. (1) Size Print drops the other chosen formats, and 1x does not bring them back. (2) After a reload in the preview the first way back does nothing. (3) A phone on its side (844 x 390) shows no poster, the expand button lies over Advanced, and Save of the Export sheet is cut. (4) For a screen reader a kept design is only "Kept design 1", and Data is read as "Data (Label: value · …)". (5) The treatments are read as two groups with one name (row 4 of docs/plans/rstr-1/map.md).
+RSTR-3, 24 Dec 2026; each was so before that row. (1) A person's own font that is removed right after Save, while files with an effect are made: 1 of 4 files has another font. (2) A tab that starts again takes the design and the steps of the tab that wrote last; its own design is gone when it was not kept. (3) The focus of the keyboard falls to the page after Enter on More of the last text layer, Logo, Photo on the Logo page, Remove logo, and New colours on the second Colour page of Tiles.
 
 ## Inbox
 
@@ -1040,6 +1000,62 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 147-smaller-faults-of-the-page-from-rstr-2 · Smaller faults of the page (from RSTR-2) (S · closed 2026-12-24)
+
+RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. (1) Size Print drops the other chosen formats, and 1x does not bring them back. (2) After a reload in the preview the first way back does nothing. (3) A phone on its side (844 x 390) shows no poster, the expand button lies over Advanced, and Save of the Export sheet is cut. (4) For a screen reader a kept design is only "Kept design 1", and Data is read as "Data (Label: value · …)". (5) The treatments are read as two groups with one name (row 4 of docs/plans/rstr-1/map.md).
+
+### 146-the-focus-of-the-keyboard-falls-to-the-page-and · The focus of the keyboard falls to the page, and a held Enter shuffles (from RSTR-2) (S · closed 2026-12-24)
+
+RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. The focus is lost after Done and Remove of a text layer, after Up at the top and Down off the page, after a photo of Tiles is removed, and when Back has no step left. Enter held on Shuffle is a step of Back for each repeat, 30 push out each older design.
+
+### 145-a-second-tap-at-the-same-place-hits-another-cont · A second tap at the same place hits another control (from RSTR-2) (S · closed 2026-12-24)
+
+RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. (1) Two taps on Close of a sheet or of the preview: the second one lands on the page: it can set a mood, a palette, a finish or the format, or turn Advanced on. (2) Advanced, Text, More, Up two times: the row moved, and the second tap changes the level of the layer that came there.
+
+### 144-the-level-of-a-text-layer-goes-round-and-cuts-it · The level of a text layer goes round and cuts its words (from RSTR-2) (S · closed 2026-12-24)
+
+RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. A layer with more than three pairs loses the rest when the level passes Data, and the separators are written anew (parseInfo in state.ts keeps three). A fourth pair typed in a Data field is seen in the field and is not in the design. Back gives the words back.
+
+### 143-two-tabs-of-the-app-one-wipes-what-the-other-kep · Two tabs of the app: one wipes what the other kept (from RSTR-2) (M · closed 2026-12-24)
+
+RSTR-2, 24 Dec 2026, found by the fresh reader; it was so before that row too. Keep two designs in tab 1, tap Shuffle in tab 2, reload tab 1: Kept goes from 2 to 0. Each tab writes its whole state (the autosave in App.tsx). From the code only, not tried: the prune of photos and logos deletes those of the other tab too.
+
+### 141-a-mark-that-shows-which-control-has-the-focus-fr · A mark that shows which control has the focus (from item 137) (S · closed 2026-12-24)
+
+Fault 1 of item 137: app.css takes the outline of each control away, so a person with a keyboard does not see where they are. Proposal 3 of docs/plans/rstr-2/README.md, with a picture.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Show me proposal 3 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
+You see: The proposal in the chat, then the question.
+Minutes: 2
+
+### 140-the-focus-point-of-a-photo-with-keys-and-a-drag · The focus point of a photo with keys and a drag (from RSTR-2) (M · closed 2026-12-24)
+
+RSTR-2, 24 Dec 2026. Today only a tap sets it. Proposal 2 of docs/plans/rstr-2/README.md; row 18 of the map.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Show me proposal 2 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
+You see: The proposal in the chat, then the question.
+Minutes: 2
+
+### 139-delete-a-kept-design-with-no-hold-from-rstr-2 · Delete a kept design with no hold (from RSTR-2) (S · closed 2026-12-24)
+
+RSTR-2, 24 Dec 2026. Today only a hold of 0.6 s deletes, so a person with a keyboard or a screen reader cannot. Proposal 1 of docs/plans/rstr-2/README.md; row 14 of the map.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Show me proposal 1 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
+You see: The proposal in the chat, then the question.
+Minutes: 2
 
 ### 137-the-seven-faults-of-the-page-that-the-front-proo · The seven faults of the page that the front proof names (from RSTR-1) (S · closed 2026-12-24)
 

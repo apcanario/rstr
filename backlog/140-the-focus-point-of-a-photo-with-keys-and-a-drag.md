@@ -2,7 +2,7 @@
 id: 140-the-focus-point-of-a-photo-with-keys-and-a-drag
 type: code
 size: M
-state: waiting
+state: done
 blocked_by: []
 touches: src/app/
 needs_pedro: Do you want the library's touch pad for the focus point of a photo: a tap, a drag and the arrow keys?
@@ -10,6 +10,7 @@ place: phone
 model:
 done_when: Pedro's answer is written here; with a yes it is built and npm run front has a case for it
 claim:
+closed: 2026-12-24
 ---
 
 # The focus point of a photo with keys and a drag (from RSTR-2)
