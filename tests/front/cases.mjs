@@ -7,7 +7,6 @@ import { open, pool } from './app.mjs';
 import { D, design, KEPT, T } from './states.mjs';
 
 export const FAULTS = [
-  'no control shows that it has the focus: app.css takes the outline of each button away (names: the page)',
 ];
 const tabs = (n, k = 'Tab') => async r => { for (let i = 0; i < n; i++) await r.key(k, 0); };
 const each = (attr, list) => async r => { for (const v of list) await r.tap(D(attr, v)); };
@@ -118,6 +117,8 @@ export const CASES = [
   // ---- the keys ----
   { name: 'keys: Tab over the page', screen: 'desk', go: async r => { await tabs(34)(r); } }, { name: 'keys: Shift+Tab from the end, Advanced', screen: 'desk', ...adv(), go: async r => { await tabs(20, 'Shift+Tab')(r); } },
   { name: 'keys: Enter and Space on a button, a letter does nothing', screen: 'desk', go: async r => { await r.focus(S); for (const k of ['Enter', 'Space', 's', 'ArrowLeft', 'Escape']) await r.key(k); } },
+  { name: 'keys: the mark of the control that has the focus', screen: 'desk', ...adv(), go: async r => { const mark = () => { const e = document.activeElement, s = getComputedStyle(e); return `${e.dataset.testid ?? e.dataset.tab ?? e.type} ${s.outlineStyle} ${s.outlineWidth}, its label ${e.closest('label') ? getComputedStyle(e.closest('label')).outlineStyle : '-'}`; }; await r.tap(D('tab', 'colour')); await r.ask('the mark', mark); await r.key('ArrowLeft'); await r.ask('the mark', mark); await r.key('ArrowRight'); for (let i = 0; i < 2; i++) { await r.key('Shift+Tab'); await r.ask('the mark', mark); } await r.focus('[data-colour]'); await r.ask('the mark', mark); await r.focus(S); await r.key('Enter'); await r.ask('the mark', mark); } },
+  { name: 'keys: no mark after a tap: the page, a sheet, the preview, a field', go: async r => { const mark = () => [...document.querySelectorAll('.app *')].filter(e => !e.matches('.drawn') && getComputedStyle(e).outlineStyle !== 'none').map(e => e.dataset.testid ?? e.className).join() || 'none'; for (const s of [S, D('format', 'A'), T('export'), D('kind', 'png'), T('close'), T('expand'), T('preview-close'), D('tab', 'text'), '[data-field]', '[data-more]', '[data-done]', T('kept'), T('close')]) { await r.tap(s); await r.ask('the mark', mark); } } },
   { name: 'keys: Enter held on Shuffle, and Back to its end', screen: 'desk', go: async r => { await r.focus(S); await r.held('Enter', 6); await r.focus(B); for (let i = 0; i < 6 && !(await r.ends()); i++) await r.key('Enter'); } },
   { name: 'keys: the arrow keys on a row of choices', screen: 'desk', go: async r => { await r.focus(D('format', '3:4')); for (const k of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'Home', 'End', 'Tab', 'Shift+Tab']) await r.key(k); } },
   { name: 'keys: an arrow key that is held on a choice is one step, on a tab it goes on', screen: 'desk', go: async r => { await r.tap(S); await r.focus(D('format', '3:4')); await r.held('ArrowRight', 40); await r.focus(D('tab', 'mood')); await r.held('ArrowRight', 7); } },

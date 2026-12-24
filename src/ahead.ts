@@ -10,13 +10,15 @@ import type { Spec } from './engine/spec';
 
 /** One file: all that decides its bytes. `photos`, `logo`: whether each picture is on this phone. */
 export interface Want { spec: Spec; use: Use; size: Size; bleed: boolean; kind: FileKind; limits: Limits; photos: Record<string, boolean>; logo: boolean; }
-export type Ask = Want & { id: number; base: string };
-export type Answer = { id: number; at: [number, number] } | { id: number; blob: Blob | null };
+/** The first question (`start`) loads the fonts of the app; a worker gets a file only after its answer. */
+export type Ask = { id: number; base: string } & (Want | { start: true });
+export type Answer = { id: number; at: [number, number] } | { id: number; blob: Blob | null } | { id: number; ready: true };
 export const keyOf = (w: Want): string => JSON.stringify([w.spec, w.use, w.size, w.bleed, w.kind, w.photos, w.logo]);
 
 interface Job { want: Want; done: Promise<Blob | null>; end: (b: Blob | null) => void; at?: (i: number, n: number) => void; state: 'waits' | 'runs' | 'made'; }
 const BIG = (w: Want) => w.size === '3x' || w.size === 'print';
-interface Hand { worker: Worker; key: string; id: number; }
+/** `key`: the file that it makes, or none. */
+interface Hand { worker: Worker; key: string; id: number; ready: boolean; }
 
 export class Ahead {
   private jobs = new Map<string, Job>();
@@ -28,6 +30,8 @@ export class Ahead {
   /** `script`: the address of the app's own bundle; `base`: where its fonts are. */
   constructor(private script: string, private base: string, hands = 1) { this.hands = Array(hands).fill(null); }
 
+  /** Start one worker before there is anything to make: its fonts take longer than a small file. */
+  warm(): void { if (!this.off && !this.hands[0]) this.hire(0); }
   /** The files that the sheet asks for now, in the order in which they are made. Another design than before throws all away. */
   want(list: Want[]): void {
     this.wanted = this.off ? [] : list.map((w) => this.add(w));
@@ -42,10 +46,12 @@ export class Ahead {
     this.held.push(...mine);
     for (const k of mine) this.jobs.get(k)!.at = at;
     this.go();
-    // the page takes one that no worker has begun, the last first: a worker that still starts holds nobody up
+    // the page takes one that no worker has begun, the last first: a worker that still starts holds nobody up. Only a poster with no
+    // effect, which is quick: a worker waits for the page's thread at the first draw on each new canvas (Chrome; measured), so a
+    // page that draws for seconds would stop them all
     const help = () => {
       let i = mine.length - 1, j = this.jobs.get(mine[i]);
-      while (i >= 0 && !(j?.state === 'waits' && !BIG(j.want))) j = this.jobs.get(mine[--i]);
+      while (i >= 0 && !(j?.state === 'waits' && !BIG(j.want) && j.want.spec.finish === 'clean')) j = this.jobs.get(mine[--i]);
       if (i < 0 || !j) return null;
       j.state = 'runs';
       return { i, give: (b: Blob | null) => { j!.state = 'made'; j!.end(b); } };
@@ -73,25 +79,28 @@ export class Ahead {
     if (this.off) return;
     for (let i = 0; i < this.hands.length; i++) {
       const h = this.hands[i];
-      if (h?.key) continue;
+      if (h && (h.key || !h.ready)) continue;
       const k = [...this.held, ...this.wanted].find((x) => this.jobs.get(x)?.state === 'waits');
       if (!k) return;
       const j = this.jobs.get(k)!;
       // two at a time for the small sizes; a file of 3x or Print has the memory for itself
       if (i && (BIG(j.want) || this.hands.some((o) => o?.key && BIG(this.jobs.get(o.key)!.want)))) return;
+      if (!h) { this.hire(i); continue; }
       j.state = 'runs';
-      try {
-        const hand = h ?? (this.hands[i] = this.hire(i));
-        hand.key = k; hand.id = ++this.ids;
-        hand.worker.postMessage({ ...j.want, id: hand.id, base: this.base } satisfies Ask);
-      } catch { return this.fail(); }
+      h.key = k; h.id = ++this.ids;
+      this.ask(h, { ...j.want, id: h.id, base: this.base });
     }
   }
-  private hire(i: number): Hand {
-    const hand: Hand = { worker: new Worker(this.script, { type: 'module' }), key: '', id: 0 };
+  private ask(h: Hand, m: Ask): void { try { h.worker.postMessage(m); } catch { this.fail(); } }
+  private hire(i: number): void {
+    let worker: Worker;
+    try { worker = new Worker(this.script, { type: 'module' }); } catch { return this.fail(); }
+    const hand: Hand = this.hands[i] = { worker, key: '', id: 0, ready: false };
     hand.worker.onmessage = (e: MessageEvent<Answer>) => {
       const a = e.data, j = this.jobs.get(hand.key);
-      if (this.hands[i] !== hand || a.id !== hand.id || !j) return;
+      if (this.hands[i] !== hand) return;
+      if ('ready' in a) { hand.ready = true; return this.go(); }
+      if (a.id !== hand.id || !j) return;
       if ('at' in a) { j.at?.(...a.at); return; }
       hand.key = '';
       j.state = 'made';
@@ -100,7 +109,7 @@ export class Ahead {
     };
     // it did not start: the browser has no module worker, or the file is not there offline
     hand.worker.onerror = () => { if (this.hands[i] === hand) this.fail(); };
-    return hand;
+    this.ask(hand, { id: 0, base: this.base, start: true });
   }
   private fail(): void {
     this.off = true;

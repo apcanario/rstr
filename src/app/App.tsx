@@ -521,6 +521,12 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
   // the files of the sheet, a moment after it opens or a choice changes, the smallest first
   const wasOpen = useRef(false);
+  // a phone with room for it has the worker ready before the sheet opens the first time
+  useEffect(() => {
+    if (!loaded || ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) < 4) return;
+    const t = setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => AHEAD.warm()) : AHEAD.warm()), 3000);
+    return () => clearTimeout(t);
+  }, [loaded]);
   useEffect(() => { AHEAD.clear(); }, [spec, ownAt]);
   useEffect(() => {
     if (sheet !== 'export' || !loaded) { AHEAD.want([]); wasOpen.current = false; return; }

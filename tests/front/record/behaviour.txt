@@ -3355,6 +3355,123 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - key ArrowLeft
 - key Escape
 
+## keys: the mark of the control that has the focus (desk)
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="colour"]
+    tab: style -> colour
+    lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + chip=0 + tab=colour
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Palette · Black · Any style · This style only · Shelf · All · #2e2e2e · Ground · #faf8f3 · Ink · #ffd000 · Accent · 1 · 2
+    focus: nothing -> tab=colour
+    the mark: colour none 0px, its label -
+- key ArrowLeft
+    tab: colour -> type
+    lit: advanced + format=3:4 + chip=0 + tab=colour -> advanced + format=3:4 + ctl=type.case null + ctlAuto=type.cap + chip=0 + tab=type
+    panel says: Palette · Black · Any style · This style only · Shelf · All · #2e2e2e · Ground · #faf8f3 · Ink · #ffd000 · Accent · 1 · 2 -> Pairing · Hanken Grotesk · Case · Auto · As typed · Upper · Lower · Weight · 800 · Size cap · 1 · 1 · Auto · 1 · 2
+    focus: tab=colour -> tab=type
+    the mark: type none 0px, its label -
+- key ArrowRight
+    tab: type -> colour
+    lit: advanced + format=3:4 + ctl=type.case null + ctlAuto=type.cap + chip=0 + tab=type -> advanced + format=3:4 + chip=0 + tab=colour
+    panel says: Pairing · Hanken Grotesk · Case · Auto · As typed · Upper · Lower · Weight · 800 · Size cap · 1 · 1 · Auto · 1 · 2 -> Palette · Black · Any style · This style only · Shelf · All · #2e2e2e · Ground · #faf8f3 · Ink · #ffd000 · Accent · 1 · 2
+    focus: tab=type -> tab=colour
+- key Shift+Tab
+    focus: tab=colour -> export
+    the mark: export none 0px, its label -
+- key Shift+Tab
+    focus: export -> keep
+    the mark: keep none 0px, its label -
+- focus [data-colour]
+    focus: keep -> colour=0
+    the mark: color none 0px, its label none
+- focus [data-testid=shuffle]
+    focus: colour=0 -> shuffle
+- key Enter
+    stores rstr.app.v1  1298 letters, f838c00278
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> swiss 3:4 light clean marks off, no mood , pxq.9ccule.1ho61mb.wktis4, dc30816f
+    stage: 686643d1:6220800 -> 3b2731bd:6220800
+    steps back: 0 -> 1
+    off: back -> -
+    header: #0007-1CC0 · 0 · Advanced -> #97CF-88DB · 0 · Advanced
+    locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Orbit · Colour · Teal · Graphic · Arcs · Type · Archivo
+    panel says: Palette · Black · Any style · This style only · Shelf · All · #2e2e2e · Ground · #faf8f3 · Ink · #ffd000 · Accent · 1 · 2 -> Palette · Teal · Any style · This style only · Shelf · All · #f1eee6 · Ground · #0b4650 · Ink · #ff6b1a · Accent · 1 · 2
+    the mark: shuffle none 0px, its label -
+
+## keys: no mark after a tap: the page, a sheet, the preview, a field
+- tap [data-testid=shuffle]
+    stores rstr.app.v1  1601 letters, 82f4f68fda
+    design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> swiss 3:4 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, e661acdc
+    stage: 91309d03:6220800 -> 9fbed094:6220800
+    steps back: 0 -> 1
+    off: back -> -
+    header: #97CF-88DB · 0 · Advanced -> #DCFB-502E · 0 · Advanced
+    locks say: Layout · Contrast · Colour · Brown + Sky Blue… · Graphic · Lines · Type · Archivo -> Layout · Modules · Colour · System.# 07 · Graphic · Steps · Type · Franklin
+    focus: nothing -> shuffle
+    the mark: none
+- tap [data-format="A"]
+    stores rstr.app.v1  2338 letters, 1564340a74
+    design: swiss 3:4 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, e661acdc -> swiss A light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, f109bee4
+    stage: 9fbed094:6220800 -> 232b6789:6596640
+    steps back: 1 -> 2
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=A + mood=clean + energy=bold + tab=mood
+    focus: shuffle -> format=A
+    the mark: none
+- tap [data-testid=export]
+    sheet: - -> Export
+    lit: format=A + mood=clean + energy=bold + tab=mood -> format=A + mood=clean + energy=bold + tab=mood + fmt=A + size=1x + kind=jpeg
+    sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 1080×1527 px · Save 1 file
+    focus: format=A -> close
+    the mark: none
+- tap [data-kind="png"]
+    lit: format=A + mood=clean + energy=bold + tab=mood + fmt=A + size=1x + kind=jpeg -> format=A + mood=clean + energy=bold + tab=mood + fmt=A + size=1x + kind=png
+    focus: close -> kind=png
+    the mark: none
+- tap [data-testid=close]
+    sheet: Export -> -
+    lit: format=A + mood=clean + energy=bold + tab=mood + fmt=A + size=1x + kind=png -> format=A + mood=clean + energy=bold + tab=mood
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 1080×1527 px · Save 1 file -> -
+    focus: kind=png -> export
+    the mark: none
+- tap [data-testid=expand]
+    preview: closed -> 1x at 0.0 152.8, not sharp
+    address: 2  -> 3 
+    focus: export -> preview-close
+    the mark: none
+- tap [data-testid=preview-close]
+    preview: 1x at 0.0 152.8, not sharp -> closed
+    focus: preview-close -> expand
+    the mark: none
+- tap [data-tab="text"]
+    tab: mood -> text
+    lit: format=A + mood=clean + energy=bold + tab=mood -> format=A + chip=0 + tab=text
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2
+    focus: expand -> tab=text
+    the mark: none
+- tap [data-field]
+    focus: tab=text -> field=t1
+    the mark: none
+- tap [data-more]
+    lit: format=A + chip=0 + tab=text -> format=A + layerOn=t1 + chip=0 + tab=text
+    panel says: Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2 -> Head · Remove · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2
+    focus: field=t1 -> layerOn=t1
+    the mark: none
+- tap [data-done]
+    lit: format=A + layerOn=t1 + chip=0 + tab=text -> format=A + chip=0 + tab=text
+    panel says: Head · Remove · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2 -> Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2
+    focus: layerOn=t1 -> nothing
+    the mark: none
+- tap [data-testid=kept]
+    sheet: - -> Kept
+    off: - -> kept-prev + kept-next
+    sheet says: - -> Kept · 0 · Nothing kept yet · Keep saves the design here
+    focus: nothing -> close
+    the mark: none
+- tap [data-testid=close]
+    sheet: Kept -> -
+    off: kept-prev + kept-next -> -
+    sheet says: Kept · 0 · Nothing kept yet · Keep saves the design here -> -
+    focus: close -> kept
+    the mark: none
+
 ## keys: Enter held on Shuffle, and Back to its end (desk)
 - focus [data-testid=shuffle]
     focus: nothing -> shuffle

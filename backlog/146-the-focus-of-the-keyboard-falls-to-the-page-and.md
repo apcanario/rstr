@@ -2,7 +2,7 @@
 id: 146-the-focus-of-the-keyboard-falls-to-the-page-and
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/app/
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: after each of these the focus is on a control beside the one that went; a held Enter on Shuffle is one step; npm run front has the cases
 claim:
+closed: 2026-12-24
 ---
 
 # The focus of the keyboard falls to the page, and a held Enter shuffles (from RSTR-2)

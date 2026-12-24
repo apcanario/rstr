@@ -2,7 +2,7 @@
 id: 145-a-second-tap-at-the-same-place-hits-another-cont
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/app/
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: two taps 0.1 to 0.4 s apart on Close, and on Up, change nothing but what they are for
 claim:
+closed: 2026-12-24
 ---
 
 # A second tap at the same place hits another control (from RSTR-2)

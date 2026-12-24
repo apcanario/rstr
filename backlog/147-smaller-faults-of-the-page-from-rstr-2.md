@@ -2,7 +2,7 @@
 id: 147-smaller-faults-of-the-page-from-rstr-2
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/app/
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: each one is repaired or has a line that says why it stays
 claim:
+closed: 2026-12-24
 ---
 
 # Smaller faults of the page (from RSTR-2)

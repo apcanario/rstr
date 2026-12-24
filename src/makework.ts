@@ -18,10 +18,13 @@ export function makeFilesHere(): void {
   const say = (a: Answer) => (postMessage as (a: Answer) => void)(a);
   let core: Promise<void> | null = null;
   addEventListener('message', async (e: MessageEvent<Ask>) => {
-    const m = e.data, ids = Object.keys(m.photos);
+    const m = e.data;
+    setFontBase(m.base);
+    core ??= loadCoreFonts();
+    if ('start' in m) { await core; say({ id: m.id, ready: true }); return; }
+    const ids = Object.keys(m.photos);
     try {
-      setFontBase(m.base);
-      await Promise.all([core ??= loadCoreFonts(), syncOwnFonts()]);
+      await Promise.all([core, syncOwnFonts()]);
       const want = choosePairing(m.spec), pairing = want.id === m.use.pairing ? want : defaultPairing(m.spec.style);
       if (pairing.id !== m.use.pairing || !(available(pairing) || (await ensure(pairing)))) throw new Error('another font');
       const has = await Promise.all([...ids.map((id) => ensurePhoto(id)), ensureLogo(m.spec.logo?.id)]);
