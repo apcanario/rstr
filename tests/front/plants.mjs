@@ -46,7 +46,7 @@ export const PLANTS = [
   { name: 'the seed does not say its value', files: app('`Copy seed #${seedCode(spec.seeds)}`', "'Copy seed'"), feel: ['names: the page'] },
   { name: 'the poster has no word', files: app('role="img" aria-label={`Poster', 'data-was={`Poster'), feel: ['names: the page'] },
   { name: 'Add gives its focus to the new row', files: app('key="add"', 'key={spec.text.length}'), feel: ['text: layers are added'] },
-  { name: 'the eighth layer takes the focus from Add', files: app('aria-disabled={spec.text.length >= MAX_LAYERS}', 'disabled={spec.text.length >= MAX_LAYERS}'), feel: ['text: layers are added'] },
+  { name: 'the eighth layer takes the focus from Add', files: app('aria-disabled={spec.text.length >= MAX_LAYERS}', 'disabled={spec.text.length >= MAX_LAYERS}'), feel: ['text: the eighth'] },
   { name: 'Save reads the design after its wait', files: app('of await files(s)) {', 'of await files(docRef.current.spec)) {'), feel: ['export: Save, the sheet closes, shuffle: all'] },
   { name: 'Escape does not close the preview', files: preview('look="preview" onClose={onClose}', 'look="preview" onClose={() => {}}'), feel: ['preview: the keys'] },
   { name: 'the page behind the preview is read', files: sheet('d.showModal()', "(look === 'preview' ? d.show() : d.showModal())"), feel: ['names: the preview'] },

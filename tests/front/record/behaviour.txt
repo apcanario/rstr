@@ -893,6 +893,46 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     focus: more=t7 -> nothing
 - tap [data-add]
 
+## text: the eighth layer, with Add on its page: where the focus is (low)
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 252995e1 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="text"]
+    tab: style -> text
+    lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + ctl=pos.title null + tab=text
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 -> Head · Slow water · Place · Auto · Top · Low · 1/6
+    focus: nothing -> tab=text
+- tap .chips button:last-child
+    page: 0 -> 1
+    lit: advanced + format=3:4 + ctl=pos.title null + tab=text -> advanced + format=3:4 + ctl=pos.subtitle null + tab=text
+    panel says: Head · Slow water · Place · Auto · Top · Low · 1/6 -> Sub · Four nights of sound · Place · Auto · Under · Over · 2/6
+    focus: tab=text -> step=1
+- tap .chips button:last-child
+    page: 1 -> 2
+    lit: advanced + format=3:4 + ctl=pos.subtitle null + tab=text -> advanced + format=3:4 + ctl=pos.info null + tab=text
+    panel says: Sub · Four nights of sound · Place · Auto · Under · Over · 2/6 -> Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · 3/6
+    focus: step=1 -> step=2
+- tap .chips button:last-child
+    page: 2 -> 3
+    lit: advanced + format=3:4 + ctl=pos.info null + tab=text -> advanced + format=3:4 + tab=text
+    panel says: Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · 3/6 -> Body ·  · Body ·  · 4/6
+    focus: step=2 -> step=3
+- tap .chips button:last-child
+    page: 3 -> 4
+    panel says: Body ·  · Body ·  · 4/6 -> Body ·  · Body ·  · 5/6
+    focus: step=3 -> step=4
+- tap .chips button:last-child
+    page: 4 -> 5
+    panel says: Body ·  · Body ·  · 5/6 -> Body · Add layer · 6/6
+    focus: step=4 -> step=5
+- tap [data-add]
+    stores rstr.app.v1  1771 letters, 1999d7065e
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 252995e1 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 73deb59d
+    steps back: 0 -> 1
+    off: back -> add=body
+    panel says: Body · Add layer · 6/6 -> Body ·  · Body · Eight layers · 6/6
+    focus: step=5 -> more=t1
+- tap [data-add]
+    focus: more=t1 -> nothing
+
 ## text: a layer is added, and words are typed in it: Advanced, a short phone (low)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 | sheet says: - | a note: - | address: 2  | focus: nothing
 - tap [data-tab="text"]
