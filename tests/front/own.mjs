@@ -170,7 +170,7 @@ const PLANTS = [
   ['Kept draws before the font is there', { 'src/app/App.tsx': swap('...(own ? [ensure(choosePairing(s))] : [])', '') }, 'Kept'],
   ['a font that does not fit breaks the poster', { 'src/engine/layout.ts': swap('if (!ownName(r.scene.pairing)) return r;', 'if (r) return r;') }, 'a font too wide'],
   ['a face goes while a file is made', { 'src/fonts.ts': swap('if (holds) leaving.add(face); else', '') }, 'taken away while'],
-  ['the focus is lost', { 'src/app/App.tsx': swap('if (q) document.querySelector', 'if (false && q) document.querySelector') }, 'the keys'],
+  ['the focus is lost', { 'src/app/App.tsx': swap('{ el.focus(); return; } }', 'return; }') }, 'the keys'],
   ['a second tab does not read the list again', { 'src/ownfonts.ts': swap("q.result.filter(mine)", 'q.result.filter((f) => faces.some((x) => x.id === f.id))') }, 'two tabs'],
   ['the row that speaks is on another page', { 'src/app/App.tsx': swap("tab === 'type' && fontShow ?", 'false ?') }, 'the row that speaks'],
   ['a new style drops the font', { 'src/app/state.ts': swap('pairing: keepOwn(s.pick.pairing)', 'pairing: null') }, 'each style'],
