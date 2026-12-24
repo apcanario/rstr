@@ -850,7 +850,6 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     panel says: Sub · Four nights of sound · Place · Auto · Under · Over · Place · Auto · Top · Low · 1 · 2 -> Place · Auto · Top · Low · Sub · Four nights of sound · Place · Auto · Under · Over · 1 · 2
 
 ## text: layers are added until there are eight
-TODAY: FAULT: after a tap on Add the focus is on More of the new layer: the page gives its button to that row
 - tap [data-tab="text"]
     tab: mood -> text
     lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + chip=0 + tab=text
@@ -893,6 +892,47 @@ TODAY: FAULT: after a tap on Add the focus is on More of the new layer: the page
     panel says: Label ·  · Label ·  · Label ·  · Label · Add layer · 1 · 2 -> Label · Eight layers · 3/3
     focus: more=t7 -> nothing
 - tap [data-add]
+
+## text: a layer is added, and words are typed in it: Advanced, a short phone (low)
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="text"]
+    tab: style -> text
+    lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + ctl=pos.title null + tab=text
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 -> Head · Slow water · Place · Auto · Top · Low · 1/4
+    focus: nothing -> tab=text
+- tap .chips button:last-child
+    page: 0 -> 1
+    lit: advanced + format=3:4 + ctl=pos.title null + tab=text -> advanced + format=3:4 + ctl=pos.subtitle null + tab=text
+    panel says: Head · Slow water · Place · Auto · Top · Low · 1/4 -> Sub · Four nights of sound · Place · Auto · Under · Over · 2/4
+    focus: tab=text -> step=1
+- tap .chips button:last-child
+    page: 1 -> 2
+    lit: advanced + format=3:4 + ctl=pos.subtitle null + tab=text -> advanced + format=3:4 + ctl=pos.info null + tab=text
+    panel says: Sub · Four nights of sound · Place · Auto · Under · Over · 2/4 -> Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · 3/4
+    focus: step=1 -> step=2
+- tap .chips button:last-child
+    page: 2 -> 3
+    lit: advanced + format=3:4 + ctl=pos.info null + tab=text -> advanced + format=3:4 + tab=text
+    panel says: Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · 3/4 -> Body · Add layer · 4/4
+    focus: step=2 -> step=3
+- tap [data-add]
+    stores rstr.app.v1  1339 letters, a71c3d7d16
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 477db03d
+    steps back: 0 -> 1
+    off: back -> -
+    panel says: Body · Add layer · 4/4 -> Body ·  · Body · Add layer · 4/4
+    focus: step=3 -> more=t1
+- tap [data-field=t1]
+    focus: more=t1 -> field=t1
+- type "Free entry"
+    stores rstr.app.v1  1972 letters, cd752667f3
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 477db03d -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dcb0002f
+    stage: 686643d1:6220800 -> 9627ef53:6220800
+    steps back: 1 -> 2
+    page: 3 -> 4
+    panel says: Body ·  · Body · Add layer · 4/4 -> Body · Add layer · 5/5
+    focus: field=t1 -> nothing
+    the layers: ["Slow water","Four nights of sound",[{"k":"Where","v":"Lisboa"},{"k":"When","v":"23 Nov"}],"F"]
 
 ## kept: Keep, the same again, another, the sheet, one is opened
 - tap [data-testid=keep]
@@ -1505,7 +1545,6 @@ begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf
     freed the address of a file
 
 ## export: Save, the sheet closes, shuffle: all in 0.03 s
-TODAY: FAULT: Save reads the design 0.03 s after the tap, so the file is of the new design
 - tap [data-testid=export]
     sheet: - -> Export
     lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg
@@ -1623,6 +1662,19 @@ TODAY: FAULT: Save reads the design 0.03 s after the tap, so the file is of the 
     focus: save -> kind=png
 - tap [data-testid=share]
     focus: kind=png -> save
+    file shares rstr-97CF-88DB-3x4-1080.png, a File image/png 94215 bytes 3bdae3a45e459f848929
+
+## export: a share that comes too late, and the choice changed while the files were made
+- tap [data-testid=export]
+    sheet: - -> Export
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg
+    sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
+    focus: nothing -> close
+- a tap on [data-testid=share] and on [data-kind="png"] at one time
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=png
+    file shares rstr-97CF-88DB-3x4-1080.jpg, a File image/jpeg 79670 bytes e1975e79e113aac9f7b1
+- tap [data-testid=share]
+    focus: close -> save
     file shares rstr-97CF-88DB-3x4-1080.png, a File image/png 94215 bytes 3bdae3a45e459f848929
 
 ## export: a size that fails is named and greyed
@@ -1884,7 +1936,6 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     focus: nothing -> expand
 
 ## preview: the keys (desk)
-TODAY: FAULT: Escape does not close the preview, and the focus stays behind it
 - tap [data-testid=expand]
     preview: closed -> 1x at 390.6 74.0, not sharp
     address: 2  -> 3 
@@ -3037,6 +3088,25 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - key Tab
     focus: offer=brutal-alarm -> offer=vapor-sunset
 
+## keys: the arrow keys on the offers, when the chosen palette is not one of them (desk)
+begins: design: swiss 3:4 light clean marks off, clean bold, 8hp.gz9.pgt.xyd, bf6f7126 | stage: bdd68f99:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + mood=clean + energy=bold + tab=mood | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Wada 62 · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="colour"]
+    tab: mood -> colour
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + offer=wada-62 + mode=light + tab=colour
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Wada 62 · Wada 335 · Riff · Tricolor · Wada 265 · Light · Dark · New palettes
+    focus: nothing -> tab=colour
+- focus .offer.on
+    focus: tab=colour -> offer=wada-62
+- key ArrowRight
+- key ArrowRight
+
+## keys: Enter held on the button of the preview (desk)
+- focus [data-testid=expand]
+    focus: nothing -> expand
+- key Enter held, 6 times
+    preview: closed -> 1x at 390.6 74.0, not sharp
+    address: 2  -> 3 
+
 ## keys: the arrow keys on the styles, and their second page (desk)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
 - focus [data-style="swiss"]
@@ -3310,8 +3380,6 @@ at the start: asks https://fonts.googleapis.com/css2?family=VT323:wght@400&displ
 
 ## names: the page
 TODAY: FAULT: no control shows that it has the focus: app.css takes the outline of each button away (names: the page)
-TODAY: FAULT: the rows of choices have no name for a screen reader: a group with no word, though most have a caption beside them (names: the page)
-TODAY: FAULT: Kept says "Kept" and not how many, the seed says "Copy seed" and not the seed; the poster itself is a canvas with no word (names: the page)
 begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 | stage: 91309d03:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + mood=clean + energy=bold + tab=mood | off: back | header: #97CF-88DB · 0 · Advanced | locks say: Layout · Contrast · Colour · Brown + Sky Blue… · Graphic · Lines · Type · Archivo | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
     RootWebArea "rstr"
       banner ""
@@ -3683,7 +3751,6 @@ begins: design: swiss A light clean marks off, no mood , 8hp.gz9.pgt.xyd, 5793cf
         button "SAVE 1 FILE"
 
 ## names: the preview
-TODAY: FAULT: the page behind the preview is still read
 - tap [data-testid=expand]
     preview: closed -> 1x at 0.0 168.5, not sharp
     address: 2  -> 3 

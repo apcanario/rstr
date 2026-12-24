@@ -226,6 +226,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [editing, setEditing] = useState<string | null>(null);
   /** Text tab: the level the Add button adds. */
   const [addLevel, setAddLevel] = useState<Level>('body');
+  /** The layer just added: the panel shows the page of its row, wherever the rows of the other layers move it, until the person turns the page or leaves the tab. */
+  const [newLayer, setNewLayer] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   /** A hold in Kept ends with its sheet: nothing is deleted that is not in sight. */
   const closeSheet = useCallback(() => { clearTimeout(hold.current.t); made.current = null; setSheet(null); }, []);
@@ -311,6 +313,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   const keptLogos = useRef<(string | undefined)[]>([]);
   keptLogos.current = sheet === 'kept' ? kept.slice(keptPage * KEPT_PAGE, (keptPage + 1) * KEPT_PAGE).map((k) => k.logo?.id) : [];
 
+  /** The photos and the logo of a design whose files are being made: a change of the design meanwhile does not release them. */
+  const exported = useRef<{ photos: string[]; logo?: string }>({ photos: [] });
+
   const draw = (s: Spec) => {
     const my = ++token.current;
     // the design's photo is read from the phone before the design is drawn (spec 8.9); one not on this phone is drawn without
@@ -322,8 +327,8 @@ export function App({ ready }: { ready: Promise<void> }) {
       setPhotoGone(ids.filter((_, i) => !has[i]));
       setLogoGone(!!s.logo && !hasLogo);
       const sc = render(cv.current, s, null, use);
-      releasePhotos([...ids, ...keptShown.current]);
-      releaseLogos([s.logo?.id, ...keptLogos.current]);
+      releasePhotos([...ids, ...keptShown.current, ...exported.current.photos]);
+      releaseLogos([s.logo?.id, ...keptLogos.current, exported.current.logo]);
       drawn.current = d;
       drawnSpec.current = s;
       drawnScene.current = sc;
@@ -410,7 +415,8 @@ export function App({ ready }: { ready: Promise<void> }) {
    */
   const files = async (s: Spec): Promise<File[]> => {
     const release = holdFaces();
-    try { return await makeFiles(s); } finally { release(); }
+    exported.current = { photos: photosOf(s).map((p) => p.id), logo: s.logo?.id };
+    try { return await makeFiles(s); } finally { release(); exported.current = { photos: [] }; }
   };
   /** `s` is the design at the tap: a Shuffle right after it does not change the file. */
   const makeFiles = async (s: Spec): Promise<File[]> => {
@@ -460,15 +466,19 @@ export function App({ ready }: { ready: Promise<void> }) {
   })();
   /** Files that were made when the phone no longer took the tap for the share (Chrome: about 5 s). They wait for the next tap, for as long as the sheet is open and nothing of it changed. */
   const made = useRef<{ of: string; files: File[] } | null>(null);
+  /** The design and the choices of the sheet as they are now, in one word. */
+  const asked = useRef('');
+  asked.current = JSON.stringify([spec, sizes, size, bleed, kind]);
   const share = async () => {
-    const s = docRef.current.spec, of = JSON.stringify([s, sizes, size, bleed, kind]);
+    const s = docRef.current.spec, of = asked.current;
     setBusy(true);
     setExpNote('');
     try {
       const all = made.current?.of === of ? made.current.files : await files(s);
       made.current = null;
       try { await navigator.share({ files: all }); } catch (e) {
-        if ((e as Error).name !== 'NotAllowedError') throw e;
+        // a choice that changed meanwhile: these files are not what the next tap asks for
+        if ((e as Error).name !== 'NotAllowedError' || asked.current !== of) throw e;
         made.current = { of, files: all };
         setExpNote('Files ready: tap Share again');
       }
@@ -608,8 +618,8 @@ export function App({ ready }: { ready: Promise<void> }) {
           thumb(c, s, Math.min(box.width - 8, ((box.height - 8) * W) / H) * devicePixelRatio, resolvePairing(s, available));
         }
         if (keptShown.current === ids) keptShown.current = [];
-        releasePhotos([...drawnPhotoIdsOf(docRef.current.spec), ...keptShown.current]);
-        releaseLogos([docRef.current.spec.logo?.id, ...keptLogos.current]);
+        releasePhotos([...drawnPhotoIdsOf(docRef.current.spec), ...keptShown.current, ...exported.current.photos]);
+        releaseLogos([docRef.current.spec.logo?.id, ...keptLogos.current, exported.current.logo]);
       }
       if (!stop) setKeptDrawn((n) => n + 1);
     })();
@@ -632,7 +642,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     return human(g.find((n) => STYLES[spec.style].motifs.includes(n)) ?? g[0] ?? 'none');
   };
 
-  const setPage = (n: number) => { setFontShow(false); setPages((p) => ({ ...p, [tab]: n })); };
+  const setPage = (n: number) => { setFontShow(false); setNewLayer(null); setPages((p) => ({ ...p, [tab]: n })); };
   // a segmented row: every option with its icon (spec 10.1, R30); `wide` sets icon and label side by side (the format
   // row, Light/Dark, the energy), else the icon sits over the label so five options keep their words at 360 wide;
   // `name` is for a screen reader
@@ -686,11 +696,19 @@ export function App({ ready }: { ready: Promise<void> }) {
     );
   };
   // add a layer, up to eight (spec 8.6): the level button steps through the six levels, Add adds one of it; the panel
-  // turns to the page the new row is on. The rows have keys and Add is off with aria-disabled, so the focus stays on Add
+  // turns to the page the new row is on. The rows have keys and Add is off with aria-disabled, so the focus stays on Add;
+  // when Add is on the next page, it goes to the level of the new row
+  const onAdd = () => {
+    const now = docRef.current.spec, id = addLayer(now, addLevel).text.at(-1)!.id;
+    if (now.text.length >= MAX_LAYERS) return;
+    commit((s) => addLayer(s, addLevel));
+    setNewLayer(id);
+    fontFocus.current = `.panel:not(:has([data-add])) [data-level-of="${id}"]`;
+  };
   const addRow = (
     <div class="slot layer" key="add" data-row="layer-add">
       <button class="lvl" data-add-level={addLevel} aria-label={`Adds ${LEVEL_NAME[addLevel]}: change level`} onClick={() => setAddLevel(LEVELS[(LEVELS.indexOf(addLevel) + 1) % LEVELS.length])}><L t={LEVEL_SHORT[addLevel]} /></button>
-      <button class="icon wide" data-add={addLevel} aria-disabled={spec.text.length >= MAX_LAYERS} aria-label={`Add ${LEVEL_NAME[addLevel]}`} onClick={() => { if (spec.text.length >= MAX_LAYERS) return; commit((s) => addLayer(s, addLevel)); setPages((p) => ({ ...p, text: 99 })); }}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add layer'} /></button>
+      <button class="icon wide" data-add={addLevel} aria-disabled={spec.text.length >= MAX_LAYERS} aria-label={spec.text.length >= MAX_LAYERS ? 'Eight layers' : `Add ${LEVEL_NAME[addLevel]}`} onClick={onAdd}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add layer'} /></button>
     </div>
   );
   /** Rows two to a page, or all on one page where four 48 px rows fit (spec 10.1: page chips only when they do not fit).
@@ -744,7 +762,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   const offerRow = (
     <div class="offers" data-row="offers" {...offerOne.row}>
       {offers.map((o, i) => (
-        <button class={chosen === o.id ? 'offer on' : 'offer'} {...offerOne.item(i)} data-offer={o.id} aria-label={plainName(o.id, spec.style)}>
+        <button key={o.id} class={chosen === o.id ? 'offer on' : 'offer'} {...offerOne.item(i)} data-offer={o.id} aria-label={plainName(o.id, spec.style)}>
           <span class="bands">{o.colours.map((c) => <i style={{ background: c }} />)}</span>
           <L t={plainName(o.id, spec.style)} c="name" />
         </button>
@@ -835,7 +853,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       </div>
     </div>
   ));
-  const newRow = (f: Facet) => <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group" aria-label="New">{rerollBtn(f)}</div></div>;
+  const newRow = (f: Facet) => <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls">{rerollBtn(f)}</div></div>;
   const tabRows = (t: 'layout' | 'graphic' | 'type' | 'photo') => (adv ? adv.tabs[t] : []);
 
   // Graphic tab: the choices, then the parameters of one drawn graphic at a time (a stepper picks which)
@@ -973,9 +991,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   const slotsRow = tilesPhotos ? (
     <div class="seg" data-row="photo-slots" data-slots={nSlots}>
       {/* one of many, and Add beside it: a button that is not a choice */}
-      <div class="slots" {...slotOne.row}>
+      {nSlots > 0 && <div class="slots" {...slotOne.row}>
         {slotList.map((i) => <button class={i === cur ? 'on' : ''} {...slotOne.item(i)} data-slot={i} aria-label={`Photo ${i + 1}${photos[i] ? '' : ', empty'}`}><Icon n={photos[i] ? 'photo' : 'add'} /><L t={String(i + 1)} /></button>)}
-      </div>
+      </div>}
       {nSlots < PHOTO_MAX && <button data-testid="photo-slot-add" aria-label="Add a photo" disabled={!canAdd || photoState === 'reading'} onClick={() => { fileSlot.current = photos.length < nSlots ? photos.length : -1; if (photos.length < nSlots) setSlot(photos.length); else setSlot(nSlots); fileIn.current?.click(); }}><Icon n="add" /><L t="Add" /></button>}
     </div>
   ) : null;
@@ -1116,6 +1134,18 @@ export function App({ ready }: { ready: Promise<void> }) {
   // the page of the row that speaks: a new weight or family can move the row to another page of the panel
   const fontPage = Math.floor((tabRows('type').length + 1) / (tall ? 4 : 2));
 
+  // the text rows of Advanced: each layer, and under it its place where it has one
+  const placeOf = (l: TextLayer) => {
+    const k = LEVEL_SLOT[l.level], lead = leadsOf(spec.text)[k];
+    return lead?.id === l.id && l.level !== 'body' && l.level !== 'label' ? adv?.positions[k] : adv?.layerPlaces[l.id];
+  };
+  const advText = advanced ? spec.text.flatMap((l, i) => { const pos = placeOf(l); return [textRow(l, i), ...(pos ? [<Fragment key={`place ${l.id}`}>{ctlRow(pos)}</Fragment>] : [])]; }) : [];
+  // the page of the layer just added
+  const newAt = spec.text.findIndex((l) => l.id === newLayer);
+  const newPage = newAt < 0 ? -1 : Math.floor((newAt + (advanced ? spec.text.slice(0, newAt).filter(placeOf).length : 0)) / (tall ? 4 : 2));
+  useEffect(() => { if (newPage >= 0) setPages((p) => (p.text === newPage ? p : { ...p, text: newPage })); }, [newPage]);
+  useEffect(() => setNewLayer(null), [tab]);
+
   const advPages: Record<Tab, ComponentChildren[]> = {
     style: [...stylePages, ...paged([
       modeRow, finishRow,
@@ -1151,11 +1181,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     ]),
     // the position of each slot's lead layer follows its row (spec 8.5, 8.6), and so does every other layer's place
     // where its level has more than one (review R17 S4)
-    text: paged([...spec.text.flatMap((l, i) => {
-      const k = LEVEL_SLOT[l.level], lead = leadsOf(spec.text)[k];
-      const pos = lead?.id === l.id && l.level !== 'body' && l.level !== 'label' ? adv?.positions[k] : adv?.layerPlaces[l.id];
-      return [textRow(l, i), ...(pos ? [<Fragment key={`place ${l.id}`}>{ctlRow(pos)}</Fragment>] : [])];
-    }), addRow]),
+    text: paged([...advText, addRow]),
     // Simple's tabs: not in Advanced
     look: [],
     mood: [],
@@ -1265,7 +1291,7 @@ export function App({ ready }: { ready: Promise<void> }) {
           </button>
         ))}
       </div>
-      <Panel tab={tab} pages={panel} page={advanced && tab === 'type' && fontShow ? fontPage : pages[tab]} setPage={setPage} />
+      <Panel tab={tab} pages={panel} page={advanced && tab === 'type' && fontShow ? fontPage : tab === 'text' && newPage >= 0 ? newPage : pages[tab]} setPage={setPage} />
       <div class="actions">
         <button class="act" data-testid="back" aria-label="Back" disabled={!doc.back.length} onClick={goBack}><Icon n="back" /></button>
         <button class="shuffle" data-testid="shuffle" onClick={doShuffle}><Icon n="shuffle" /><L t="Shuffle" /></button>

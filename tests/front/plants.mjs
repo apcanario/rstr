@@ -54,7 +54,11 @@ export const PLANTS = [
   { name: 'a share that comes too late says nothing', files: app("setExpNote('Files ready: tap Share again');", ''), feel: ['export: a share that comes too late: '] },
   { name: 'the line of a late share stays when the share is done', files: app("setBusy(true);\n    setExpNote('');", 'setBusy(true);'), feel: ['export: a share that comes too late: '] },
   { name: 'a late share gives the files of the choice before', files: app('made.current?.of === of', 'made.current'), feel: ['export: a share that comes too late, then'] },
+  { name: 'Add turns to the last page, and not to the new row', files: app('setNewLayer(id);', 'setPages((p) => ({ ...p, text: 99 }));'), feel: ['text: a layer is added'] },
+  { name: 'the line of a late share is said for files of another choice', files: app(' || asked.current !== of) throw e;', ') throw e;'), feel: ['export: a share that comes too late, and'] },
+  { name: 'a held Enter opens and closes the preview', files: sheet("e.repeat && e.key === 'Enter'", 'false'), feel: ['keys: Enter held'] },
   // ---- the controls that RSTR-2 moved ----
+  { name: 'the palettes have no key: an arrow passes over one', files: app('<button key={o.id} class={chosen', '<button class={chosen'), feel: ['keys: the arrow keys on the offers'] },
   { name: 'a tap on the chosen tile clears nothing', files: part('again && i === at', 'false'), feel: ['choice: the chosen mood', 'choice: the chosen offer', 'advanced: the chosen style'] },
   { name: 'the last format of Export can be put off', files: app('sizes.length > 1 ? sizes.filter((x) => x !== f) : sizes', 'sizes.filter((x) => x !== f)'), feel: ['keys: the arrow keys and Space'] },
   { name: 'Add is one of the photo slots', files: app("Array.from({ length: nSlots }, (_, i) => i)", 'Array.from({ length: nSlots + 1 }, (_, i) => i)'), feel: ['photo: Tiles, two'] },
