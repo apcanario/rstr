@@ -1,27 +1,28 @@
+# Texts of row PF9b of apcanario/portfolio, 24 Dec 2026: Pedro approved `why`, `[role].me`, `[outcome].learned` and the lines named there word for word.
 id = "rstr"
 name = "RSTR"
 kind = "Generator"
 accent = "yellow"
-line = "A phone app that makes posters inside design rules: pick a style, shuffle, type, export. Generated, not drawn, and no image model anywhere in it."
+line = "A phone app that makes posters inside design rules: pick a mood or a style, shuffle, type, export. Generated, not drawn, and no image model anywhere in it."
 why = "I wanted to create a tool to generate posters easily without looking like AI slop, so I leaned on my experience as a graphic and type designer to specify the requirements of the tool I needed, and used AI to build the tool, not the result."
-summary = "A four-style poster app with photo and A3 export."
+summary = "A six-style poster app with photos, Japanese text and A3 export."
 status = "building"
 started = 2026-11-23
-updated = 2026-12-11
+updated = 2026-12-24
 
 [links]
 live = "https://apcanario.github.io/rstr/"
 
 [role]
-me = "Product owner and designer. Named it, chose the styles, cut and added scope, judged every look by eye. Wrote no code and no spec."
+me = "I leaned on my experience as a graphic and type designer to set the requirements and choose the styles. AI wrote the spec and the code from there, and I'm still the one who judges the posters by eye."
 ai = "The most capable model for the prototype, the spec, the style research and the backlog. A cheaper Sonnet 5.5 chat to run each work package. Fresh Opus 5.5 agents to build, review, fix and check each one."
 stack = "TypeScript, Vite, Preact and Canvas 2D. Vitest, and Python with Playwright, for the checks. Free Google Fonts. GitHub Pages; an Android app later."
 
 [outcome]
-result = "A poster generator on my phone. I pick a style, shuffle, type my words, add a photo, and export anything from a story to an A3 print."
+result = "A poster generator on my phone. I pick a mood or a style, shuffle, type my words, add photos or a logo, and export anything from a story to an A3 print."
 use = "Rstr is a great visual jamming tool. Sometimes i take a photo and start messing around with it. Like i will take a picture of my cat and start formatting it as if it were a poster of her self promoting herself. Other times I'm just vibing with colors and text. Mostly it's just a way to create things fast, to get into a headspace of creativity."
-learned = "What makes a poster work can be written as rules: a grid, which faces pair, how a palette behaves in light and in dark. Scripts can prove a poster breaks none of them. Whether it's good still takes my eye."
-next = "A full-size preview and a palette library. Then Simple by mood instead of by style name, a logo, and Tiles, a fifth style."
+learned = "Years of learning what makes good graphic design can be baked into an app, as rules for the grid, the fonts and the colours. People don't need to know the basics, they can just shuffle ideas until they find what they like."
+next = "I look at the newest styles myself, then four more: De Stijl, Constructivist, Art Deco and Punk / Zine."
 
 [[stats]]
 value = "14 min"
@@ -29,19 +30,19 @@ label = "from the request to a working prototype with a live demo"
 source = "docs/PROCESS.md, design chat 1: request 18:40, spike and plan page with a live demo 18:54, 23 Nov 2026"
 
 [[stats]]
-value = "4"
-label = "styles, with nine dialects between them"
-source = "README.md, What it does today, read at 2389349 on 11 Dec 2026: Swiss in Zurich, Basel, Programme and Now (R25); Brutalist in Heavy, Raw and Neo (R27); Postmodern in ice cream and photocopy (R6); Vaporwave has none"
+value = "6"
+label = "styles, with eleven dialects between them"
+source = "src/engine/spec.ts, STYLE_IDS and DIALECTS_OF, read at 652497f on 24 Dec 2026: Swiss 4, Brutalist 3, Postmodern 2, Bauhaus 2; Vaporwave and Tiles have none"
 
 [[stats]]
-value = "75"
+value = "96"
 label = "font pairings built in, with nothing to manage"
-source = "README.md, What it does today (R21: Swiss 32, Postmodern 8, Brutalist 27, Vaporwave 8); docs/CHANGELOG.md, R21"
+source = "README.md, Font pairings, and src/data/pairings.json, read at 652497f on 24 Dec 2026"
 
 [[stats]]
-value = "27"
-label = "errors caught in 34 reviews by agents that had not seen the build"
-source = "the closing counts of docs/reviews/R1.md to R27.md and bundle-1.md to bundle-10.md, as summed on 8 Dec 2026 at 80e1ba6 (426 findings, 27 errors; A1-A4.md, a portfolio review, not counted); no review has been written since (docs/reviews/ at 2389349 holds the same 34)"
+value = "963"
+label = "automated tests, and all of them run every night"
+source = "docs/CHANGELOG.md, 24 Dec 2026 (RSTR-1): 963 passed; .github/workflows/full-nightly.yml, every night at 03:30 UTC"
 
 [[decisions]]
 title = "Rules, not an image model."
@@ -56,7 +57,7 @@ text = "I asked for mock-ups. Fourteen minutes later I had a working prototype w
 [[decisions]]
 title = "Plug and play."
 key = true
-text = "No screen for managing fonts, palettes or libraries. I bring the words and one photo; 75 font pairings and every palette, in light and dark, are built in. The biggest scope decision was a cut, and later additions had to fit it."
+text = "I cut custom fonts and saved palettes from the plan. I bring the words, photos and a logo. The font pairings and every palette, in light and dark, are built in."
 
 [[decisions]]
 title = "A design is four seeds."
@@ -68,8 +69,8 @@ title = "More variety, the first night."
 text = "I asked for more variety in every style, at every level, and for a photocopy grunge beside the ice-cream Postmodern. Variety became rules that are counted for each style, and Postmodern got its second dialect."
 
 [[changes]]
-title = "Grunge passed every check and looked wrong."
-text = "The first Grunge finish put a ragged black border on the page. I looked at it the day it was built and said it was nothing like a photocopy. It was rebuilt as a photocopy of the whole page: crushed tone, toner streaks, dust."
+title = "Grunge became a real photocopy."
+text = "The five finishes were ready on the second day. Grunge put a ragged black border on the page, nothing like a photocopy, and I said so the same day. Now it's a photocopy of the whole page: crushed tone, toner streaks, dust."
 
 [[changes]]
 title = "Swiss and Brutalist became the prime styles."
@@ -80,8 +81,8 @@ started_as = "One dictated message"
 first_working = "14 minutes"
 biggest_cut = "Font and palette management"
 memory = "Spec, backlog, changelog, run rules, process log, every review"
-review = "426 findings in 34 reviews, 27 errors"
-judge = "592 tests, invariants over 200 seed sets, contact sheets"
+review = "A fresh agent that has not seen the build, then a third to fix"
+judge = "963 tests, invariants over 200 seed sets, contact sheets"
 my_test = "By eye"
 
 [cleared]

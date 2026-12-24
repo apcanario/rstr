@@ -1,11 +1,11 @@
 {
   "kind": "loop",
-  "caption": "How one build chat runs. The same two-line starter begins and resumes it; my only input is an optional one-line note, and my vetoes afterwards.",
-  "source": "docs/RUN.md §1 to §6 and CLAUDE.md, read at 2389349 on 11 Dec 2026",
+  "caption": "How one build chat runs. The same two-line starter begins and resumes it; my input is an optional one-line note, the merge, and my vetoes afterwards.",
+  "source": "docs/RUN.md §1 to §6 and AGENTS.md, read at 652497f on 24 Dec 2026",
   "roles": [
     {
       "who": "Me",
-      "job": "Starts the work package; an optional one-line note with what I saw on the phone; vetoes the chat's choices afterwards"
+      "job": "Starts the work package; an optional one-line note with what I saw on the phone; merges; vetoes the chat's choices afterwards"
     },
     {
       "who": "Design chat (most capable model)",
@@ -29,7 +29,7 @@
     },
     {
       "who": "Scripts",
-      "job": "The check script and the end-to-end test must pass before a push; a third script draws contact sheets to look at"
+      "job": "A gate checks what the change can break and must pass before a merge; every test runs at night; another script draws contact sheets to look at"
     },
     {
       "who": "Viewer",
