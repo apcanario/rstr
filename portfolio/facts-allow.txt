@@ -1,0 +1,11 @@
+# New lines for portfolio/facts-allow.txt, row PF9b, 24 Dec 2026. Needed when the folder has its ledger; with no ledger the check does not read them.
+# [role].stack, on no page: AGENTS.md, Stack, and package.json have them.
+TypeScript
+Preact
+GitHub Pages
+# "I named it three minutes after that": 18:54 to 18:57 (portfolio/notes.md, 2026-11-23).
+three minutes
+# The day the loop's source was read again.
+24 Dec 2026
+# The count of tests after row RSTR-1: docs/CHANGELOG.md, 24 Dec 2026. The ledger is older.
+963

@@ -11,7 +11,14 @@ import { lead, slotsOf, defaultSpec, migrate, validate } from '../src/engine/spe
 import { fit } from '../src/engine/text';
 import { FULL, seeds } from './tier';
 
+// from the generator before RSTR-1, the first three numbers of seeds 0, 42, 4294967295 and -1
+const TOP = [0.8964226141106337, 0.189478256739676, 0.7156526781618595];
+const FIRST = [[0.26642920868471265, 0.0003297457005828619, 0.2232720274478197], [0.6011037519201636, 0.44829055899754167, 0.8524657934904099], TOP, TOP];
 describe('seeded generator', () => {
+  test('the numbers of a seed never change: every design that a person kept is drawn from them', () => {
+    const first = (seed: number) => { const r = rng(seed); return Array.from({ length: 3 }, r); };
+    expect([0, 42, 4294967295, -1].map(first)).toEqual(FIRST);
+  });
   test('same seed, same stream; values in [0, 1)', () => {
     const a = rng(42), b = rng(42);
     const xs = Array.from({ length: 1000 }, () => a());

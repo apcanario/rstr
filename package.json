@@ -9,6 +9,7 @@
     "check": "tsc --noEmit && vitest run && vite build",
     "smoke": "vite build && python3 tools/smoke.py",
     "sheet": "vite build && python3 tools/sheet.py",
+    "front": "node tests/front/front.mjs",
     "gate": "python3 .agent/gate.py run --base origin/main"
   },
   "dependencies": {

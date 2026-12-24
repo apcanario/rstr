@@ -29,6 +29,7 @@ TypeScript, Vite, Preact, Canvas 2D. Vitest for unit tests, Python + Playwright 
 - `sh scripts/guard/verify.sh` is what the check `gate` runs on a pull request: changelog, guard files, board, secrets, workflows, the row gate. There `tools/ready.py` fetches the font bundle and Chromium when they are missing.
 - The board: `python3 .agent/board.py next --agent` (the next item that needs no answer from Pedro), `next` (what waits for Pedro), `add "<title>"`, `claim <id>`, `done <id>`, `check`. After `add`, `claim`, `done` or an edit in `backlog/`: `view`.
 - `npm run check` (types, every unit test, build) and `npm run smoke` (headless Chrome, the invariants of spec 9 over many seeds) are the full run, hours long. The nightly runs them (`.github/workflows/full-nightly.yml`); nobody in a chat does.
+- `npm run front` is the proof of the page, about 2 minutes: 96 states, 99 cases of what a hand does and 43 exported files, on fixed seeds and a held clock, against `tests/front/record/` (it names the commit and the browser that it was made with; in another Chromium the tool makes it again from that commit). `tests/front.test.ts` runs it in the gate. `npm run front -- plant` puts faults in the app and looks if each is found; `--only`, `--screens`, `--shots <dir>`: the head of `tests/front/front.mjs`. A meant difference is a rule with its reason in `tests/front/known.json`; the record is never made again to turn a red check green.
 - `npm run sheet` builds and writes contact sheets to `shots/`. A person or a reviewer looks at them.
 - `npm run dev` serves locally.
 

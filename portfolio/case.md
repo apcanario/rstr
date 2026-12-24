@@ -7,8 +7,8 @@
 
 I wrote no code and no spec. I designed with the most capable model: it built the prototype, turned my reactions into a spec and wrote the task list. A cheaper model runs each work package. It hands each task to one fresh agent to build, a second that hasn't seen the build to review, and a third to fix what the review found.
 
-The spec doesn't say text should fit. It says no text leaves the canvas, nothing overlaps and contrast is met, over 200 seed sets for every style, format and mode, and a headless browser draws them to prove it. That lets the agents build without me watching.
+The spec doesn't say text should fit. It says no text leaves the canvas unless a style crops it on purpose, nothing overlaps and contrast is met, over 200 seed sets for every style, format and mode, and a headless browser draws them to prove it. That lets the agents build without me watching.
 
-Scripts can prove a poster legal. No agent is allowed to call one good. That part is mine, by eye.
+Only I judge whether a poster looks good, so no agent may call one good.
 
-Ten work packages are done: four styles, five finishes, one photo, text layers, and export up to A3.
+The app now has six styles, six moods, five finishes, photos, a logo, Japanese text and A3 export.

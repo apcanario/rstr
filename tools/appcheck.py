@@ -1463,7 +1463,7 @@ def run_fullest(b, url, fail, shots=None):
     if not counted:
         fail(f'{at}: the Save button never counted strips while making 3x in strips (it said {sorted(labels)})')
     dis3 = pg.get_attribute('button[data-size="3x"]', 'disabled') is not None
-    on = pg.get_attribute('button[data-size="2x"]', 'aria-pressed') == 'true'
+    on = pg.get_attribute('button[data-size="2x"]', 'aria-checked') == 'true'
     if 'Largest that works: 2x' not in info or not dis3 or not on:
         fail(f'{at}: after a failed 3x JPEG the sheet says {info!r}, 3x greyed {dis3}, 2x chosen {on}')
     pg.evaluate('() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')
