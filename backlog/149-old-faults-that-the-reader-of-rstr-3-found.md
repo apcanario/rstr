@@ -2,7 +2,7 @@
 id: 149-old-faults-that-the-reader-of-rstr-3-found
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/app/App.tsx
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: each one is repaired or has a line that says why it stays
 claim:
+closed: 2026-12-24
 ---
 
 # Old faults that the reader of RSTR-3 found

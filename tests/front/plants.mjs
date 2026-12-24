@@ -27,7 +27,7 @@ export const PLANTS = [
   { name: 'the photo is not kept on the phone', files: file('src/photos.ts')("await tx('readwrite', (s) => s.put({ id, blob, w, h, added: Date.now() }));", ''), feel: ['photo: it is there'] },
   { name: 'the locks are not stored', files: state('locks[f] = r.locks?.[f] === true', 'locks[f] = false'), feel: ['start: a new start'] },
   { name: 'a full storage says nothing', files: app("setSaveNote('Not saved on this phone: storage full')", "setSaveNote('')"), feel: ['start: the storage is full'] },
-  { name: 'the address of a file is not given back', files: app('setTimeout(() => URL.revokeObjectURL(a.href), 4000);', ''), feel: ['export: Save, two files'] },
+  { name: 'the address of a file is not given back', files: app('saveFile(file, 4000)', 'saveFile(file, 4e8)'), feel: ['export: Save, two files'] },
   { name: 'a second tap on Save makes the files again', files: app('data-testid="save" disabled={busy}', 'data-testid="save"'), feel: ['export: Save, two files'] },
   // ---- the parts of the library ----
   { name: 'Escape leaves a sheet open', files: sheet("e.key === 'Escape'", "e.key === 'Esc'"), feel: ['sheet: Escape'] },
@@ -60,6 +60,7 @@ export const PLANTS = [
   { name: 'a file that was made before the tap is given for another file type', files: file('src/ahead.ts')('w.bleed, w.kind,', 'w.bleed,'), feel: ['export: a share that comes too late, then'] },
   { name: 'a double tap with the bin on deletes two', files: app('lastDrop.current.t < 400 &&', 'false &&'), feel: ['kept: what stands'] },
   { name: 'a tap with the bin on opens', files: app('if (dropping) dropKept(s, i); else openKept(s);', 'openKept(s);'), feel: ['kept: what stands'] },
+  { name: 'a key that takes its own control away loses the focus', files: app('    keepFocus();\n', ''), feel: ['keys: Logo, Photo on its page'] },
   { name: 'after a deletion the focus is lost', files: app("nextFocus.current = left ? [", "nextFocus.current = !left ? ["), feel: ['kept: delete with'] },
   { name: 'each move of a drag on the focus pad is a step back', files: app('`focus:${k}:${strokes.current}`', '`focus:${Math.random()}`'), feel: ['focus: a tap, a drag'] },
   { name: 'the arrow up moves the focus point down', files: app('y: Math.round((1 - d.y!) * 1000)', 'y: Math.round(d.y! * 1000)'), feel: ['focus: the keys'] },

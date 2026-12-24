@@ -38,3 +38,18 @@ Not measured: a phone, Safari, Firefox.
 
 ## 2. The engine `file-out`
 Taken: `canShare` and `save(file, 4000)`. Not taken: its `share`. It gives `false` both for a sheet that a person closed and for a tap that came too late, and rstr must say "Files ready: tap Share again" for the second alone. A wish for the toolkit: `share` says which of the two it was.
+
+Left of item 142: rows 4 and 11, with the reason in the item.
+
+## 3. The old faults of item 149
+1. **A person's own font that is removed right after Save.** From the tap until the last file is there, the list of the fonts stays as it is (`holdOwnFonts`, `src/ownfonts.ts`): a removal, an added file and the list of another tab wait for it. The row of the font goes at once. When the app is closed in those seconds, the font stays.
+2. **A tab that starts again** has its own design, its own steps, locks and mode, from the storage of the tab (`rstr.tab.v1` in `sessionStorage`). Kept is of all tabs, as before. A new tab has the design that was written last, as before.
+3. **The focus of the keyboard.** After each drawing, when a key took its own control away or put it off, the focus goes to the same control where it is there again, else to the first one in the nearest part of the panel that is left (`src/app/keepfocus.ts`). One rule for the panel, not a name for each button. It works only after a key, not after a tap.
+
+No new word on the screen and no new look: 96 states are the same as on `main`, picture and words.
+
+## Proof
+- `npm run front`: the record is of `7d2cdec`, with three new cases; `known.json` has three rules, one for each of them.
+- `node tests/front/own.mjs`: one new case; plants: two new. `node tests/front/tabs.mjs`: one new case; the case of the photo that only tab 2 uses is shorter, because tab 1 no longer takes that design.
+- `tests/letgo.test.ts`, `tests/aheadlogic.test.ts`.
+- Not proved by a plant: "the same control where it is there again". In each case that is known, the nearest first control is that same one.

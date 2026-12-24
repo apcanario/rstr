@@ -187,19 +187,12 @@ async function loadOwnFamily(css: string, want: FontRef[]): Promise<void> {
     own.set(faceKey(f), face);
   }
 }
-/** Exports that draw now: a face that goes stays in the page until the file is made (it is drawn in strips, spec 10.1). */
-let holds = 0;
-const leaving = new Set<FontFace>();
-export function holdFaces(): () => void {
-  holds++;
-  return () => { if (--holds === 0) { leaving.forEach((f) => fontSet.delete(f)); leaving.clear(); } };
-}
 onOwnChange(() => {
   for (const k of [...faces.keys()]) {
     const css = k.split('|')[0];
     if (!isOwnCss(css) || ownByCss(css)) continue;
     const face = own.get(k);
-    if (face) { if (holds) leaving.add(face); else fontSet.delete(face); }
+    if (face) fontSet.delete(face);
     own.delete(k); faces.delete(k);
   }
 });

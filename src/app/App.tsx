@@ -11,12 +11,12 @@ import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
 import { defaultPairing, facesOf, pairingOf } from '../data/pairings';
 import { fontFiles, ownFamilies, ownFamily, ownId, ownName, shortName, type OwnFamily } from '../data/own';
-import { addFonts, brotliWords, onOwnChange, removeFont } from '../ownfonts';
+import { addFonts, brotliWords, holdOwnFonts, onOwnChange, removeFont } from '../ownfonts';
 import { missingOf, missingWords } from '../own/missing';
 import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
 import { ENERGY_LIST, RECIPES } from '../data/moods';
 import { chipsFor } from '../engine/mood';
-import { available, coreFailures, ensure, holdFaces, isLoaded, onFontsChange } from '../fonts';
+import { available, coreFailures, ensure, isLoaded, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
 import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeeds, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
 import { STYLES } from '../engine/styles';
@@ -30,6 +30,7 @@ import { oneOf, onPart, someOf } from './part';
 import { Sheet as SheetPart } from './Sheet';
 import { isTap } from './gesture';
 import { Ahead, type Want } from '../ahead';
+import { keepFocus } from './keepfocus';
 import { alone } from './tabs';
 import { threePairs, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
@@ -164,6 +165,8 @@ function preferAvailable(s: Spec, typeLocked = false): Spec {
 /** The files that are made before the tap (../ahead). Not while the app is developed: there it is not one bundle. */
 const AHEAD = new Ahead(import.meta.url, typeof document === 'undefined' ? '' : new URL(import.meta.env.BASE_URL, document.baseURI).href, (globalThis.navigator?.hardwareConcurrency ?? 1) >= 4 ? 2 : 1);
 
+/** The design, the steps, the locks and the switch of this tab alone; the browser keeps them for as long as the tab is there. */
+const TAB_KEY = 'rstr.tab.v1';
 /** The saved state as this tab last read or wrote it: another text in the storage is of another tab. */
 let lastRaw: string | null = null;
 
@@ -175,7 +178,11 @@ function load(): Saved {
   // the design now lives in the saved state; a reload must not reopen the link's design over it
   if (q !== null) history.replaceState(null, '', location.pathname + location.hash);
   // a new design in Simple starts with mood Clean, energy Bold (spec 10.4)
-  return openLink(restore(raw, () => newDesign(newSeeds())), q);
+  let all = restore(raw, () => newDesign(newSeeds())), own: string | null = null;
+  try { own = sessionStorage.getItem(TAB_KEY); } catch { /* blocked */ }
+  // this tab starts again: the storage can have the design of another one
+  if (own) { const { kept, gone } = all; all = { ...restore(own, () => all.spec), kept, ...(gone ? { gone } : {}) }; }
+  return openLink(all, q);
 }
 
 /** Text on the field while it is typed; follows the spec when the spec changes from elsewhere (Back, Kept). */
@@ -313,6 +320,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [ownAt, setOwnAt] = useState(0);
   const [fontSaid, setFontSaid] = useState<{ t: string; warn: boolean } | null>(null);
   const [fontEdit, setFontEdit] = useState<string | null>(null);
+  /** The family that goes when the files that draw with it are made: its row is gone at once. */
+  const [fontGoes, setFontGoes] = useState<string | null>(null);
   const fontIn = useRef<HTMLInputElement>(null);
   /** The panel shows the page of the row that says how the add went, until the person turns the page or leaves the tab. */
   const [fontShow, setFontShow] = useState(false);
@@ -322,6 +331,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     const list = nextFocus.current;
     nextFocus.current = [];
     for (const q of list) { const el = document.querySelector<HTMLElement>(q); if (el && !(el as HTMLButtonElement).disabled) { el.focus(); return; } }
+    keepFocus();
   });
   /** Strokes on the focus pad: each is a step of Back of its own. */
   const strokes = useRef(0);
@@ -477,7 +487,7 @@ export function App({ ready }: { ready: Promise<void> }) {
    * smaller in silence: the sheet says so and offers the largest that works.
    */
   const files = async (s: Spec): Promise<File[]> => {
-    const release = holdFaces();
+    const release = holdOwnFonts();
     exported.current = { photos: photosOf(s).map((p) => p.id), logo: s.logo?.id };
     try { return await makeFiles(s); } finally { release(); exported.current = { photos: [] }; }
   };
@@ -545,7 +555,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     return () => { on = false; clearTimeout(t); };
   }, [sheet, loaded, spec, sizes, size, bleed, kind, ownAt]);
   const save = async () => {
-    const s = docRef.current.spec;
+    const s = docRef.current.spec, release = holdOwnFonts(); // from the tap on, not from the first file
     setBusy(true);
     await new Promise((r) => setTimeout(r, 30));
     try {
@@ -553,7 +563,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         saveFile(file, 4000);
         await new Promise((r) => setTimeout(r, 150));
       }
-    } catch { /* said on the sheet */ } finally { setBusy(false); }
+    } catch { /* said on the sheet */ } finally { release(); setBusy(false); }
   };
   // Save and Share are off while they work, and an element that is off loses the focus: it comes back to Save, not to the page
   const saveBtn = useRef<HTMLButtonElement>(null);
@@ -632,6 +642,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       lastRaw = text;
       if (list !== mine) { joined.current = { kept: list, rest }; changeKept(list); }
     };
+    try { sessionStorage.setItem(TAB_KEY, serialize({ spec: doc.spec, back: doc.back, kept: [], locks, advanced })); } catch { /* the storage below is the one that counts */ }
     try {
       write(doc.back);
       setSaveNote('');
@@ -1286,7 +1297,10 @@ export function App({ ready }: { ready: Promise<void> }) {
   const dropFont = async (name: string) => {
     askFont(null, '[data-testid=font-add]');
     setFontShow(true);
-    setFontSaid((await removeFont(name)) ? null : { t: `The phone did not remove ${name}`, warn: true });
+    setFontGoes(name);
+    const gone = await removeFont(name);
+    setFontGoes(null);
+    setFontSaid(gone ? null : { t: `The phone did not remove ${name}`, warn: true });
   };
   const weightsOf = (F: OwnFamily) => (F.faces.length > 5 ? `${F.faces.length} fonts, ${F.faces[0].weight} to ${F.faces[F.faces.length - 1].weight}` : F.faces.map((f) => `${f.weight}${f.italic ? ' italic' : ''}${f.variable ? ' of a variable font' : ''}`).join(', ')) + (F.faces.some((f) => f.visit) ? ', until you close rstr' : '');
   const fontRows = [
@@ -1296,7 +1310,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       {/* no list of types: a phone greys out the font files that it has no type for; the app says what is not a font */}
       <input ref={fontIn} type="file" multiple hidden data-testid="font-input" onChange={onFontFiles} />
     </div>,
-    ...ownFamilies().map((F) => {
+    ...ownFamilies().filter((F) => F.name !== fontGoes).map((F) => {
       const on = ownFamily(ownName(spec.pick.pairing) ?? '') === F;
       return fontEdit === F.name ? (
         <div class="slot layer editing" key={`ask ${F.name}`} data-own={F.name}>

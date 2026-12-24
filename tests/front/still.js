@@ -36,7 +36,7 @@
   if (broken === 'storage') Object.defineProperty(window, 'localStorage', { get() { throw new Error('the storage is blocked'); } });
   Storage.prototype.setItem = function (k, v) {
     if (broken === 'full' || (broken === 'full of steps' && !v.includes('"back":[]'))) throw new DOMException('the storage is full', 'QuotaExceededError');
-    say('stored', `${k} ${v}`); return put.call(this, k, v); };
+    if (k === 'rstr.app.v1') say('stored', `${k} ${v}`); return put.call(this, k, v); };
   Object.defineProperty(Navigator.prototype, 'clipboard', { value: broken === 'no clipboard' ? undefined : { writeText: async s => { if (broken === 'clipboard') throw new Error('refused'); say('copied', s); } } });
   let late = 0; const share = window.__share; // undefined: a browser with no share. 'ok', 'cancel', 'late': the first one is refused, as Chrome does 5 s after the tap
   Object.defineProperty(Navigator.prototype, 'canShare', { value: share ? () => true : undefined }); Object.defineProperty(Navigator.prototype, 'share', { value: share ? async ({ files, ...more }) => { for (const f of files) await file(`shares ${f.name}, a File`, f); if (Object.keys(more).length) say('file', `shares more: ${Object.keys(more)}`); if (share === 'cancel') throw new DOMException('cancelled', 'AbortError'); if (share === 'late' && !late++) throw new DOMException('the tap is too long ago', 'NotAllowedError'); } : undefined });

@@ -983,11 +983,7 @@ RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6
 
 ### 142-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 3 (from RSTR-2) (M)
 
-What is left and why: docs/plans/rstr-2/README.md. Row 11 needs a pager that goes round and says its value, row 25 the engine file-out: both first in apcanario/toolkit.
-
-### 149-old-faults-that-the-reader-of-rstr-3-found · Old faults that the reader of RSTR-3 found (S)
-
-RSTR-3, 24 Dec 2026; each was so before that row. (1) A person's own font that is removed right after Save, while files with an effect are made: 1 of 4 files has another font. (2) A tab that starts again takes the design and the steps of the tab that wrote last; its own design is gone when it was not kept. (3) The focus of the keyboard falls to the page after Enter on More of the last text layer, Logo, Photo on the Logo page, Remove logo, and New colours on the second Colour page of Tiles.
+What is left and why: docs/plans/rstr-2/README.md. Row 25, the engine file-out, is in (RSTR-4): `canShare` and `save`, not `share`, which cannot tell a closed sheet from a tap that came too late. Left: row 11 needs a pager that goes round and says its value, first in apcanario/toolkit (not there at 81103dd). Row 4, the treatments: in Tiles `paged()` puts their two rows on two pages, and one choice has one parent, so first the rows of one choice must stay on one page; `tools/appcheck.py` reads their `aria-pressed`.
 
 ## Inbox
 
@@ -1004,6 +1000,10 @@ Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, s
 ### 150-export-save-waits-for-ever-after-a-quick-change · Export: Save waits for ever after a quick change of the size (from RSTR-3) (S · closed 2026-12-24)
 
 RSTR-3 brought it in; it was on `main` from cace7ea. Open Export, choose another size at once, Save: the list of files in `src/ahead.ts` threw and Save had no end. Repaired with `tests/aheadlogic.test.ts` and a case in `tests/front/ahead.mjs`.
+
+### 149-old-faults-that-the-reader-of-rstr-3-found · Old faults that the reader of RSTR-3 found (S · closed 2026-12-24)
+
+RSTR-3, 24 Dec 2026; each was so before that row. (1) A person's own font that is removed right after Save, while files with an effect are made: 1 of 4 files has another font. (2) A tab that starts again takes the design and the steps of the tab that wrote last; its own design is gone when it was not kept. (3) The focus of the keyboard falls to the page after Enter on More of the last text layer, Logo, Photo on the Logo page, Remove logo, and New colours on the second Colour page of Tiles.
 
 ### 147-smaller-faults-of-the-page-from-rstr-2 · Smaller faults of the page (from RSTR-2) (S · closed 2026-12-24)
 
