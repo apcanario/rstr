@@ -11,3 +11,4 @@ One pull request; the conductor merges on green. A new word on the screen or a c
 
 ## State
 - 21:13 UTC: begun. Nothing built.
+- Before (1): item 150, a fault of RSTR-3 that was live (Save in Export waited for ever); a pull request of its own.

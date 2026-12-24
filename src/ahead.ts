@@ -17,8 +17,8 @@ export const keyOf = (w: Want): string => JSON.stringify([w.spec, w.use, w.font,
 
 interface Job { want: Want; done: Promise<Blob | null>; end: (b: Blob | null) => void; at?: (i: number, n: number) => void; state: 'waits' | 'runs' | 'made'; }
 const BIG = (w: Want) => w.size === '3x' || w.size === 'print';
-/** `key`: the file that it makes, or none. */
-interface Hand { worker: Worker; key: string; id: number; ready: boolean; silent?: number; }
+/** `key`: the file that it makes, or none; `big`: that file has the memory for itself. The file can be one that nobody wants any more, so it is not in the list. */
+interface Hand { worker: Worker; key: string; big: boolean; id: number; ready: boolean; heard: number; }
 /** At a tap no worker is ready for this long (a network that hangs): the page makes the files. ms */
 const START_MS = 3000;
 /** A worker says nothing for this long while a person waits: it is dead (a phone can end it for want of memory). ms */
@@ -30,9 +30,10 @@ export class Ahead {
   private wanted: string[] = [];
   private held: string[] = [];
   private ids = 0;
-  private off = !import.meta.env.PROD || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined';
+  private off: boolean;
+  private static none = () => typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined';
   /** `script`: the address of the app's own bundle; `base`: where its fonts are. */
-  constructor(private script: string, private base: string, hands = 1) { this.hands = Array(hands).fill(null); }
+  constructor(private script: string, private base: string, hands = 1, on: boolean = import.meta.env.PROD) { this.hands = Array(hands).fill(null); this.off = !on || Ahead.none(); }
 
   /** Start one worker before there is anything to make: its fonts take longer than a small file. */
   warm(): void { if (!this.off && !this.hands[0]) this.hire(0); }
@@ -49,9 +50,9 @@ export class Ahead {
     const mine = list.map((w) => this.add(w));
     this.held.push(...mine);
     for (const k of mine) this.jobs.get(k)!.at = at;
+    const files = mine.map((k) => this.jobs.get(k)!.done); // before go(): where no worker starts the list is empty after it
     this.go();
-    for (const h of this.hands) if (h?.key) this.watch(h);
-    const late = setTimeout(() => { if (!this.hands.some((h) => h?.ready)) for (const k of mine) { const j = this.jobs.get(k); if (j?.state === 'waits') { this.jobs.delete(k); j.end(null); } } }, START_MS);
+    this.look();
     // the page takes one that no worker has begun, the last first: a worker that still starts holds nobody up. Only a poster with no
     // effect, which is quick: a worker waits for the page's thread at the first draw on each new canvas (Chrome; measured), so a
     // page that draws for seconds would stop them all
@@ -62,7 +63,7 @@ export class Ahead {
       j.state = 'runs';
       return { i, give: (b: Blob | null) => { j!.state = 'made'; j!.end(b); } };
     };
-    return { files: mine.map((k) => this.jobs.get(k)!.done), help, release: () => { clearTimeout(late); for (const k of mine) { this.held.splice(this.held.indexOf(k), 1); const j = this.jobs.get(k); if (j) j.at = undefined; } this.want(this.wanted.flatMap((k) => this.jobs.get(k)?.want ?? [])); } };
+    return { files, help, release: () => { for (const k of mine) { this.held.splice(this.held.indexOf(k), 1); const j = this.jobs.get(k); if (j) j.at = undefined; } this.want(this.wanted.flatMap((k) => this.jobs.get(k)?.want ?? [])); } };
   }
   /** The design is another one, or gone: nothing of it stays but what a tap waits for. */
   clear(): void { this.wanted = []; for (const [k, j] of this.jobs) if (!this.asked(k)) this.drop(k, j); }
@@ -81,17 +82,39 @@ export class Ahead {
     // a big file that is half made: the worker goes with it, and its memory. A small one is ended sooner than a new worker starts
     if (i >= 0 && j.want.size !== '1x') this.dismiss(i);
   }
-  private dismiss(i: number): void { const h = this.hands[i]; if (!h) return; clearTimeout(h.silent); h.worker.terminate(); this.hands[i] = null; }
-  /** Dead or not: only while a person waits for it. */
-  private watch(h: Hand): void {
-    clearTimeout(h.silent);
-    const j = this.jobs.get(h.key);
-    if (!j || !this.held.includes(h.key)) return;
-    h.silent = setTimeout(() => { const i = this.hands.indexOf(h); if (i < 0) return; this.jobs.delete(h.key); this.dismiss(i); j.end(null); this.go(); }, BIG(j.want) ? SILENT_BIG_MS : SILENT_MS) as unknown as number;
+  private dismiss(i: number): void { const h = this.hands[i]; if (!h) return; const j = this.jobs.get(h.key); if (j?.state === 'runs') j.state = 'waits'; h.worker.terminate(); this.hands[i] = null; }
+  private clock: ReturnType<typeof setTimeout> | null = null;
+  private none = 0;
+  /**
+   * While a person waits, once a second: a worker that said nothing for too long is let go, with whatever it makes, and where no
+   * worker was ready for some seconds the page gets the files that nobody has begun.
+   */
+  private look(): void {
+    if (this.clock) return;
+    this.none = performance.now();
+    const again = () => {
+      const now = performance.now();
+      this.clock = null;
+      if (!this.held.length || this.off) return;
+      this.hands.forEach((h, i) => {
+        if (!h || (h.ready && !h.key) || now - h.heard < (h.big ? SILENT_BIG_MS : SILENT_MS)) return;
+        const j = this.jobs.get(h.key);
+        this.jobs.delete(h.key);
+        this.dismiss(i);
+        j?.end(null);
+      });
+      if (this.hands.some((h) => h?.ready)) this.none = now;
+      else if (now - this.none >= START_MS) for (const k of [...this.held]) { const j = this.jobs.get(k); if (j?.state === 'waits') { this.jobs.delete(k); j.end(null); } }
+      this.go();
+      this.clock = setTimeout(again, 1000);
+    };
+    this.clock = setTimeout(again, 1000);
   }
   /** The sheet is closed: one worker is enough to be ready for the next time. */
   rest(): void { this.hands.forEach((h, i) => { if (i && h && !this.held.includes(h.key)) this.dismiss(i); }); }
-  private go(): void {
+  /** A fault in here must not hold a file back: the page makes it then. */
+  private go(): void { try { this.give(); } catch { this.fail(); } }
+  private give(): void {
     if (this.off) return;
     for (let i = 0; i < this.hands.length; i++) {
       const h = this.hands[i];
@@ -100,26 +123,26 @@ export class Ahead {
       if (!k) return;
       const j = this.jobs.get(k)!;
       // two at a time for the small sizes; a file of 3x or Print has the memory for itself
-      if (i && (BIG(j.want) || this.hands.some((o) => o?.key && BIG(this.jobs.get(o.key)!.want)))) return;
-      if (!h) { this.hire(i); continue; }
+      if (this.hands.some((o) => o?.key && (o.big || BIG(j.want)))) return;
+      if (!h) { if (i && BIG(j.want)) return; this.hire(i); continue; }
       j.state = 'runs';
-      h.key = k; h.id = ++this.ids;
+      h.key = k; h.big = BIG(j.want); h.id = ++this.ids;
+      h.heard = performance.now();
       this.ask(h, { ...j.want, id: h.id, base: this.base });
-      this.watch(h);
     }
   }
   private ask(h: Hand, m: Ask): void { try { h.worker.postMessage(m); } catch { this.fail(); } }
   private hire(i: number): void {
     let worker: Worker;
     try { worker = new Worker(this.script, { type: 'module' }); } catch { return this.fail(); }
-    const hand: Hand = this.hands[i] = { worker, key: '', id: 0, ready: false };
+    const hand: Hand = this.hands[i] = { worker, key: '', big: false, id: 0, ready: false, heard: performance.now() };
     hand.worker.onmessage = (e: MessageEvent<Answer>) => {
       const a = e.data, j = this.jobs.get(hand.key);
       if (this.hands[i] !== hand) return;
       if ('ready' in a) { hand.ready = true; return this.go(); }
       if (a.id !== hand.id) return;
-      if ('at' in a) { this.watch(hand); j?.at?.(...a.at); return; }
-      clearTimeout(hand.silent);
+      hand.heard = performance.now();
+      if ('at' in a) { j?.at?.(...a.at); return; }
       hand.key = '';
       // nobody wants it any more: it was small, so it was let run to its end
       if (j) { j.state = 'made'; j.end(a.blob); }
@@ -131,7 +154,7 @@ export class Ahead {
   }
   private fail(): void {
     this.off = true;
-    this.hands.forEach((h) => { clearTimeout(h?.silent); h?.worker.terminate(); });
+    this.hands.forEach((h) => h?.worker.terminate());
     for (const j of this.jobs.values()) j.end(null);
     this.jobs.clear(); this.wanted = [];
   }

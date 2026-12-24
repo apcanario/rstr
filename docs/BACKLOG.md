@@ -999,6 +999,10 @@ Section: Carried
 
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
+### 150-export-save-waits-for-ever-after-a-quick-change · Export: Save waits for ever after a quick change of the size (from RSTR-3)
+
+RSTR-3 brought it in; it was on `main` from cace7ea. Open Export, choose another size at once, Save: the list of files in `src/ahead.ts` threw and Save had no end. Repaired with `tests/aheadlogic.test.ts` and a case in `tests/front/ahead.mjs`.
+
 ## Done
 
 ### 147-smaller-faults-of-the-page-from-rstr-2 · Smaller faults of the page (from RSTR-2) (S · closed 2026-12-24)
