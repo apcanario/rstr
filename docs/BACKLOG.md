@@ -985,6 +985,10 @@ RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6
 
 What is left and why: docs/plans/rstr-2/README.md. Row 25, the engine file-out, is in (RSTR-4): `canShare` and `save`, not `share`, which cannot tell a closed sheet from a tap that came too late. Left: row 11 needs a pager that goes round and says its value, first in apcanario/toolkit (not there at 81103dd). Row 4, the treatments: in Tiles `paged()` puts their two rows on two pages, and one choice has one parent, so first the rows of one choice must stay on one page; `tools/appcheck.py` reads their `aria-pressed`.
 
+### 152-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S)
+
+The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it.
+
 ## Inbox
 
 ### 030-r20-from-r26-the-app-part-of-the-smoke-is-flaky · R20 (from R26): the app part of the smoke is flaky (S)
