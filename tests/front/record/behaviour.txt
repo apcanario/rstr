@@ -257,7 +257,7 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - tap [data-mood="geometric"]
     stores rstr.app.v1  1688 letters, 74252e4264
     design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> tiles 3:4 light clean marks off, geometric bold, pxq.9ccule.1ho61mb.wktis4, 2426b62e
-    stage: 91309d03:6220800 -> 1a5f4501:6220800
+    stage: 91309d03:6220800 -> f598fb96:6220800
     steps back: 0 -> 1
     lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + mood=geometric + energy=bold + tab=mood
     off: back -> -
@@ -266,7 +266,7 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
 - tap [data-mood="textonly"]
     stores rstr.app.v1  2419 letters, 5856f65a6d
     design: tiles 3:4 light clean marks off, geometric bold, pxq.9ccule.1ho61mb.wktis4, 2426b62e -> brutal 3:4 light clean marks off, textonly bold, pxq.9ccule.1ho61mb.wktis4, 4c66afb3
-    stage: 1a5f4501:6220800 -> f82fca12:6220800
+    stage: f598fb96:6220800 -> f82fca12:6220800
     steps back: 1 -> 2
     lit: format=3:4 + mood=geometric + energy=bold + tab=mood -> format=3:4 + mood=textonly + energy=bold + tab=mood
     locks say: Layout · Columns · Colour · Wada 295 · Graphic · Squares · Type · League Gothic +… -> Layout · Frames · Colour · Brown + Sky Blue… · Graphic · None · Type · Big Shoulders
@@ -1547,7 +1547,7 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     focus: save -> kind=webp
 - tap [data-testid=save]
     focus: kind=webp -> save
-    file saves rstr-97CF-88DB-3x4-1080.webp image/webp 33296 bytes a5b2f87e3eabe181dca5
+    file saves rstr-97CF-88DB-3x4-1080.webp image/webp 33296 bytes 0ea92d5334b4eb237416
     freed the address of a file
 
 ## export: a failure, then a tap on the size, the file, the format that is chosen: its line goes, or stays
@@ -2926,11 +2926,11 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     focus: nothing -> shuffle
 
 ## start: a design of version 1
-begins: design: swiss 3:4 dark clean marks off, no mood , 1.2.3.4, cac6d119 | stage: 313158c4:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0000-0014 · 0 · Advanced | locks say: Layout · Split · Colour · Black · Graphic · Moire · Type · Hubot Sans | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+begins: design: swiss 3:4 dark clean marks off, no mood , 1.2.3.4, cac6d119 | stage: bc38b9bb:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0000-0014 · 0 · Advanced | locks say: Layout · Split · Colour · Black · Graphic · Moire · Type · Hubot Sans | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
 - tap [data-testid=shuffle]
     stores rstr.app.v1  1259 letters, 25f8c7ee94
     design: swiss 3:4 dark clean marks off, no mood , 1.2.3.4, cac6d119 -> swiss 3:4 dark clean marks off, no mood , pxq.9ccule.1ho61mb.wktis4, e1e616a9
-    stage: 313158c4:6220800 -> ec165ae2:6220800
+    stage: bc38b9bb:6220800 -> ec165ae2:6220800
     steps back: 0 -> 1
     off: back -> -
     header: #0000-0014 · 0 · Advanced -> #97CF-88DB · 0 · Advanced

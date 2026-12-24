@@ -38,9 +38,11 @@ export async function serve(from = ROOT, plant = {}) {
 const { chromium } = await import(pathToFileURL(join(execFileSync('python3', ['-c', 'import os, playwright; print(os.path.dirname(playwright.__file__))']).toString().trim(), 'driver/package/index.mjs')).href);
 // One raster thread and no partial tiles: without these a picture of the same page differs by some edge pixels.
 const ARGS = ['--disable-partial-raster', '--num-raster-threads=1', '--disable-gpu', '--disable-lcd-text', '--disable-skia-runtime-opts', '--font-render-hinting=none'];
-export const browser = () => chromium.launch({ args: ARGS }).catch(e => { // the nightly's job for the unit tests has no browser: there alone it is fetched
+// In the cloud container this starts the browser that the GitHub runners have too, and not the container's own newer one (docs/RUN.md, 1)
+const ENV = { ...process.env, CHROMIUM_HEADLESS_SHELL: 'playwright' };
+export const browser = () => chromium.launch({ args: ARGS, env: ENV }).catch(e => { // the nightly's job for the unit tests has no browser: there alone it is fetched
   if (!/Executable doesn't exist/.test(e.message) || process.env.GITHUB_ACTIONS !== 'true') throw e;
-  execFileSync('python3', ['-m', 'playwright', 'install', '--only-shell', 'chromium'], { stdio: 'inherit' }); return chromium.launch({ args: ARGS }); });
+  execFileSync('python3', ['-m', 'playwright', 'install', '--only-shell', 'chromium'], { stdio: 'inherit' }); return chromium.launch({ args: ARGS, env: ENV }); });
 
 // ---- files that a person brings: a photo and a logo, made here ----
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });

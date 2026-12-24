@@ -70,9 +70,9 @@ function pack(all, chromium, app) {
   return gzipSync(JSON.stringify({ chromium, app, props: [...props.keys()], values: [...values.keys()], styles: [...styles.keys()].map(s => JSON.parse(s)), states }), { level: 9 });
 }
 function unpack(gz) {
-  const { app, props, values, styles, states } = JSON.parse(gunzipSync(gz)), names = props.map(p => p.split(','));
+  const { app, chromium, props, values, styles, states } = JSON.parse(gunzipSync(gz)), names = props.map(p => p.split(','));
   const rows = styles.map(([p, ...v]) => Object.fromEntries(v.map((x, i) => [names[p][i], values[x]])));
-  return { app, was: Object.fromEntries(Object.entries(states).map(([id, { picture, l }]) => [id, { picture, looks: Object.fromEntries(l.map(([k, t, b, x, s]) => [values[k], { tag: values[t], box: values[b], text: values[x], style: rows[s] }])) }])) };
+  return { app, chromium, was: Object.fromEntries(Object.entries(states).map(([id, { picture, l }]) => [id, { picture, looks: Object.fromEntries(l.map(([k, t, b, x, s]) => [values[k], { tag: values[t], box: values[b], text: values[x], style: rows[s] }])) }])) };
 }
 
 // ---- the comparison: [state, place, what, was, now] ----
@@ -136,7 +136,10 @@ try {
     }
     console.log(`${n} found, ${bad} not found; ${secs()} s`);
   } else if (command === 'check') {
-    const s = await serve(from), { was, app } = unpack(readFileSync(LOOKS)); app0 = app; const small = process.env.GATE_TIER === 'small', got = await looks(s.url, jobs, b, small, shots, was), d = differ(was, got), t = secs();
+    const s = await serve(from), { was: record, app, chromium } = unpack(readFileSync(LOOKS)); app0 = app; let was = record; const small = process.env.GATE_TIER === 'small', got = await looks(s.url, jobs, b, small, shots, was), other = chromium !== b.version();
+    // Another version of the browser writes some values in other words and draws other pixels: then the whole record is made here, from its app.
+    if (other) { const o = await serve(`git:${app}`); was = await looks(o.url, jobs, b, false, null, null); o.close(); console.log(`the record is of Chromium ${chromium}: its app is looked at here again`); }
+    const d = differ(was, got), t = secs();
     if (d.length) fail(`${new Set(d.map(x => x[0])).size} of ${jobs.length} states, ${d.length} values\n${tell(d)}`);
     const lost = Object.keys(was).filter(id => !JOBS.some(j => j.id === id)); if (lost.length) fail(`${lost.length} states of the record are not in states.mjs: ${lost.join(', ')}`);
     // Another machine can draw other edge pixels. Then the app of the record, from its commit, is drawn here too, and the two are compared.
@@ -144,7 +147,7 @@ try {
     if (p.length) { const o = await serve(`git:${app}`), old = await looks(o.url, p, b, false, shots && join(shots, 'record'), {}); o.close();
       const far = j => old[j.id].px.reduce((m, v, i) => Math.max(m, Math.abs(v - got[j.id].px[i])), 0), q = p.filter(j => old[j.id].picture !== got[j.id].picture && far(j) > NEAR && !RULES.some(r => r(j.id, '-', 'picture'))); if (q.length) fail(`${q.length} pictures: ${q.slice(0, 12).map(j => j.id).join(', ')}`); }
     let w = pick(readFileSync(WORDS, 'utf8'), only), h = pick(gunzipSync(readFileSync(RUN)).toString(), only); const now = await said(s.url), t2 = secs(), heard = await ran(s.url); s.close();
-    if (!bad) { w = await again(w, now, (u, names) => behaviour(b, u, WORKERS, known.names, names)); h = await again(h, heard, (u, names) => runs(b, u, WORKERS, names)); }
+    { w = await again(w, now, (u, names) => behaviour(b, u, WORKERS, known.names, names)); h = await again(h, heard, (u, names) => runs(b, u, WORKERS, names)); }
     if (w.trim() !== now.trim()) fail(`behaviour\n${lines(w, now).join('\n')}`);
     if (h.trim() !== heard.trim()) fail(`the exported files\n${lines(h, heard).join('\n')}`);
     if (!jobs.length && !cases(now) && !cases(heard)) fail('nothing was compared: no state and no case has this name');
