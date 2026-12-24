@@ -62,9 +62,10 @@ header { display: flex; align-items: center; gap: 6px; height: 48px; flex: none;
 .tiles { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; }
 /* review R38 M8: a style tile alone on its page (Tiles, the fifth) spans the row, so its blurb is not cut */
 .tiles > .tile:only-child { grid-column: 1 / -1; }
-/* R38: Tiles' Focus pad, the photo whole with the focus marked: a tap sets it */
-button.focuspad { flex: 1; min-height: 48px; height: 100%; padding: 0; background: #0e0e10; }
-button.focuspad canvas { width: 100%; height: 100%; display: block; }
+/* R38: Tiles' Focus pad, the photo whole with the focus marked: a tap or a drag sets it (src/lib/instruments/touch-pad.css has the rest) */
+.focuspad { flex: 1; display: flex; min-width: 48px; min-height: 48px; height: 100%; background: #0e0e10; border-radius: 10px; cursor: pointer; }
+.focuspad > [data-el="surface"] { flex: 1; border-radius: 10px; }
+.focuspad canvas { width: 100%; height: 100%; display: block; }
 .tile { justify-content: flex-start; gap: 8px; padding: 4px 8px 4px 4px; background: #0e0e10; min-width: 0; color: #f1efe9a0; }
 .tile.on { background: #2a2a30; color: #f1efe9; box-shadow: inset 0 0 0 1.5px #f1efe990; }
 .thumb { align-self: stretch; width: 30%; max-width: 64px; flex: none; display: flex; align-items: center; justify-content: center; }
@@ -120,7 +121,10 @@ button.focuspad canvas { width: 100%; height: 100%; display: block; }
 .sheet::backdrop { background: none; }
 .sheethead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .sheethead .title { font-size: 15px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+/* the bin of Kept stands beside Close */
+.sheethead .act:not(:last-child) { margin-left: auto; }
 .sheethead .act { background: none; width: 48px; height: 48px; }
+.sheethead .act.on { background: #2a2a30; box-shadow: inset 0 0 0 1.5px #f1efe990; }
 .sheet .seg { background: #0e0e10; }
 .go { display: flex; gap: 6px; margin-top: 4px; }
 .primary { flex: 1; min-width: 0; height: 56px; border-radius: 14px; background: #f1efe9; color: #0a0a0c; font-weight: 700; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; padding: 0 12px; }
@@ -227,3 +231,8 @@ svg.dot circle { stroke: #f1efe970; stroke-width: 1.5px; }
 .seg.own { flex: 1; min-width: 0; height: 100%; background: #0e0e10; }
 .seg.own button { height: 100%; font-size: 14px; }
 .seg.own .weights { font-size: 11px; font-weight: 400; color: #f1efe990; }
+
+/* the mark of the focus (item 141): a light line round the control that the keys are on, never after a tap. A text field has its own */
+.app :focus-visible:not(.field, .swatch input), .focuspad[data-focus], .swatch:has(:focus-visible) { outline: 2px solid #f1efe9; outline-offset: 2px; }
+/* at the edge of the screen it is inside */
+.app .tabs :focus-visible { outline-offset: -4px; border-radius: 10px; }

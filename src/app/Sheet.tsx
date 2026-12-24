@@ -25,7 +25,6 @@ export function Sheet({ name, label, look = 'sheet', onClose, drawn, children }:
   return (
     <dialog ref={el} class={look} data-part="sheet" data-controlled closedby="none" data-testid={name} data-drawn={drawn} aria-label={label}
       onClose={() => { if (el.current) onClose(); }}
-      onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); /* the key that opened it, still held, does not press Close */ }}
       {...onPart((d) => { if (d.open === false) onClose(); })}>
       {children}
     </dialog>

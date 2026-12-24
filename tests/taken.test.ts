@@ -10,6 +10,9 @@ import '../src/lib/tabs.js';
 import '../src/lib/choice.js';
 import '../src/lib/pager.js';
 
+// it asks for matchMedia when it loads, which is not there: named, never called
+export const pad = () => import('../src/lib/instruments/touch-pad.js');
+
 test('the files taken from apcanario/toolkit are as they came (ui/take.py; a change goes there, not here)', () => {
   expect(Object.keys(engines.files)).toContain('random.js');
   expect(Object.keys(lib.files)).toContain('sheet.js');

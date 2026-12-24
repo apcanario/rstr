@@ -52,6 +52,7 @@ function sumOf(b: Uint8Array): string {
 }
 
 /** Take the list from the store again: another tab can have changed it. What is here for this visit alone stays. */
+export const syncOwnFonts = (): Promise<void> => sync();
 async function sync(): Promise<void> {
   const all = await tx<Face[]>('readonly', (f) => f.getAll(), START_MS).catch(() => null);
   if (!all) return;

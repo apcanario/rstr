@@ -29,8 +29,9 @@ import { Preview, type PreviewHooks } from './Preview';
 import { oneOf, onPart, someOf } from './part';
 import { Sheet as SheetPart } from './Sheet';
 import { isTap } from './gesture';
+import { Ahead, type Want } from '../ahead';
 import { alone } from './tabs';
-import { addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { tooMany, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { addLogo, ensureLogo, pruneLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
@@ -70,6 +71,8 @@ const FORMAT_ICON: Record<Format, IconName> = { '1:1': 'f11', '3:4': 'f34', '9:1
 const SIZE_ICON: Record<Size, IconName> = { '1x': 'x1', '2x': 'x2', '3x': 'x3', print: 'print' };
 const KIND_ICON: Record<Kind, IconName> = { jpeg: 'jpeg', png: 'png', webp: 'webp' };
 const ENERGY_ICON: Record<Energy, IconName> = { soft: 'soft', bold: 'bold', wild: 'wild' };
+/** What a screen reader hears of a level: the form of Data stands in its empty field. */
+const LEVEL_SAID = (l: Level): string => (l === 'data' ? 'Data' : LEVEL_NAME[l]);
 /** The six levels of spec 8.6: the row's level button (short) and the field's name. */
 const LEVEL_SHORT: Record<Level, string> = { headline: 'Head', subhead: 'Sub', body: 'Body', label: 'Label', caption: 'Cap', data: 'Data' };
 const LEVEL_NAME: Record<Level, string> = { headline: 'Headline', subhead: 'Subhead', body: 'Body', label: 'Label', caption: 'Caption', data: 'Data (Label: value · …)' };
@@ -115,6 +118,9 @@ const Dot = ({ c }: { c: string }) => <svg viewBox="0 0 24 24" aria-hidden="true
 const cap1 = (w: string) => w[0].toUpperCase() + w.slice(1);
 const TARGET_LABEL: Record<LogoTarget, string> = { ink: 'Ink', accent: 'Accent', ground: 'Ground', accent2: 'Accent 2', accent3: 'Accent 3', [WHITE_ID]: cap1(WHITE_ID), [BLACK_ID]: cap1(BLACK_ID) };
 
+/** The words of a design, for a screen reader. */
+const wordsOf = (s: Spec): string => s.text.filter((l) => l.on).map(layerText).filter(Boolean).join('. ') || 'no text';
+
 /** A label that shrinks to fit (to `min` px at the least, if given), then shortens (spec 10.1). Its text is set by fitAll, never by Preact. */
 const L = ({ t, c, min }: { t: string; c?: string; min?: number }) => <span class={c ? `fit ${c}` : 'fit'} data-fit={t} data-fit-min={min} />;
 
@@ -154,6 +160,9 @@ function preferAvailable(s: Spec, typeLocked = false): Spec {
   return next;
 }
 
+/** The files that are made before the tap (../ahead). Not while the app is developed: there it is not one bundle. */
+const AHEAD = new Ahead(import.meta.url, typeof document === 'undefined' ? '' : new URL(import.meta.env.BASE_URL, document.baseURI).href, (globalThis.navigator?.hardwareConcurrency ?? 1) >= 4 ? 2 : 1);
+
 /** The saved state as this tab last read or wrote it: another text in the storage is of another tab. */
 let lastRaw: string | null = null;
 
@@ -174,8 +183,13 @@ function Field({ layer, onText }: { layer: TextLayer; onText: (id: string, v: st
   const value = layerText(layer);
   const [draft, setDraft] = useState(value);
   const shown = data ? (infoText(parseInfo(draft)) === value ? draft : value) : value;
-  const onInput = (e: Event) => { const v = (e.target as HTMLInputElement).value; setDraft(v); onText(layer.id, v); };
-  const props = { class: 'field', value: shown, 'data-field': layer.id, 'data-level': layer.level, 'aria-label': LEVEL_NAME[layer.level], placeholder: LEVEL_NAME[layer.level], onInput, spellcheck: false };
+  const onInput = (e: Event) => {
+    const el = e.target as HTMLInputElement, v = el.value;
+    // Data has room for three pairs: a letter of a fourth is not taken, or the field would show what no poster draws
+    if (data && tooMany(v)) { el.value = shown; return; }
+    setDraft(v); onText(layer.id, v);
+  };
+  const props = { class: 'field', value: shown, 'data-field': layer.id, 'data-level': layer.level, 'aria-label': LEVEL_SAID(layer.level), placeholder: LEVEL_NAME[layer.level], onInput, spellcheck: false };
   return layer.level === 'headline' ? <textarea rows={1} {...props} /> : <input type="text" {...props} />;
 }
 
@@ -231,11 +245,24 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [editing, setEditing] = useState<string | null>(null);
   /** Text tab: the level the Add button adds. */
   const [addLevel, setAddLevel] = useState<Level>('body');
-  /** The layer just added: the panel shows the page of its row, wherever the rows of the other layers move it, until the person turns the page or leaves the tab. */
+  const cutWords = useRef(new Map<string, { words: string; short: string }>());
+  /** The layer just added or moved: the panel shows the page of its row, wherever the rows of the other layers move it, until the person turns the page or leaves the tab. */
   const [newLayer, setNewLayer] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   /** A hold in Kept ends with its sheet: nothing is deleted that is not in sight. */
-  const closeSheet = useCallback(() => { clearTimeout(hold.current.t); made.current = null; setSheet(null); }, []);
+  const closeSheet = useCallback(() => { clearTimeout(hold.current.t); calm(); setDropping(false); setSheet(null); }, []);
+  /** What was under the finger is gone: a second tap at the same place, for half a second, is not for what came there. */
+  const calm = () => { quiet.current = performance.now() + 500; };
+  const quiet = useRef(0), calmAt = useRef<[number, number]>([0, 0]);
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      // a tap at another place ends it
+      if (performance.now() > quiet.current || Math.hypot(e.clientX - calmAt.current[0], e.clientY - calmAt.current[1]) >= 24) { quiet.current = 0; calmAt.current = [e.clientX, e.clientY]; }
+    };
+    const stop = (e: MouseEvent) => { if (performance.now() < quiet.current && e.detail > 0 && Math.hypot(e.clientX - calmAt.current[0], e.clientY - calmAt.current[1]) < 24) { e.preventDefault(); e.stopPropagation(); } };
+    addEventListener('pointerdown', down, true); addEventListener('mousedown', stop, true); addEventListener('click', stop, true);
+    return () => { removeEventListener('pointerdown', down, true); removeEventListener('mousedown', stop, true); removeEventListener('click', stop, true); };
+  }, []);
   /** The full-size preview (spec 10.1, R28): open over the frame, with a history entry of its own for Android's back. */
   const [preview, setPreview] = useState(false);
   const previewRef = useRef(false);
@@ -244,11 +271,15 @@ export function App({ ready }: { ready: Promise<void> }) {
   /** Where a pointer went down on the stage: a click opens the preview only if it hardly moved since. */
   const stageDown = useRef<[number, number] | null>(null);
   const [sizes, setSizes] = useState<Format[]>([init.current.spec.format]);
+  const beforePrint = useRef<Format[] | null>(null);
   const [kind, setKind] = useState<Kind>('jpeg');
   const [size, setSize] = useState<Size>('1x');
   const [bleed, setBleed] = useState(false);
   const [expNote, setExpNote] = useState('');
   const [keptPage, setKeptPage] = useState(0);
+  /** The bin of Kept is on: a tap on a picture deletes it. `lastDrop`: the next picture comes to the same place, so a double tap is one. */
+  const [dropping, setDropping] = useState(false);
+  const lastDrop = useRef(0);
   const [flash, setFlash] = useState<'' | 'copied' | 'copyfail' | 'kept'>('');
   const [saveNote, setSaveNote] = useState('');
   const tall = useMedia(TALL);
@@ -281,9 +312,15 @@ export function App({ ready }: { ready: Promise<void> }) {
   const fontIn = useRef<HTMLInputElement>(null);
   /** The panel shows the page of the row that says how the add went, until the person turns the page or leaves the tab. */
   const [fontShow, setFontShow] = useState(false);
-  /** A row that changed took the button with the focus with it: the control that gets it. Not the bin's own yes. */
-  const fontFocus = useRef<string | null>(null);
-  useEffect(() => { const q = fontFocus.current; fontFocus.current = null; if (q) document.querySelector<HTMLElement>(q)?.focus(); });
+  /** A row that changed took the button with the focus with it, or put it off: the control that gets it, the first of these that is there. */
+  const nextFocus = useRef<string[]>([]);
+  useEffect(() => {
+    const list = nextFocus.current;
+    nextFocus.current = [];
+    for (const q of list) { const el = document.querySelector<HTMLElement>(q); if (el && !(el as HTMLButtonElement).disabled) { el.focus(); return; } }
+  });
+  /** Strokes on the focus pad: each is a step of Back of its own. */
+  const strokes = useRef(0);
   /** How many pages the Advanced Photo tab has before its Logo page. */
   const photoAdvN = useRef(0);
   const spec = doc.spec;
@@ -359,6 +396,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
   const goBack = () => {
     lastKey.current = null;
+    // the last step: Back is off then, and the focus goes to its neighbour
+    if (docRef.current.back.length === 1 && document.activeElement?.matches('[data-testid=back]')) nextFocus.current = ['[data-testid=shuffle]'];
     setDoc(stepBack);
   };
   // the preview takes a history entry, so Android's back gesture (popstate) closes it and does not leave the app;
@@ -371,11 +410,13 @@ export function App({ ready }: { ready: Promise<void> }) {
     leaving.current = false;
     setPreview(true);
   };
-  const closePreview = () => { if (previewRef.current && !leaving.current) { leaving.current = true; history.back(); } };
+  const closePreview = () => { if (previewRef.current && !leaving.current) { leaving.current = true; calm(); history.back(); } };
   useEffect(() => {
     // the zoomed draw is dropped first, so no band of it runs before the preview closes (bundle 11 S1)
     const f = () => { if (previewRef.current) { previewHooks.current?.cancel(); setPreview(false); } };
     addEventListener('popstate', f);
+    // a new start while the preview was open: its step in the history goes, or the first way back does nothing
+    if ((history.state as { rstrPreview?: boolean } | null)?.rstrPreview) history.back();
     return () => removeEventListener('popstate', f);
   }, []);
   // the session's recent shuffles (spec 8.0: no repeat of layout, transform, graphics and palette in 60; review R9 S1)
@@ -410,6 +451,14 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
   // by the design and not by its place: another tab can add one while a finger holds
   const deleteKept = (s: Spec) => { gone.current = drop(gone.current, s); setKept((k) => k.filter((x) => idOf(x) !== idOf(s))); };
+  const dropKept = (i: number) => {
+    if (performance.now() - lastDrop.current < 400) return;
+    lastDrop.current = performance.now();
+    const left = kept.length - 1;
+    if (!left) setDropping(false);
+    nextFocus.current = left ? [`[data-kept="${Math.min(i, left - 1)}"]`, '[data-testid=kept-bin]'] : ['[data-testid=close]'];
+    deleteKept(kept[i]);
+  };
   const copySeed = () => {
     const show = (f: 'copied' | 'copyfail') => { setFlash(f); setTimeout(() => setFlash(''), 1200); };
     const w = navigator.clipboard?.writeText(seedCode(spec.seeds));
@@ -431,15 +480,22 @@ export function App({ ready }: { ready: Promise<void> }) {
   const makeFiles = async (s: Spec): Promise<File[]> => {
     const out: File[] = [];
     setExpNote('');
-    for (const f of FORMAT_LIST.filter((x) => sizes.includes(x))) {
-      const one = { ...s, format: f }, z: Size = size === 'print' && f !== 'A' ? '3x' : size, b = bleed && z === 'print';
-      const { use } = await fontsFor(ready, one);
-      for (const id of drawnPhotoIdsOf(one)) await ensurePhoto(id);
-      await ensureLogo(one.logo?.id);
+    const all = await wantsOf(s, FORMAT_LIST.filter((x) => sizes.includes(x))), far = all.filter((w) => !w.here);
+    const took = AHEAD.take(far, (i, n) => setMaking([i, n]));
+    try {
+      // this phone cannot make one: said below, by the same call, in the order of the formats
+      for (let h = took.help(); h; h = took.help()) {
+        const w = far[h.i];
+        h.give(await makeExport(w.spec, w.use, w.size, w.bleed, kind, LIMITS).then((m) => m.blob, () => null));
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      for (const w of all) {
+      const { spec: one, use, size: z, bleed: b } = w, f = one.format;
       try {
-        const m = await makeExport(one, use, z, b, kind, LIMITS, undefined, (i, n) => setMaking([i, n]));
+        // made before the tap, or in the worker now; else here, and a size that this phone cannot make says so
+        const blob = (w.here ? null : await took.files[far.indexOf(w)]) ?? (await makeExport(one, use, z, b, kind, LIMITS, undefined, (i, n) => setMaking([i, n]))).blob;
         setMaking(null);
-        out.push(new File([m.blob], fileName(s, f, z, b, kind), { type: m.blob.type }));
+        out.push(new File([blob], fileName(s, f, z, b, kind), { type: blob.type }));
       } catch (e) {
         // the largest size that works, the one that failed left out (review R16 S2)
         const largest = e instanceof ExportError ? e.largest : null;
@@ -449,9 +505,34 @@ export function App({ ready }: { ready: Promise<void> }) {
         if (largest) setSize(largest);
         throw e;
       }
+    } } finally { took.release(); }
+    return out;
+  };
+  /** One file for each format: what decides its bytes, with its fonts and pictures ready. `here`: only the page can make it. */
+  const wantsOf = async (s: Spec, formats: Format[]): Promise<(Want & { here: boolean })[]> => {
+    const out: (Want & { here: boolean })[] = [];
+    for (const f of formats) {
+      const one = { ...s, format: f }, z: Size = size === 'print' && f !== 'A' ? '3x' : size;
+      const { use, drawn: d } = await fontsFor(ready, one), photos: Record<string, boolean> = {};
+      for (const id of drawnPhotoIdsOf(one)) photos[id] = await ensurePhoto(id);
+      out.push({ spec: one, use, size: z, bleed: bleed && z === 'print', kind, limits: LIMITS, photos, logo: await ensureLogo(one.logo?.id), here: !!d.jpWait });
     }
     return out;
   };
+  // the files of the sheet, a moment after it opens or a choice changes, the smallest first
+  const wasOpen = useRef(false);
+  useEffect(() => { AHEAD.clear(); }, [spec, ownAt]);
+  useEffect(() => {
+    if (sheet !== 'export' || !loaded) { AHEAD.want([]); wasOpen.current = false; return; }
+    let on = true;
+    const soon = wasOpen.current ? 250 : 0;
+    wasOpen.current = true;
+    const area = (f: Format) => FORMATS[f][0] * FORMATS[f][1], t = setTimeout(async () => {
+      const list = (await wantsOf(spec, [...sizes].sort((a, b) => area(a) - area(b)))).filter((w) => !w.here);
+      if (on) AHEAD.want(list);
+    }, soon);
+    return () => { on = false; clearTimeout(t); };
+  }, [sheet, loaded, spec, sizes, size, bleed, kind, ownAt]);
   const save = async () => {
     const s = docRef.current.spec;
     setBusy(true);
@@ -473,8 +554,6 @@ export function App({ ready }: { ready: Promise<void> }) {
   const canShare = (() => {
     try { return typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([new Blob(['x'])], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; }
   })();
-  /** Files that were made when the phone no longer took the tap for the share (Chrome: about 5 s). They wait for the next tap, for as long as the sheet is open and nothing of it changed. */
-  const made = useRef<{ of: string; files: File[] } | null>(null);
   /** The design and the choices of the sheet as they are now, in one word. */
   const asked = useRef('');
   asked.current = JSON.stringify([spec, sizes, size, bleed, kind]);
@@ -483,12 +562,11 @@ export function App({ ready }: { ready: Promise<void> }) {
     setBusy(true);
     setExpNote('');
     try {
-      const all = made.current?.of === of ? made.current.files : await files(s);
-      made.current = null;
+      const all = await files(s);
       try { await navigator.share({ files: all }); } catch (e) {
-        // a choice that changed meanwhile: these files are not what the next tap asks for
+        // the phone no longer took the tap for the share (Chrome: after about 5 s). The files are there for the next tap, but for
+        // a choice that changed meanwhile
         if ((e as Error).name !== 'NotAllowedError' || asked.current !== of) throw e;
-        made.current = { of, files: all };
         setExpNote('Files ready: tap Share again');
       }
     } catch { /* cancelled, or said on the sheet */ } finally { setBusy(false); }
@@ -719,26 +797,40 @@ export function App({ ready }: { ready: Promise<void> }) {
   // the row to its edit controls (in Advanced Up and Down, then on/off, Remove and Done) so the field keeps at least
   // 160 px at 360 (review R17 M2); a layer that is off shows its words dimmed; one the design cannot fit is flagged:
   // its level button filled and dotted, the level word kept at the row's size (review bundle 6 M7: " !" shrank it)
+  /** Data takes three pairs: the words that it cuts come back when the level goes on, if nobody changed them there. */
+  const onLevel = (l: TextLayer, next: Level) => {
+    const now = layerText(l), was = l.level === 'data' ? cutWords.current.get(l.id) : undefined;
+    if (next === 'data') cutWords.current.set(l.id, { words: now, short: infoText(parseInfo(now)) });
+    commit((s) => setLevel(s, l.id, next, was?.short === now ? was.words : undefined));
+  };
+  /** Up and Down: the panel goes with the row, and so does the focus; a second tap at the place of the first is not for the row that came there. */
+  const onMove = (id: string, by: -1 | 1) => {
+    const [a, b] = by < 0 ? ['up', 'down'] : ['down', 'up'];
+    nextFocus.current = [`[data-${a}="${id}"]`, `[data-${b}="${id}"]`];
+    setNewLayer(id);
+    calm();
+    commit((s) => moveLayer(s, id, by));
+  };
   const textRow = (l: TextLayer, i: number) => {
     const flagged = !!scene?.flagged?.includes(l.id);
     const next = LEVELS[(LEVELS.indexOf(l.level) + 1) % LEVELS.length];
-    const lvl = <button class="lvl" data-level-of={l.id} aria-label={`${LEVEL_NAME[l.level]}${flagged ? ', does not fit' : ''}: change to ${LEVEL_NAME[next]}`} data-warn={flagged ? '' : undefined} onClick={() => commit((s) => setLevel(s, l.id, next))}><L t={LEVEL_SHORT[l.level]} /></button>;
+    const lvl = <button class="lvl" data-level-of={l.id} aria-label={`${LEVEL_SAID(l.level)}${flagged ? ', does not fit' : ''}: change to ${LEVEL_SAID(next)}`} data-warn={flagged ? '' : undefined} onClick={() => onLevel(l, next)}><L t={LEVEL_SHORT[l.level]} /></button>;
     const cls = (flagged ? 'slot layer flagged' : 'slot layer') + (editing === l.id ? ' editing' : '') + (l.on ? '' : ' off');
     if (editing === l.id) return (
       <div class={cls} key={l.id} data-layer={l.id} data-flagged={flagged ? '' : undefined}>
         {!advanced && lvl}
-        {advanced && <button class="icon up" data-up={l.id} aria-label="Move up" disabled={i === 0} onClick={() => commit((s) => moveLayer(s, l.id, -1))}><Icon n="prev" /></button>}
-        {advanced && <button class="icon down" data-down={l.id} aria-label="Move down" disabled={i === spec.text.length - 1} onClick={() => commit((s) => moveLayer(s, l.id, 1))}><Icon n="prev" /></button>}
-        <button class={l.on ? 'switch on' : 'switch'} role="switch" aria-checked={l.on} aria-label={`${LEVEL_NAME[l.level]} on`} data-layer-on={l.id} onClick={() => commit((s) => toggleLayer(s, l.id))}><i /></button>
-        <button class="icon wide" data-remove={l.id} aria-label={`Remove ${LEVEL_NAME[l.level]}`} onClick={() => { setEditing(null); commit((s) => removeLayer(s, l.id)); }}><Icon n="close" />{!advanced && <L t="Remove" />}</button>
-        <button class="icon" data-done={l.id} aria-label="Done" onClick={() => setEditing(null)}><Icon n="check" /></button>
+        {advanced && <button class="icon up" data-up={l.id} aria-label="Move up" disabled={i === 0} onClick={() => onMove(l.id, -1)}><Icon n="prev" /></button>}
+        {advanced && <button class="icon down" data-down={l.id} aria-label="Move down" disabled={i === spec.text.length - 1} onClick={() => onMove(l.id, 1)}><Icon n="prev" /></button>}
+        <button class={l.on ? 'switch on' : 'switch'} role="switch" aria-checked={l.on} aria-label={`${LEVEL_SAID(l.level)} on`} data-layer-on={l.id} onClick={() => commit((s) => toggleLayer(s, l.id))}><i /></button>
+        <button class="icon wide" data-remove={l.id} aria-label={`Remove ${LEVEL_SAID(l.level)}`} onClick={() => { const by = spec.text[i + 1] ?? spec.text[i - 1]; nextFocus.current = [...(by ? [`[data-more="${by.id}"]`] : []), '[data-more]', '[data-add]']; setEditing(null); commit((s) => removeLayer(s, l.id)); }}><Icon n="close" />{!advanced && <L t="Remove" />}</button>
+        <button class="icon" data-done={l.id} aria-label="Done" onClick={() => { nextFocus.current = [`[data-more="${l.id}"]`]; setEditing(null); }}><Icon n="check" /></button>
       </div>
     );
     return (
       <div class={cls} key={l.id} data-layer={l.id} data-flagged={flagged ? '' : undefined}>
         {lvl}
         <Field key={l.id + l.level} layer={l} onText={onText} />
-        <button class="icon" data-more={l.id} aria-label={`More for ${LEVEL_NAME[l.level]}${l.on ? '' : ', off'}`} onClick={() => setEditing(l.id)}><Icon n="more" /></button>
+        <button class="icon" data-more={l.id} aria-label={`More for ${LEVEL_SAID(l.level)}${l.on ? '' : ', off'}`} onClick={() => setEditing(l.id)}><Icon n="more" /></button>
       </div>
     );
   };
@@ -750,12 +842,12 @@ export function App({ ready }: { ready: Promise<void> }) {
     if (now.text.length >= MAX_LAYERS) return;
     commit((s) => addLayer(s, addLevel));
     setNewLayer(id);
-    fontFocus.current = `.panel:not(:has([data-add])) [data-level-of="${id}"]`;
+    nextFocus.current = [`.panel:not(:has([data-add])) [data-level-of="${id}"]`];
   };
   const addRow = (
     <div class="slot layer" key="add" data-row="layer-add">
-      <button class="lvl" data-add-level={addLevel} aria-label={`Adds ${LEVEL_NAME[addLevel]}: change level`} onClick={() => setAddLevel(LEVELS[(LEVELS.indexOf(addLevel) + 1) % LEVELS.length])}><L t={LEVEL_SHORT[addLevel]} /></button>
-      <button class="icon wide" data-add={addLevel} aria-disabled={spec.text.length >= MAX_LAYERS} aria-label={spec.text.length >= MAX_LAYERS ? 'Eight layers' : `Add ${LEVEL_NAME[addLevel]}`} onClick={onAdd}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add layer'} /></button>
+      <button class="lvl" data-add-level={addLevel} aria-label={`Adds ${LEVEL_SAID(addLevel)}: change level`} onClick={() => setAddLevel(LEVELS[(LEVELS.indexOf(addLevel) + 1) % LEVELS.length])}><L t={LEVEL_SHORT[addLevel]} /></button>
+      <button class="icon wide" data-add={addLevel} aria-disabled={spec.text.length >= MAX_LAYERS} aria-label={spec.text.length >= MAX_LAYERS ? 'Eight layers' : `Add ${LEVEL_SAID(addLevel)}`} onClick={onAdd}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add layer'} /></button>
     </div>
   );
   /** Rows two to a page, or all on one page where four 48 px rows fit (spec 10.1: page chips only when they do not fit).
@@ -987,7 +1079,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     return [
       <div class="seg" role="group" aria-label="Photo" data-row="photo-file">
         <button data-testid="photo-add" disabled={photoState === 'reading' || (tiles && !has && k >= nSlots && !canAdd)} onClick={() => { fileSlot.current = tiles && k >= nSlots ? -1 : Math.min(k, photos.length); fileIn.current?.click(); }}><Icon n="photo" /><L t={has ? 'Change' : 'Add photo'} /></button>
-        <button data-testid="photo-remove" disabled={tiles ? !(has || (spec.pick.modules?.photo ?? 0) > k) : !has} onClick={() => commit((s) => (tiles ? removePhotoSlot(s, k) : withPhoto(s, null)))}><Icon n="close" /><L t="Remove" /></button>
+        <button data-testid="photo-remove" disabled={tiles ? !(has || (spec.pick.modules?.photo ?? 0) > k) : !has} onClick={() => { nextFocus.current = ['[data-testid=photo-remove]', '[data-testid=photo-add]']; commit((s) => (tiles ? removePhotoSlot(s, k) : withPhoto(s, null))); }}><Icon n="close" /><L t="Remove" /></button>
         {/* Advanced only (spec 10.3, R31): the Logo page of the Photo tab */}
         {advanced && <button data-testid="to-logo" aria-label="Logo page" onClick={() => setPage(photoAdvN.current)}><Icon n="logo" /><L t="Logo" /></button>}
       </div>,
@@ -1018,16 +1110,27 @@ export function App({ ready }: { ready: Promise<void> }) {
   const focusRowOf = (k: number) => {
     const e = photos[k];
     if (spec.style !== 'tiles' || !e || !photoOf(e.id)) return null;
+    const at = e.focus ?? { x: 0.5, y: 0.5 }, toFocus = (focus: { x: number; y: number }, key: string) => commit((s) => setPhotoOf(s, k, { focus }), key);
     return span2(
       <div class="captioned" data-row="photo-focus" style={{ flex: 1 }}><L t="Focus" c="cap" />
-        <button class="focuspad" data-testid="photo-focus" aria-label="Focus: tap the point of the photo that must stay in view"
-          onClick={(ev) => {
-            const b = (ev.currentTarget as HTMLElement).getBoundingClientRect();
-            const f = focusAt(e.id, ev.clientX - b.left, ev.clientY - b.top, b.width, b.height);
-            if (f) commit((s) => setPhotoOf(s, k, { focus: f }));
-          }}>
-          <canvas ref={(c) => { if (c) { const b = c.getBoundingClientRect(); photoThumb(c, e.id, e.focus, Math.max(1, b.width) * devicePixelRatio, Math.max(1, b.height) * devicePixelRatio); } }} />
-        </button>
+        {/* the library's touch pad: a finger, a drag (one step of Back) and the arrow keys; the photo does not fill it, so a place is worked out here */}
+        <div class="focuspad" role="group" data-part="touch-pad" data-controlled data-testid="photo-focus" aria-label="Focus: the point of the photo that must stay in view"
+          {...onPart((d) => {
+            if (d.phase === 'up') return;
+            if (d.phase === 'down') strokes.current++;
+            const b = document.querySelector('[data-testid=photo-focus]')!.getBoundingClientRect(), p = d.at as { x: number; y: number }, hand = d.by === 'hand';
+            const f = hand ? focusAt(e.id, p.x * b.width, (1 - p.y) * b.height, b.width, b.height) : { x: d.x!, y: Math.round((1 - d.y!) * 1000) / 1000 };
+            if (f) toFocus(f, hand ? `focus:${k}:${strokes.current}` : `focus-keys:${k}`);
+          })}>
+          <div data-el="surface">
+            <canvas ref={(c) => { if (c) { const b = c.getBoundingClientRect(); photoThumb(c, e.id, e.focus, Math.max(1, b.width) * devicePixelRatio, Math.max(1, b.height) * devicePixelRatio); } }} />
+            {(['x', 'y'] as const).map((a) => (
+              <input key={a} type="range" data-el={a} min={0} max={1} step={0.01} value={a === 'x' ? at.x : 1 - at.y} tabIndex={a === 'x' ? 0 : -1} aria-label={a === 'x' ? 'Across' : 'Up and down'} aria-orientation={a === 'y' ? 'vertical' : undefined}
+                aria-valuetext={`${Math.round(at[a] * 100)}% from the ${a === 'x' ? 'left' : 'top'}`}
+                onInput={(ev) => { const v = Number((ev.target as HTMLInputElement).value); toFocus(a === 'x' ? { ...at, x: v } : { ...at, y: Math.round((1 - v) * 1000) / 1000 }, `focus-keys:${k}`); }} />
+            ))}
+          </div>
+        </div>
       </div>
     );
   };
@@ -1149,7 +1252,7 @@ export function App({ ready }: { ready: Promise<void> }) {
     // the family just added is drawn at once, so the person sees it; not on another design that was opened meanwhile
     if (r.added.length && docRef.current.spec === design) commit((s) => ({ ...s, pick: { ...s.pick, pairing: ownId(r.added[0].family) } }));
   };
-  const askFont = (name: string | null, focus: string) => { setFontEdit(name); fontFocus.current = focus; };
+  const askFont = (name: string | null, focus: string) => { setFontEdit(name); nextFocus.current = [focus]; };
   const dropFont = async (name: string) => {
     askFont(null, '[data-testid=font-add]');
     setFontShow(true);
@@ -1293,20 +1396,26 @@ export function App({ ready }: { ready: Promise<void> }) {
 
 
   const expSizes: Size[] = sizes.includes('A') ? ['1x', '2x', '3x', 'print'] : ['1x', '2x', '3x'];
-  const sizeRow = oneOf('Size', expSizes, size, (z) => { setExpNote(''); setSize(z); if (z === 'print') setSizes(['A']); }, { off: (z) => !expOk.includes(z) });
+  const sizeRow = oneOf('Size', expSizes, size, (z) => {
+    setExpNote('');
+    // Print is A alone; the formats chosen before it come back with another size
+    if (z === 'print') { beforePrint.current = sizes; setSizes(['A']); } else if (size === 'print' && beforePrint.current) { setSizes(beforePrint.current); beforePrint.current = null; }
+    setSize(z);
+  }, { off: (z) => !expOk.includes(z) });
   const fmtRow = someOf('Formats', FORMAT_LIST, sizes, (f) => {
     // the last one cannot be put off
     const next = sizes.includes(f) ? (sizes.length > 1 ? sizes.filter((x) => x !== f) : sizes) : [...sizes, f];
     setSizes(next);
     setExpNote('');
     // Print is A3: a format other than A takes the largest screen size instead
-    if (size === 'print' && next.some((x) => x !== 'A')) setSize('3x');
+    if (size === 'print' && next.some((x) => x !== 'A')) { beforePrint.current = null; setSize('3x'); }
   });
   /** A tap on a choice clears the line of a failure, on the chosen one too, of which the library says nothing. */
   const clearNote = (e: Event) => { if ((e.target as Element).closest('button')) setExpNote(''); };
 
   return (
-    <div class={sheet ? 'app sheeted' : 'app'}>
+    // a button hears a held Enter one time: each repeat would be a tap (30 of them push each older design out of Back)
+    <div class={sheet ? 'app sheeted' : 'app'} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter' && (e.target as Element).closest('button')) e.preventDefault(); }}>
       <header>
         <div class="wm" aria-label="rstr">rs<b>t</b>r</div>
         <button class="seedchip" data-testid="seed" aria-label={flash === 'copied' ? 'Copied' : flash === 'copyfail' ? 'Copy failed' : `Copy seed #${seedCode(spec.seeds)}`} onClick={copySeed}><L t={flash === 'copied' ? 'Copied' : flash === 'copyfail' ? 'Copy failed' : `#${seedCode(spec.seeds)}`} /></button>
@@ -1318,7 +1427,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       <div class={note || saveNote ? 'stage noted' : 'stage'}>
         {/* a tap on the design opens the full-size preview, as the expand button does (spec 10.1, R28) */}
         {/* only a tap: a pointer that moved less than 10 px between down and up (review R28 M4) */}
-        <canvas ref={cv} data-testid="stage" role="img" aria-label={`Poster: ${spec.text.filter((l) => l.on).map(layerText).filter(Boolean).join('. ') || 'no text'}`} onPointerDown={(e) => { stageDown.current = [e.clientX, e.clientY]; }}
+        <canvas ref={cv} data-testid="stage" role="img" aria-label={`Poster: ${wordsOf(spec)}`} onPointerDown={(e) => { stageDown.current = [e.clientX, e.clientY]; }}
           onClick={(e) => { const d = stageDown.current; stageDown.current = null; if (d && isTap(e.clientX - d[0], e.clientY - d[1])) openPreview(); }} />
         <button class="expand" data-testid="expand" aria-label="Full-size preview" disabled={!loaded} onClick={openPreview}><Icon n="expand" /></button>
         {(note || saveNote) && (
@@ -1343,7 +1452,7 @@ export function App({ ready }: { ready: Promise<void> }) {
         <button class="act" data-testid="back" aria-label="Back" disabled={!doc.back.length} onClick={goBack}><Icon n="back" /></button>
         <button class="shuffle" data-testid="shuffle" onClick={doShuffle}><Icon n="shuffle" /><L t="Shuffle" /></button>
         <button class={flash === 'kept' ? 'act done' : 'act'} data-testid="keep" aria-label="Keep" onClick={keep}><Icon n="keep" /></button>
-        <button class="act" data-testid="export" aria-label="Export" disabled={!loaded} onClick={() => { setSizes([spec.format]); if (size === 'print' && spec.format !== 'A') setSize('3x'); setExpNote(''); setSheet('export'); }}><Icon n="save" /></button>
+        <button class="act" data-testid="export" aria-label="Export" disabled={!loaded} onClick={() => { beforePrint.current = null; setSizes([spec.format]); if (size === 'print' && spec.format !== 'A') setSize('3x'); setExpNote(''); setSheet('export'); }}><Icon n="save" /></button>
       </div>
       <nav class="tabs" role="tablist" data-part="tabs" data-controlled {...onPart((d) => { if (fontShow) { setFontShow(false); setPages((p) => ({ ...p, type: fontPage })); } setTab(d.item.dataset.tab as Tab); })}>
         {(advanced ? ADV_TABS : SIMPLE_TABS).map((t) => (
@@ -1392,18 +1501,18 @@ export function App({ ready }: { ready: Promise<void> }) {
       )}
       {sheet === 'kept' && (
         <SheetPart name="kept-sheet" label="Kept" onClose={closeSheet} drawn={keptDrawn}>
-          <div class="sheethead"><L t={`Kept · ${kept.length}`} c="title" /><button class="act" data-testid="close" data-el="close" aria-label="Close"><Icon n="close" /></button></div>
+          <div class="sheethead"><L t={`Kept · ${kept.length}`} c="title" /><button class={dropping ? 'act on' : 'act'} data-testid="kept-bin" aria-label="Delete" aria-pressed={dropping} disabled={!kept.length} onClick={() => setDropping((x) => !x)}><Icon n="remove" /></button><button class="act" data-testid="close" data-el="close" aria-label="Close" autofocus><Icon n="close" /></button></div>
           {kept.length ? (
             <div class="keptgrid">
               {Array.from({ length: KEPT_PAGE }, (_, j) => {
                 const i = keptPage * KEPT_PAGE + j;
                 if (!kept[i]) return <span class="cell" />;
                 return (
-                  <button class="cell" data-kept={i} aria-label={`Kept design ${i + 1}`}
+                  <button class="cell" data-kept={i} aria-label={`${dropping ? 'Delete' : 'Kept'} design ${i + 1}: ${wordsOf(kept[i])}`}
                     onPointerDown={() => { hold.current.fired = false; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
                     onPointerUp={() => clearTimeout(hold.current.t)} onPointerLeave={() => clearTimeout(hold.current.t)} onPointerCancel={() => clearTimeout(hold.current.t)}
                     onContextMenu={(e) => e.preventDefault()}
-                    onClick={() => { if (!hold.current.fired) openKept(i); hold.current.fired = false; }}>
+                    onClick={() => { if (!hold.current.fired) (dropping ? dropKept : openKept)(i); hold.current.fired = false; }}>
                     <canvas key={JSON.stringify(kept[i])} ref={(c) => { keptCv.current[j] = c; }} />
                   </button>
                 );
@@ -1411,9 +1520,9 @@ export function App({ ready }: { ready: Promise<void> }) {
             </div>
           ) : <div class="empty"><L t="Nothing kept yet" /></div>}
           {/* the library's pager: a button at an end is off and keeps the focus. With one page there is nothing to turn, and no stop of the Tab key */}
-          <div class="pager" role="group" aria-label="Pages" data-part="pager" data-controlled data-at={keptPage + 1} data-count={keptPages} {...onPart((d) => setKeptPage(d.at! - 1))}>
+          <div class="pager" role="group" aria-label="Pages" data-part="pager" data-controlled data-at={keptPage + 1} data-count={keptPages} {...onPart((d) => setKeptPage((d.at as number) - 1))}>
             <button class="act" data-testid="kept-prev" data-step="-1" aria-label="Previous page" aria-disabled={keptPage === 0} disabled={keptPages < 2}><Icon n="prev" /></button>
-            <L t={kept.length ? `${keptPage + 1} / ${keptPages} · tap opens, hold deletes` : 'Keep saves the design here'} c="hint" />
+            <L t={kept.length ? `${keptPage + 1} / ${keptPages} · ${dropping ? 'tap deletes' : 'tap opens, hold deletes'}` : 'Keep saves the design here'} c="hint" />
             <button class="act" data-testid="kept-next" data-step="1" aria-label="Next page" aria-disabled={keptPage >= keptPages - 1} disabled={keptPages < 2}><Icon n="next" /></button>
           </div>
         </SheetPart>

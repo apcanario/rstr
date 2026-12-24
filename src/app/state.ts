@@ -253,8 +253,12 @@ export function stepBack<D extends { spec: Spec; back: Spec[] }>(d: D): D {
 export function infoText(v: InfoPair[]): string {
   return v.map((p) => (p.k ? `${p.k}: ${p.v}` : p.v)).join(' · ');
 }
+const partsOf = (t: string) => t.split(/[·|;]/).map((x) => x.trim()).filter(Boolean);
+/** Data holds three pairs: a field takes no fourth. */
+export const PAIRS_MAX = 3;
+export const tooMany = (t: string): boolean => partsOf(t).length > PAIRS_MAX;
 export function parseInfo(t: string): InfoPair[] {
-  return t.split(/[·|;]/).map((x) => x.trim()).filter(Boolean).slice(0, 3).map((x) => {
+  return partsOf(t).slice(0, PAIRS_MAX).map((x) => {
     const i = x.indexOf(':');
     return i < 0 ? { k: '', v: x } : { k: x.slice(0, i).trim(), v: x.slice(i + 1).trim() };
   });
@@ -371,11 +375,12 @@ export function moveLayer(s: Spec, id: string, by: -1 | 1): Spec {
 /** The words of a layer as its field shows them: data as "Label: value · ...". */
 export const layerText = (l: TextLayer): string => (Array.isArray(l.v) ? infoText(l.v) : l.v);
 /** A new level: the words carry over (to and from data through the field's form); a position, which names a slot's place, goes. */
-export function setLevel(s: Spec, id: string, level: Level): Spec {
+/** `words`: what the layer said before Data cut it to three pairs, given back when the level goes on. */
+export function setLevel(s: Spec, id: string, level: Level, words?: string): Spec {
   return { ...s, text: s.text.map((l) => {
     if (l.id !== id || l.level === level) return l;
-    const words = layerText(l);
-    return { ...l, level, v: level === 'data' ? parseInfo(words) : words, pos: null };
+    const said = words ?? layerText(l);
+    return { ...l, level, v: level === 'data' ? parseInfo(said) : said, pos: null };
   }) };
 }
 export const setLayerText = (s: Spec, id: string, t: string): Spec => ({ ...s, text: s.text.map((l) => (l.id === id ? { ...l, v: l.level === 'data' ? parseInfo(t) : t } : l)) });

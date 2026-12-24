@@ -1,13 +1,28 @@
 {
   "repo": "apcanario/toolkit",
   "path": "ui/lib",
-  "commit": "ea899ada5eedfcd25eabf8a51f95ebad1b4e77c6",
+  "commit": "8a11e9ab34443e2033f29a9e88857727c43ab08c",
   "files": {
     "core.js": "ecbb4c6e39e9c24d03fb9c0301e33efbde1eb1ee53f6949f9613ecd7a455a857",
     "choice.js": "399dc22518bd14886fa4dc13fd74e593851123b2e70e87166b3b9578141c60b2",
     "pager.js": "c3f9bf57421675e8a571fafe2a61bf962ef7d947af23fde5e1f206890a8d3417",
     "sheet.js": "521f10aa6f73062ba3c4cbc4e14c038f9e75bd3ccb35f453fe5095939bbdaf0c",
     "tabs.js": "93b06ce7c44b1c9279f765e28dd8ceaa66dd5c2bcfa1bda5d2c0d50daca23e48",
-    "lib.css": "6cf5839598c34532f8bf54be0851ece543c8e15e9e1c8d021a90792f3af6c9dc"
+    "lib.css": "6cf5839598c34532f8bf54be0851ece543c8e15e9e1c8d021a90792f3af6c9dc",
+    "choice.json": "1b58e3f43aafa8633f73d1d055a7979f39d4f1832cdb1fb4ebdc38d30cb0da5c",
+    "choice.guide.json": "38ca724d8cddd170ea80f97658fa265915808b0a405f352275c97388fe5b24d0",
+    "pager.json": "1045b37f158f72dd5f14844fd77d6afd4db353f2b67202c055f5ded1cbbcd3a9",
+    "pager.guide.json": "5f9daa941d8d9014c006a6e35a8a685405813766dbd60f3753114a631b9e2a65",
+    "sheet.json": "a8411b8423e73966fd14fd3e188f084555c6902c404d66c0ad873a1171ecf2e6",
+    "sheet.guide.json": "f34d475be248524a004c54e81300dc197ef1cd06c551ac5fc5e32bd19ade4bde",
+    "tabs.json": "8d783bb9676dae094adb04c9a953059ed30829cbce0bd2bc88a0bddab750116b",
+    "tabs.guide.json": "4edf0cc1d29c5077a4f23b208e49ff25f88ca72e29de0ceba114eb370c73992d",
+    "instruments/touch-pad.js": "499707051aa555eed61b97e579643b716364d4060562c9ee76d8e3f2335a5202",
+    "instruments/touch-pad.css": "7ae1d8594caf86bf01bc69b9a19ccc3ec168e8ac8ac949ab3f53d1de5e86c7b2",
+    "instruments/touch-pad.json": "4b132cdb3a8076cca404424d95a6a7542e39b86817972752055a4fa21fac854e",
+    "instruments/touch-pad.guide.json": "c2f8ed893065673440c07570d63b7d92a09c6856508fadea992dab365d340b5b",
+    "instruments/frames.js": "b497efde61b1bea36ceadbe37fa23b39b4c6ae30164d18e18dba08701a2cd14d",
+    "instruments/instruments.css": "d560bd79743b3d09e8704e6fd2bb9f0a072dabeba55c0e0365391dad75a0f5e0",
+    "LICENSE": "d786b8002fd654da3150067d14f5178f25361f7df80e4566ab75585f76dd7523"
   }
 }

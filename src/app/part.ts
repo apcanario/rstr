@@ -3,8 +3,9 @@
  * the one stop of the Tab key. The library hears the taps and the keys, moves the focus and says `partchange`. Data and pure functions.
  */
 
-/** What the library says before a change. `item` is the button; `value` its value; `open` is for a sheet, `at` for a pager. */
-export type PartChange = CustomEvent<{ open?: boolean; value?: string; at?: number; item: HTMLElement }>;
+/** What the library says before a change. `item` is the button; `value` its value; `open` is for a sheet, `at` for a pager (its page) and for a touch pad (0 to 1, from the left and from the foot), with `phase`, `by`, and `x`, `y` in the steps of its ranges. */
+export interface PartDetail { open?: boolean; value?: string; at?: number | { x: number; y: number }; phase?: 'down' | 'move' | 'up'; by?: string; x?: number; y?: number; item: HTMLElement }
+export type PartChange = CustomEvent<PartDetail>;
 /** The listener as a prop: Preact takes the name of any event. A part inside this one sends its own, which is not heard here. */
 export const onPart = (f: (d: PartChange['detail']) => void) => ({ onpartchange: (e: PartChange) => { if (e.target === e.currentTarget) f(e.detail); } });
 
