@@ -42,3 +42,16 @@ test('any order of choices, taps, closings and dying workers: each file that a t
     expect(open.filter((o) => !o.done).length, `run ${run}: taps that wait for ever`).toBe(0);
   }
 }, 120_000);
+
+test('a worker that hangs at its start holds a tap for 3 s and not longer; one that goes silent with a file, for its limit', async () => {
+  class Hangs extends Fake { override postMessage() { /* no answer */ } }
+  vi.stubGlobal('Worker', Hangs);
+  const at = async (a: Ahead, z: number) => { let end = 0; const t0 = performance.now(); void Promise.all(a.take([want(1, 0, z)], () => undefined).files).then(() => { end = performance.now() - t0; }); await vi.advanceTimersByTimeAsync(400_000); return end; };
+  r = () => 0.5;
+  const t = await at(new Ahead('app.js', '/', 2, true), 2);
+  expect(t).toBeGreaterThan(2900); expect(t).toBeLessThan(5000);
+  vi.stubGlobal('Worker', class extends Fake { override postMessage(m: { id: number; start?: true }) { if (m.start) super.postMessage(m); } });
+  const small = await at(new Ahead('app.js', '/', 1, true), 0), big = await at(new Ahead('app.js', '/', 1, true), 2);
+  expect(small).toBeGreaterThan(45_000); expect(small).toBeLessThan(48_000);
+  expect(big).toBeGreaterThan(150_000); expect(big).toBeLessThan(153_000);
+});
