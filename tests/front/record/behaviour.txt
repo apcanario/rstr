@@ -968,6 +968,22 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     sheet says: Kept · 2 · 1 / 1 · tap opens, hold deletes -> -
     focus: kept=0 -> kept
 
+## kept: Escape during a hold closes the sheet and deletes nothing (desk)
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 3 722f0d8e | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 3 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-testid=kept]
+    sheet: - -> Kept
+    off: back -> back + kept-prev + kept-next
+    sheet says: - -> Kept · 3 · 1 / 1 · tap opens, hold deletes
+    focus: nothing -> close
+- press [data-kept="0"]
+    focus: close -> kept=0
+- key Escape
+    sheet: Kept -> -
+    off: back + kept-prev + kept-next -> back
+    sheet says: Kept · 3 · 1 / 1 · tap opens, hold deletes -> -
+    focus: kept=0 -> kept
+- let go
+
 ## kept: a hold that leaves the picture deletes nothing (desk)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 3 722f0d8e | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 3 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
 - tap [data-testid=kept]
@@ -1202,6 +1218,21 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     focus: close -> export
 - key Tab
     focus: export -> tab=mood
+
+## sheet: Enter on Save, then Tab: the focus stays in it (desk)
+- tap [data-testid=export]
+    sheet: - -> Export
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg
+    sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
+    focus: nothing -> close
+- focus [data-testid=save]
+    focus: close -> save
+- key Enter
+    file saves rstr-97CF-88DB-3x4-1080.jpg image/jpeg 79670 bytes e1975e79e113aac9f7b1
+- key Tab
+    focus: save -> close
+- key Tab
+    focus: close -> fmt=1:1
 
 ## sheet: the way back of the browser
 - tap [data-testid=shuffle]
@@ -1472,14 +1503,14 @@ TODAY: FAULT: Save reads the design 0.03 s after the tap, so the file is of the 
     sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
     focus: nothing -> close
 - tap [data-testid=share]
-    focus: close -> nothing
+    focus: close -> save
     file shares rstr-97CF-88DB-3x4-1080.jpg, a File image/jpeg 79670 bytes e1975e79e113aac9f7b1
 - tap [data-fmt="A"]
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + fmt=A + size=1x + kind=jpeg
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · Print · File · JPEG · PNG · WebP · 2 files, 1080 px wide · Save 2 files
-    focus: nothing -> fmt=A
+    focus: save -> fmt=A
 - tap [data-testid=share]
-    focus: fmt=A -> nothing
+    focus: fmt=A -> save
     file shares rstr-97CF-88DB-3x4-1080.jpg, a File image/jpeg 79670 bytes e1975e79e113aac9f7b1
     file shares rstr-97CF-88DB-A-1080.jpg, a File image/jpeg 79606 bytes c89985e8f7a7fe21cf0f
 
@@ -1490,7 +1521,7 @@ TODAY: FAULT: Save reads the design 0.03 s after the tap, so the file is of the 
     sheet says: - -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
     focus: nothing -> close
 - tap [data-testid=share]
-    focus: close -> nothing
+    focus: close -> save
     file shares rstr-97CF-88DB-3x4-1080.jpg, a File image/jpeg 79670 bytes e1975e79e113aac9f7b1
 
 ## export: a size that fails is named and greyed
@@ -1508,14 +1539,14 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=2x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg
     off: back -> back + size=2x
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2160×2880 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 2x JPEG for 3:4; PNG may · Largest that works: 1x · 1080×1440 px · Save 1 file
-    focus: size=2x -> nothing
+    focus: size=2x -> save
 - tap [data-kind="webp"]
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=webp
     off: back + size=2x -> back
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 2x JPEG for 3:4; PNG may · Largest that works: 1x · 1080×1440 px · Save 1 file -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
-    focus: nothing -> kind=webp
+    focus: save -> kind=webp
 - tap [data-testid=save]
-    focus: kind=webp -> nothing
+    focus: kind=webp -> save
     file saves rstr-97CF-88DB-3x4-1080.webp image/webp 33296 bytes a5b2f87e3eabe181dca5
     freed the address of a file
 
@@ -1538,20 +1569,19 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=3x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=2x + kind=jpeg
     off: back -> back + size=3x
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2 files, 3240 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x JPEG for 1:1; PNG may · Largest that works: 2x · 2 files, 2160 px wide · Save 2 files
-    focus: size=3x -> nothing
-- tap [data-size="1x"]
-    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=2x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=1x + kind=jpeg
-    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x JPEG for 1:1; PNG may · Largest that works: 2x · 2 files, 2160 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x as JPEG; PNG may · 2 files, 1080 px wide · Save 2 files
-    focus: nothing -> size=1x
+    focus: size=3x -> save
+- tap [data-size="2x"]
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x JPEG for 1:1; PNG may · Largest that works: 2x · 2 files, 2160 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x as JPEG; PNG may · 2 files, 2160 px wide · Save 2 files
+    focus: save -> size=2x
 - tap [data-fmt="1:1"]
-    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=2x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=2x + kind=jpeg
     off: back + size=3x -> back
-    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x as JPEG; PNG may · 2 files, 1080 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file
-    focus: size=1x -> fmt=1:1
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x as JPEG; PNG may · 2 files, 2160 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2160×2880 px · Save 1 file
+    focus: size=2x -> fmt=1:1
 - tap [data-testid=close]
     sheet: Export -> -
-    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=1x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood
-    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 1080×1440 px · Save 1 file -> -
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=2x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood
+    sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2160×2880 px · Save 1 file -> -
     focus: fmt=1:1 -> export
 - a new start
     focus: export -> nothing
@@ -1572,10 +1602,10 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=3x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=2x + kind=jpeg
     off: back -> back + size=3x
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2 files, 3240 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x JPEG for 1:1; PNG may · Largest that works: 2x · 2 files, 2160 px wide · Save 2 files
-    focus: size=3x -> nothing
+    focus: size=3x -> save
 - tap [data-kind="jpeg"]
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x JPEG for 1:1; PNG may · Largest that works: 2x · 2 files, 2160 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x as JPEG; PNG may · 2 files, 2160 px wide · Save 2 files
-    focus: nothing -> kind=jpeg
+    focus: save -> kind=jpeg
 - tap [data-fmt="1:1"]
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=2x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=3:4 + size=2x + kind=jpeg
     off: back + size=3x -> back
@@ -1605,11 +1635,11 @@ begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=3x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=2x + kind=jpeg
     off: back -> back + size=3x
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · 2 files, 3240 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x JPEG for 1:1; PNG may · Largest that works: 2x · 2 files, 2160 px wide · Save 2 files
-    focus: size=3x -> nothing
+    focus: size=3x -> save
 - tap [data-fmt="3:4"]
     lit: format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + fmt=3:4 + size=2x + kind=jpeg -> format=3:4 + mood=clean + energy=bold + tab=mood + fmt=1:1 + size=2x + kind=jpeg
     sheet says: Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x JPEG for 1:1; PNG may · Largest that works: 2x · 2 files, 2160 px wide · Save 2 files -> Export · Formats · 1:1 · 3:4 · 9:16 · A · Size · 1x · 2x · 3x · File · JPEG · PNG · WebP · This phone cannot make 3x as JPEG; PNG may · 2160×2160 px · Save 1 file
-    focus: nothing -> fmt=3:4
+    focus: save -> fmt=3:4
 - tap [data-fmt="1:1"]
     focus: fmt=3:4 -> fmt=1:1
 - tap [data-testid=close]
@@ -2650,6 +2680,34 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     focus: format=A -> lock=layout
 - key Shift+Tab
     focus: lock=layout -> format=A
+
+## keys: an arrow key that is held on a choice is one step, on a tab it goes on (desk)
+- tap [data-testid=shuffle]
+    stores rstr.app.v1  1601 letters, 82f4f68fda
+    design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> swiss 3:4 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, e661acdc
+    stage: 91309d03:6220800 -> 9fbed094:6220800
+    steps back: 0 -> 1
+    off: back -> -
+    header: #97CF-88DB · 0 · Advanced -> #DCFB-502E · 0 · Advanced
+    locks say: Layout · Contrast · Colour · Brown + Sky Blue + Yellow · Graphic · Lines · Type · Archivo -> Layout · Modules · Colour · System.# 07 · Graphic · Steps · Type · Franklin
+    focus: nothing -> shuffle
+- focus [data-format="3:4"]
+    focus: shuffle -> format=3:4
+- key ArrowRight held, 40 times
+    stores rstr.app.v1  2341 letters, 8fb49bd665
+    design: swiss 3:4 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, e661acdc -> swiss 9:16 light clean marks off, clean bold, 11ucg79.fjwiog.3caqpc.1c7xlvh, f3785781
+    stage: 9fbed094:6220800 -> dcfc1579:8294400
+    steps back: 1 -> 2
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=9:16 + mood=clean + energy=bold + tab=mood
+    focus: format=3:4 -> format=9:16
+- focus [data-tab="mood"]
+    focus: format=9:16 -> tab=mood
+- key ArrowRight held, 7 times
+    tab: mood -> photo
+    lit: format=9:16 + mood=clean + energy=bold + tab=mood -> format=9:16 + treat=auto + tab=photo
+    off: - -> photo-remove + photo-crop + treat=auto + treat=colour + treat=mono + treat=duotone + treat=halftone + treat=threshold + treat=posterise + treat=dither
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Add photo · Remove · Kept on this phone only · New crop · Auto · Colour · Mono · Duotone · Halftone · Threshold · Posterise · Dither
+    focus: tab=mood -> tab=photo
 
 ## keys: the arrow keys on the choices of the panel and of Export (desk)
 - focus [data-energy="bold"]
