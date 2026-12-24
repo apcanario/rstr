@@ -32,6 +32,20 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 24 Dec 2026 · Restructure run, row RSTR-2 (the next controls on the shared library) · chat 1 of 1
+- Started from: a brief written by another session of the same run (the conductor), not typed by Pedro.
+- Main chat model: in the commit trailer. Started 15:31 UTC by the container's clock.
+- Rows: no product row. R34 not started. Items 136 and 137 closed.
+- Agents: one fresh reader of the same model, after the build, about 25 minutes: 13 findings, 4 new with this row. 7 repaired in the chat; the rest are items 143 to 147. The agent did not read the repairs.
+- Scripts: see the changelog, RSTR-2.
+- Failures: (1) a commit held a case that its record did not have, because the tool had refused to write the record and the chat did not read its answer first; amended before any push. (2) Two planted faults were not found at first: one was too weak, one had no case any more. (3) Three new cases did not reach their fault at first; one of them cannot run on a held clock and became a test in real time. (4) The guard at the end of a turn stopped the chat one time, because the changelog had no line yet. (5) Three parts of the proof at the same time were slower than one after the other on 4 cores.
+- Choices taken without asking: see the changelog.
+- Human input during the chat: none.
+- Stopped: finished the row.
+- Commits: on branch `restructure/RSTR-2`; the pull request holds the list.
+- Usage: not visible.
+- Carried out of this chat: items 139 to 147.
+
 ### 24 Dec 2026 · Restructure run, row RSTR-1 (the page on the shared library) · chat 1 of 1
 - Started from: a brief written by another session of the same run (the conductor), not typed by Pedro.
 - Main chat model: in the commit trailer. Started 11:50 UTC by the container's clock.

@@ -1,6 +1,6 @@
 # The controls of rstr on the library: session 2
 
-2026-12-24, row RSTR-2. The map of session 1 is `docs/plans/rstr-1/map.md`; the row numbers here are its numbers. The proof is `npm run front`: 96 states, 112 cases, 43 files. Each meant difference from `main` (`f5897bb`) is a rule with its reason in `tests/front/known.json`.
+2026-12-24, row RSTR-2. The map of session 1 is `docs/plans/rstr-1/map.md`; the row numbers here are its numbers. The proof is `npm run front`: 96 states, 117 cases, 43 files. Each meant difference from `main` (`f5897bb`) is a rule with its reason in `tests/front/known.json`.
 
 ## Moved
 | Row | Control | Part | What is different |
@@ -11,9 +11,14 @@
 | 13 | Pages of Kept | `pager` | A button at an end is off and keeps the focus. With one page both are off as before |
 | 19 | The full-size preview | `sheet`, the dialog alone | Escape closes it, the focus is on Close and goes back, the page behind it is not read. Its step in the history and its gestures are as before |
 | 10 | Ranges | none, one line | A reader hears the value ("0.95", "26, auto") and not the place, 0 to 1000 |
-| 16 | Add a text layer | none | The focus stays on Add |
+| 16 | Add a text layer | none | The focus stays on Add. The panel shows the page of the new row; before, it went to the last page, which could hold only Add |
 
 **The map was wrong in rows 1 and 2.** It says that a finger feels nothing there. A tap on the chosen mood writes its elements again, and a tap on the chosen offer pins it and takes own colours away: both are a step of Back, as on the chosen style. `oneOf(…, { again: true })` keeps that for all three, and only for a tap, Enter or Space, not for an arrow key.
+
+**What a finger notices.** After Add the panel can turn to another page than before: the one with the new row. With a full page, Add is then on the next page. "Files ready: tap Share again" is the one new sentence.
+
+## What a fresh reader found
+Three posters by touch at 390 px were made, kept, exported and there after a reload. Seven findings are repaired: typing in a new layer lost all but the first letter; the new row was not on the page shown; an export in strips lost the lower part of its photo when the photo was removed meanwhile; and four that this row brought. The others are older and are items 143 to 147. The first of them matters most: **two tabs of the app overwrite each other's Kept**.
 
 ## Left
 Row 4 (treatments: `paged()` puts their rows on different pages), row 11 (a pager that goes round and says its value: first in the toolkit), row 12 (after 11), row 14 (the hold: a helper in the toolkit), row 18 and the deletion with keys (below), row 25 (`file-out` is not in the toolkit at `ea899ad`).
