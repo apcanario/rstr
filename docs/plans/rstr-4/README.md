@@ -43,14 +43,17 @@ Left of item 142: rows 4 and 11, with the reason in the item.
 
 ## 3. The old faults of item 149
 1. **A person's own font that is removed right after Save.** From the tap until the last file is there, the list of the fonts stays as it is (`holdOwnFonts`, `src/ownfonts.ts`): a removal, an added file and the list of another tab wait for it. The row of the font goes at once. When the app is closed in those seconds, the font stays.
-2. **A tab that starts again** goes on with its own design, steps, locks and mode, from the storage of the tab (`rstr.tab.v1` in `sessionStorage`), while the tab that wrote after it is still open; and a start alone writes nothing over that one's. When it starts alone, it goes on with the design that was written last, and its own is one step back. Kept is of all tabs, as before; a new tab has what was written last, as before (`src/app/start.ts`).
+2. **A tab that starts again** (`src/app/start.ts`, `src/app/tabs.ts`). Each open tab holds a lock with the name of its design. When another tab wrote last, the start asks if a tab still has the design of the storage open.
+   - Yes: this tab goes on with its own design, steps, locks and mode (`rstr.tab.v1` in `sessionStorage`), and the start alone writes nothing over the other one. The first change does; where the other tab is gone by then, its design is put in as a step back.
+   - No: it goes on with the design that was written last. Its own steps and its own design are the steps back from it; the locks and the mode are those of the storage.
+   - Kept is of all tabs, as before. A new tab has what was written last, as before.
 3. **The focus of the keyboard.** After each drawing, when a key took its own control away or put it off, the focus goes to the same control where it is there again, else to the first one in the nearest part of the panel that is left (`src/app/keepfocus.ts`). One rule for the panel, not a name for each button. It works only after a key, not after a tap, and never from a text field.
 
 No new word on the screen and no new look: 96 states are the same as on `main`, picture and words.
 
 ## Proof
 - `npm run front`: the record is of `7d2cdec`, with four new cases; `known.json` has three rules (`tools/rules.py` wrote them).
-- `node tests/front/own.mjs`: three new cases; plants: three new. `node tests/front/tabs.mjs`: three new cases; the case of the photo that only tab 2 uses is shorter, because tab 1 no longer takes that design.
+- `node tests/front/own.mjs`: three new cases; plants: three new. `node tests/front/tabs.mjs`: five new cases; the case of the photo that only tab 2 uses is shorter, because tab 1 no longer takes that design.
 - `tests/letgo.test.ts`, `tests/aheadlogic.test.ts`.
 - Not proved by a plant: "the same control where it is there again". In each case that is known, the nearest first control is that same one.
 
@@ -74,3 +77,14 @@ From the logs of the Pages runs of `3304ced` (13 min 33 s) and `cace7ea` (stoppe
 8. **In a model only.** Workers that go silent with big files cost 150 s each, one after the other (438 s at worst). **Repaired:** after the first the page makes the rest (`tests/aheadlogic.test.ts`).
 
 Held: 1500 random orders of the worker list and 8 random runs of the real app with no wrong file; 90 new designs byte for byte and pixel for pixel as `cace7ea`; own fonts with two tabs; blocked storage; Enter on 182 controls; three posters by touch. Not tried: a phone, Safari, Firefox, a tab that the browser brings back, a full storage.
+
+### The repairs, read by a second fresh agent (8 minutes, on ba57fc1)
+Its question was right and mine was wrong: "is a tab open" and not "is the tab open that has this design".
+1. Three tabs, the last one that wrote is closed, an older one starts beside the third: the closed one's design was in no tab, no storage and no step. **Repaired.**
+2. A full storage: the second start went back to an older design. **Repaired.**
+3. A tab that started alone kept its design and lost its steps. **Repaired.**
+4. A reload of 5 s is enough to lose a photo of item 152. Old; the item says it now.
+5. to 7. With planted faults: a browser that never answers about its locks gave a blank page (1 s now); a tab storage that takes nothing; a damaged text in the storage of the phone. **Repaired.**
+8. A close and a start in the same moment: the closed tab counted as open (4 of 12). **Repaired** by the question at the first change.
+
+Its scripts were run again on the repairs: 1 to 3 and 5 to 7 as wanted, a duplicated tab and a link too. Left as it is: a tab that is open while another one changes something is written over in the storage, and has its design only for as long as the browser keeps the tab. It was always so.

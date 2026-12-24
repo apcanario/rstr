@@ -987,7 +987,7 @@ What is left and why: docs/plans/rstr-2/README.md. Row 25, the engine file-out, 
 
 ### 152-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S)
 
-The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it.
+The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it. A reload that takes longer than those 3 s is enough: the tab says that it is open only when the bundle runs (src/main.tsx, sayOpen).
 
 ## Inbox
 

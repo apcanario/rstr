@@ -31,8 +31,8 @@ import { Sheet as SheetPart } from './Sheet';
 import { isTap } from './gesture';
 import { Ahead, type Want } from '../ahead';
 import { keepFocus } from './keepfocus';
-import { startWith, sumOf, TAB_KEY } from './start';
-import { alone } from './tabs';
+import { designId, startWith, stepUnder, sumOf, TAB_KEY } from './start';
+import { alone, designOpen, sayDesign } from './tabs';
 import { threePairs, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { addLogo, ensureLogo, pruneLogos } from '../logos';
@@ -168,8 +168,8 @@ const AHEAD = new Ahead(import.meta.url, typeof document === 'undefined' ? '' : 
 
 /** The saved state as this tab last read or wrote it: another text in the storage is of another tab. */
 let lastRaw: string | null = null;
-/** The sum of the text that this tab wrote last (./start). `theirs`: at its start the design in the storage was of another open tab. */
-let wrote: string | undefined, theirs = false;
+/** The sum of the text that this tab goes on from (./start). `theirs`: the design of another open tab, which was in the storage at the start. `asFound`: nothing changed since the start. */
+let wrote: string | undefined, theirs: Spec | null = null, asFound = false;
 
 function load(open: boolean): Saved {
   let raw: string | null = null, own: string | null = null;
@@ -181,7 +181,7 @@ function load(open: boolean): Saved {
   if (q !== null) history.replaceState(null, '', location.pathname + location.hash);
   // a new design in Simple starts with mood Clean, energy Bold (spec 10.4)
   const start = startWith(raw, own, open, () => newDesign(newSeeds())), saved = openLink(start.saved, q);
-  theirs = start.theirs && saved === start.saved;
+  theirs = start.theirs; wrote = start.sum; asFound = !!theirs && saved === start.saved;
   return saved;
 }
 
@@ -235,7 +235,7 @@ function Panel({ tab, pages, page, setPage }: { tab: Tab; pages: ComponentChildr
   );
 }
 
-/** `open`: another tab of the app is open while this one starts (./start). */
+/** `open`: another tab has the design of the storage open while this one starts (./start). */
 export function App({ ready, open = false }: { ready: Promise<void>; open?: boolean }) {
   const init = useRef<Saved | null>(null);
   init.current ??= load(open);
@@ -621,6 +621,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   useEffect(() => onOwnChange(() => setOwnAt((n) => n + 1)), []);
   useEffect(() => { if (loaded) draw(spec); }, [spec, loaded, ownAt]);
 
+  useEffect(() => sayDesign(designId(spec)), [spec]);
   // autosave: the design, Back steps, Kept, locks and the Simple/Advanced switch (spec 10.1)
   // Read again before each write: what another tab kept meanwhile is joined, not written over (item 143)
   const joined = useRef<{ kept: Spec[]; rest: unknown[] } | null>(null);
@@ -645,7 +646,10 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     };
     const own = () => { try { sessionStorage.setItem(TAB_KEY, JSON.stringify({ ...JSON.parse(serialize({ spec: doc.spec, back: doc.back, kept: [], locks, advanced })), sum: wrote })); } catch { /* the storage below is the one that counts */ } };
     // a start alone writes nothing over the design of a tab that is open: only a change does
-    if (!was && theirs) return own();
+    if (!was && asFound) return own();
+    // the first change does write over it: where the tab that had it is gone by now, it is a step back here
+    const over = theirs;
+    if (over) { theirs = null; void designOpen(designId(over), false).then((open) => { if (!open) setDoc((d) => ({ ...d, back: stepUnder(d.back, over) })); }); }
     try {
       write(doc.back);
       setSaveNote('');
