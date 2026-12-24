@@ -104,7 +104,7 @@ function lines(was, now, room = 80) {
 // ---- the commands ----
 const jobs = JOBS.filter(j => wanted(j.name) && (!screens || screens.includes(j.screen))), t0 = Date.now(), secs = () => Math.round((Date.now() - t0) / 1000);
 const again = async (was, now, make) => { const p = blocks(was.trim()), q = blocks(now.trim()), names = Object.keys({ ...p, ...q }).filter(k => k && p[k] !== q[k]).map(k => k.slice(3)); if (!names.length) return was; // the cases that differ, from the app of the record
-  const o = await serve(`git:${app0}`), got = blocks((await make(o.url, names)).trim()); o.close(); console.log(`made again with the app of the record: ${names.length} (${names.slice(0, 6).join(' | ')})`); return Object.keys({ ...p, ...q }).map(k => (names.includes(k.slice(3)) ? got[k] : p[k])).filter(Boolean).join('\n\n'); };
+  const o = await serve(`git:${app0}`), got = blocks((await make(o.url, names.map(n => n.replace(/ \((low|desk)\)$/, '')))).trim()); o.close(); console.log(`made again with the app of the record: ${names.length} (${names.slice(0, 6).join(' | ')})`); return Object.keys({ ...p, ...q }).map(k => (names.includes(k.slice(3)) ? got[k] : p[k])).filter(Boolean).join('\n\n'); };
 let app0;
 const cases = text => text.split(/^## /m).length - 1, ran = url => runs(b, url, WORKERS, only), notes = text => `${text.split(/^ +saves /m).length - 1} exported files in ${cases(text)} runs`, said = async url => behaviour(b, url, WORKERS, known.names, only);
 const b = await browser();

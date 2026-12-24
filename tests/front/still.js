@@ -84,7 +84,7 @@
     const out = {};
     for (const el of [document.documentElement, document.body, ...document.body.querySelectorAll('*:not(script)')]) {
       const s = getComputedStyle(el), r = el.getBoundingClientRect(); let key = name(el); for (let i = 2; key in out; i++) key = `${name(el)} (${i})`;
-      const said = [...el.attributes].filter(a => /^(aria-|role$|tabindex$|disabled$)/.test(a.name)).map(a => (a.value ? `${a.name}=${a.value}` : a.name)).sort().join(' ');
+      const said = [...el.attributes].filter(a => /^(aria-|role$|tabindex$|disabled$|closedby$)/.test(a.name)).map(a => (a.value ? `${a.name}=${a.value}` : a.name)).sort().join(' ');
       out[key] = { tag: el.localName, style: all(s), box: [r.x, r.y, r.width, r.height, el.scrollTop, el.scrollHeight].map(v => +v.toFixed(3)).join(' '), text: words(el) };
       if (said) out[`${key} says`] = { tag: 'aria', style: all(s), box: '', text: said };
       for (const p of PSEUDO) { if (p === '::backdrop' && !el.matches(':modal, :popover-open')) continue; const q = getComputedStyle(el, p); if (p !== '::backdrop' && q.content === 'none') continue; out[key + p] = { tag: p, style: all(q), box: '', text: q.content }; }
