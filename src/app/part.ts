@@ -8,6 +8,9 @@ export type PartChange = CustomEvent<{ open?: boolean; value?: string; item: HTM
 /** The listener as a prop: Preact takes the name of any event. A part inside this one sends its own, which is not heard here. */
 export const onPart = (f: (d: PartChange['detail']) => void) => ({ onpartchange: (e: PartChange) => { if (e.target === e.currentTarget) f(e.detail); } });
 
+/** A key that is held chooses one time: each repeat would be a step of Back, and 30 of them push out every design before. The library leaves a key that the app took. */
+const oncePress = (e: KeyboardEvent) => { if (e.repeat && e.key.startsWith('Arrow')) e.preventDefault(); };
+
 /**
  * One of many (src/lib/choice.js): one stop of the Tab key, the arrow keys choose, a screen reader hears "2 of 5". `row` is for the
  * element that holds the buttons, `item(i)` for button i. A tap on the chosen one says nothing.
@@ -15,7 +18,7 @@ export const onPart = (f: (d: PartChange['detail']) => void) => ({ onpartchange:
 export function oneOf<T>(list: readonly T[], cur: T, on: (v: T) => void, off: (v: T) => boolean = () => false) {
   const at = list.indexOf(cur), stop = at >= 0 && !off(list[at]) ? at : list.findIndex((v) => !off(v));
   return {
-    row: { role: 'radiogroup', 'data-part': 'choice', 'data-controlled': true, ...onPart((d) => on(list[Number(d.value)])) } as const,
+    row: { role: 'radiogroup', 'data-part': 'choice', 'data-controlled': true, onKeyDown: oncePress, ...onPart((d) => on(list[Number(d.value)])) } as const,
     item: (i: number) => ({ role: 'radio', 'data-el': 'item', value: i, 'aria-checked': i === at, tabIndex: i === stop ? 0 : -1, disabled: off(list[i]) }) as const,
   };
 }

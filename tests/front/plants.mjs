@@ -14,7 +14,7 @@ export const PLANTS = [
   { name: 'the wrong tab is said to be chosen', files: app('aria-selected={tab === t}', "aria-selected={t === 'text'}"), see: ['p390 home'] },
   { name: 'Close of a sheet has no name', files: app('data-el="close" aria-label="Close"', 'data-el="close"'), see: ['p390 export'] },
   { name: 'a picture of Kept is of its neighbour', files: app('s = kept[keptPage * KEPT_PAGE + i]', 's = kept[keptPage * KEPT_PAGE + (i ^ 1)]'), see: ['p390 kept'] },
-  { name: 'the poster is drawn with the seed of its neighbour', files: engine('rng')('let a = seed >>> 0;', 'let a = (seed + 1) >>> 0;'), see: ['p390 home'] },
+  { name: 'the poster is drawn with the seed of its neighbour', files: file('src/engines/random.js')('let a = seed >>> 0;', 'let a = (seed + 1) >>> 0;'), see: ['p390 home'] },
   // ---- what a hand does ----
   { name: 'Shuffle does not look at the lock on Type', files: state('if (locks[f]) continue;', "if (locks[f] && f !== 'type') continue;"), feel: ['lock: each one'] },
   { name: 'Back keeps 29 steps', files: state('BACK_STEPS = 30', 'BACK_STEPS = 29'), feel: ['shuffle: 32'] },
@@ -34,8 +34,10 @@ export const PLANTS = [
   { name: 'Escape leaves a sheet open', files: sheet("e.key === 'Escape'", "e.key === 'Esc'"), feel: ['sheet: Escape'] },
   { name: 'a sheet does not hold the focus', files: sheet('d.showModal()', 'd.show()'), feel: ['sheet: Tab in Export'] },
   { name: 'a sheet does not give the focus back', files: sheet('return () => d.close();', ''), feel: ['sheet: Enter on its button'] },
-  { name: 'the way back of Android closes a sheet', files: sheet(' closedby="none"', ''), see: ['p390 export'] },
-  { name: 'each choice is a stop of the Tab key', files: part('i === stop ? 0 : -1', '0'), feel: ['keys: the arrow keys on a row'] },
+  { name: 'the way back of Android closes a sheet', files: sheet('data-controlled closedby="none"', 'data-controlled'), see: ['p390 export'] },
+  { name: 'each choice is a stop of the Tab key', files: part('i === stop ? 0 : -1', '0'), feel: ['keys: Tab over'] },
+  { name: 'a held key is many steps back', files: part('if (e.repeat', 'if (!e'), feel: ['keys: an arrow key'] },
+  { name: 'a hold goes on when its sheet is closed', files: app('clearTimeout(hold.current.t); setSheet(null)', 'setSheet(null)'), feel: ['kept: Escape during'] },
   { name: 'the arrow keys choose nothing', files: file('src/main.tsx')("import './lib/choice.js';", ''), feel: ['keys: the arrow keys on a row'] },
   { name: 'a tap on the chosen size keeps the line of a failure', files: app('data-row="size" onClick={clearNote}', 'data-row="size"'), feel: ['export: a failure'] },
   // ---- the exported files ----

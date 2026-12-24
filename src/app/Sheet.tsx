@@ -21,8 +21,10 @@ export function Sheet({ name, label, onClose, drawn, children }: { name: string;
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, [onClose]);
+  // onClose: a browser that closes it by itself; the app's own close() comes when the ref is empty
   return (
     <dialog ref={el} class="sheet" data-part="sheet" data-controlled closedby="none" data-testid={name} data-drawn={drawn} aria-label={label}
+      onClose={() => { if (el.current) onClose(); }}
       {...onPart((d) => { if (d.open === false) onClose(); })}>
       {children}
     </dialog>

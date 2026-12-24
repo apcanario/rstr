@@ -220,7 +220,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   /** Text tab: the level the Add button adds. */
   const [addLevel, setAddLevel] = useState<Level>('body');
   const [sheet, setSheet] = useState<Sheet>(null);
-  const closeSheet = useCallback(() => setSheet(null), []);
+  /** A hold in Kept ends with its sheet: nothing is deleted that is not in sight. */
+  const closeSheet = useCallback(() => { clearTimeout(hold.current.t); setSheet(null); }, []);
   /** The full-size preview (spec 10.1, R28): open over the frame, with a history entry of its own for Android's back. */
   const [preview, setPreview] = useState(false);
   const previewRef = useRef(false);
@@ -424,6 +425,9 @@ export function App({ ready }: { ready: Promise<void> }) {
       }
     } catch { /* said on the sheet */ } finally { setBusy(false); }
   };
+  // Save and Share are off while they work, and an element that is off loses the focus: it comes back to Save, not to the page
+  const saveBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (!busy && sheet === 'export' && document.activeElement === document.body) saveBtn.current?.focus(); }, [busy]);
   const canShare = (() => {
     try { return typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([new Blob(['x'])], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; }
   })();
@@ -1210,7 +1214,7 @@ export function App({ ready }: { ready: Promise<void> }) {
             {expLines.map((t, i) => <L t={t} c={i === 0 && expNote ? 'hint warn' : 'hint'} min={INFO_MIN} />)}
           </div>
           <div class="go">
-            <button class="primary" data-testid="save" disabled={busy} onClick={save}><Icon n="save" /><L t={busy ? (making ? `Making… ${making[0]} of ${making[1]}` : 'Making…') : `Save ${sizes.length} ${sizes.length === 1 ? 'file' : 'files'}`} /></button>
+            <button ref={saveBtn} class="primary" data-testid="save" disabled={busy} onClick={save}><Icon n="save" /><L t={busy ? (making ? `Making… ${making[0]} of ${making[1]}` : 'Making…') : `Save ${sizes.length} ${sizes.length === 1 ? 'file' : 'files'}`} /></button>
             {canShare && <button class="act" data-testid="share" aria-label="Share" disabled={busy} onClick={share}><Icon n="share" /></button>}
           </div>
         </SheetPart>
