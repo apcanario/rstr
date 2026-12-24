@@ -747,6 +747,42 @@ Paste: Off: <style, what>. Marks moves the title: <fine or bad> (send it in a ch
 You see: The title gets smaller when Marks is on.
 Minutes: 10
 
+### 139-delete-a-kept-design-with-no-hold-from-rstr-2 · Delete a kept design with no hold (from RSTR-2) (S · needs Pedro)
+
+RSTR-2, 24 Dec 2026. Today only a hold of 0.6 s deletes, so a person with a keyboard or a screen reader cannot. Proposal 1 of docs/plans/rstr-2/README.md; row 14 of the map.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Show me proposal 1 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
+You see: The proposal in the chat, then the question.
+Minutes: 2
+
+### 140-the-focus-point-of-a-photo-with-keys-and-a-drag · The focus point of a photo with keys and a drag (from RSTR-2) (M · needs Pedro)
+
+RSTR-2, 24 Dec 2026. Today only a tap sets it. Proposal 2 of docs/plans/rstr-2/README.md; row 18 of the map.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Show me proposal 2 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
+You see: The proposal in the chat, then the question.
+Minutes: 2
+
+### 141-a-mark-that-shows-which-control-has-the-focus-fr · A mark that shows which control has the focus (from item 137) (S · needs Pedro)
+
+Fault 1 of item 137: app.css takes the outline of each control away, so a person with a keyboard does not see where they are. Proposal 3 of docs/plans/rstr-2/README.md, with a picture.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Show me proposal 3 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
+You see: The proposal in the chat, then the question.
+Minutes: 2
+
 ## Ready
 
 ### 001-r34-de-stijl · R34. De Stijl (M)
@@ -965,17 +1001,13 @@ Section: Carried
 
 Section: Carried
 
-### 136-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 2 (from RSTR-1) (M)
-
-RSTR-1, 24 Dec 2026. The order, the reasons and the traps are in docs/plans/rstr-1/map.md. Begin with npm run front: it must say EQUAL.
-
-### 137-the-seven-faults-of-the-page-that-the-front-proo · The seven faults of the page that the front proof names (from RSTR-1) (S)
-
-Each is a word `fault` in tests/front/cases.mjs. (1) No control shows that it has the focus: a new look, so Pedro says yes first. (2) The rows of choices have no name for a screen reader, though a caption stands beside them. (3) Kept, the seed and the poster do not say their value. (4) After Add layer the focus is on More of the new row. (5) Save, close and Shuffle in 0.03 s: the file is of the new design. (6) Escape does not close the preview, and the focus stays behind it. (7) The page behind the preview is still read. Beside them, found by the fresh reader and old: 3 or 4 very fast taps on Close of the preview can leave the app (closePreview calls history.back() again before popstate comes).
-
 ### 138-the-weights-of-a-variable-font-of-a-person-s-own · The weights of a variable font of a person's own (from RSTR-FONTS) (M)
 
 RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6.1). The reader finds the axis already. Other axes need a control each and are not in this item.
+
+### 142-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 3 (from RSTR-2) (M)
+
+What is left and why: docs/plans/rstr-2/README.md. Row 11 needs a pager that goes round and says its value, row 25 the engine file-out: both first in apcanario/toolkit.
 
 ## Inbox
 
@@ -988,6 +1020,14 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 137-the-seven-faults-of-the-page-that-the-front-proo · The seven faults of the page that the front proof names (from RSTR-1) (S · closed 2026-12-24)
+
+Each is a word `fault` in tests/front/cases.mjs. (1) No control shows that it has the focus: a new look, so Pedro says yes first. (2) The rows of choices have no name for a screen reader, though a caption stands beside them. (3) Kept, the seed and the poster do not say their value. (4) After Add layer the focus is on More of the new row. (5) Save, close and Shuffle in 0.03 s: the file is of the new design. (6) Escape does not close the preview, and the focus stays behind it. (7) The page behind the preview is still read. Beside them, found by the fresh reader and old: 3 or 4 very fast taps on Close of the preview can leave the app (closePreview calls history.back() again before popstate comes).
+
+### 136-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 2 (from RSTR-1) (M · closed 2026-12-24)
+
+RSTR-1, 24 Dec 2026. The order, the reasons and the traps are in docs/plans/rstr-1/map.md. Begin with npm run front: it must say EQUAL.
 
 ### 135-lean-unused-export-file-host-src-fontcss-ts-10 · Lean: unused export FILE_HOST (src/fontcss.ts:10) (S · closed 2026-12-22)
 

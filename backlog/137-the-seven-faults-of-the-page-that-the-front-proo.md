@@ -2,7 +2,7 @@
 id: 137-the-seven-faults-of-the-page-that-the-front-proo
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/app/, tests/front/cases.mjs
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: each fault is repaired, and its word in tests/front/cases.mjs is gone, or Pedro said that it stays
 claim:
+closed: 2026-12-24
 ---
 
 # The seven faults of the page that the front proof names (from RSTR-1)
