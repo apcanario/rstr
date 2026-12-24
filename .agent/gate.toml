@@ -8,7 +8,7 @@ docs = ["**/*.md", "docs/**", "portfolio/**", ".agent/**", ".agents/**", ".claud
   "backlog/**", "marketing/**", "design/**", "scripts/guard/**", ".copier-answers.yml", ".gitleaks.toml",
   # the sheets and the bench tools: `npm run sheet` and a person's eyes test them, no script does
   "tools/*sheet.py", "tools/sheet_lib.py", "tools/tune.py", "tools/refs.*", "tools/palettes.py", "tools/palette_counts.mjs",
-  "tools/r7pairings.py", "tools/finishbase.py", "tools/glitchbase.py",
+  "tools/r7pairings.py", "tools/testfonts.py", "tools/finishbase.py", "tools/glitchbase.py",
   # the media kit's setup (`sh tools/media/shots.sh`): no test or smoke part reads it
   "tools/media/**", "media.toml", "media.lock"]
 # a change here runs the full unit suite (at small) and every smoke part: the toolchain, which can break anything
@@ -38,6 +38,8 @@ slow = []
 
 # tests that read a file by path (vitest related cannot see these); glob -> test files
 [unit.map]
+"tests/front/**" = ["tests/front.test.ts", "tests/ownapp.test.ts"]
+"tests/fixtures/own/**" = ["tests/own.test.ts", "tests/ownapp.test.ts"]
 "src/**" = ["tests/literals.test.ts", "tests/random.test.ts", "tests/fonts.test.ts"]
 "src/engine/**" = ["tests/parts.test.ts"]
 "src/app/App.tsx" = ["tests/advanced.test.ts"]
@@ -71,6 +73,9 @@ timeout_minutes = 300
 
 # changed file glob -> the smoke parts nearest it; an empty list: no part (and no default)
 [smoke.map]
+"src/own/**" = ["fonts"]
+"src/ownfonts.ts" = ["fonts"]
+"src/data/own.ts" = ["fonts"]
 "public/LICENSES.txt" = []
 "public/sw.js" = ["fonts"]
 "public/fonts/**" = ["fonts"]
