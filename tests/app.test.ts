@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addKept, BACK_STEPS, infoText, KEPT_MAX, NO_LOCKS, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffle, shuffleFresh, withStyle, type Locks, drop, joinKept, undrop } from '../src/app/state';
+import { addKept, BACK_STEPS, infoText, KEPT_MAX, NO_LOCKS, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffle, shuffleFresh, withStyle, type Locks, drop, joinKept, threePairs, undrop } from '../src/app/state';
 import { varietyKey } from '../src/engine/proof';
 import { STYLES } from '../src/engine/styles';
 import { choosePalette, choosePairing, layout } from '../src/engine/layout';
@@ -268,6 +268,15 @@ describe('two tabs (item 143)', () => {
     const back = undrop(gone, b, 20);
     expect(joinKept({ kept: [b, a], gone: back }, { kept: [a], gone }).kept).toEqual([b, a]);
     expect(joinKept({ kept: [a], gone }, { kept: [b, a], gone: back }).kept).toEqual([b, a]);
+  });
+  test('a full list keeps its order: what the other tab cut off at the end does not come to the front', () => {
+    const all = Array.from({ length: 501 }, (_, i) => defaultSpec({ layout: i, colour: 1, graphic: 1, type: 1 } as never)), theirs = [all[500], ...all.slice(0, 499)];
+    expect(joinKept({ kept: all.slice(0, 500), gone: {} }, { kept: theirs })).toMatchObject({ kept: theirs, lacks: false });
+  });
+  test('a fourth pair is cut, and the mark before it stays', () => {
+    expect(threePairs('a: 1 · b: 2 · c: 3 · d: 4')).toBe('a: 1 · b: 2 · c: 3 · ');
+    expect(threePairs('Tue; Wed; Thu; Fri')).toBe('Tue; Wed; Thu; ');
+    expect(threePairs('a · b · ')).toBe('a · b · ');
   });
   test('the same design with its fields in another order is the same design', () => {
     const turned = Object.fromEntries(Object.entries(b).reverse()) as typeof b;

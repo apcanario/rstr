@@ -9,6 +9,7 @@ import { makeExport } from './engine/export';
 import { releasePhotos } from './engine/photo';
 import { releaseLogos } from './engine/logodraw';
 import { defaultPairing } from './data/pairings';
+import { fontFiles } from './data/own';
 import { ensureLogo } from './logos';
 import { ensurePhoto } from './photos';
 import { syncOwnFonts } from './ownfonts';
@@ -25,6 +26,7 @@ export function makeFilesHere(): void {
     const ids = Object.keys(m.photos);
     try {
       await Promise.all([core, syncOwnFonts()]);
+      if (fontFiles(m.use.pairing) !== m.font) throw new Error('another version of the font');
       const want = choosePairing(m.spec), pairing = want.id === m.use.pairing ? want : defaultPairing(m.spec.style);
       if (pairing.id !== m.use.pairing || !(available(pairing) || (await ensure(pairing)))) throw new Error('another font');
       const has = await Promise.all([...ids.map((id) => ensurePhoto(id)), ensureLogo(m.spec.logo?.id)]);

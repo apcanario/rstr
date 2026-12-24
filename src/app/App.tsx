@@ -10,7 +10,7 @@ import { varietyKey } from '../engine/proof';
 import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
 import { defaultPairing, facesOf, pairingOf } from '../data/pairings';
-import { ownFamilies, ownFamily, ownId, ownName, shortName, type OwnFamily } from '../data/own';
+import { fontFiles, ownFamilies, ownFamily, ownId, ownName, shortName, type OwnFamily } from '../data/own';
 import { addFonts, brotliWords, onOwnChange, removeFont } from '../ownfonts';
 import { missingOf, missingWords } from '../own/missing';
 import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
@@ -31,7 +31,7 @@ import { Sheet as SheetPart } from './Sheet';
 import { isTap } from './gesture';
 import { Ahead, type Want } from '../ahead';
 import { alone } from './tabs';
-import { tooMany, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { threePairs, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune } from '../photos';
 import { addLogo, ensureLogo, pruneLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
@@ -184,9 +184,10 @@ function Field({ layer, onText }: { layer: TextLayer; onText: (id: string, v: st
   const [draft, setDraft] = useState(value);
   const shown = data ? (infoText(parseInfo(draft)) === value ? draft : value) : value;
   const onInput = (e: Event) => {
-    const el = e.target as HTMLInputElement, v = el.value;
-    // Data has room for three pairs: a letter of a fourth is not taken, or the field would show what no poster draws
-    if (data && tooMany(v)) { el.value = shown; return; }
+    const el = e.target as HTMLInputElement;
+    // Data has room for three pairs: a fourth is not taken, typed or pasted, or the field would show what no poster draws
+    const v = data ? threePairs(el.value) : el.value;
+    if (v !== el.value) el.value = v;
     setDraft(v); onText(layer.id, v);
   };
   const props = { class: 'field', value: shown, 'data-field': layer.id, 'data-level': layer.level, 'aria-label': LEVEL_SAID(layer.level), placeholder: LEVEL_NAME[layer.level], onInput, spellcheck: false };
@@ -250,16 +251,18 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [newLayer, setNewLayer] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   /** A hold in Kept ends with its sheet: nothing is deleted that is not in sight. */
-  const closeSheet = useCallback(() => { clearTimeout(hold.current.t); calm(); setDropping(false); setSheet(null); }, []);
+  const closeSheet = useCallback(() => { clearTimeout(hold.current.t); calm(); late.current = null; AHEAD.rest(); setDropping(false); setSheet(null); }, []);
   /** What was under the finger is gone: a second tap at the same place, for half a second, is not for what came there. */
   const calm = () => { quiet.current = performance.now() + 500; };
-  const quiet = useRef(0), calmAt = useRef<[number, number]>([0, 0]);
+  const quiet = useRef(0), calmAt = useRef<[number, number]>([0, 0]), calmFor = useRef('');
+  const isFor = (e: Event) => { const b = (e.target as Element).closest?.('[data-up], [data-down]') as HTMLElement | null; return b ? `${b.dataset.up} ${b.dataset.down}` : ''; };
   useEffect(() => {
     const down = (e: PointerEvent) => {
       // a tap at another place ends it
-      if (performance.now() > quiet.current || Math.hypot(e.clientX - calmAt.current[0], e.clientY - calmAt.current[1]) >= 24) { quiet.current = 0; calmAt.current = [e.clientX, e.clientY]; }
+      if (performance.now() > quiet.current || Math.hypot(e.clientX - calmAt.current[0], e.clientY - calmAt.current[1]) >= 24) { quiet.current = 0; calmAt.current = [e.clientX, e.clientY]; calmFor.current = isFor(e); }
     };
-    const stop = (e: MouseEvent) => { if (performance.now() < quiet.current && e.detail > 0 && Math.hypot(e.clientX - calmAt.current[0], e.clientY - calmAt.current[1]) < 24) { e.preventDefault(); e.stopPropagation(); } };
+    // but for the same arrow of the same layer, when it stayed under the finger
+    const stop = (e: MouseEvent) => { if (!(calmFor.current && isFor(e) === calmFor.current) && performance.now() < quiet.current && e.detail > 0 && Math.hypot(e.clientX - calmAt.current[0], e.clientY - calmAt.current[1]) < 24) { e.preventDefault(); e.stopPropagation(); } };
     addEventListener('pointerdown', down, true); addEventListener('mousedown', stop, true); addEventListener('click', stop, true);
     return () => { removeEventListener('pointerdown', down, true); removeEventListener('mousedown', stop, true); removeEventListener('click', stop, true); };
   }, []);
@@ -279,7 +282,7 @@ export function App({ ready }: { ready: Promise<void> }) {
   const [keptPage, setKeptPage] = useState(0);
   /** The bin of Kept is on: a tap on a picture deletes it. `lastDrop`: the next picture comes to the same place, so a double tap is one. */
   const [dropping, setDropping] = useState(false);
-  const lastDrop = useRef(0);
+  const lastDrop = useRef({ t: 0, i: -1 });
   const [flash, setFlash] = useState<'' | 'copied' | 'copyfail' | 'kept'>('');
   const [saveNote, setSaveNote] = useState('');
   const tall = useMedia(TALL);
@@ -336,8 +339,9 @@ export function App({ ready }: { ready: Promise<void> }) {
   docRef.current = doc;
   /** What was deleted from Kept, for the other tabs (item 143). */
   const gone = useRef<Gone>(init.current.gone ?? {});
+  /** The list as it is now: every change goes through `changeKept`, so one that comes before the next drawing is not lost. */
   const keptRef = useRef(kept);
-  keptRef.current = kept;
+  const changeKept = (next: Spec[]) => { keptRef.current = next; setKept(next); };
   const locksRef = useRef(locks);
   locksRef.current = locks;
   const drawn = useRef<Drawn | null>(null);
@@ -347,7 +351,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   const drawnScene = useRef<Scene | null>(null);
   const token = useRef(0);
   const lastKey = useRef<string | null>(null);
-  const hold = useRef<{ t: number; fired: boolean }>({ t: 0, fired: false });
+  /** A finger on a picture of Kept: `on` is the design under it when it came down; another tab can add one before it goes up. */
+  const hold = useRef<{ t: number; fired: boolean; on?: Spec }>({ t: 0, fired: false });
   // review R14 S4: decoded photos stay in memory only for the current design; the rest are released after each draw
   // and read from the phone again when a design needs them. Review R39 S1: only the photos a design draws are decoded
   // (drawnPhotoIdsOf: every one in Tiles, the first elsewhere), and a Kept thumbnail's photos are released once it is
@@ -439,25 +444,24 @@ export function App({ ready }: { ready: Promise<void> }) {
   const keep = () => {
     const s = docRef.current.spec;
     gone.current = undrop(gone.current, s);
-    setKept((k) => addKept(k, s));
+    changeKept(addKept(keptRef.current, s));
     setFlash('kept');
     setTimeout(() => setFlash(''), 1200);
   };
-  const openKept = (i: number) => {
-    const s = keptRef.current[i];
-    if (!s) return;
+  const openKept = (s: Spec) => {
+    calm();
     commit(() => s);
     setSheet(null);
   };
   // by the design and not by its place: another tab can add one while a finger holds
-  const deleteKept = (s: Spec) => { gone.current = drop(gone.current, s); setKept((k) => k.filter((x) => idOf(x) !== idOf(s))); };
-  const dropKept = (i: number) => {
-    if (performance.now() - lastDrop.current < 400) return;
-    lastDrop.current = performance.now();
+  const deleteKept = (s: Spec) => { gone.current = drop(gone.current, s); changeKept(keptRef.current.filter((x) => idOf(x) !== idOf(s))); };
+  const dropKept = (s: Spec, i: number) => {
+    if (performance.now() - lastDrop.current.t < 400 && lastDrop.current.i === i) return;
+    lastDrop.current = { t: performance.now(), i };
     const left = kept.length - 1;
     if (!left) setDropping(false);
     nextFocus.current = left ? [`[data-kept="${Math.min(i, left - 1)}"]`, '[data-testid=kept-bin]'] : ['[data-testid=close]'];
-    deleteKept(kept[i]);
+    deleteKept(s);
   };
   const copySeed = () => {
     const show = (f: 'copied' | 'copyfail') => { setFlash(f); setTimeout(() => setFlash(''), 1200); };
@@ -515,7 +519,7 @@ export function App({ ready }: { ready: Promise<void> }) {
       const one = { ...s, format: f }, z: Size = size === 'print' && f !== 'A' ? '3x' : size;
       const { use, drawn: d } = await fontsFor(ready, one), photos: Record<string, boolean> = {};
       for (const id of drawnPhotoIdsOf(one)) photos[id] = await ensurePhoto(id);
-      out.push({ spec: one, use, size: z, bleed: bleed && z === 'print', kind, limits: LIMITS, photos, logo: await ensureLogo(one.logo?.id), here: !!d.jpWait });
+      out.push({ spec: one, use, size: z, bleed: bleed && z === 'print', kind, font: fontFiles(use.pairing), limits: LIMITS, photos, logo: await ensureLogo(one.logo?.id), here: !!d.jpWait });
     }
     return out;
   };
@@ -563,15 +567,20 @@ export function App({ ready }: { ready: Promise<void> }) {
   /** The design and the choices of the sheet as they are now, in one word. */
   const asked = useRef('');
   asked.current = JSON.stringify([spec, sizes, size, bleed, kind]);
+  /** Files that came too late for their tap: the next one shares them, if nothing of the choice changed. Those of a worker are there too, those that the page made only here. */
+  const late = useRef<{ of: string; files: File[] } | null>(null);
   const share = async () => {
     const s = docRef.current.spec, of = asked.current;
     setBusy(true);
     try {
-      const all = await files(s);
+      const all = late.current?.of === of ? late.current.files : await files(s);
+      late.current = null;
+      setExpNote('');
       try { await navigator.share({ files: all }); } catch (e) {
         // the phone no longer took the tap for the share (Chrome: after about 5 s). The files are there for the next tap, but for
         // a choice that changed meanwhile
         if ((e as Error).name !== 'NotAllowedError' || asked.current !== of) throw e;
+        late.current = { of, files: all };
         setExpNote('Files ready: tap Share again');
       }
     } catch { /* cancelled, or said on the sheet */ } finally { setBusy(false); }
@@ -615,16 +624,17 @@ export function App({ ready }: { ready: Promise<void> }) {
     if (was && was.kept === kept && was.rest.every((x, i) => x === rest[i])) return;
     const write = (back: Spec[]) => {
       const raw = localStorage.getItem(STORE_KEY);
-      let list = kept;
+      const mine = keptRef.current;
+      let list = mine;
       if (raw !== null && raw !== lastRaw) {
-        const j = joinKept({ kept, gone: gone.current }, restore(raw, () => doc.spec));
+        const j = joinKept({ kept: mine, gone: gone.current }, restore(raw, () => doc.spec));
         gone.current = j.gone;
-        if (j.kept.length !== kept.length || j.kept.some((s, i) => idOf(s) !== idOf(kept[i]))) list = j.kept;
+        if (j.kept.length !== mine.length || j.kept.some((s, i) => idOf(s) !== idOf(mine[i]))) list = j.kept;
       }
       const text = serialize({ spec: doc.spec, back, kept: list, locks, advanced, gone: gone.current });
       if (text !== raw) localStorage.setItem(STORE_KEY, text);
       lastRaw = text;
-      if (list !== kept) { joined.current = { kept: list, rest }; setKept(list); }
+      if (list !== mine) { joined.current = { kept: list, rest }; changeKept(list); }
     };
     try {
       write(doc.back);
@@ -642,15 +652,17 @@ export function App({ ready }: { ready: Promise<void> }) {
   useEffect(() => {
     const f = (e: StorageEvent) => {
       if (e.key !== STORE_KEY || !e.newValue) return;
-      const theirs = restore(e.newValue, () => docRef.current.spec), j = joinKept({ kept: keptRef.current, gone: gone.current }, theirs);
+      // what is there now, which can be newer than what this event brings
+      let raw: string = e.newValue;
+      try { raw = localStorage.getItem(STORE_KEY) ?? raw; } catch { /* the event has it */ }
+      const theirs = restore(raw, () => docRef.current.spec), j = joinKept({ kept: keptRef.current, gone: gone.current }, theirs);
       gone.current = j.gone;
-      lastRaw = e.newValue;
+      lastRaw = raw;
       // it wrote before it knew what is here: put that in, and leave its design as it is
       if (j.lacks) try { localStorage.setItem(STORE_KEY, lastRaw = serialize({ ...theirs, kept: j.kept, gone: j.gone })); } catch { /* full: the next write here says so */ }
       if (j.kept.length === keptRef.current.length && j.kept.every((s, i) => idOf(s) === idOf(keptRef.current[i]))) return;
       if (joined.current) joined.current = { ...joined.current, kept: j.kept };
-      keptRef.current = j.kept;
-      setKept(j.kept);
+      changeKept(j.kept);
     };
     addEventListener('storage', f);
     return () => removeEventListener('storage', f);
@@ -662,10 +674,13 @@ export function App({ ready }: { ready: Promise<void> }) {
     if (!loaded) return;
     const t = setTimeout(async () => {
       if (!(await alone())) return;
+      // and what is stored: the design and the steps of a tab that was closed a moment ago
+      let all = [doc.spec, ...doc.back, ...kept];
+      try { const r = restore(localStorage.getItem(STORE_KEY), () => doc.spec); all = [...all, r.spec, ...r.back, ...r.kept]; } catch { /* blocked: there is no other */ }
       // every photo of each (R39: a Tiles design's further photos too, kept through a style change)
-      prune(usedPhotoIds([doc.spec, ...doc.back, ...kept])).catch(() => undefined);
+      prune(usedPhotoIds(all)).catch(() => undefined);
       // and logos (spec 8.10), the same way
-      pruneLogos(new Set([doc.spec, ...doc.back, ...kept].map((s) => s.logo?.id).filter((x): x is string => !!x))).catch(() => undefined);
+      pruneLogos(new Set(all.map((s) => s.logo?.id).filter((x): x is string => !!x))).catch(() => undefined);
     }, 3000);
     return () => clearTimeout(t);
   }, [doc, kept, loaded]);
@@ -810,8 +825,8 @@ export function App({ ready }: { ready: Promise<void> }) {
   };
   /** Up and Down: the panel goes with the row, and so does the focus; a second tap at the place of the first is not for the row that came there. */
   const onMove = (id: string, by: -1 | 1) => {
-    const [a, b] = by < 0 ? ['up', 'down'] : ['down', 'up'];
-    nextFocus.current = [`[data-${a}="${id}"]`, `[data-${b}="${id}"]`];
+    // at an end Done, and not the other arrow: one more Enter would move the layer back
+    nextFocus.current = [`[data-${by < 0 ? 'up' : 'down'}="${id}"]`, `[data-done="${id}"]`];
     setNewLayer(id);
     calm();
     commit((s) => moveLayer(s, id, by));
@@ -1514,10 +1529,10 @@ export function App({ ready }: { ready: Promise<void> }) {
                 if (!kept[i]) return <span class="cell" />;
                 return (
                   <button class="cell" data-kept={i} aria-label={`${dropping ? 'Delete' : 'Kept'} design ${i + 1}: ${wordsOf(kept[i])}`}
-                    onPointerDown={() => { hold.current.fired = false; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
+                    onPointerDown={() => { hold.current.fired = false; hold.current.on = kept[i]; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
                     onPointerUp={() => clearTimeout(hold.current.t)} onPointerLeave={() => clearTimeout(hold.current.t)} onPointerCancel={() => clearTimeout(hold.current.t)}
                     onContextMenu={(e) => e.preventDefault()}
-                    onClick={() => { if (!hold.current.fired) (dropping ? dropKept : openKept)(i); hold.current.fired = false; }}>
+                    onClick={() => { if (!hold.current.fired) { const s = hold.current.on ?? kept[i]; if (dropping) dropKept(s, i); else openKept(s); } hold.current.fired = false; hold.current.on = undefined; }}>
                     <canvas key={JSON.stringify(kept[i])} ref={(c) => { keptCv.current[j] = c; }} />
                   </button>
                 );

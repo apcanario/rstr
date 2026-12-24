@@ -53,3 +53,6 @@ export const ownWeights = (F: OwnFamily): number[] => {
 };
 /** A person's font belongs to no style: a design keeps it where a new style drops the pairing picked of the old one. */
 export const keepOwn = (id: string | null): string | null => (ownName(id) ? id : null);
+
+/** The files of the own font that a pairing draws with, in one word; empty for any other pairing. */
+export const fontFiles = (pairing: string | null | undefined): string => (ownFamily(ownName(pairing ?? null) ?? '')?.faces ?? []).map((f) => `${f.weight}${f.italic ? 'i' : ''} ${f.sum}`).sort().join();

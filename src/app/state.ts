@@ -256,7 +256,12 @@ export function infoText(v: InfoPair[]): string {
 const partsOf = (t: string) => t.split(/[·|;]/).map((x) => x.trim()).filter(Boolean);
 /** Data holds three pairs: a field takes no fourth. */
 export const PAIRS_MAX = 3;
-export const tooMany = (t: string): boolean => partsOf(t).length > PAIRS_MAX;
+/** A text up to where its fourth pair begins, the mark before that included, so a letter that is not taken does not run into the third. */
+export function threePairs(t: string): string {
+  let n = 0;
+  for (const m of t.matchAll(/[^·|;]+/g)) if (m[0].trim() && ++n > PAIRS_MAX) return t.slice(0, m.index + m[0].length - m[0].trimStart().length);
+  return t;
+}
 export function parseInfo(t: string): InfoPair[] {
   return partsOf(t).slice(0, PAIRS_MAX).map((x) => {
     const i = x.indexOf(':');
@@ -325,14 +330,22 @@ const newest = (g: Gone): Gone => Object.fromEntries(Object.entries(g).sort(([, 
 export interface KeptState { kept: Spec[]; gone: Gone; }
 /**
  * What this tab and the storage hold, joined: each design that is in one of them and was not deleted, those of the storage in
- * their order, the ones that only this tab has before them. `lacks`: the storage has not all of it yet.
+ * their order. `lacks`: the storage has not all of it yet.
  */
 export function joinKept(mine: KeptState, theirs: { kept: Spec[]; gone?: Gone }): KeptState & { lacks: boolean } {
   const was = theirs.gone ?? {}, gone: Gone = { ...was };
   for (const [k, t] of Object.entries(mine.gone)) if (!(Math.abs(gone[k] ?? 0) >= Math.abs(t))) gone[k] = t;
-  const there = new Set(theirs.kept.map(idOf)), left = (s: Spec) => !(gone[idOf(s)] > 0), own = mine.kept.filter((s) => !there.has(idOf(s)) && left(s));
-  const kept = [...own, ...theirs.kept.filter(left)].slice(0, KEPT_MAX);
-  return { kept, gone: newest(gone), lacks: (own.length > 0 && theirs.kept.length < KEPT_MAX) || kept.length !== theirs.kept.length || Object.keys(mine.gone).some((k) => mine.gone[k] !== was[k] && mine.gone[k] === gone[k]) };
+  const there = new Set(theirs.kept.map(idOf)), left = (s: Spec) => !(gone[idOf(s)] > 0);
+  // a design that only this tab has stands after the one that it stands after here, or first: one that the other tab cut off at the
+  // end of a full list comes back to the end, and is cut off here too
+  const all = theirs.kept.filter(left);
+  let at = 0;
+  for (const s of mine.kept.filter(left)) {
+    if (there.has(idOf(s))) at = all.findIndex((x) => idOf(x) === idOf(s)) + 1;
+    else all.splice(at++, 0, s);
+  }
+  const kept = all.slice(0, KEPT_MAX), lacking = kept.some((s) => !there.has(idOf(s)));
+  return { kept, gone: newest(gone), lacks: lacking || theirs.kept.some((s) => !left(s)) || Object.keys(mine.gone).some((k) => mine.gone[k] !== was[k] && mine.gone[k] === gone[k]) };
 }
 
 /** Keep: the design goes first, unless it is already kept; the list stays within KEPT_MAX. */

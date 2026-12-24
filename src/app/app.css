@@ -235,4 +235,4 @@ svg.dot circle { stroke: #f1efe970; stroke-width: 1.5px; }
 /* the mark of the focus (item 141): a light line round the control that the keys are on, never after a tap. A text field has its own */
 .app :focus-visible:not(.field, .swatch input), .focuspad[data-focus], .swatch:has(:focus-visible) { outline: 2px solid #f1efe9; outline-offset: 2px; }
 /* at the edge of the screen it is inside */
-.app .tabs :focus-visible { outline-offset: -4px; border-radius: 10px; }
+.app .tabs button:focus-visible:not(.field, .swatch input) { outline-offset: -4px; border-radius: 10px; }
