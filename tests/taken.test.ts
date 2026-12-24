@@ -8,6 +8,7 @@ import '../src/lib/core.js';
 import '../src/lib/sheet.js';
 import '../src/lib/tabs.js';
 import '../src/lib/choice.js';
+import '../src/lib/pager.js';
 
 test('the files taken from apcanario/toolkit are as they came (ui/take.py; a change goes there, not here)', () => {
   expect(Object.keys(engines.files)).toContain('random.js');

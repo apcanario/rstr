@@ -675,7 +675,7 @@ def run(b, url, fail):
             if spec(pg)['style'] != style:
                 tap(pg, f'button[data-style="{style}"]')
             s = spec(pg)
-            if s['style'] != style or pg.get_attribute(f'button[data-style="{style}"]', 'aria-pressed') != 'true':
+            if s['style'] != style or pg.get_attribute(f'button[data-style="{style}"]', 'aria-checked') != 'true':
                 fail(f'{at}: the {style} tile did not apply')
             blank = pg.evaluate('() => [...document.querySelectorAll(".tile canvas")].filter((c) => c.width < 8).length')
             if blank:
@@ -2023,7 +2023,7 @@ def run_moods(b, url, fail):
         if shown != offers or len(shown) != 5:
             fail(f'{at}: the Colour tab shows {shown}, the offers are {offers}')
         sc = pg.evaluate('(x) => window.__rstr.scene(x)', spec(pg))
-        if not shown or sc['palette'] != shown[0] or pg.get_attribute(f'button[data-offer="{shown[0]}"]', 'aria-pressed') != 'true':
+        if not shown or sc['palette'] != shown[0] or pg.get_attribute(f'button[data-offer="{shown[0]}"]', 'aria-checked') != 'true':
             fail(f'{at}: the design draws {sc["palette"]}, not the first offer {shown[:1]} marked on')
         tap(pg, f'button[data-offer="{shown[3]}"]')
         if spec(pg)['pick'].get('palette') != shown[3] or pg.evaluate('(x) => window.__rstr.scene(x).palette', spec(pg)) != shown[3]:
@@ -2052,7 +2052,7 @@ def run_moods(b, url, fail):
             pg.evaluate('(id) => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, palette: id, colours: null } }); }', other)
             idle(pg)
             find(pg, 'colour', 'button[data-offer]')
-            chips = pg.evaluate('() => [...document.querySelectorAll("button[data-offer]")].map((b) => [b.dataset.offer, b.getAttribute("aria-pressed")])')
+            chips = pg.evaluate('() => [...document.querySelectorAll("button[data-offer]")].map((b) => [b.dataset.offer, b.getAttribute("aria-checked")])')
             if [c[0] for c in chips] != [other] + shown[:4] or [c[1] for c in chips] != ['true'] + ['false'] * 4:
                 fail(f'{at}: with {other} picked outside the offers the chips are {chips}, not it pressed then {shown[:4]}')
         else:

@@ -3757,6 +3757,7 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
         group "Pages"
           button "Page 1" pressed true
           button "Page 2" pressed false
+    the range says: null
 - key ArrowLeft
     stores rstr.app.v1  1299 letters, 4b107af396
     design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc4289ba -> vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 651c2866
@@ -3765,23 +3766,7 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
     lit: advanced + format=3:4 + ctlAuto=type.cap + ctlAuto=type.track + chip=0 + tab=type -> advanced + format=3:4 + ctlAuto=type.track + chip=0 + tab=type
     off: back -> -
     panel says: Pairing · Krona One · Size cap · 1 · 1 · Auto · Tracking · 0 · 0 · Auto · New · Type · 1 · 2 -> Pairing · Krona One · Size cap · 0.95 · 0.95 · Auto · Tracking · 0 · 0 · Auto · New · Type · 1 · 2
-      group "Locks"
-        button "Layout Title floor" pressed false
-        button "Colour Outrun" pressed false
-        button "Graphic Stars" pressed false
-        button "Type Krona One" pressed false
-      tabpanel "TYPE"
-        button "Pairing: previous"
-        button "Pairing: next"
-        slider "Size cap" is 0.949999988079071 valuetext 0.95
-        button "Size cap: auto" pressed false
-        slider "Tracking" is 0 valuetext 0
-        button "Tracking: auto" pressed true
-        group ""
-          button "New type"
-        group "Pages"
-          button "Page 1" pressed true
-          button "Page 2" pressed false
+    the range says: null
 - tap [data-tab="graphic"]
     tab: type -> graphic
     lit: advanced + format=3:4 + ctlAuto=type.track + chip=0 + tab=type -> advanced + format=3:4 + ctl=vapor.extras null + ctl=graphics.cut null + tab=graphic
@@ -3810,6 +3795,7 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
         button "Size: auto" pressed true
         group "Pages"
           button "Page 2 of 4, next page"
+    the range says: null
 - key ArrowLeft
     stores rstr.app.v1  1913 letters, 00aa8a6ac6
     design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 651c2866 -> vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 335cb15e
@@ -3817,19 +3803,4 @@ begins: design: vapor 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, dc42
     steps back: 1 -> 2
     lit: advanced + format=3:4 + ctlAuto=g.stars.count + ctlAuto=g.stars.size + tab=graphic -> advanced + format=3:4 + ctlAuto=g.stars.count + tab=graphic
     panel says: New · Graphic · Tune · Stars · Count · 26 · 26 · Auto · Size · 413 · 0.852 · Auto · 2/4 -> New · Graphic · Tune · Stars · Count · 26 · 26 · Auto · Size · 412 · 0.851 · Auto · 2/4
-      group "Locks"
-        button "Layout Title floor" pressed false
-        button "Colour Outrun" pressed false
-        button "Graphic Stars" pressed false
-        button "Type Krona One" pressed false
-      tabpanel "GRAPHIC"
-        group ""
-          button "New graphic"
-        button "Tune: previous graphic"
-        button "Tune: next graphic"
-        slider "Count" is 26 valuetext 26
-        button "Count: auto" pressed true
-        slider "Size" is 412 valuetext 412
-        button "Size: auto" pressed false
-        group "Pages"
-          button "Page 2 of 4, next page"
+    the range says: null
