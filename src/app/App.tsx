@@ -650,6 +650,18 @@ export function App({ ready }: { ready: Promise<void> }) {
 
   // another tab wrote: its Kept comes into this one
   useEffect(() => {
+    let t = 0;
+    // read again, for a reading in the middle of its writes can be old, and leave its design as it is
+    const heal = () => {
+      if (!t) return;
+      clearTimeout(t); t = 0;
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw === null) return;
+        const theirs = restore(raw, () => docRef.current.spec), j = joinKept({ kept: keptRef.current, gone: gone.current }, theirs);
+        if (j.lacks) localStorage.setItem(STORE_KEY, lastRaw = serialize({ ...theirs, kept: j.kept, gone: j.gone }));
+      } catch { /* full: the next write here says so */ }
+    };
     const f = (e: StorageEvent) => {
       if (e.key !== STORE_KEY || !e.newValue) return;
       // what is there now, which can be newer than what this event brings
@@ -658,14 +670,15 @@ export function App({ ready }: { ready: Promise<void> }) {
       const theirs = restore(raw, () => docRef.current.spec), j = joinKept({ kept: keptRef.current, gone: gone.current }, theirs);
       gone.current = j.gone;
       lastRaw = raw;
-      // it wrote before it knew what is here: put that in, and leave its design as it is
-      if (j.lacks) try { localStorage.setItem(STORE_KEY, lastRaw = serialize({ ...theirs, kept: j.kept, gone: j.gone })); } catch { /* full: the next write here says so */ }
+      // it wrote before it knew what is here: that is put in, when the other tab is quiet
+      if (j.lacks) { clearTimeout(t); t = setTimeout(heal, 400) as unknown as number; }
       if (j.kept.length === keptRef.current.length && j.kept.every((s, i) => idOf(s) === idOf(keptRef.current[i]))) return;
       if (joined.current) joined.current = { ...joined.current, kept: j.kept };
       changeKept(j.kept);
     };
     addEventListener('storage', f);
-    return () => removeEventListener('storage', f);
+    addEventListener('pagehide', heal);
+    return () => { clearTimeout(t); removeEventListener('storage', f); removeEventListener('pagehide', heal); };
   }, []);
 
   // photos no design refers to any more (current, Back, Kept) leave the phone, a little after the last change; not while
