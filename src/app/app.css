@@ -217,3 +217,8 @@ button.focuspad canvas { width: 100%; height: 100%; display: block; }
 .captioned .logofrom .cap { width: auto; }
 svg.dot circle { stroke: #f1efe970; stroke-width: 1.5px; }
 .captioned .seg.sizes { flex: none; width: 156px; }
+/* a person's own fonts (spec 6.1): the name over its weights, then the bin */
+.said { flex: 1; min-width: 0; display: flex; }
+.seg.own { flex: 1; min-width: 0; height: 100%; background: #0e0e10; }
+.seg.own button { height: 100%; font-size: 14px; }
+.seg.own .weights { font-size: 11px; font-weight: 400; color: #f1efe990; }

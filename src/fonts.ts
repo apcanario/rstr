@@ -3,9 +3,12 @@
  * fetched from Google Fonts on demand, only the faces a pairing names; the service worker (public/sw.js)
  * caches every file fetched, so a pairing used once works offline. An APK build that ran
  * tools/fetch_fonts.py ships fonts/gf/manifest.json, and then every face comes from there instead.
+ * A font that a person brought (spec 6.1) is read from the phone's storage (./ownfonts), never fetched.
  * Layout only ever runs with faces this registry reports loaded (see resolvePairing in the engine).
  */
 import { CORE_FONTS, UI_FONTS, facesOf, faceKey, isJpKey, jpFacesOf, jpKey, PAIRINGS, weightsOffered, withWeight, type Pairing } from './data/pairings';
+import { isOwnCss, ownByCss } from './data/own';
+import { onOwnChange, ownBytes } from './ownfonts';
 import { byFamily, cssUrl, jpRules, parseCss, rulesFor, spansOf } from './fontcss';
 import { jpAlias, type FontRef, type JpRef } from './engine/scene';
 
@@ -165,8 +168,40 @@ async function addFace(f: FontRef, url: string, unicodeRange?: string): Promise<
   document.fonts.add(face);
 }
 
+/** The faces of a person's own family in the page, to take out when the family goes or changes. */
+const own = new Map<string, FontFace>();
+async function loadOwnFamily(css: string, want: FontRef[]): Promise<void> {
+  for (const f of want) {
+    const bytes = await ownBytes(css, f.weight, !!f.italic);
+    if (!bytes) throw new Error('not on this phone');
+    const face = await new FontFace(css, bytes, desc(f)).load();
+    // the family can be taken away, or get another file, while this one is read
+    if (!ownByCss(css)) throw new Error('gone');
+    if (own.has(faceKey(f))) continue;   // taken away and added again meanwhile: the first one is in
+    document.fonts.add(face);
+    own.set(faceKey(f), face);
+  }
+}
+/** Exports that draw now: a face that goes stays in the page until the file is made (it is drawn in strips, spec 10.1). */
+let holds = 0;
+const leaving = new Set<FontFace>();
+export function holdFaces(): () => void {
+  holds++;
+  return () => { if (--holds === 0) { leaving.forEach((f) => document.fonts.delete(f)); leaving.clear(); } };
+}
+onOwnChange(() => {
+  for (const k of [...faces.keys()]) {
+    const css = k.split('|')[0];
+    if (!isOwnCss(css) || ownByCss(css)) continue;
+    const face = own.get(k);
+    if (face) { if (holds) leaving.add(face); else document.fonts.delete(face); }
+    own.delete(k); faces.delete(k);
+  }
+});
+
 /** Fetch the faces of one family, from the APK's bundle if it has them, else from Google Fonts. */
 async function loadFamily(family: string, want: FontRef[]): Promise<void> {
+  if (isOwnCss(family)) return loadOwnFamily(family, want);
   const local = await loadManifest();
   if (local && want.every((f) => local[faceKey(f)])) {
     await Promise.all(want.flatMap((f) => local[faceKey(f)].map((x) => addFace(f, `${base()}fonts/gf/${x.file}`, x.range))));
@@ -182,7 +217,9 @@ async function loadFamily(family: string, want: FontRef[]): Promise<void> {
 
 /** Start loading every face of the pairing not yet loaded (once per face); resolves true when all are loaded. */
 function load(p: Pairing): Promise<boolean> {
-  const need = facesOf(p).filter((f) => faces.get(faceKey(f)) !== 'loaded');
+  // every weight of a person's own family at once: each style takes another weight of it, and a tile of a style does not wait
+  const all = new Map(facesOf(p).flatMap((f): FontRef[] => [f, ...(ownByCss(f.family)?.faces ?? []).map((x) => ({ family: f.family, weight: x.weight, italic: x.italic }))]).map((f) => [faceKey(f), f]));
+  const need = [...all.values()].filter((f) => faces.get(faceKey(f)) !== 'loaded');
   if (!need.length) return Promise.resolve(true);
   const jobs: Promise<boolean>[] = [];
   const fresh: FontRef[] = [];
@@ -191,7 +228,8 @@ function load(p: Pairing): Promise<boolean> {
     if (s instanceof Promise) jobs.push(s);
     else fresh.push(f);   // never tried, or failed before (retry: the network may be back)
   }
-  for (const [family, fs] of byFamily(fresh)) {
+  // one job for a family, and one for each face of a person's own: a lost file takes no other with it
+  for (const [family, fs] of [...byFamily(fresh)].flatMap(([k, l]): [string, FontRef[]][] => (isOwnCss(k) ? l.map((f) => [k, [f]]) : [[k, l]]))) {
     const job = loadFamily(family, fs).then(() => true, () => false).then((ok) => {
       for (const f of fs) faces.set(faceKey(f), ok ? 'loaded' : 'failed');
       changed();
@@ -200,7 +238,7 @@ function load(p: Pairing): Promise<boolean> {
     for (const f of fs) faces.set(faceKey(f), job);
     jobs.push(job);
   }
-  return Promise.all(jobs).then((r) => r.every(Boolean));
+  return Promise.all(jobs).then((r) => r.every(Boolean) || facesOf(p).every(isLoaded));
 }
 
 /**

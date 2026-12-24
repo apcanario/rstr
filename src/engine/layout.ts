@@ -1,5 +1,6 @@
 /** layout(spec, measure) -> Scene. A solver: candidates from the layout stream, the first that passes 9.2 wins. */
-import { defaultPairing, faceKey, facesOf, jpKey, PAIRINGS, ROLES, weightsOffered, withJp, withWeight, type Pairing } from '../data/pairings';
+import { ownName } from '../data/own';
+import { defaultPairing, faceKey, facesOf, jpKey, pairingOf, PAIRINGS, ROLES, weightsOffered, withJp, withWeight, type Pairing } from '../data/pairings';
 import { allJp, hasJp, jpChars, verticalForm } from './japanese';
 import { formOf, type Form, type Mode } from '../data/palettes';
 import { libraryPalette } from '../data/palettes/library';
@@ -53,7 +54,7 @@ export function choosePairing(spec: Spec): Pairing {
 }
 function chooseLatin(spec: Spec): Pairing {
   const list = PAIRINGS[spec.style];
-  const p = withDraws(spec, list.find((x) => x.id === spec.pick.pairing) ?? pick(rng(spec.seeds.type), list));
+  const p = withDraws(spec, pairingOf(spec.style, spec.pick.pairing) ?? pick(rng(spec.seeds.type), list));
   if (!STYLES[spec.style].parts.type.titleWeight) return p;
   const q = withWeight(p, spec.params['type.weight']);
   // spec 7.1: under a finish other than Clean a light title weight (under 400) steps up one weight, to the next one
@@ -101,7 +102,7 @@ export function resolvePairing(spec: Spec, isAvailable: (p: Pairing) => boolean)
 /** The pairing to draw with in solve: the one asked for, or the default the app's font check gave, with its dialect's roles. */
 function drawnWith(spec: Spec, want: Pairing, use: Use): Pairing {
   if (!use.pairing || use.pairing === want.id) return want;
-  const p = PAIRINGS[spec.style].find((x) => x.id === use.pairing);
+  const p = pairingOf(spec.style, use.pairing);
   return p ? withJp(withDraws(spec, p), specJp(spec)) : want;
 }
 
@@ -300,13 +301,23 @@ function passesOnce(spec: Spec, m: Measure, P: Form, T: Pairing, k: number, name
  * the fallback cannot carry is dropped (layout first, then motif), so the fallback always passes.
  */
 export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
+  const r = solveIn(spec, m0, use);
+  // a person's own font can be of any width (spec 6.1): where it breaks a rule or loses words that the style's default
+  // holds, the default draws the design; the Scene names it, and the app says so
+  if (!ownName(r.scene.pairing)) return r;
+  const lost = flagWeight(spec.text, r.scene.flagged ?? []), broken = r.scene.layout === 'fallback' && check(r.scene).length > 0;
+  if (!lost && !broken) return r;
+  const other = solveIn(spec, m0, { pairing: defaultPairing(spec.style).id });
+  return broken || flagWeight(spec.text, other.scene.flagged ?? []) < lost ? other : r;
+}
+function solveIn(spec: Spec, m0: Measure, use: Use): Solved {
   const P = choosePalette(spec);
   // the pairing asked for (at its title weight), unless the app's font check gave another (the default, spec 6)
   const want = choosePairing(spec);
   const T0 = drawnWith(spec, want, use);
   // a light face steps up to a weight the pairing itself draws with, so the stepped face is loaded with it
   // a title weight picked with type.weight was stepped already, in choosePairing (review R21 S8): it is kept
-  const own = PAIRINGS[spec.style].find((p) => p.id === want.id);
+  const own = pairingOf(spec.style, want.id);
   const keep = T0 === want && own && own.display.weight !== want.display.weight ? ['display'] : [];
   const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b), keep);
   // every face layout measures with is recorded on the Scene, so a test can prove none was a fallback
@@ -367,7 +378,7 @@ export function solve(spec: Spec, m0: Measure, use: Use = {}): Solved {
  */
 export function candidate(spec: Spec, m0: Measure, use: Use, k: number): { frame: string | null; failures: Failure[] } {
   const P = choosePalette(spec), want = choosePairing(spec), T0 = drawnWith(spec, want, use);
-  const own = PAIRINGS[spec.style].find((p) => p.id === want.id);
+  const own = pairingOf(spec.style, want.id);
   const keep = T0 === want && own && own.display.weight !== want.display.weight ? ['display'] : [];
   const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b), keep);
   const b = build(spec, m0, P, T, k);

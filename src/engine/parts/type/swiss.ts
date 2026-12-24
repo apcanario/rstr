@@ -25,7 +25,7 @@ import type { PartCtx, Plan, SizeClass, TypePart } from '../types';
 import { baselCase, dialectType, nowCase } from './swiss-dialects';
 import { BASEL_LEVELS, NOW_LEVELS, PROGRAMME_LEVELS } from './swiss-levels';
 import { capControl, paramChoice, withDrawn, type Choice, type ControlQuery, type Ranged } from '../../controls';
-import { PAIRINGS, weightsOffered } from '../../../data/pairings';
+import { pairingOf, weightsOffered } from '../../../data/pairings';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 /** Text layers beyond the slots (spec 8.6): flush left on the text area, as the slots of 8.1 are set, on ground plates. */
@@ -75,7 +75,7 @@ export const titleTrack = (s: { params: Record<string, unknown> }) => {
  * showing the weight drawn. Picking one asks the app for that face (spec 6: fetched with the 4 s wait).
  */
 export function weightControl(q: ControlQuery): Choice | null {
-  const p = PAIRINGS.swiss.find((x) => x.id === q.scene.pairing);
+  const p = pairingOf('swiss', q.scene.pairing);
   const ws = p ? weightsOffered(p.display.family) : [];
   if (ws.length < 2) return null;
   const title = q.scene.items.find((i) => i.kind === 'text' && i.slot === 'title');

@@ -22,9 +22,12 @@ import { PLANTS } from './plants.mjs';
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const only = opt('--only')?.split(','), screens = opt('--screens')?.split(','), shots = opt('--shots'), [command = 'check', from] = args;
 const LOOKS = join(HERE, 'record/looks.json.gz'), WORDS = join(HERE, 'record/behaviour.txt'), RUN = join(HERE, 'record/run.txt.gz'), WORKERS = 2 * availableParallelism();
-const known = JSON.parse(readFileSync(join(HERE, 'known.json'), 'utf8')); // { names: { old: selector }, looks: [{ states, where, what, why }] }, each a whole regular expression
+const known = JSON.parse(readFileSync(join(HERE, 'known.json'), 'utf8')); // { names: { old: selector }, looks: [{ states, where, what, why }], words: [{ case, was, now, why }] }, those of looks each a whole regular expression
 const RULES = known.looks.map(r => { if (Object.keys(r).sort().join() !== 'states,what,where,why' || Object.values(r).some(v => typeof v !== 'string' || !v)) throw new Error(`known.json: a rule needs states, where, what and why: ${JSON.stringify(r)}`);
   const [s, w, x] = [r.states, r.where, r.what].map(v => new RegExp(`^(?:${v})$`)); return (id, k, p) => s.test(id) && w.test(k) && x.test(p); });
+// a rule of words: in one case of behaviour, a text of the record that reads otherwise now. A rule that changes nothing is an error
+const reworded = text => (known.words ?? []).reduce((t, r) => { if (Object.keys(r).sort().join() !== 'case,now,was,why' || Object.values(r).some(v => typeof v !== 'string' || !v)) throw new Error(`known.json: a rule of words needs case, was, now and why: ${JSON.stringify(r)}`);
+  return t.split(/\n(?=## )/).map(c => { if (c.split('\n')[0] !== `## ${r.case}`) return c; const n = c.replaceAll(r.was, r.now); if (n === c) throw new Error(`known.json: nothing in the case says ${r.was}`); return n; }).join('\n'); }, text);
 const NEAR = 2; // of 255: other rounding when a layer is put together in another order. Nobody sees it
 const sha = b => createHash('sha256').update(b).digest('hex').slice(0, 16), wanted = n => !only || only.some(o => n.startsWith(o));
 // The pixels of a PNG of the browser (8 bits, RGB or RGBA), without the alpha: the same picture can come as the one or the other.
@@ -146,8 +149,8 @@ try {
     const drawn = jobs.filter(j => got[j.id].picture), p = drawn.filter(j => was[j.id]?.picture !== got[j.id].picture);
     if (p.length) { const o = await serve(`git:${app}`), old = await looks(o.url, p, b, false, shots && join(shots, 'record'), {}); o.close();
       const far = j => old[j.id].px.reduce((m, v, i) => Math.max(m, Math.abs(v - got[j.id].px[i])), 0), q = p.filter(j => old[j.id].picture !== got[j.id].picture && far(j) > NEAR && !RULES.some(r => r(j.id, '-', 'picture'))); if (q.length) fail(`${q.length} pictures: ${q.slice(0, 12).map(j => j.id).join(', ')}`); }
-    let w = pick(readFileSync(WORDS, 'utf8'), only), h = pick(gunzipSync(readFileSync(RUN)).toString(), only); const now = await said(s.url), t2 = secs(), heard = await ran(s.url); s.close();
-    { w = await again(w, now, (u, names) => behaviour(b, u, WORKERS, known.names, names)); h = await again(h, heard, (u, names) => runs(b, u, WORKERS, names)); }
+    let w = reworded(pick(readFileSync(WORDS, 'utf8'), only)), h = pick(gunzipSync(readFileSync(RUN)).toString(), only); const now = await said(s.url), t2 = secs(), heard = await ran(s.url); s.close();
+    { w = await again(w, now, async (u, names) => reworded(await behaviour(b, u, WORKERS, known.names, names))); h = await again(h, heard, (u, names) => runs(b, u, WORKERS, names)); }
     if (w.trim() !== now.trim()) fail(`behaviour\n${lines(w, now).join('\n')}`);
     if (h.trim() !== heard.trim()) fail(`the exported files\n${lines(h, heard).join('\n')}`);
     if (!jobs.length && !cases(now) && !cases(heard)) fail('nothing was compared: no state and no case has this name');

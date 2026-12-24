@@ -11,6 +11,8 @@ import { defaultSpec, FACETS, MAX_LAYERS, MODULE_MAX, type Modules, migrate, new
 import { moodLayout, pinPalette } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
+import { keepOwn, ownFamilies, ownId } from '../data/own';
+import { mix, rng } from '../engine/rng';
 
 /** Back keeps this many steps (spec 10.1). */
 export const BACK_STEPS = 30;
@@ -49,6 +51,20 @@ function dropFacet(s: Spec, f: Facet): Spec {
   return out;
 }
 
+/** How often a new type seed takes a font of the person's own (spec 6.1), and the salt of that draw. */
+export const OWN_SHARE = 1 / 3;
+const OWN_SALT = 0x6f776e;
+/**
+ * A person's own fonts in Shuffle and New type (spec 6.1): one design in three takes one, by the new type seed. It is
+ * written into the design, as a mood's draw is: the seed alone reads the same on a phone with other fonts or none.
+ */
+export function drawOwn(s: Spec): Spec {
+  const all = ownFamilies();
+  if (!all.length) return s;
+  const r = rng(mix(s.seeds.type, OWN_SALT));
+  return r() < OWN_SHARE ? { ...s, pick: { ...s.pick, pairing: ownId(all[Math.floor(r() * all.length)].name) } } : s;
+}
+
 /**
  * Spec 10.1: new seeds for every unlocked facet, that facet's pick and its hand-set values cleared. A locked facet keeps all.
  * With a mood set (spec 3 v4, 10.4) the new layout seed also draws style, dialect and Elements from the mood's recipe and
@@ -65,8 +81,8 @@ export function shuffle(s0: Spec, locks: Locks, seed: () => number = newSeed): S
     pick[PICK_OF[f]] = null;
     out = dropFacet(out, f);
   }
-  const next = { ...out, seeds, pick: { ...pick, colours: out.pick.colours } };
-  return locks.layout ? next : moodLayout(next);
+  const next = { ...out, seeds, pick: { ...pick, colours: out.pick.colours } }, laid = locks.layout ? next : moodLayout(next);
+  return locks.type ? laid : drawOwn(laid);
 }
 
 /**
@@ -128,7 +144,7 @@ export function reroll(s: Spec, f: Facet, seed: () => number = newSeed): Spec {
   const d = dropFacet(s, f);
   const out = { ...d, seeds: { ...s.seeds, [f]: seed() }, pick: { ...d.pick, [PICK_OF[f]]: null } };
   // New layout under a mood holds the palette (review R39 S3): pinned before the style is drawn again
-  return f === 'layout' ? moodLayout(pinPalette(out)) : out;
+  return f === 'layout' ? moodLayout(pinPalette(out)) : f === 'type' ? drawOwn(out) : out;
 }
 
 /**
@@ -140,7 +156,7 @@ export function withStyle(s: Spec, style: Spec['style']): Spec {
   const params = Object.fromEntries(Object.entries(s.params).filter(([k]) => facetOfParam(k) === null));
   // a treatment picked by hand is the Graphic facet's, like the rest (R15)
   // choosing a style clears the mood (spec 10.2); the energy stays, read only with a mood
-  return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: s.pick.energy } };
+  return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: keepOwn(s.pick.pairing), motif: null, layout: null, dialect: null, elements: null, mood: null, energy: s.pick.energy } };
 }
 
 /**
