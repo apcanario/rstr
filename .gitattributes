@@ -1,0 +1,2 @@
+# files taken from apcanario/toolkit: their lock holds the hash of each, so git must not change a byte
+src/engines/* -text
