@@ -36,7 +36,7 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Started from: a message of the conductor, not typed by Pedro. It quotes Pedro, 24 Dec 2026, 17:00 UTC, on the share that comes too late: "Yes, but ideally let's fix that". It says that he took proposals 1 and 2; the mark of the focus is the conductor's decision, which he can turn round.
 - Main chat model: in the commit trailer. Started 17:06 UTC by the container's clock.
 - Rows: no product row. R34 not started. Items 139 to 141 and 143 to 147 closed, 148 added.
-- Agents: AGENTS
+- Agents: one fresh reader of the same model, after the build, about 55 minutes: 11 faults new with this row and 4 old groups. All 11 repaired in the chat, and one old one; the rest is item 149. The agent did not read the repairs; three of its scripts were run again on them.
 - Scripts: see the changelog, RSTR-3.
 - Failures: (1) Unit files were started at their full counts; stopped after two minutes, then at the small tier. (2) The first probe of the share held a slow worker back a second time for the time that the page drew; its numbers were thrown away. (3) A first cause for the slow worker (a canvas that is not read often) was wrong and was in the code for some minutes; a bare page with no app showed the right one. (4) The first repair of the fourth pair glued its letters to the third; the proof showed it. (5) The first quiet time after Close also swallowed a tap on another Close half a second later; the new test showed it.
 - Choices taken without asking: `docs/plans/rstr-3/README.md`, Rulings.
@@ -44,7 +44,7 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - Stopped: finished the row.
 - Commits: on branch `restructure/RSTR-2`; the second pull request of it holds the list.
 - Usage: not visible.
-- Carried out of this chat: item 148.
+- Carried out of this chat: items 148 and 149.
 
 ### 24 Dec 2026 · Restructure run, row RSTR-2 (the next controls on the shared library) · chat 1 of 1
 - Started from: a brief written by another session of the same run (the conductor), not typed by Pedro.

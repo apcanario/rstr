@@ -74,7 +74,7 @@ export const PLANTS = [
   { name: 'after a new start in the preview the first way back does nothing', files: app('?.rstrPreview) history.back();', '?.rstrPreview) 0;'), feel: ['start: a new start while'] },
   { name: 'a second tap on a kept picture is for what lies under it', files: app("const openKept = (s: Spec) => {\n    calm();", 'const openKept = (s: Spec) => {'), feel: ['kept: two taps'] },
   { name: 'a paste of four pairs is thrown away', files: app('const v = data ? threePairs(el.value) : el.value;', 'const v = data && threePairs(el.value) !== el.value ? shown : el.value;'), feel: ['text: four pairs'] },
-  { name: 'Up that stays under the finger is not heard', files: app('!(calmFor.current && isFor(e) === calmFor.current) && ', ''), feel: ['text: Up three'] },
+  { name: 'Up that stays under the finger is not heard', files: app('!(calmFor.current && isFor(e) === calmFor.current) && ', ''), feel: ['text: Up two times where'] },
   { name: 'the mark is cut by the edge of the screen', files: css('{ outline-offset: -4px; border-radius: 10px; }', '{ border-radius: 10px; }'), feel: ['keys: the mark'] },
   // ---- the controls that RSTR-2 moved ----
   { name: 'the palettes have no key: an arrow passes over one', files: app('<button key={o.id} class={chosen', '<button class={chosen'), feel: ['keys: the arrow keys on the offers'] },

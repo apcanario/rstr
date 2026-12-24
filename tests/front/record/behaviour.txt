@@ -937,6 +937,55 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 8d35
     the field: Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Door: 22h
     the layers: [["headline","Signal and noise"],["subhead","A modular identity system"],["data",[{"k":"Where","v":"Lisboa"},{"k":"When","v":"23 Nov 2026"},{"k":"Edition","v":"01"}]],["caption","Vol. 01 — generated, not drawn"]]
 
+## text: four pairs pasted into a Data field
+- tap [data-tab="text"]
+    tab: mood -> text
+    lit: format=3:4 + mood=clean + energy=bold + tab=mood -> format=3:4 + chip=0 + tab=text
+    panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild -> Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2
+    focus: nothing -> tab=text
+- [data-level=data] is Where: Porto · When: 1 May · Doors: 21h · Price: 5
+    stores rstr.app.v1  1585 letters, 4dc1006a67
+    design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 -> swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, 3b011ad3
+    stage: 91309d03:6220800 -> 41ad769:6220800
+    steps back: 0 -> 1
+    off: back -> -
+    panel says: Head · Signal and noise · Sub · A modular identity system · Data · Where: Lisboa · When: 23 Nov 2026 · Edition: 01 · Cap · Vol. 01 — generated, not drawn · 1 · 2 -> Head · Signal and noise · Sub · A modular identity system · Data · Where: Porto · When: 1 May · Doors: 21h · Price: 5 · Cap · Vol. 01 — generated, not drawn · 1 · 2
+    the field: Where: Porto · When: 1 May · Doors: 21h · Price: 5
+    the layers: [["headline","Signal and noise"],["subhead","A modular identity system"],["data",[{"k":"Where","v":"Porto"},{"k":"When","v":"1 May"},{"k":"Doors","v":"21h"}]],["caption","Vol. 01 — generated, not drawn"]]
+
+## text: Up two times where it stays under the finger, 0.3 s apart (low)
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-tab="text"]
+    tab: style -> text
+    lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + ctl=pos.title null + tab=text
+    panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard… · Postmodern · Tilt, pattern, shad… · Vaporwave · Sun, grid, chrome · 1/4 -> Head · Slow water · Place · Auto · Top · Low · 1/4
+    focus: nothing -> tab=text
+- tap .chips button:last-child
+    page: 0 -> 1
+    lit: advanced + format=3:4 + ctl=pos.title null + tab=text -> advanced + format=3:4 + ctl=pos.subtitle null + tab=text
+    panel says: Head · Slow water · Place · Auto · Top · Low · 1/4 -> Sub · Four nights of sound · Place · Auto · Under · Over · 2/4
+    focus: tab=text -> step=1
+- tap .chips button:last-child
+    page: 1 -> 2
+    lit: advanced + format=3:4 + ctl=pos.subtitle null + tab=text -> advanced + format=3:4 + ctl=pos.info null + tab=text
+    panel says: Sub · Four nights of sound · Place · Auto · Under · Over · 2/4 -> Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · 3/4
+    focus: step=1 -> step=2
+- tap [data-more=c]
+    lit: advanced + format=3:4 + ctl=pos.info null + tab=text -> advanced + format=3:4 + layerOn=c + ctl=pos.info null + tab=text
+    off: back -> down=c + back
+    panel says: Data · Where: Lisboa · When: 23 Nov · Place · Auto · Foot · Head · 3/4 -> Place · Auto · Foot · Head · 3/4
+    focus: step=2 -> nothing
+- two taps on [data-up=c], 0.3 s apart
+    stores 2 times, the last rstr.app.v1  1858 letters, d8e8d404b3
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 018a3395
+    stage: 686643d1:6220800 -> 2546b66e:6220800
+    steps back: 0 -> 2
+    lit: advanced + format=3:4 + layerOn=c + ctl=pos.info null + tab=text -> advanced + format=3:4 + ctl=layer.b null + tab=text
+    off: down=c + back -> -
+    panel says: Place · Auto · Foot · Head · 3/4 -> Body · Four nights of sound · Place · Auto · Head · Foot · 3/4
+    focus: nothing -> levelOf=b
+    the layers: [["headline","Slow water"],["data",[{"k":"Where","v":"Lisboa"},{"k":"When","v":"23 Nov"}]],["body","Four nights of sound"]]
+
 ## text: the focus after Done, Remove, Up at the top and Down off the page (desk)
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: style | page: 0 | sheet: - | lit: advanced + format=3:4 + style=swiss + tab=style | off: back | header: #0007-1CC0 · 0 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 | sheet says: - | a note: - | address: 2  | focus: nothing
 - tap [data-tab="text"]
@@ -1341,6 +1390,25 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     off: back + kept-prev + kept-next -> back
     sheet says: Kept · 3 · 1 / 1 · tap opens, hold deletes -> -
     focus: close -> kept
+
+## kept: two taps on a picture, 0.1 s apart
+begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 8 102874b0 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 8 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
+- tap [data-testid=kept]
+    sheet: - -> Kept
+    off: back -> back + kept-prev
+    sheet says: - -> Kept · 8 · 1 / 2 · tap opens, hold deletes
+    focus: nothing -> close
+- two taps on [data-kept="4"], 0.1 s apart
+    stores 2 times, the last rstr.app.v1  6476 letters, 1a7a40a70a
+    design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 -> tiles 1:1 light clean marks off, no mood bold, 8hp.gz9.pgt.xyd, 9d166dd2
+    stage: 686643d1:6220800 -> 6de4736c:4665600
+    steps back: 0 -> 2
+    sheet: Kept -> -
+    lit: format=3:4 + tab=mood -> format=1:1 + tab=mood
+    off: back + kept-prev -> -
+    locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Columns · Colour · Mineral · Graphic · Loop · Type · Bebas Neue + Sou…
+    sheet says: Kept · 8 · 1 / 2 · tap opens, hold deletes -> -
+    focus: close -> energy=bold
 
 ## sheet: a tap on the scrim closes it
 begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb4801 | stage: 686643d1:6220800 | steps back: 0 | is kept: 2 4e539a71 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + tab=mood | off: back | header: #0007-1CC0 · 2 · Advanced | locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
@@ -3362,13 +3430,13 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     lit: advanced + format=3:4 + style=swiss + tab=style -> advanced + format=3:4 + chip=0 + tab=colour
     panel says: Swiss · Grid, one accent · Brutalist · Heavy type, hard rules · Postmodern · Tilt, pattern, shadow · Vaporwave · Sun, grid, chrome · 1/3 -> Palette · Black · Any style · This style only · Shelf · All · #2e2e2e · Ground · #faf8f3 · Ink · #ffd000 · Accent · 1 · 2
     focus: nothing -> tab=colour
-    the mark: colour none 0px, its label -
+    the mark: colour none 0px at 0px, its label -
 - key ArrowLeft
     tab: colour -> type
     lit: advanced + format=3:4 + chip=0 + tab=colour -> advanced + format=3:4 + ctl=type.case null + ctlAuto=type.cap + chip=0 + tab=type
     panel says: Palette · Black · Any style · This style only · Shelf · All · #2e2e2e · Ground · #faf8f3 · Ink · #ffd000 · Accent · 1 · 2 -> Pairing · Hanken Grotesk · Case · Auto · As typed · Upper · Lower · Weight · 800 · Size cap · 1 · 1 · Auto · 1 · 2
     focus: tab=colour -> tab=type
-    the mark: type none 0px, its label -
+    the mark: type none 0px at 0px, its label -
 - key ArrowRight
     tab: type -> colour
     lit: advanced + format=3:4 + ctl=type.case null + ctlAuto=type.cap + chip=0 + tab=type -> advanced + format=3:4 + chip=0 + tab=colour
@@ -3376,13 +3444,13 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     focus: tab=type -> tab=colour
 - key Shift+Tab
     focus: tab=colour -> export
-    the mark: export none 0px, its label -
+    the mark: export none 0px at 0px, its label -
 - key Shift+Tab
     focus: export -> keep
-    the mark: keep none 0px, its label -
+    the mark: keep none 0px at 0px, its label -
 - focus [data-colour]
     focus: keep -> colour=0
-    the mark: color none 0px, its label none
+    the mark: color none 0px at 0px, its label none
 - focus [data-testid=shuffle]
     focus: colour=0 -> shuffle
 - key Enter
@@ -3394,7 +3462,7 @@ begins: design: swiss 3:4 light clean marks off, no mood , 8hp.gz9.pgt.xyd, 23bb
     header: #0007-1CC0 · 0 · Advanced -> #97CF-88DB · 0 · Advanced
     locks say: Layout · Letter · Colour · Black · Graphic · Glyph · Type · Hanken Grotesk -> Layout · Orbit · Colour · Teal · Graphic · Arcs · Type · Archivo
     panel says: Palette · Black · Any style · This style only · Shelf · All · #2e2e2e · Ground · #faf8f3 · Ink · #ffd000 · Accent · 1 · 2 -> Palette · Teal · Any style · This style only · Shelf · All · #f1eee6 · Ground · #0b4650 · Ink · #ff6b1a · Accent · 1 · 2
-    the mark: shuffle none 0px, its label -
+    the mark: shuffle none 0px at 0px, its label -
 
 ## keys: no mark after a tap: the page, a sheet, the preview, a field
 - tap [data-testid=shuffle]
@@ -4093,7 +4161,6 @@ at the start: asks https://fonts.googleapis.com/css2?family=VT323:wght@400&displ
     the place in the history: {"mine":7}
 
 ## names: the page
-TODAY: FAULT: no control shows that it has the focus: app.css takes the outline of each button away (names: the page)
 begins: design: swiss 3:4 light clean marks off, clean bold, pxq.9ccule.1ho61mb.wktis4, d7a80230 | stage: 91309d03:6220800 | steps back: 0 | is kept: 0 741638a5 | locked: - | preview: closed | tab: mood | page: 0 | sheet: - | lit: format=3:4 + mood=clean + energy=bold + tab=mood | off: back | header: #97CF-88DB · 0 · Advanced | locks say: Layout · Contrast · Colour · Brown + Sky Blue… · Graphic · Lines · Type · Archivo | panel says: Clean · Geometric · Text only · Quirky · Raw · Dreamy · Energy · Soft · Bold · Wild | sheet says: - | a note: - | address: 2  | focus: nothing
     RootWebArea "rstr"
       banner ""

@@ -985,6 +985,10 @@ RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6
 
 What is left and why: docs/plans/rstr-2/README.md. Row 11 needs a pager that goes round and says its value, row 25 the engine file-out: both first in apcanario/toolkit.
 
+### 149-old-faults-that-the-reader-of-rstr-3-found · Old faults that the reader of RSTR-3 found (S)
+
+RSTR-3, 24 Dec 2026; each was so before that row. (1) A person's own font that is removed right after Save, while files with an effect are made: 1 of 4 files has another font. (2) A tab that starts again takes the design and the steps of the tab that wrote last; its own design is gone when it was not kept. (3) The focus of the keyboard falls to the page after Enter on More of the last text layer, Logo, Photo on the Logo page, Remove logo, and New colours on the second Colour page of Tiles.
+
 ## Inbox
 
 ### 030-r20-from-r26-the-app-part-of-the-smoke-is-flaky · R20 (from R26): the app part of the smoke is flaky (S)

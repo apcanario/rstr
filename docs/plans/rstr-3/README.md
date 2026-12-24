@@ -28,11 +28,17 @@ This is one container with a brake, not a phone.
 ## Two tabs
 Each write reads the storage again and joins Kept. A deletion is written down (`gone`, the newest 200), so the other tab does not bring the design back. The other tab shows the change at once. Photos and logos are cleared away only when no other tab is open. The design in hand, Back and the locks are still those of the tab that wrote last.
 
+## What a fresh reader found
+Posters by touch, 28 files of the worker and 64 fast saves: each file was the design at the tap. Eleven faults were new and are repaired, each with a test: Save without an end when the network hangs; a late share with no worker that was refused for ever; a file with another version of the person's own font; a photo cleared away after its tab was closed; a kept design lost in a burst of two tabs; four pasted pairs thrown away; the bin and a second tab; the order of a full Kept; a second Up that was not heard; the mark cut at the tab bar; Up at the top that turned back. The same bursts again after the repair: 0 kept designs lost in 15 rounds. The old ones are item 149.
+
+The memory of the page is about 600 MB after 36 openings of the sheet, and was 330 MB before (the numbers of the reader, before one of the two workers was let go with the sheet).
+
 ## Rulings
 - The bin stays on until it is tapped again or the sheet closes. A double tap deletes one design.
 - One drag on the focus pad is one step of Back; arrow keys in a row are one step too.
 - The page of the text panel goes with the row that moves up or down.
 - A fourth pair in a Data field is not taken: a poster draws three.
-- A second tap at the same place, for half a second after Close, Up or Down, does nothing. A tap at any other place counts at once.
+- A second tap at the same place, for half a second after Close, a kept picture, Up or Down, does nothing. A tap at any other place counts at once, and so does the same arrow when it stays under the finger.
+- At a tap a worker has 3 s to be ready, and 45 s to say a word (150 s for 3x and Print); then the page makes the file. So a network that hangs holds no file back.
 - With Print and back to another size, the formats chosen before come back.
 - A phone on its side (item 148) is a new layout, so it waits for Pedro. The treatments stay as they are (item 142, row 4).
