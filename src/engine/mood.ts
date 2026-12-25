@@ -16,6 +16,7 @@ import { STYLES } from './styles';
 import type { Dialect, Energy, Mood, Spec, StyleId } from './spec';
 import { facetOfParam } from './controls';
 import { DS_NOW, DS_SECOND, secondDraw } from './parts/shared/destijl-lists';
+import { DRAW, DRAW_NOW } from './draws';
 
 /** The salt of the mood's stream off the layout seed. */
 const MOOD_SALT = 0x6d00d;
@@ -36,13 +37,20 @@ export function newColours(s: Spec): Spec {
 /**
  * The keys of De Stijl's second draw (`DS_SECOND`) written into `s`, made from `was`: a facet has its key where the design has
  * just become De Stijl, or that seed is new, or its first mood gives it a new palette; else it stays as it was. Any other
- * style carries none.
+ * style carries none. The keys of every style (`DRAW`, RSTR-9) are written by the same rule.
  */
-export function markDraws(was: Spec, s: Spec): Spec {
+export function markDraws(was: Spec, s0: Spec): Spec {
+  const s = markEvery(was, s0);
   const keys = Object.values(DS_SECOND) as string[], rest = Object.fromEntries(Object.entries(s.params).filter(([k]) => !keys.includes(k)));
   if (s.style !== 'destijl') return Object.keys(rest).length === Object.keys(s.params).length ? s : { ...s, params: rest };
   const now = (Object.keys(DS_SECOND) as (keyof typeof DS_SECOND)[]).filter((f) => was.style !== 'destijl' || was.seeds[f] !== s.seeds[f] || secondDraw(was, f) || (f === 'colour' && !was.pick.mood && !!s.pick.mood));
   return { ...s, params: { ...rest, ...Object.fromEntries(now.map((f) => [DS_SECOND[f], DS_NOW[DS_SECOND[f]]])) } };
+}
+function markEvery(was: Spec, s: Spec): Spec {
+  const add: string[] = [];
+  if (was.seeds.layout !== s.seeds.layout) add.push(DRAW.layout);
+  if (was.seeds.colour !== s.seeds.colour || (s.finish === 'grunge' && was.finish !== 'grunge')) add.push(DRAW.paper);
+  return add.every((k) => s.params[k] === DRAW_NOW[k]) ? s : { ...s, params: { ...s.params, ...Object.fromEntries(add.map((k) => [k, DRAW_NOW[k]])) } };
 }
 /** How many palettes Simple proposes (spec 10.2). */
 export const OFFERS = 5;

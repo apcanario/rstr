@@ -32,6 +32,7 @@ import { base, letGo, setView, surfaceLike, viewOf, type View } from './view';
 import { mix, noiseAt, rng, shuffle, type Rng } from './rng';
 import type { GraphicItem, Item, Scene, TextItem } from './scene';
 import type { Finish, Spec } from './spec';
+import { drawsNew } from './draws';
 import { editedForm, type Ranged } from './controls';
 
 const SALT = 0xf1a15e;
@@ -618,12 +619,20 @@ function smearIn(m: Smear | null, v: View): Smear | null {
   if (!m) return null;
   return { x0: Math.round(m.x0 * v.sx + v.ox), y0: Math.round(m.y0 * v.sy + v.oy), h: Math.max(1, Math.round(m.h * v.sy)), len: Math.max(1, Math.round(m.len * v.sx)), dir: m.dir };
 }
-/** Grunge's paper (spec 7.1): about 240, leaning to the ground's hue (a quarter of the ground's colour, its brightness taken out). */
-export function paperOf(sc: Scene): [number, number, number] {
+/** Grunge's warm paper on a white page (Pedro, 25 Dec 2026: "Yes, but warmer paper"), the beige of the grunge refs. */
+export const WARM_PAPER: [number, number, number] = [246, 237, 216];
+/** What counts as white for it: the ground's least brightness, and the most that its channels lie apart (more in a cream). */
+const WHITE_FROM = 215, WHITE_TINT = 26, CREAM_TINT = 60;
+/**
+ * Grunge's paper (spec 7.1): about 240, leaning to the ground's hue (a quarter of the ground's colour, its brightness
+ * taken out). `warm` (a design with `draw.paper`): beige in its place where the ground is white, nearly so, or cream.
+ */
+export function paperOf(sc: Scene, warm = false): [number, number, number] {
   let c: [number, number, number];
   try { c = parseHex(sc.ground); } catch { return [PAPER, PAPER, PAPER]; }
   if (!c.every((v) => Number.isFinite(v))) return [PAPER, PAPER, PAPER];
   const y = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  if (warm && y >= WHITE_FROM && Math.max(...c) - Math.min(...c) <= (c[0] >= c[1] && c[1] >= c[2] ? CREAM_TINT : WHITE_TINT)) return [...WARM_PAPER];
   return c.map((v) => Math.max(0, Math.min(255, PAPER + 0.25 * (v - y)))) as [number, number, number];
 }
 /** Grunge's keep in a view's pixels. */
@@ -957,8 +966,8 @@ function blank(w: number, h: number): Ctx {
  * steps' scales (the second generation on the photocopy dialect) and the paper. finishBody passes exactly these, so
  * the unit tests read the kernel's inputs here (review R19 M2).
  */
-export function grungeArgs(sc: Scene, v: View): { keep: Keep; terms: Terms<GrungeTerm>; paper: [number, number, number] } {
-  return { keep: keepIn(keepOf(sc), v), terms: grungeTerms(sc), paper: paperOf(sc) };
+export function grungeArgs(sc: Scene, v: View, warm = false): { keep: Keep; terms: Terms<GrungeTerm>; paper: [number, number, number] } {
+  return { keep: keepIn(keepOf(sc), v), terms: grungeTerms(sc), paper: paperOf(sc, warm) };
 }
 
 /** What paintFinished did, for the tools: ms per stage and how many text items the guard put back. */
@@ -979,7 +988,7 @@ export function finishBody(ctx: Ctx, sc: Scene, spec: Spec, t: Time | null, rep:
     chromeCells(sc);
     paint(ctx, sc, t, f === 'grunge' ? { spread: SPREAD * k } : {});
     rep.paint = now() - t0; t0 = now();
-    const ga = f === 'grunge' ? grungeArgs(sc, v) : null, qm = f === 'grunge' ? quietMask(sc, ctx) : null;
+    const ga = f === 'grunge' ? grungeArgs(sc, v, drawsNew(spec, 'paper')) : null, qm = f === 'grunge' ? quietMask(sc, ctx) : null;
     pixels(ctx, (d, V) => (f === 'grain' ? grainKernel(d, V.W, V.H, seed, k, V.top) : grungeKernel(d, V.W, V.H, seed, k, ga!.keep, V.top, ga!.terms, ga!.paper, qm)));
     rep.effect = now() - t0; t0 = now();
     // the title again at part strength, so its edges hold: Clean's own pixels of the title's ink (fill, outline,

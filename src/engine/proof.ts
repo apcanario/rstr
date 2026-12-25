@@ -14,6 +14,7 @@ import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
 import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
 import { DS_NOW } from './parts/shared/destijl-lists';
+import { DRAW_NOW } from './draws';
 import { photoIdsOf, photoOf } from './photo';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
@@ -108,8 +109,8 @@ function pairingPicks(style: StyleId, o: Opts, picks: Pick[]): Pick[] {
   return ids.flatMap((pairing) => picks.map((pk) => ({ ...pk, pairing })));
 }
 
-/** The params of a design that is made now: De Stijl's says that it is drawn the second way (spec 8.14). */
-const drawsNow = (style: StyleId): Spec['params'] => (style === 'destijl' ? { ...DS_NOW } : {});
+/** The params of a design that is made now (`DRAW`, src/engine/draws.ts); De Stijl's says too that it is drawn the second way (spec 8.14). */
+export const drawsNow = (style: StyleId): Spec['params'] => ({ ...DRAW_NOW, ...(style === 'destijl' ? DS_NOW : {}) });
 
 export function* specs(o: Opts = {}): Generator<Spec> {
   const variants = textVariants();

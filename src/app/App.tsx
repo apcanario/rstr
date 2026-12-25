@@ -930,7 +930,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   };
   const textPages = paged([...spec.text.map(textRow), addRow]);
   const modeRow = seg('Light or dark', MODES, spec.mode, (m) => set({ mode: m }), 'data-mode', true);
-  const finishRow = seg('Finish', FINISHES, spec.finish, (f) => set({ finish: f }), 'data-finish');
+  const finishRow = seg('Finish', FINISHES, spec.finish, (f) => commit((s) => markDraws(s, { ...s, finish: f })), 'data-finish');
   const marksRow = <div class="captioned"><L t="Marks" c="cap" />{seg('Marks', MARKS, spec.marks, (m) => set({ marks: m }), 'data-marks')}</div>;
   const rerollBtn = (f: Facet) => <button aria-label={REROLL_LABEL[f]} data-reroll={f} onClick={() => commit((s) => reroll(s, f))}><Icon n="reroll" /><L t={FACET_LABEL[f]} /></button>;
 

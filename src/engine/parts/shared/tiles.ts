@@ -15,6 +15,7 @@ import { mix, rng, shuffle, type Rng } from '../../rng';
 import type { FontRef } from '../../scene';
 import { hasContent, MODULE_MAX, pairsOf, stringOf, type Level, type Modules, type Spec, type TextLayer } from '../../spec';
 import { wrap, inkW } from '../../text';
+import { drawsNew } from '../../draws';
 import { logoOf } from '../../logo';
 import { photosOf } from '../../photo';
 
@@ -173,9 +174,9 @@ export const largest = (cells: Cell[]) => cells.reduce((b, c, i) => (area(c) > a
 
 /**
  * One attempt at a layout's tiling of n tiles on a grid of R rows (spec 8.12), from the stream; null where this
- * attempt cannot make n. `wide`: `columns` merges two neighbour columns into one of 4.
+ * attempt cannot make n. `wide`: `columns` merges two neighbour columns into one of 4. `broad`: a spine of 4 columns too.
  */
-export function tile(layout: TileLayout, n: number, R: number, r: Rng, wide = false): Tiling | null {
+export function tile(layout: TileLayout, n: number, R: number, r: Rng, wide = false, broad = false): Tiling | null {
   const C = TILE_COLS;
   if (n === 1) return { cells: [{ x: 0, y: 0, w: C, h: R }], title: 0 };
   switch (layout) {
@@ -200,7 +201,7 @@ export function tile(layout: TileLayout, n: number, R: number, r: Rng, wide = fa
       return rest ? { cells: [T, ...rest], title: 0 } : null;
     }
     case 'spine': {
-      const tw = r() < 0.5 ? 2 : 3, right = r() < 0.4;
+      const tw = broad ? between(r, 2, 4) : r() < 0.5 ? 2 : 3, right = r() < 0.4;
       const T: Cell = { x: right ? C - tw : 0, y: 0, w: tw, h: R };
       const rest = cutTo([{ x: right ? 0 : tw, y: 0, w: C - tw, h: R }], n - 1, r);
       return rest ? { cells: [T, ...rest], title: 0 } : null;
@@ -320,6 +321,23 @@ export function fits(mod: Mod, L: TextLayer | undefined, I: Rect, k: number, o: 
   return h <= I.h;
 }
 
+/** The least share of its tile's room that a lead title fills in a new design (Pedro, 25 Dec 2026: "Yes, but bigger titles"). */
+export const TITLE_FILL = 0.4;
+/** The same for a spine: a word to a line down the whole page never fills more, and under it the column is too narrow. */
+export const SPINE_FILL = 0.25;
+/** The share of a tile (`all`, in its padding) that a title set in room `I` fills, set as the type part sets it, on the stub measure (9.3: never a face). */
+export function titleFill(L: TextLayer | undefined, I: Rect, all: Rect, k: number, o: { spine?: boolean; kase?: unknown; lead: number }): number {
+  if (!L || I.w <= 0 || I.h <= 0) return 0;
+  const s = titleText(stringOf(L), o.kase).trim(), words = o.spine ? wordsOf(s).map(bare) : null;
+  for (let px = Math.min(I.h / 0.7, I.w * 1.2); px >= TILE_MIN * k; px *= 0.94) {
+    const ls = words ?? wrap(stubMeasure, s, STUB_DISPLAY, px, 0, I.w), mt = ls.map((l) => stubMeasure(l, STUB_DISPLAY, px)), w = Math.max(0, ...mt.map(inkW));
+    if (!mt.length || (!words && ls.length > 4)) continue;
+    const h = mt[0].ascent + (ls.length - 1) * o.lead * px + mt[mt.length - 1].descent;
+    if (w <= I.w && h <= I.h) return (w * h) / (all.w * all.h);
+  }
+  return 1;
+}
+
 /**
  * A figure's geometry at a value size (px at the canvas, default the least, 120 at 1080): the key size, the gap
  * between the two columns, a column's width, the gap above the keys. One function for the need and the type part.
@@ -356,7 +374,7 @@ const memo = new Map<string, TilePlan | null>();
  * form of every palette asks for the same plan.
  */
 export function tilePlan(spec: Spec, W: number, H: number, k: number): TilePlan | null {
-  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.modules ?? null, spec.pick.layout, spec.params['layout.size'] ?? null, spec.params['type.case'] ?? null, photosOf(spec).length, !!logoOf(spec.logo?.id)]);
+  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.modules ?? null, spec.pick.layout, spec.params['layout.size'] ?? null, spec.params['type.case'] ?? null, drawsNew(spec, 'layout'), photosOf(spec).length, !!logoOf(spec.logo?.id)]);
   if (memo.has(key)) return memo.get(key)!;
   const p = makePlan(spec, W, H, k);
   if (memo.size > 4000) memo.clear();
@@ -376,28 +394,34 @@ function makePlan(spec: Spec, W: number, H: number, k: number): TilePlan | null 
   const first: TileLayout = picked ?? (k < 0 ? 'mosaic' : TILE_LAYOUTS[Math.floor(u * TILE_LAYOUTS.length)]);
   const order: TileLayout[] = [first, ...shuffle(rng(mix(spec.seeds.layout, 0x7200 + Math.max(0, k))), TILE_LAYOUTS.filter((l) => l !== first))];
   const sizeSet = spec.params['layout.size'];
-  const size: 'small' | 'normal' = sizeSet === 'small' || sizeSet === 'normal' ? sizeSet : us < 0.25 ? 'small' : 'normal';
+  const size: 'small' | 'normal' = sizeSet === 'small' || sizeSet === 'normal' ? sizeSet : us < 0.25 && !drawsNew(spec, 'layout') ? 'small' : 'normal';
   const lead = 0.88 + 0.07 * ulead;
   const layer = (m: Mod) => spec.text.find((l) => l.id === m.lid);
   const kase = spec.params['type.case'];
   // each layout's best attempt (the first that gives every text module its need, else the one that misses least)
-  const tryLayout = (L: TileLayout): { plan: TilePlan; w: number } | null => {
-    let best: { plan: TilePlan; w: number } | null = null;
+  // a new design's lead title fills its tile too (`TITLE_FILL`): of the attempts that give each text module its need, the
+  // first where it does, else the one where it fills most
+  const now = drawsNew(spec, 'layout'), full = (x: Tried) => !now || x.fill >= (x.plan.layout === 'spine' ? SPINE_FILL : TITLE_FILL);
+  type Tried = { plan: TilePlan; w: number; fill: number };
+  const tryLayout = (L: TileLayout): Tried | null => {
+    let best: Tried | null = null;
     for (let a = 0; a < ATTEMPTS; a++) {
       const r = rng(mix(mix(spec.seeds.layout, 0x7300 + Math.max(-1, k) * 131), a * 17 + TILE_LAYOUTS.indexOf(L)));
-      const t = tile(L, n, R, r, L === 'columns' && a >= ATTEMPTS / 3);
+      const t = tile(L, n, R, r, L === 'columns' && a >= ATTEMPTS / 3, now);
       if (!t || !validTiling(t, n, R)) continue;
       const got = assign(t, mods, (c) => innerOf(cellRect(c, G, R), pad, story), (m, I) => fits(m, layer(m), I, kk, { spine: L === 'spine' && !!m.lead, kase }), r);
       const w = got.misses.reduce((s, m) => s + missWeight(m), 0);
-      if (!best || w < best.w) {
+      const at = now ? got.at.findIndex((m) => m.lead && m.kind === 'title') : -1;
+      const fill = at < 0 ? 1 : titleFill(layer(got.at[at]), innerOf(cellRect(t.cells[at], G, R), pad, story), innerOf(cellRect(t.cells[at], G, R), pad, false), kk, { spine: L === 'spine', kase, lead });
+      if (!best || w < best.w || (w === best.w && !full(best) && fill > best.fill)) {
         const sr = rng(mix(spec.seeds.layout, 0x7400 + Math.max(0, k)));
-        best = { w, plan: {
+        best = { w, fill, plan: {
           layout: L, counts, rows: R, grid: G, pad, size, lead,
           tiles: t.cells.map((c, i) => { const rr = cellRect(c, G, R); return { r: rr, cell: c, mod: got.at[i], inner: innerOf(rr, pad, story), ...(got.at[i].kind === 'photo' ? { scale: 1 + 0.6 * sr() } : {}) }; }),
           misses: got.misses.map((m) => m.lid!).filter(Boolean),
         } };
       }
-      if (w === 0) break;
+      if (w === 0 && full(best)) break;
     }
     return best;
   };
@@ -405,11 +429,11 @@ function makePlan(spec: Spec, W: number, H: number, k: number): TilePlan | null 
   // else one of those that can, chosen by the stream, so the layouts that can share the draws evenly; else the one
   // that misses least
   const own = tryLayout(first);
-  if (own && (own.w === 0 || picked)) return own.plan;
-  const rest = order.slice(1).map((L) => tryLayout(L)).filter((x): x is { plan: TilePlan; w: number } => !!x);
-  const clean = rest.filter((x) => x.w === 0);
+  if (own && ((own.w === 0 && full(own)) || picked)) return own.plan;
+  const rest = order.slice(1).map((L) => tryLayout(L)).filter((x): x is Tried => !!x);
+  const clean = rest.filter((x) => x.w === 0 && full(x));
   if (clean.length) return clean[Math.floor(rng(mix(spec.seeds.layout, 0x7600 + Math.max(0, k)))() * clean.length)].plan;
-  const best = [own, ...rest].filter((x): x is { plan: TilePlan; w: number } => !!x).sort((x, y) => x.w - y.w)[0]?.plan ?? null;
+  const best = [own, ...rest].filter((x): x is Tried => !!x).sort((x, y) => x.w - y.w || (now ? y.fill - x.fill : 0))[0]?.plan ?? null;
   if (best) return best;
   // no layout made the tiles in its attempts: bands of up to three tiles, the first band with fewest (a mosaic that
   // always tiles, so the fallback always draws)
