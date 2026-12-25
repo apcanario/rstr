@@ -1,5 +1,5 @@
 """Shared bits for the tools: serve dist/ and open it in headless Chrome."""
-import functools, http.server, os, socketserver, threading, time
+import functools, hashlib, http.server, json, os, shutil, socketserver, subprocess, sys, tempfile, threading, time
 from contextlib import contextmanager
 from playwright.sync_api import sync_playwright
 
@@ -145,3 +145,112 @@ def open_app(b, url, w=412, h=915, scale=2.625, query='', ctx=None, mood=False):
 def idle(pg):
     """Wait until the stage has drawn the current spec (after any wait for fonts)."""
     return pg.evaluate('(ms) => window.__rstr.idle(ms)', HANG)
+
+
+# ---- one smoke part on all cores ----
+# One smoke part on all cores. `copies` starts the part some times side by side, each copy with a browser of its own; every copy
+# walks the same way through the part and does only the sections that it claims first (`mine`). So each section runs once, whichever
+# copy is free takes the next one, and a section begins on a page that no other one has touched.
+#
+# What keeps it honest: a copy that fails or dies makes the part red; a name asked for twice in one copy is an error (the second
+# section would never run); all copies have to ask for the same names, and each name has to be claimed. A floor over the whole part ("at
+# least one design had ...") is `at_least`: the copies write their counts and the sum is held to the floor. Outside a copy, `mine` is
+# always true and `at_least` looks at once, as a run on one page does.
+CLAIMS = os.environ.get('RSTR_SMOKE_CLAIMS')
+asked, floors, took = [], [], []   # took: [section, the clock when it began, its seconds]
+
+
+def ends():
+    if took and took[-1][2] is None:
+        took[-1][2] = time.time() - took[-1][1]
+
+
+def mine(name):
+    """Whether this copy does the section `name`."""
+    if name in asked:
+        raise SystemExit(f'claims: the name {name!r} is asked for twice')
+    asked.append(name)
+    if not CLAIMS:
+        return True
+    ends()
+    try:
+        os.close(os.open(os.path.join(CLAIMS, 'claim-' + hashlib.sha1(name.encode()).hexdigest()), os.O_CREAT | os.O_EXCL))
+        took.append([name, time.time(), None])
+        return True
+    except FileExistsError:
+        return False
+
+
+def at_least(name, n, least, message, fail):
+    """A floor over the part: `n` of this copy, `least` of all copies together."""
+    if CLAIMS:
+        floors.append([name, n, least, message])
+    elif n < least:
+        fail(f'{message} ({n}, at least {least})')
+
+
+def done():
+    """The last thing that a copy does, after its last section."""
+    if CLAIMS:
+        ends()
+        with open(os.path.join(CLAIMS, f'done-{os.getpid()}'), 'w') as f:
+            json.dump({'asked': asked, 'floors': floors, 'took': took}, f)
+
+
+def judge(dir_, codes):
+    """What is wrong with a run of copies: a list of sentences, empty when each section ran and every floor holds."""
+    names = os.listdir(dir_)
+    said = [json.load(open(os.path.join(dir_, n))) for n in names if n.startswith('done-')]
+    bad = [f'copy {i + 1} ended with {c}' for i, c in enumerate(codes) if c]
+    if len(said) != len(codes):
+        bad.append(f'{len(said)} of {len(codes)} copies came to their end')
+    if any(s['asked'] != said[0]['asked'] for s in said):
+        bad.append('the copies did not walk the same way: ' + ', '.join(sorted(set.union(*[set(s['asked']) for s in said]) - set.intersection(*[set(s['asked']) for s in said]))[:8]))
+    claimed = {n[6:] for n in names if n.startswith('claim-')}
+    left = [n for n in (said[0]['asked'] if said else []) if hashlib.sha1(n.encode()).hexdigest() not in claimed]
+    if left or not claimed:
+        bad.append(f'sections that nobody did: {left[:8] or "all"}')
+    total = {}
+    for s in said:
+        for name, n, least, message in s['floors']:
+            total[name] = (total.get(name, (0,))[0] + n, least, message)
+    return bad + [f'{message} ({n}, at least {least})' for n, least, message in total.values() if n < least]
+
+
+def prove_judge():
+    """Planted faults, before each run: `judge` has to be content with a good run and to find each bad one."""
+    good = [{'asked': ['a', 'b'], 'floors': [['f', 1, 2, 'few']]}, {'asked': ['a', 'b'], 'floors': [['f', 1, 2, 'few']]}]
+    for name, said, claimed, codes in [
+            ('good', good, 'ab', [0, 0]), ('a copy failed', good, 'ab', [0, 1]), ('a copy did not end', good[:1], 'ab', [0, 0]), ('a section nobody did', good, 'a', [0, 0]),
+            ('another way through', [good[0], {**good[1], 'asked': ['a']}], 'ab', [0, 0]), ('under a floor', [good[0], {**good[1], 'floors': [['f', 0, 2, 'few']]}], 'ab', [0, 0]),
+            ('nothing was done', [{'asked': [], 'floors': []}] * 2, '', [0, 0])]:
+        dir_ = tempfile.mkdtemp(prefix='rstr-judge-')
+        for i, s in enumerate(said):
+            json.dump(s, open(os.path.join(dir_, f'done-{i}'), 'w'))
+        for c in claimed:
+            open(os.path.join(dir_, 'claim-' + hashlib.sha1(c.encode()).hexdigest()), 'w').close()
+        found = judge(dir_, codes)
+        shutil.rmtree(dir_)
+        if bool(found) == (name == 'good'):
+            raise SystemExit(f'the judge of the copies is wrong about "{name}": {found}')
+
+
+def copies(n, args):
+    """Run `args` n times side by side and print what each says. Returns what is wrong."""
+    prove_judge()
+    dir_, t0 = tempfile.mkdtemp(prefix='rstr-claims-'), time.time()
+    try:
+        outs = [open(os.path.join(dir_, f'out-{i}'), 'w+') for i in range(n)]
+        ps = [subprocess.Popen([sys.executable, *args], env={**os.environ, 'RSTR_SMOKE_CLAIMS': dir_}, stdout=o, stderr=subprocess.STDOUT) for o in outs]
+        codes = [p.wait() for p in ps]
+        for i, o in enumerate(outs):
+            o.seek(0)
+            print(f'---- copy {i + 1} of {n}\n{o.read().rstrip()}')
+            o.close()
+        bad = judge(dir_, codes)
+        long = sorted((t for x in os.listdir(dir_) if x.startswith('done-') for t in json.load(open(os.path.join(dir_, x)))['took']), key=lambda t: -t[2])
+        print('---- the longest (s, begun at): ' + ', '.join(f'{name} {s:.0f} ({at - t0:.0f})' for name, at, s in long[:14]))
+        print(f'---- {len([x for x in os.listdir(dir_) if x.startswith("claim-")])} sections in {n} copies, {time.time() - t0:.0f} s')
+        return bad
+    finally:
+        shutil.rmtree(dir_, ignore_errors=True)

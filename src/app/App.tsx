@@ -32,10 +32,11 @@ import { isTap } from './gesture';
 import { Ahead, type Want } from '../ahead';
 import { keepFocus } from './keepfocus';
 import { designId, startWith, stepUnder, sumOf, TAB_KEY } from './start';
+import { needed, sayNeeds } from './needs';
 import { alone, designOpen, sayDesign } from './tabs';
-import { threePairs, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
-import { addPhoto, ensurePhoto, prune } from '../photos';
-import { addLogo, ensureLogo, pruneLogos } from '../logos';
+import { threePairs, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedLogoIds, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
+import { addPhoto, ensurePhoto, prune, storedIds } from '../photos';
+import { addLogo, ensureLogo, pruneLogos, storedLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
 import { drawnPhotoIdsOf, PHOTO_MAX, photoOf, photosOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
@@ -622,6 +623,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   useEffect(() => { if (loaded) draw(spec); }, [spec, loaded, ownAt]);
 
   useEffect(() => sayDesign(designId(spec)), [spec]);
+  // the pictures of this tab are named where the clean-up of another tab can read it
+  useEffect(() => { const all = [doc.spec, ...doc.back]; sayNeeds([...usedPhotoIds(all), ...usedLogoIds(all)]); }, [doc]);
   // autosave: the design, Back steps, Kept, locks and the Simple/Advanced switch (spec 10.1)
   // Read again before each write: what another tab kept meanwhile is joined, not written over (item 143)
   const joined = useRef<{ kept: Spec[]; rest: unknown[] } | null>(null);
@@ -706,10 +709,13 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       // and what is stored: the design and the steps of a tab that was closed a moment ago
       let all = [doc.spec, ...doc.back, ...kept];
       try { const r = restore(localStorage.getItem(STORE_KEY), () => doc.spec); all = [...all, r.spec, ...r.back, ...r.kept]; } catch { /* blocked: there is no other */ }
-      // every photo of each (R39: a Tiles design's further photos too, kept through a style change)
-      prune(usedPhotoIds(all)).catch(() => undefined);
-      // and logos (spec 8.10), the same way
-      pruneLogos(new Set(all.map((s) => s.logo?.id).filter((x): x is string => !!x))).catch(() => undefined);
+      // every photo of each (R39: a Tiles design's further photos too, kept through a style change), and logos (spec 8.10) the same way
+      const photos = usedPhotoIds(all), logos = usedLogoIds(all);
+      // and what a tab needs that the phone put away: its design is in no storage that this one can read (item 154)
+      let others: Set<string>;
+      try { others = await needed(async () => [...await storedIds(), ...await storedLogos()].filter((id) => !photos.has(id) && !logos.has(id))); } catch { return; /* blocked: nothing is cleared unless it is sure */ }
+      prune(new Set([...photos, ...others])).catch(() => undefined);
+      pruneLogos(new Set([...logos, ...others])).catch(() => undefined);
     }, 3000);
     return () => clearTimeout(t);
   }, [doc, kept, loaded]);

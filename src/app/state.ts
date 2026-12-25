@@ -227,6 +227,8 @@ export function removePhotoSlot(s: Spec, k: number): Spec {
 }
 /** Every photo id the designs name (spec 8.9): what the phone keeps; Kept's prune deletes the rest (R39: every photo). */
 export const usedPhotoIds = (specs: readonly Spec[]): Set<string> => new Set(specs.flatMap((x) => photoIdsOf(x)));
+/** Every logo id the designs name (spec 8.10). */
+export const usedLogoIds = (specs: readonly Spec[]): Set<string> => new Set(specs.map((x) => x.logo?.id).filter((x): x is string => !!x));
 
 /**
  * New crop (spec 10.2 Photo): a new crop seed for the photo alone; its role stays, and a scale or offset set by hand
