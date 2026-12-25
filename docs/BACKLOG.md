@@ -963,23 +963,11 @@ Notes:
 
 Section: Bundle 19: mix. What to read first: `backlog/README.md`, the same heading.
 
-### 006-b4-the-first-nightly-run-and-the-limits-of-the-r · B4: the first nightly run and the limits of the row gate (S)
-
-**B4.** 22 Dec 2026, found by step B4 (engineering; the first chat that sees a nightly run takes it). (1) `full-nightly.yml` and the changed `pages.yml` have not run: a schedule starts only from `main`. After the merge look at the first nightly: every part's seconds against its limit (300 minutes a part, GitHub stops a job at 6 hours), and whether it is green. (2) What only the nightly sees: a fault that shows on a seed past the small counts, and every share. A row can therefore land with one; the next chat starts from the issue `Full run failed` (RUN 1). (3) A change of `package-lock.json`, `tsconfig.json` or the vite config runs all 17 parts at small, about 28 minutes of parts after 3 of unit tests on 4 cores: over ten minutes on purpose. (4) A change of `tools/smoke.py` or `tools/common.py` runs part `e1` only; the chat that changes the check of another part runs that part too (RUN 1). (5) The `app` part is the slowest at small (389 s) because it is one page tapped in order; splitting it in two parts would halve the check of a style change.
-
-Section: Carried
-
-23 Dec 2026: the first nightly ran on `main` (bb9ec0c) and every job passed, 70 minutes from the first to the last; `pages.yml` has deployed since. Still open: the seconds of each part against the limit in `docs/PROCESS.md`.
-
 ### 041-r20-from-bundle-15-brutalist-pages-with-two-mark · R20 (from bundle 15): Brutalist pages with two marks in place of three (M)
 
 **R20 (from bundle 15).** 21 Dec 2026, found by the bundle 15 fixer while it applied review bundle 15 M1 (engineering; no open row holds it, so the next row that touches the marks takes it). The marks runs of `tests/r20.test.ts` read seed sets 0 to 199. On the stub, with the third round in, a search past them found Brutalist designs with two free marks: seed sets 0 to 1999 at light and full, unpinned and Heavy, every format, light and dark (64000 designs): 50 (light unpinned 6, light Heavy 18, full unpinned 8, full Heavy 18; seed sets 245, 819, 875, 962, 1317, 1372, 1487, 1596); light only, seed sets 2000 to 7999 (96000 designs): 80 (seed sets 2163, 2254, 2381, 2513, 2800, 3640, 3745, 5397, 6282, 6296, 6489, 7000 (A), 7105, 7647, 7805); a spot check also gave two at full on seed set 7000, 3:4, unpinned and Heavy. Every one is a quarter turn, mostly 3:4 and A. So R20's Done-when line 2 ("every Brutalist design gets three marks or the test names why not") holds over the 200 seed sets the tests and smoke `e2` read, not over every seed. With the real fonts these seeds were not run. Fix: find why a quarter-turned Brutalist page leaves no spot for a third kind (or let the test name why), then widen the runs or pin these seeds.
 
 Section: Carried
-
-### 138-the-weights-of-a-variable-font-of-a-person-s-own · The weights of a variable font of a person's own (from RSTR-FONTS) (M)
-
-RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6.1). The reader finds the axis already. Other axes need a control each and are not in this item.
 
 ### 142-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 3 (from RSTR-2) (M)
 
@@ -1001,6 +989,10 @@ The limit is Pedro's, as the conductor gives it on 25 Dec 2026, for every app; t
 - **RSTR-5** (pull request 28, 25 Dec): 7 min 1 s for every test on six machines, from 9 min 36 s. What is left are lines in guarded files: new `[split.seconds]` give eight machines and about 4 min 47 s by the times of that run. The exact lines and what is not tried: `docs/plans/rstr-5/README.md`, last part.
 
 The new `[split.seconds]` are in `.agent/gate.toml` since 25 December 2026, on Pedro's yes. The two other guarded points of `docs/plans/rstr-5/README.md` (three lines of `[unit.map]`, `--with-deps` in `pages.yml`) are not in it. A change of that file alone starts no test, so the minutes on GitHub are not measured yet: read them in the next pull request that changes the app.
+
+### 155-a-planted-fault-of-the-fonts-proof-is-not-always · A planted fault of the fonts proof is not always found: a font goes while a print file is made (from RSTR-6) (S)
+
+Found on 25 Dec 2026, older than RSTR-6. The case takes a font away while a print file is made. With the planted fault it was not found in 1 run of the whole list on the branch and in 1 of 3 runs on main (c8692a9); alone on the branch it was found in 3 of 3. The case runs on the real clock, so the file can be ready before the font goes. The case without the fault is right each time.
 
 ## Inbox
 
@@ -1089,6 +1081,10 @@ Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat
 Paste: Show me proposal 1 of docs/plans/rstr-2/README.md, with its picture if it has one. Then ask me the question of its backlog item.
 You see: The proposal in the chat, then the question.
 Minutes: 2
+
+### 138-the-weights-of-a-variable-font-of-a-person-s-own · The weights of a variable font of a person's own (from RSTR-FONTS) (M · closed 2026-12-25)
+
+RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6.1). The reader finds the axis already. Other axes need a control each and are not in this item.
 
 ### 137-the-seven-faults-of-the-page-that-the-front-proo · The seven faults of the page that the front proof names (from RSTR-1) (S · closed 2026-12-24)
 
@@ -1566,3 +1562,11 @@ Minutes: 15
 Closed 22 Dec 2026 by step P12, with the output. `python3 tools/fetch_fonts.py --check` against the css2 API: exit 0, "114 families, 322 faces, 0 problems" (`Big Shoulders Display` ok). css2 gives Archivo at `font-stretch: 125%`. The smoke part `fonts` on GitHub Actions (check `gate` of pull request 2, run 51087385950), where Google's servers are reachable: "fonts (Google Fonts): sw-inter used once, then the font hosts cut: drawn with its own fonts from the service worker cache"; passed, nothing skipped. `npm run sheet` was not run.
 
 Section: Carried
+
+### 006-b4-the-first-nightly-run-and-the-limits-of-the-r · B4: the first nightly run and the limits of the row gate (S · closed 2026-12-25)
+
+**B4.** 22 Dec 2026, found by step B4 (engineering; the first chat that sees a nightly run takes it). (1) `full-nightly.yml` and the changed `pages.yml` have not run: a schedule starts only from `main`. After the merge look at the first nightly: every part's seconds against its limit (300 minutes a part, GitHub stops a job at 6 hours), and whether it is green. (2) What only the nightly sees: a fault that shows on a seed past the small counts, and every share. A row can therefore land with one; the next chat starts from the issue `Full run failed` (RUN 1). (3) A change of `package-lock.json`, `tsconfig.json` or the vite config runs all 17 parts at small, about 28 minutes of parts after 3 of unit tests on 4 cores: over ten minutes on purpose. (4) A change of `tools/smoke.py` or `tools/common.py` runs part `e1` only; the chat that changes the check of another part runs that part too (RUN 1). (5) The `app` part is the slowest at small (389 s) because it is one page tapped in order; splitting it in two parts would halve the check of a style change.
+
+Section: Carried
+
+23 Dec 2026: the first nightly ran on `main` (bb9ec0c) and every job passed, 70 minutes from the first to the last; `pages.yml` has deployed since. Still open: the seconds of each part against the limit in `docs/PROCESS.md`.

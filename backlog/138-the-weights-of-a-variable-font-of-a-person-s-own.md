@@ -2,7 +2,7 @@
 id: 138-the-weights-of-a-variable-font-of-a-person-s-own
 type: code
 size: M
-state: ready
+state: done
 blocked_by: []
 touches: src/own/, src/ownfonts.ts, src/data/pairings.ts, src/engine/parts/type/
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: a variable font offers the weights of its axis, the title weight control works in each style for it, node tests/front/own.mjs and npm run gate pass
 claim:
+closed: 2026-12-25
 ---
 
 # The weights of a variable font of a person's own (from RSTR-FONTS)

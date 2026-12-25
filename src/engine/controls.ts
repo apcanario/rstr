@@ -8,7 +8,7 @@
  * Nothing here draws or chooses at random; reading and writing a control are pure functions of the spec.
  */
 import { leadsOf } from './spec';
-import { pairingOf, pairingsOf } from '../data/pairings';
+import { pairingOf, pairingsOf, weightsOffered } from '../data/pairings';
 import { ownName } from '../data/own';
 import type { Form } from '../data/palettes';
 import { GRAPHICS } from './graphics';
@@ -209,6 +209,30 @@ export function cutControls(q: ControlQuery, list: readonly string[], cuts: read
 export function withDrawn(c: Choice, v: Value | undefined): Choice {
   return v !== undefined && v !== null && c.options.some((o) => o.v === v) ? { ...c, drawn: v } : c;
 }
+/**
+ * The title weight (spec 10.3 Type, R21): every weight the display family of the pairing drawn offers, as a stepper
+ * showing the weight drawn. Picking one asks the app for that face (spec 6: fetched with the 4 s wait).
+ */
+export function weightControl(q: ControlQuery): Choice | null {
+  const own = ownPicked(q.spec), p = own ?? pairingOf(q.spec.style, q.scene.pairing), ws = p ? weightsOffered(p.display.family) : [];
+  if (!p || ws.length < 2) return null;
+  const title = titleIn(q.scene, own ? p.display.family : undefined);
+  // a font too wide at this weight gave way to the default (6.1): the weight set is shown, and none as drawn
+  const drawn = own && q.scene.pairing !== own.id ? undefined : title?.font.weight ?? p.display.weight;
+  return withDrawn(paramChoice('type.weight', 'Weight', ws, (v) => String(v)), drawn);
+}
+/** The person's own family that the design asks for (6.1), where it is on this phone. */
+const ownPicked = (s: Spec) => (ownName(s.pick.pairing) ? pairingOf(s.style, s.pick.pairing) : undefined);
+/**
+ * The same in a style that has no weight control of its own: for a person's own family alone (6.1), where it draws a word
+ * of the title, or would if it fitted: another weight can bring it back.
+ */
+export const ownWeightControl = (q: ControlQuery): Choice | null => {
+  const own = ownPicked(q.spec);
+  return own && titleIn(q.scene, q.scene.pairing === own.id ? own.display.family : undefined) ? weightControl(q) : null;
+};
+/** The first piece of the title, or the first one in a family. */
+const titleIn = (sc: Scene, family?: string) => sc.items.find((i) => i.kind === 'text' && i.slot === 'title' && (!family || i.font.family === family)) as Extract<Scene['items'][number], { kind: 'text' }> | undefined;
 /** How the type part scales its title's start size (1: the style's own; every later candidate tries smaller from it). */
 export const TYPE_CAP = { min: 0.6, max: 1 };
 export const capControl = (): Ranged => ({ kind: 'range', id: 'type.cap', label: 'Size cap', where: { at: 'params', key: 'type.cap' }, facet: 'type', min: TYPE_CAP.min, max: TYPE_CAP.max, step: 0.05, shown: 1 });

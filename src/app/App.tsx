@@ -10,7 +10,7 @@ import { varietyKey } from '../engine/proof';
 import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
 import { defaultPairing, facesOf, pairingOf } from '../data/pairings';
-import { fontFiles, ownFamilies, ownFamily, ownId, ownName, shortName, type OwnFamily } from '../data/own';
+import { fontFiles, hasAxis, ownFamilies, ownFamily, ownId, ownName, shortName, type OwnFamily } from '../data/own';
 import { addFonts, brotliWords, holdOwnFonts, onOwnChange, removeFont } from '../ownfonts';
 import { missingOf, missingWords } from '../own/missing';
 import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
@@ -1322,7 +1322,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     setFontGoes((l) => l.filter((x) => x !== name));
     setFontSaid(gone ? null : { t: `The phone did not remove ${name}`, warn: true });
   };
-  const weightsOf = (F: OwnFamily) => (F.faces.length > 5 ? `${F.faces.length} fonts, ${F.faces[0].weight} to ${F.faces[F.faces.length - 1].weight}` : F.faces.map((f) => `${f.weight}${f.italic ? ' italic' : ''}${f.variable ? ' of a variable font' : ''}`).join(', ')) + (F.faces.some((f) => f.visit) ? ', until you close rstr' : '');
+  const weightsOf = (F: OwnFamily) => (F.files.length > 5 ? `${F.files.length} fonts, ${F.faces[0].weight} to ${F.faces[F.faces.length - 1].weight}` : F.files.map((f) => `${hasAxis(f) ? f.axis!.join(' to ') : f.weight}${f.italic ? ' italic' : ''}${f.variable ? ' of a variable font' : ''}`).join(', ')) + (F.files.some((f) => f.visit) ? ', until you close rstr' : '');
   const fontRows = [
     <div class="captioned" key="font-add" data-row="font-add"><L t="Fonts" c="cap" />
       <div class="said" role="status"><L t={fontSaid?.t ?? 'Yours, kept on this phone only'} c={fontSaid?.warn ? 'hint warn' : 'hint'} /></div>

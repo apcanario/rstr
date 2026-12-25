@@ -62,11 +62,14 @@ export const weightsOffered = (family: string): number[] => {
 
 /**
  * The pairing with its title set in weight w (spec 10.3, `type.weight`), where its display family offers w; else the
- * pairing as it is. Same id: it is the same pairing, drawn at another weight, so its other faces are its own.
+ * pairing as it is. Same id: it is the same pairing, drawn at another weight, so its other faces are its own. A person's
+ * family (6.1) draws every word of a title that is in it at w: the photocopy's second face and the bold of Raw too.
  */
 export function withWeight(p: Pairing, w: unknown): Pairing {
-  if (typeof w !== 'number' || w === p.display.weight || !weightsOffered(p.display.family).includes(w)) return p;
-  return { ...p, name: `${p.name} ${w}`, display: { ...p.display, weight: w } };
+  const mine = isOwnCss(p.display.family);
+  if (typeof w !== 'number' || (w === p.display.weight && !mine) || !weightsOffered(p.display.family).includes(w)) return p;
+  const display = { ...p.display, weight: w };
+  return { ...p, name: `${p.name} ${w}`, display, ...(mine && p.heavy ? { heavy: display } : {}), ...(mine && p.plain ? { plainBold: display } : {}) };
 }
 
 export const PAIRINGS: Record<StyleId, Pairing[]> = Object.fromEntries(

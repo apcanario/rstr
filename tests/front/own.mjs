@@ -12,7 +12,7 @@ import { D, design, T } from './states.mjs';
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const only = opt('--only')?.split(','), shots = opt('--shots'), planting = args[0] === 'plant';
 const DIR = join(ROOT, 'tests/fixtures/own'), bytes = n => readFileSync(join(DIR, n)), file = (name, buffer) => ({ name, mimeType: '', buffer });
-const P = Object.fromEntries(['proof-regular.ttf', 'proof-bold.otf', 'proof-italic.woff', 'proof-extrabold.woff2', 'proof-variable.ttf', 'proof-same-name.ttf', 'proof-no-kerning.ttf'].map(n => [n.replace(/^proof-|\.\w+$/g, ''), file(n, bytes(n))]));
+const P = Object.fromEntries(['proof-regular.ttf', 'proof-bold.otf', 'proof-italic.woff', 'proof-extrabold.woff2', 'proof-variable.ttf', 'proof-variable.woff2', 'proof-same-name.ttf', 'proof-no-kerning.ttf'].map(n => [n.replace(/^proof-|\.\w+$/g, '') + (n === 'proof-variable.woff2' ? '2' : ''), file(n, bytes(n))]));
 const FOUR = [P.regular, P.bold, P.italic, P.extrabold], OWN = 'own:Proof Sans';
 const words = (title, more = {}) => design(5, { text: [{ id: 'a', level: 'headline', v: title, on: true, pos: null }], ...more });
 const adv = (spec = words('Slow water'), more = {}) => ({ saved: { spec, advanced: true }, ...more });
@@ -51,6 +51,10 @@ const SUMS = async () => Promise.all(window.__files.splice(0).map(async f => [f.
 const toRow = async (p, s) => { await p.click(D('tab', 'type')); for (let i = 0; i < 12; i++) { if (await p.$(s)) return; await p.click('.chips .step, .chips [aria-pressed=false]'); await frame(p); } throw new Error(`no row ${s}`); };
 /** Add files and wait until the row of the family lists these weights and the poster draws it. */
 const give = async (p, files, weights) => { await toRow(p, '[data-row=font-add]'); await p.setInputFiles('[data-testid=font-input]', files); await p.waitForFunction(() => (window.__rstr.drawn()?.pairing ?? '').startsWith('own:')); await toRow(p, '[data-own]'); await p.waitForFunction(w => document.querySelector('[data-own] .weights')?.dataset.fit === w, weights); };
+
+// the next version of the drawing: each letter is wider
+const next = Buffer.from(P.regular.buffer); for (let i = 0; i < next.readUInt16BE(4); i++) { const at = 12 + 16 * i; if (next.toString('latin1', at, at + 4) === 'hmtx') for (let k = next.readUInt32BE(at + 8), end = k + next.readUInt32BE(at + 12); k + 4 <= end; k += 4) next.writeUInt16BE(next.readUInt16BE(k) + 150, k); }
+const WIDE = file('next.ttf', next);
 
 const CASES = [
   { name: 'four files are one family with its weights', ...adv(), go: async h => {
@@ -148,12 +152,36 @@ const CASES = [
   { name: 'shuffle and New type', ...adv(), go: async h => {
     const run = async n => { let k = 0; for (let i = 0; i < n; i++) { await h.a.tap(T('shuffle')); await h.a.run(20); if (await h.pick()) k++; } return k; }; h.is('with no font of theirs', await run(12), 0); await h.add([P.regular]); const k = await run(30); h.ok(`${k} of 30 shuffles took it`, k >= 3 && k <= 20);
     await h.a.load(words('Slow water', { pick: { pairing: OWN } })); await h.a.tap(D('lock', 'type')); h.is('Type locked', await run(6), 6); } },
-  { name: 'a new version of a file, and a variable font', ...adv(), go: async h => {
+  { name: 'a new version of a file', ...adv(), go: async h => {
     await h.add([P.regular]); const was = await h.stage(); await h.add([P.regular], 500); h.is('the same file again', [await h.stage(), await h.said()], [was, 'Yours, kept on this phone only']);
-    // the next version of the drawing: each letter is wider
-    const next = Buffer.from(P.regular.buffer); for (let i = 0; i < next.readUInt16BE(4); i++) { const at = 12 + 16 * i; if (next.toString('latin1', at, at + 4) === 'hmtx') for (let k = next.readUInt32BE(at + 8), end = k + next.readUInt32BE(at + 12); k + 4 <= end; k += 4) next.writeUInt16BE(next.readUInt16BE(k) + 150, k); }
-    await h.add([file('next.ttf', next)]); h.is('it says so', await h.said(), 'Proof Sans 400 replaced'); h.ok('the poster is as before', was !== await h.stage()); h.is('one file in the page', (await h.css()).length, 1);
-    await h.add([P.variable]); await h.find('[data-own="Proof Flex"]'); h.is('its default alone', await h.text('[data-own="Proof Flex"] .seg'), ['Proof Flex 800 of a variable font']); h.is('drawn at it', [(await h.scene()).title.weight, (await h.scene()).bad], [800, 0]); } },
+    await h.add([WIDE]); h.is('it says so', await h.said(), 'Proof Sans 400 replaced'); h.ok('the poster is as before', was !== await h.stage()); h.is('one file in the page', (await h.css()).length, 1); } },
+  { name: 'a variable font has the weights of its axis', ...adv(), go: async h => {
+    await h.add([P.variable]); await h.find('[data-own="Proof Flex"]'); h.is('its row', await h.text('[data-own="Proof Flex"] .seg'), ['Proof Flex 200 to 800 of a variable font']);
+    h.is('one font in the page, for each weight', await h.css(), ['200 800 normal loaded']); const FLEX = 'own:Proof Flex';
+    for (const style of ['swiss', 'brutal', 'pomo', 'vapor', 'tiles', 'bauhaus']) {
+      const seen = new Set();
+      for (const w of [200, 300, 400, 500, 600, 700, 800]) { await h.a.load(words('Slow water', { style, pick: { pairing: FLEX }, params: { 'type.weight': w } })); const s = await h.scene(); h.is(`${style} ${w}`, [s.pairing, s.title.weight, s.bad, await h.note()], [FLEX, w, 0, '']); seen.add(await h.stage()); }
+      h.is(`${style}: posters that differ`, seen.size, 7);
+      // the control, as a hand uses it
+      await h.a.load(words('Slow water', { style, pick: { pairing: FLEX }, params: { 'type.weight': 400 } })); await h.a.tap(D('tab', 'type')); await h.a.run(300);
+      for (let i = 0; i < 5 && !(await h.has('[data-ctl-next="type.weight"]')); i++) { await h.a.tap('.chips .step, .chips [aria-pressed=false]'); await h.a.run(100); }
+      await h.a.tap('[data-ctl-next="type.weight"]'); await h.a.run(800); h.is(`${style}: one step heavier`, [await h.page.evaluate(() => window.__rstr.spec().params['type.weight']), (await h.scene()).title.weight], [500, 500]); await h.picture(`own-weight-${style}`);
+    }
+    // the letters are as wide as the axis makes them, and no weight is faked
+    h.is('the width of a word grows with each weight', await h.page.evaluate(() => { const f = [...document.fonts].find(x => /rstr-own/.test(x.family)).family, c = document.createElement('canvas').getContext('2d'), at = w => { c.font = `${w} 200px ${JSON.stringify(f.replace(/"/g, ''))}`; return c.measureText('Slow water').width; }, l = [200, 300, 400, 500, 600, 700, 800].map(at); return l.every((x, i) => !i || x > l[i - 1]) || l; }), true);
+    const f = await h.export(), was = await h.stage(); await h.a.reload(); await h.a.run(1000); h.is('after a new start: the poster and the file', [await h.stage(), await h.export()], [was, f]); } },
+  { name: 'a variable font beside files of its family', ...adv(), go: async h => {
+    // the same font under the name of the other files, and a 400 that is drawn wider than its own
+    const flex = Buffer.from(P.variable.buffer), from = Buffer.from('Proof Flex', 'utf16le').swap16(), to = Buffer.from('Proof Sans', 'utf16le').swap16(); for (let i = flex.indexOf(from); i >= 0; i = flex.indexOf(from, i)) to.copy(flex, i);
+    const at = async w => { await h.a.load(words('Slow water', { pick: { pairing: OWN }, params: { 'type.weight': w } })); await h.a.run(500); return [(await h.scene()).title.weight, await h.stage()]; };
+    await h.add([WIDE, P.bold, P.extrabold]); const alone = [await at(400), await at(700), await at(800)]; await h.add([file('flex.ttf', flex)]);
+    await h.find('[data-own]'); h.is('its row', await h.text('[data-own] .seg'), ['Proof Sans 400, 700, 800, 200 to 800 of a variable font']); h.is('no weight is in two fonts', await h.css(), ['200 300 normal loaded', '400 normal loaded', '500 600 normal loaded', '700 normal loaded', '800 normal loaded']);
+    h.is('a file of its own is still what draws its weight', [await at(400), await at(700), await at(800)], alone); h.is('the others are of the axis', [(await at(300))[0], (await at(600))[0]], [300, 600]); } },
+  { name: 'a variable font that a version before kept', ...adv(), go: async h => {
+    // that version wrote no axis
+    const forget = () => h.page.evaluate(() => new Promise(ok => { const r = indexedDB.open('rstr-fonts'); r.onsuccess = () => { const t = r.result.transaction('faces', 'readwrite'), s = t.objectStore('faces'), q = s.getAll(); q.onsuccess = () => { for (const { axis, ...x } of q.result) s.put(x); }; t.oncomplete = () => { r.result.close(); ok(); }; }; }));
+    const kept = () => h.page.evaluate(() => new Promise(ok => { const r = indexedDB.open('rstr-fonts'); r.onsuccess = () => { const q = r.result.transaction('faces').objectStore('faces').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.map(x => x.axis ?? null)); }; }; }));
+    for (const f of [P.variable, P.variable2]) { await h.add([f]); await forget(); h.is('forgotten', await kept(), [null]); await h.a.reload(); await h.a.run(1500); h.is(`${f.name}: the axis is read again`, await kept(), [[200, 800]]); await h.find('[data-own]'); h.is('its row', await h.text('[data-own] .seg'), ['Proof Flex 200 to 800 of a variable font']); h.is('the poster', [(await h.scene()).title.weight, await h.css(), await h.note()], [800, ['200 800 normal loaded'], '']); } } },
   { name: 'Kept draws it after a new start', ...adv(), go: async h => {
     const read = async () => { await h.a.tap(T('kept')); await h.a.run(1500); const x = await h.page.evaluate(() => { const c = document.querySelector('[data-kept] canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x = 0; for (const v of d) x = (x * 31 + v) >>> 0; return x; }); await h.a.tap(T('close')); await h.a.run(500); return x; };
     await h.add(FOUR); await h.a.tap(T('keep')); await h.a.run(1300); const own = await read(); await h.a.load(words('Other')); await h.a.reload(); h.is('the small picture', await read(), own);
@@ -194,6 +222,12 @@ const PLANTS = [
   ['the focus is lost', { 'src/app/App.tsx': swap('{ el.focus(); return; } }', 'return; }') }, 'the keys'],
   ['a second tab does not read the list again', { 'src/ownfonts.ts': swap("q.result.filter(mine)", 'q.result.filter((f) => faces.some((x) => x.id === f.id))') }, 'two tabs'],
   ['the row that speaks is on another page', { 'src/app/App.tsx': swap("tab === 'type' && fontShow ?", 'false ?') }, 'the row that speaks'],
+  ['the axis is not read', { 'src/own/fontfile.ts': swap('weight = def; axis =', 'weight = def; axis = [def, def]; [] =') }, 'a variable font has'],
+  ['the browser gets one weight of the axis', { 'src/fonts.ts': swap('weight: lo === hi ?', 'weight: lo ?') }, 'a variable font has'],
+  ['the weight works in Swiss alone', { 'src/engine/layout.ts': swap('titleWeight || isOwnCss(p.display.family) ?', 'titleWeight ?') }, 'a variable font has'],
+  ['the control is in Swiss alone', { 'src/engine/advanced.ts': swap('...(weight ? [weight] : []),', '') }, 'a variable font has'],
+  ['a weight is in two fonts', { 'src/data/own.ts': swap('span: [row[a][0], row[b][0]]', 'span: f.axis ?? [weight, weight]') }, 'a variable font beside'],
+  ['a font of a version before stays at its default', { 'src/ownfonts.ts': swap('void readAxes();', '') }, 'a variable font that'],
   ['a new style drops the font', { 'src/app/state.ts': swap('pairing: keepOwn(s.pick.pairing)', 'pairing: null') }, 'each style'],
 ];
 

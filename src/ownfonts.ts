@@ -4,10 +4,10 @@
  * from it: the list is read at the start, the bytes only when a design draws with them. Nothing here sends anything
  * anywhere. A phone that refuses the storage keeps the font for this visit, and the app says so.
  */
-import { cleanName, ownByCss, ownFamily, setOwnFaces, type OwnFace } from './data/own';
+import { cleanName, hasAxis, ownByCss, ownFamily, setOwnFaces, type OwnFace, type OwnFile } from './data/own';
 import { FontRefused, MAX_BYTES, readFont, type Refusal } from './own/fontfile';
 
-type Face = OwnFace & { family: string; id: string };
+type Face = OwnFile & { family: string; id: string };
 const DB = 'rstr-fonts', FACES = 'faces', BYTES = 'bytes';
 /** How long the start waits for the list: a phone whose storage hangs still opens the app. */
 const START_MS = 2000;
@@ -43,7 +43,8 @@ let faces: Face[] = [];
 const visit = new Map<string, ArrayBuffer>();
 function put(next: Face[]): void { faces = next; setOwnFaces(next); listeners.forEach((f) => f()); }
 
-const slot = (f: { family: string; weight: number; italic: boolean }) => `${f.family.toLowerCase()}|${f.weight}|${f.italic ? 'i' : 'n'}`;
+/** The place of a file: one for each family, weight and slope; a variable font has its own, so the file of its default weight does not take it away. */
+const slot = (f: { family: string; weight: number; italic: boolean; axis?: [number, number] }) => `${f.family.toLowerCase()}|${f.weight}|${f.italic ? 'i' : 'n'}${hasAxis(f) ? '|v' : ''}`;
 /** FNV-1a over the bytes, and their number: a new version of a file is another font to the browser and to every cache. */
 function sumOf(b: Uint8Array): string {
   let h = 2166136261;
@@ -66,13 +67,30 @@ async function sync(): Promise<void> {
   await quiet();
   const all = await tx<Face[]>('readonly', (f) => f.getAll(), START_MS).catch(() => null);
   if (!all) return;
-  const next = [...all.filter((f) => !visit.has(f.id)), ...faces.filter((f) => visit.has(f.id))], of = (l: Face[]) => l.map((f) => f.id + ' ' + f.sum).sort().join();
+  const next = [...all.filter((f) => !visit.has(f.id)), ...faces.filter((f) => visit.has(f.id))], of = (l: Face[]) => l.map((f) => `${f.id} ${f.sum} ${f.axis ?? ''}`).sort().join();
   if (of(next) !== of(faces)) put(next);
 }
 /** The list of the kept fonts, read at the start and when the app comes to the front again. */
 export function loadOwnFonts(): Promise<void> {
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void sync(); });
-  return sync();
+  const read = () => sync().then(() => { void readAxes(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void read(); });
+  return read();
+}
+/** A variable font that a version before kept says nothing of its axis: its file is read again, one time. */
+async function readAxes(): Promise<void> {
+  for (const f of faces.filter((x) => x.variable && !x.axis)) {
+    const b = await tx<ArrayBuffer | undefined>('readonly', (_, y) => y.get(f.id)).catch(() => undefined);
+    const axis = b && (await readFont(new Uint8Array(b), f.family, brotliWords).catch(() => null))?.axis;
+    if (!axis || sumOf(new Uint8Array(b)) !== f.sum) continue;
+    const it = (x?: Face) => !!x && x.id === f.id && x.sum === f.sum;
+    await quiet();
+    // it moves to the place of a variable font; where the phone does not write it, the next start tries again
+    await tx('readwrite', (s, y) => {
+      const q = s.get(f.id) as IDBRequest<Face | undefined>;
+      q.onsuccess = () => { if (!it(q.result)) return; const id = slot({ ...f, axis }); s.delete(f.id); y.delete(f.id); s.put({ ...q.result, axis, id }); y.put(b, id); };
+      return q;
+    }).then(sync, () => undefined);
+  }
 }
 
 /** The Brotli dictionary, for a WOFF2 alone. The service worker keeps it, as each file of the app. */
@@ -133,9 +151,9 @@ export async function removeFont(name: string): Promise<boolean> {
   return true;
 }
 
-/** The file of one face of a family by its CSS name; null when the phone does not have it any more, or has another in its place. */
-export async function ownBytes(css: string, weight: number, italic: boolean): Promise<ArrayBuffer | null> {
-  const F = ownByCss(css), f = F && faces.find((x) => x.id === slot({ family: F.name, weight, italic }));
+/** The file that one face of a family by its CSS name comes from; null when the phone does not have it any more, or has another in its place. */
+export async function ownBytes(css: string, of: OwnFace): Promise<ArrayBuffer | null> {
+  const F = ownByCss(css), f = F && faces.find((x) => x.family.toLowerCase() === F.name.toLowerCase() && x.weight === of.file && x.italic === of.italic && x.sum === of.sum);
   if (!f) return null;
   const b = visit.get(f.id) ?? (await tx<ArrayBuffer | undefined>('readonly', (_, y) => y.get(f.id)).catch(() => undefined));
   if (b && sumOf(new Uint8Array(b)) === f.sum) return b;

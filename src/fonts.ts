@@ -7,7 +7,7 @@
  * Layout only ever runs with faces this registry reports loaded (see resolvePairing in the engine).
  */
 import { CORE_FONTS, UI_FONTS, facesOf, faceKey, isJpKey, jpFacesOf, jpKey, PAIRINGS, weightsOffered, withWeight, type Pairing } from './data/pairings';
-import { isOwnCss, ownByCss } from './data/own';
+import { isOwnCss, ownByCss, type OwnFace } from './data/own';
 import { onOwnChange, ownBytes } from './ownfonts';
 import { byFamily, cssUrl, jpRules, parseCss, rulesFor, spansOf } from './fontcss';
 import { jpAlias, type FontRef, type JpRef } from './engine/scene';
@@ -173,28 +173,40 @@ async function addFace(f: FontRef, url: string, unicodeRange?: string): Promise<
   fontSet.add(face);
 }
 
-/** The faces of a person's own family in the page, to take out when the family goes or changes. */
+/** The faces of a person's own family in the page, to take out when the family goes or changes: one for each span of weights. */
 const own = new Map<string, FontFace>();
+/** The files that are read now: the weights of one variable font wait for one reading. */
+const reading = new Map<string, Promise<FontFace>>();
+/** The bytes of a file, read once for all its spans that load at the same time. */
+const files = new Map<string, Promise<ArrayBuffer | null>>();
+function bytesOf(css: string, x: OwnFace): Promise<ArrayBuffer | null> {
+  const key = `${css}|${x.file}|${x.italic}|${x.sum}`, job = files.get(key) ?? ownBytes(css, x).finally(() => files.delete(key));
+  files.set(key, job);
+  return job;
+}
 async function loadOwnFamily(css: string, want: FontRef[]): Promise<void> {
   for (const f of want) {
-    const bytes = await ownBytes(css, f.weight, !!f.italic);
-    if (!bytes) throw new Error('not on this phone');
-    const face = await new FontFace(css, bytes, desc(f)).load();
+    const x = ownByCss(css)?.faces.find((o) => o.weight === f.weight && o.italic === !!f.italic);
+    if (!x) throw new Error('not on this phone');
+    const [lo, hi] = x.span, key = `${css}|${lo} ${hi}|${x.italic}`;
+    if (own.has(key)) continue;
+    const job = reading.get(key) ?? bytesOf(css, x).then((bytes) => {
+      if (!bytes) throw new Error('not on this phone');
+      return new FontFace(css, bytes, { ...desc(f), weight: lo === hi ? `${lo}` : `${lo} ${hi}` }).load();
+    }).finally(() => reading.delete(key));
+    reading.set(key, job);
+    const face = await job;
     // the family can be taken away, or get another file, while this one is read
     if (!ownByCss(css)) throw new Error('gone');
-    if (own.has(faceKey(f))) continue;   // taken away and added again meanwhile: the first one is in
+    if (own.has(key)) continue;   // another weight of the span put it in, or taken away and added again meanwhile: the first one is in
     fontSet.add(face);
-    own.set(faceKey(f), face);
+    own.set(key, face);
   }
 }
 onOwnChange(() => {
-  for (const k of [...faces.keys()]) {
-    const css = k.split('|')[0];
-    if (!isOwnCss(css) || ownByCss(css)) continue;
-    const face = own.get(k);
-    if (face) fontSet.delete(face);
-    own.delete(k); faces.delete(k);
-  }
+  const gone = (k: string) => { const css = k.split('|')[0]; return isOwnCss(css) && !ownByCss(css); };
+  for (const k of [...faces.keys()].filter(gone)) faces.delete(k);
+  for (const [k, face] of [...own]) if (gone(k)) { fontSet.delete(face); own.delete(k); }
 });
 
 /** Fetch the faces of one family, from the APK's bundle if it has them, else from Google Fonts. */

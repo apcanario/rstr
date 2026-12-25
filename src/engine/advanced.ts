@@ -4,7 +4,7 @@
  */
 import { extrasOf, hasContent, leadsOf } from './spec';
 import { choosePalette } from './layout';
-import { apply, designColours, elementControls, layerPlaceControl, photoControls, pairingPicker, palettePicker, positionControls, read, type AdvTab, type Control, type DesignColour, type Value } from './controls';
+import { apply, designColours, elementControls, layerPlaceControl, ownWeightControl, photoControls, pairingPicker, palettePicker, positionControls, read, type AdvTab, type Control, type DesignColour, type Value } from './controls';
 import { finishControls } from './finish';
 import { marksControls } from './marks';
 import type { Scene } from './scene';
@@ -76,12 +76,13 @@ export function advancedOf(spec: Spec, scene: Scene, trial?: Trial, view: Colour
     const d = drawn[c.id];
     return c.kind === 'choice' && d !== undefined && c.options.some((o) => o.v === d) ? { ...c, drawn: d } : c;
   };
+  const weight = P.type.titleWeight ? null : ownWeightControl(q);
   return {
     tabs: {
       style: [...finishControls(spec), ...(spec.marks === 'off' ? [] : marksControls(spec))],
       layout: (P.layout.controls?.(q) ?? []).filter(live).map(mark),
       graphic: [...(P.graphics.controls?.(q) ?? []), ...(P.ground.controls?.(q) ?? [])].filter(live).map(mark).concat(elementControls(filterable(P.graphics))),
-      type: [pairingPicker(spec), ...(P.type.controls?.(q) ?? [])].filter(live).map(mark),
+      type: [pairingPicker(spec), ...(weight ? [weight] : []), ...(P.type.controls?.(q) ?? [])].filter(live).map(mark),
       colour: [colourPicker(spec, view)].map(mark),
       text: [...Object.values(positions), ...Object.values(layerPlaces)] as Control[],
       photo: photoControls(q, choosePalette(spec)),
