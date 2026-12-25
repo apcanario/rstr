@@ -1016,6 +1016,14 @@ Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, s
 
 ## Done
 
+### 157-the-font-packages-have-one-version-each-fontsour · The font packages have one version each (Fontsource 6.0.0 stopped each check and deploy) (S · closed 2026-12-25)
+
+Found on 25 Dec 2026: the deploy of pull request 32 failed on all eight test machines. The fetch took the newest version of each package, and Fontsource 6.0.0 has no metadata.json.
+
+Done on 25 Dec 2026: each of the 120 packages has its version and the registry's sum in PINS (tools/fontsource.py), those of the last good run (5.3.1 and 5.3.2). A move to 6.x is a row of its own: another layout of the package.
+
+Section: Carried
+
 ### 155-a-planted-fault-of-the-fonts-proof-is-not-always · A planted fault of the fonts proof is not always found: a font goes while a print file is made (from RSTR-6) (S · closed 2026-12-25)
 
 Found on 25 Dec 2026, older than RSTR-6. The case takes a font away while a print file is made. With the planted fault it was not found in 1 run of the whole list on the branch and in 1 of 3 runs on main (c8692a9); alone on the branch it was found in 3 of 3. The case runs on the real clock, so the file can be ready before the font goes. The case without the fault is right each time.

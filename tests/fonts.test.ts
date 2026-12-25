@@ -103,6 +103,24 @@ describe('the npm route of tools/fetch_fonts.py (R21)', () => {
     expect(good.status, good.stdout + good.stderr).toBe(0);
     expect(good.stdout).toContain('type google');
   });
+  test('each package has one version and its sum; a file with another sum and a package with no pin are refused', () => {
+    const py = (code: string) => spawnSync('python3', ['-c', `import json, os, sys, tempfile; sys.path.insert(0, 'tools'); import fontsource as F, fetch_fonts as G\n${code}`], { encoding: 'utf8', cwd: join(__dirname, '..') });
+    // every package that the fetch asks for, as `ahead` names them
+    const pins = py(`asked = []
+F.pack = lambda n, c: asked.append(n)
+d = json.load(open(G.DATA, encoding='utf8'))
+F.ahead(G.families(d), d['sources'], d['weights'], '', G.slug)
+print(json.dumps([asked, F.PINS]))`);
+    expect(pins.status, pins.stderr).toBe(0);
+    const [asked, P] = JSON.parse(pins.stdout) as [string[], Record<string, [string, string]>];
+    expect(asked.length).toBeGreaterThan(100); expect([...asked].sort()).toEqual(Object.keys(P).sort());
+    for (const [n, [v, sum]] of Object.entries(P)) { expect(v, n).toMatch(/^\d+\.\d+\.\d+$/); expect(sum, n).toMatch(/^sha512-[A-Za-z0-9+/]{86}==$/); }
+    const no = py(`c = tempfile.mkdtemp(); open(os.path.join(c, 'fontsource-inter-' + F.PINS['@fontsource/inter'][0] + '.tgz'), 'wb').write(b'not the font')
+for n in ['@fontsource/inter', '@fontsource/nobody']:
+    try: F.pack(n, c); print('taken')
+    except F.Refused as e: print('refused', e)`);
+    expect(no.stdout, no.stderr).toMatch(/^refused fontsource-inter-[\d.]+\.tgz: its sum is sha512-.*\nrefused @fontsource\/nobody: no version in PINS/);
+  });
   test('nothing under src/ imports @fontsource, and package.json gains no dependency', () => {
     const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
     for (const f of walk(join(__dirname, '..', 'src'))) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(from\s*|import\s*\(\s*|require\s*\(\s*|url\(\s*)['"][^'"]*@fontsource/);
