@@ -1,7 +1,7 @@
 /** Fitting text to boxes, measured by ink (spec 4). */
 import type { Measure, Metrics } from './measure';
 import type { FontRef } from './scene';
-import { bare, GLUE, isJpChar, joinWords, softBreak, wordsOf } from './japanese';
+import { bare, GLUE, hasJp, isJpChar, joinWords, shortLines, softBreak, wholeOf, wordsOf } from './japanese';
 
 /** How many characters back `wrap` looks for a softer break inside a run of Japanese (review R32 M1). */
 export const SOFT_BACK = 3;
@@ -51,6 +51,8 @@ export interface FitIn {
   track?: number;        // tracking in ems
   step?: number;
   force?: boolean;       // at the minimum, shorten with an ellipsis instead of failing
+  whole?: boolean;       // a new design's title: no Japanese word is cut in two, down to the minimum (item 043)
+  pair?: boolean;        // a new design's subtitle or further headline: no word stands alone on the last line (item 021)
 }
 export interface Fit {
   size: number;
@@ -96,6 +98,8 @@ export function hardBreaks(lines: readonly string[]): number {
   }
   return n;
 }
+/** Whether a line end cuts a Japanese word, as a new design reads it (`wholeOf`: の before お or ご ends a word). */
+export const cutsWord = (lines: readonly string[]): boolean => hardBreaks(lines) > lines.slice(1).filter((l, i) => /の$/.test(lines[i]) && /^[おご]/.test(l)).length;
 /**
  * Review bundle 14 M1: a title whose fit breaks inside a Japanese word (RSTR ポ / スター展) takes the largest size a
  * little below it, down to SOFTER_DOWN of it, whose lines break only softly; with none, the size that fits.
@@ -122,21 +126,74 @@ export function fit(m: Measure, o: FitIn): Fit | null {
   let of = fitted.get(m), id = fontIds.get(o.font);
   if (!of) fitted.set(m, of = new Map());
   if (id === undefined) fontIds.set(o.font, id = fontN++);
-  const key = `${id}|${o.maxW}|${o.maxH}|${o.start}|${o.min}|${o.lh}|${o.maxLines}|${o.track}|${o.step}|${o.force}|${o.text}`;
+  const key = `${id}|${o.maxW}|${o.maxH}|${o.start}|${o.min}|${o.lh}|${o.maxLines}|${o.track}|${o.step}|${o.force}|${o.whole}|${o.pair}|${o.text}`;
   let f = of.get(key);
   if (f === undefined) { if (of.size >= 5000) of.clear(); of.set(key, f = fitNow(m, o)); }
   return f && { ...f, lines: [...f.lines], metrics: [...f.metrics] };
+}
+/** The text's lines at a size with every unit of `wholeOf` on one line; null where one is wider than the measure. */
+export function wrapWhole(m: Measure, text: string, font: FontRef, px: number, tracking: number, maxW: number): string[] | null {
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    let line: string[] = [];
+    for (const w of wholeOf(para)) {
+      if (line.length && inkW(m(joinWords([...line, w]), font, px, tracking)) <= maxW) { line.push(w); continue; }
+      if (line.length) out.push(joinWords(line));
+      if (inkW(m(bare(w), font, px, tracking)) > maxW) return null;
+      line = [w];
+    }
+    if (line.length) out.push(joinWords(line));
+  }
+  return out;
+}
+/**
+ * A title with Japanese in a new design (items 042 and 043): the largest size at which no word is cut; where that leaves a
+ * line of one or two letters, a size down to SOFTER_DOWN of it that leaves none is taken before it.
+ */
+function fitWhole(m: Measure, o: FitIn, text: string): Fit | null {
+  let first: Fit | null = null;
+  for (let px = Math.round(o.start); px >= o.min && !(first && px < first.size * SOFTER_DOWN); px -= o.step ?? 2) {
+    const tr = (o.track ?? 0) * px, lines = wrapWhole(m, text, o.font, px, tr, o.maxW);
+    if (!lines || lines.length > o.maxLines) continue;
+    const b = measureBlock(m, lines, o.font, px, tr, o.lh);
+    if (b.width > o.maxW || b.height > o.maxH) continue;
+    if (!shortLines(lines)) return b;
+    first ??= b;
+  }
+  return first;
+}
+/** How far below the size that fits `pair` looks for a setting with no word alone. */
+export const PAIR_DOWN = 0.75;
+const alone = (b: Fit) => b.lines.length > 1 && !/\s/.test(b.lines[b.lines.length - 1].trim());
+/** The same text with two words at least on its last line (item 021): one word brought down, or a smaller size; else as it was. */
+function paired(m: Measure, o: FitIn, text: string, b0: Fit): Fit {
+  if (text.includes('\n') || hasJp(text) || !alone(b0) || text.split(/\s+/).length < 3) return b0;
+  const step = o.step ?? 2;
+  for (let px = b0.size; px >= Math.max(o.min, b0.size * PAIR_DOWN); px -= step) {
+    const tr = (o.track ?? 0) * px, lines = wrap(m, text, o.font, px, tr, o.maxW), n = lines.length;
+    if (n > o.maxLines) continue;
+    let b = measureBlock(m, lines, o.font, px, tr, o.lh);
+    if (alone(b)) {
+      const ws = lines[n - 2].split(' ');
+      if (ws.length < 3) continue;
+      b = measureBlock(m, [...lines.slice(0, -2), ws.slice(0, -1).join(' '), `${ws[ws.length - 1]} ${lines[n - 1]}`], o.font, px, tr, o.lh);
+    }
+    if (b.width <= o.maxW && b.height <= o.maxH) return b;
+  }
+  return b0;
 }
 function fitNow(m: Measure, o: FitIn): Fit | null {
   const step = o.step ?? 2;
   const text = o.text.trim();
   if (!text) return null;
+  const whole = o.whole && hasJp(text) ? fitWhole(m, o, text) : null;
+  if (whole) return whole;
   for (let px = Math.round(o.start); px >= o.min; px -= step) {
     const tr = (o.track ?? 0) * px;
     const lines = wrap(m, text, o.font, px, tr, o.maxW);
     if (lines.length > o.maxLines) continue;
     const b = measureBlock(m, lines, o.font, px, tr, o.lh);
-    if (b.width <= o.maxW && b.height <= o.maxH) return hardBreaks(lines) ? softerBelow(m, o, text, px, b) : b;
+    if (b.width <= o.maxW && b.height <= o.maxH) return hardBreaks(lines) ? softerBelow(m, o, text, px, b) : o.pair ? paired(m, o, text, b) : b;
   }
   if (!o.force) return null;
   const px = o.min, tr = (o.track ?? 0) * px;

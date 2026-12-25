@@ -20,7 +20,8 @@ import { seriesParams } from '../../graphics/types';
 import { chooseParams, clampTo, paramKey } from '../../graphics/params';
 import { allowRender } from '../../graphics/shade';
 import { fieldParams, isTopoFamily } from '../../graphics/field';
-import { segsStr } from '../../graphics/rulings';
+import { segsOf, segsStr } from '../../graphics/rulings';
+import { drawsNew } from '../../draws';
 import { GLYPH_FACES } from '../../graphics/glyph';
 import { mkGraphic, mkRect } from '../../items';
 import { mix, pick } from '../../rng';
@@ -310,6 +311,17 @@ export function dialectAfter(c: PartCtx, plan: Plan, items: Item[]): void {
     const keep = it.name === 'form' ? texts.filter((t) => !(t.kind === 'text' && t.slot === 'title' && !t.extra && plan.form && plan.boxes.title)) : texts;
     const qs = keep.map((t) => { const b = pad(bounds(t.quad), d); return [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]] as [number, number][]; });
     if (qs.length) it.avoid = [...(it.avoid ?? []), ...qs];
+    // a new design (Pedro, 25 Dec 2026: no text on a line): a level line of Programme's grid that would run through a text
+    // is not drawn at all, so no piece of it stands left and right of the words or between two pairs; the lines down stay
+    if (it.name === 'rulings' && plan.dialect === 'programme' && drawsNew(c.spec, 'layout')) {
+      const segs = segsOf(it.params.segs), level = segs.filter((s) => s[1] === s[3]);
+      // (a tick at the margin beside the words is not through them: it stays)
+      const cuts = level.filter((s) => qs.some((r) => s[1] > r[0][1] && s[1] < r[2][1] && s[0] < r[1][0] && s[2] > r[0][0]));
+      const xs = [...new Set([0, c.W, ...segs.filter((s) => s[0] === s[2]).map((s) => s[0])])].sort((a, b) => a - b), h = 3, gap = 1;
+      // and no scrap of a line down between two rows of words that stand close
+      const rows = qs.flatMap((a) => qs.filter((b) => b[0][1] >= a[2][1] && b[0][1] - a[2][1] < plan.gutter * 1.3 && Math.min(a[1][0], b[1][0]) > Math.max(a[0][0], b[0][0])).map((b) => { const x0 = Math.max(a[0][0], b[0][0]), x1 = Math.min(a[1][0], b[1][0]); return [[x0, a[2][1]], [x1, a[2][1]], [x1, b[0][1]], [x0, b[0][1]]] as [number, number][]; }));
+      it.avoid = [...(it.avoid ?? []), ...rows, ...cuts.flatMap(([a, y, b]) => xs.slice(1).filter((x, i) => xs[i] < b && x > a).map((x) => [[xs[xs.indexOf(x) - 1] + gap, y - h], [x - gap, y - h], [x - gap, y + h], [xs[xs.indexOf(x) - 1] + gap, y + h]] as [number, number][]))];
+    }
   }
 }
 

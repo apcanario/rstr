@@ -15,6 +15,7 @@
  *   windows on its lower corners, a graphic card behind a top corner), `billboard` (the title huge on a full-bleed accent
  *   field, the other layers on cards at the foot).
  */
+import { drawsNew } from '../../draws';
 import { bleed, frameFor, type Frame } from '../frame';
 import { basePlan, type PartCtx, type Plan, type SizeClass, type Transform } from '../types';
 import type { Rect } from '../../geom';
@@ -22,7 +23,7 @@ import type { Dialect } from '../../spec';
 import { cardIn, estLines, neoMetrics, rawMetrics } from '../shared/brutal-dialects';
 import { NEO_LAYOUTS, NEO_OUTLINE, NEO_SHADOW, RAW_COLS, RAW_LAYOUTS } from '../shared/brutal-lists';
 import { turnOdds } from '../../energy';
-import { bare, clashWords, joinWords } from '../../japanese';
+import { clashLead, clashWords, joinWords } from '../../japanese';
 import { uprightFor } from '../shared/vertical';
 
 type Role = 'accent' | 'accent2' | 'accent3' | 'ground';
@@ -194,8 +195,8 @@ function raw(c: PartCtx): Plan {
   }
   // clash: the longest word at the largest size the width takes, every other layer at text size butted under it
   const atTop = k[3] < 0.7;
-  const words = clashWords(c.tx.title.v.trim());
-  const longest0 = words.reduce((a, w) => (bare(w).length > bare(a).length ? w : a), '');
+  const words = clashWords(c.tx.title.v.trim(), drawsNew(c.spec, 'layout'));
+  const longest0 = clashLead(words, c.tx.title.v, drawsNew(c.spec, 'layout'));
   const rest = joinWords(words.filter((w, i) => i !== words.indexOf(longest0)));
   const area = bot - top;
   const Hb = h.title ? Math.min(W * 0.62, area * (s.size === 'oversize' ? 0.46 : 0.3 + 0.08 * k[1])) : 0;

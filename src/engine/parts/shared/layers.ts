@@ -27,6 +27,8 @@ import { mkRect, mkText } from '../../items';
 import type { Item, RectItem, Scene, TextItem } from '../../scene';
 import { lowContrast } from '../../invariants';
 import { fit, inkW } from '../../text';
+import { hasJp } from '../../japanese';
+import { drawsNew } from '../../draws';
 import { LEVEL_RANK, LEVEL_SLOT, pairsOf, stringOf, type Level, type Slot, type SlotText, type TextLayer } from '../../spec';
 import { STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from '../../formats';
 import type { Pairing } from '../../../data/pairings';
@@ -72,7 +74,7 @@ function block(c: PartCtx, L: TextLayer, s: LevelSet, size: number, maxW: number
     return out.texts.length ? out : null;
   }
   const font = faceOf(T, s), text = s.upper ? upper(stringOf(L)) : s.lower ? stringOf(L).toLocaleLowerCase() : stringOf(L);
-  const f = fit(m, { text, font, maxW, maxH: Infinity, start: size, min: size, lh: s.lh, maxLines: s.lines, track: s.track, step: 1 });
+  const f = fit(m, { text, font, maxW, maxH: Infinity, start: size, min: size, lh: s.lh, maxLines: s.lines, track: s.track, step: 1, pair: drawsNew(c.spec, 'layout') });
   if (!f) return null;
   const lineW = (i: number) => Math.max(0, f.metrics[i].left) + f.metrics[i].right;
   return {
@@ -111,7 +113,7 @@ export const SLOT_LEVELS: Level[] = ['headline', 'subhead', 'data', 'caption'];
 export const setsOf = (type: TypePart, plan: Plan): LevelSets => (plan.dialect && type.levelsOf?.[plan.dialect]) || type.levels;
 
 /** A place found for one layer: a room the type part set its slot in, or a block on a plate. */
-type Place = { id: string; room: Rect; slot: Slot } | { id: string; x: number; y: number; b: Block; plate: Rect };
+type Place = { id: string; room: Rect; slot: Slot; words?: string } | { id: string; x: number; y: number; b: Block; plate: Rect };
 
 /**
  * The cache of one solve: placement is geometry only, so every palette form of one candidate shares it. Keyed by the
@@ -129,7 +131,7 @@ const banned = new WeakMap<Measure, Map<string, Set<string>>>();
 let bansMade = 0;
 /** How many bans have been made so far: `passesAll` solves a candidate again when this moved. */
 export const layerBans = () => bansMade;
-const sigOf = (p: Place) => ('room' in p ? `${p.id}@${[p.room.x, p.room.y, p.room.w, p.room.h].map(Math.round)}` : `${p.id}#${p.b.size}`);
+const sigOf = (p: Place) => ('room' in p ? `${p.id}@${p.words ? '2' : ''}${[p.room.x, p.room.y, p.room.w, p.room.h].map(Math.round)}` : `${p.id}#${p.b.size}`);
 
 const overlapR = (a: Rect, b: Rect) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 const inside = (a: Rect, b: Rect) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.w <= b.x + b.w + 0.5 && a.y + a.h <= b.y + b.h + 0.5;
@@ -137,21 +139,35 @@ const inside = (a: Rect, b: Rect) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x
 const extent = (it: Item): Rect => bounds(it.kind === 'rect' && it.shadowQuad ? [...it.quad, ...it.shadowQuad] : it.quad);
 const maxPx = (its: Item[]) => Math.max(0, ...its.filter((i): i is TextItem => i.kind === 'text').map((i) => i.px));
 
+/** A further headline of this many words that a setter sets on one line is set on two in a new design (item 021). */
+const LONG_HEAD = 5;
+/** Words on two lines, broken where the lines are most alike. */
+function halves(s: string): string {
+  const ws = s.trim().split(/\s+/), at = ws.slice(1).map((_, i) => Math.abs(ws.slice(0, i + 1).join(' ').length - ws.slice(i + 1).join(' ').length));
+  const k = at.indexOf(Math.min(...at)) + 1;
+  return `${ws.slice(0, k).join(' ')}\n${ws.slice(k).join(' ')}`;
+}
+/** How far a further headline stays from another one in a new design, in sizes of the larger (item 021: a clear gap). */
+const HEAD_GAP = 0.6;
 /** The four slots with only `slot` on, holding the layer's words (`solo`). */
-function soloText(slot: Slot, L: TextLayer, tx: SlotText): SlotText {
+function soloText(slot: Slot, L: TextLayer, tx: SlotText, words = stringOf(L)): SlotText {
   const off = { on: false, v: '', pos: null };
   const t: SlotText = { title: { ...off }, subtitle: { ...off }, info: { on: false, v: [], pos: null }, caption: { ...off } };
   if (slot === 'info') t.info = { on: true, v: structuredClone(pairsOf(L)), pos: tx.info.pos };
-  else t[slot] = { on: true, v: stringOf(L), pos: tx[slot].pos };
+  else t[slot] = { on: true, v: words, pos: tx[slot].pos };
   return t;
 }
 
 export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[], type: TypePart, layers: TextLayer[]): Placed {
-  const plan = type.layerPlan?.(plan0, text) ?? plan0;
+  const plan = type.layerPlan?.(plan0, text) ?? plan0, now = drawsNew(c.spec, 'layout');
   const { W, H, story } = c;
   const sets = setsOf(type, plan);
   const G = Math.max(plan.gutter, W * 0.018), pad = Math.round(W * 0.012);
-  const R = regionOf(c, plan);
+  const R0 = regionOf(c, plan), lim = now && plan.dialect === 'now' ? plan.inner : undefined;
+  // inside Now's frame, a gutter off it, in a new design (the region is the style's, and reached the frame's line)
+  const inset = (a: number, w: number, side: number): [number, number] => { const s = Math.max(a, lim!); return [s, Math.max(0, Math.min(a + w, side - lim!) - s)]; };
+  const [rx, rw] = lim ? inset(R0.x, R0.w, plan.page.w) : [R0.x, R0.w], [ry, rh] = lim ? inset(R0.y, R0.h, plan.page.h) : [R0.y, R0.h];
+  const R: Rect = { x: rx, y: ry, w: rw, h: rh };
   const toLocal = (q: Quad) => bounds(plan.xf ? q.map((p) => unapply(plan.xf!, p)) : q);
   // what the layers keep off, in the local page: every text item and plate the type part set and the graphics the style
   // names (hard); the other graphics (soft). A plate as large as a panel is the ground the text sits on, not in the way.
@@ -162,6 +178,11 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
     hard.push(it.kind === 'text' ? { x: b.x - G, y: b.y - G, w: b.w + 2 * G, h: b.h + 2 * G } : { x: b.x - G * 0.5, y: b.y - G * 0.5, w: b.w + G, h: b.h + G });
   };
   for (const it of text) keep(it);
+  // the hairlines of Now (new designs): a further layer stands clear of them where there is a place (review RSTR-9 S1)
+  const ruled: Rect[] = now && plan.dialect === 'now' ? (plan.rulings ?? []).flatMap(([x0, y0, x1, y1]) => {
+    const n = x0 === x1 || y0 === y1 ? 1 : 24, at = (i: number) => [x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n];
+    return Array.from({ length: n }, (_, i) => { const [a, b] = at(i), [p, q] = at(i + 1); return { x: Math.min(a, p) - 6, y: Math.min(b, q) - 6, w: Math.abs(p - a) + 12, h: Math.abs(q - b) + 12 }; });
+  }) : [];
   const leadQ = text.filter((i) => i.kind === 'text').map((i) => xfQuad(plan.xf, i.quad));
   for (const it of below) {
     // a Neo graphic card (spec 8.3, R27), its shadow with it, is in the way as a graphic is
@@ -196,8 +217,8 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   };
   // the slot setter sees the lead's plates under it, so it reads its ink on what is really there
   const soloBelow = [...below, ...text.filter((i): i is RectItem => i.kind === 'rect').map((i) => ({ ...i, quad: xfQuad(plan.xf, i.quad), shadowQuad: i.shadowQuad && xfQuad(plan.xf, i.shadowQuad) }))] as Item[];
-  const soloSet = (slot: Slot, L: TextLayer, room: Rect) => {
-    const c2: PartCtx = { ...c, tx: soloText(slot, L, c.tx), fallback: false };
+  const soloSet = (slot: Slot, L: TextLayer, room: Rect, words?: string) => {
+    const c2: PartCtx = { ...c, tx: soloText(slot, L, c.tx, words), fallback: false };
     return type.set(c2, type.solo({ ...plan, solo: true, inert: undefined }, slot, room, R, c2), soloBelow);
   };
   const sk = (r: Rect) => [Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)];
@@ -230,13 +251,13 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
     const head = (L: TextLayer, s: LevelSet) => ((L.pos === 'head' || L.pos === 'foot') && s.places.includes(L.pos) ? L.pos : s.places[0]) === 'head';
 
     // a further layer of a slot's level, by the type part's own setter, in a room of the text area
-    const solo = (L: TextLayer, s: LevelSet): Rect | null => {
+    const solo = (L: TextLayer, s: LevelSet, words?: string, apart: Rect[] = []): Rect | null => {
       const slot = LEVEL_SLOT[L.level], lead = leadPx[L.level], free = type.soloFree?.includes(slot) || !lead;
       const fromTop = head(L, s);
       // the free bands of the region: what no text block, plate or (while looking clear of them) graphic takes; a tall
       // narrow strip up an edge (a caption up the side, a title up the edge) is checked on the result instead
       const bandsOf = (clear: boolean) => {
-        const cuts = [...hard, ...(clear ? soft : [])].filter((r) => Math.min(r.x + r.w, R.x + R.w) - Math.max(r.x, R.x) > 0 && !(r.h > 2 * r.w && r.w < R.w * 0.25)).map((r) => [r.y, r.y + r.h]).sort((a, b) => a[0] - b[0]);
+        const cuts = [...hard, ...apart, ...(clear ? soft : [])].filter((r) => Math.min(r.x + r.w, R.x + R.w) - Math.max(r.x, R.x) > 0 && !(r.h > 2 * r.w && r.w < R.w * 0.25)).map((r) => [r.y, r.y + r.h]).sort((a, b) => a[0] - b[0]);
         const out: [number, number][] = [];
         let y = R.y;
         for (const [a, b] of cuts) { if (a > y + W * 0.03) out.push([y, Math.min(a, R.y + R.h)]); y = Math.max(y, b); }
@@ -244,7 +265,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
         return fromTop ? out : out.reverse();
       };
       const test = (room: Rect, clear: boolean): 'null' | 'hit' | 'big' | 'small' | 'ok' => {
-        const out = soloSet(slot, L, room);
+        const out = soloSet(slot, L, room, words);
         if (!out || !out.some((i) => i.kind === 'text')) return 'null';
         const plated = out.filter((i): i is RectItem => i.kind === 'rect' && !!i.plate).map(extent);
         const allOnPlates = out.every((i) => i.kind !== 'text' || plated.some((p) => inside(extent(i), p)));
@@ -253,12 +274,12 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
           const b = extent(it);
           // the setter reads the field under its text from its room: a text across the field's edge would be misread
           if (F && it.kind === 'text' && !inside(b, F) && overlapR(b, F)) return 'hit';
-          if (hard.some((o) => overlapR(o, b))) return 'hit';
+          if (hard.some((o) => overlapR(o, b)) || (it.kind === 'text' && apart.some((o) => overlapR(o, b)))) return 'hit';
           if (!worldOk(b, false)) return 'hit';
           if (onPanel(b)) continue;
           if (soft.some((o) => overlapR(o, b)) && (clear || !(allOnPlates || type.soloOver?.(plan)))) return 'hit';
         }
-        if (bans.has(pre + '|' + sigOf({ id: L.id, room, slot }))) return 'hit';
+        if (bans.has(pre + '|' + sigOf({ id: L.id, room, slot, ...(words ? { words } : {}) }))) return 'hit';
         if (!free) {
           const r = maxPx(out) / lead!;
           if (r > 1.25) return 'big';
@@ -282,7 +303,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
       return null;
     };
 
-    const find = (b: Block, s: LevelSet, fromTop: boolean, clear: boolean): { x: number; y: number; plate: Rect } | null => {
+    const find = (b: Block, s: LevelSet, fromTop: boolean, clear: boolean, off: Rect[] = []): { x: number; y: number; plate: Rect } | null => {
       // a block on its plate reads against the plate alone, wherever it sits: a ban holds for its size
       if (bans.has(`${pre}|${curId}#${b.size}`)) return null;
       const pw = b.w + 2 * pad, ph = b.h + 2 * pad;
@@ -294,7 +315,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
       for (let i = 0; i <= n; i++) {
         const y = fromTop ? R.y + i * step : R.y + R.h - ph - i * step;
         const plate = { x, y, w: pw, h: ph };
-        if (hard.some((o) => overlapR(o, plate))) continue;
+        if (hard.some((o) => overlapR(o, plate)) || off.some((o) => overlapR(o, plate))) continue;
         if (clear && !onPanel(plate) && soft.some((o) => overlapR(o, plate))) continue;
         if (!worldOk({ x: x + pad, y: y + pad, w: b.w, h: b.h })) continue;
         return { x: x + pad, y: y + pad, plate };
@@ -304,6 +325,9 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
     // the first column line at or right of the region's left edge, where the plan has a grid (Swiss, spec 8.1)
     const grid = lineFrom(plan, R.x);
     const overOk = (s: LevelSet) => s.over === true || (Array.isArray(s.over) && s.over.includes(plan.frame));
+    // the headlines that stand: the block of each and its size
+    const headsOf = (its: Item[]) => { const t = its.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title'), px = maxPx(t); return t.map((i) => ({ b: extent(i), px })); };
+    const heads = now ? headsOf(text) : [];
     // the size a layer of a lower level may start at: never above a higher level placed before it (lowest shrink first)
     let ceil = Infinity, ceilRank = -1, lowest = Infinity, curId = '';
     for (const L of order) {
@@ -311,10 +335,20 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
       const s = sets[L.level], rank = LEVEL_RANK.indexOf(L.level);
       if (rank > ceilRank) { ceil = lowest; ceilRank = rank; }
       if (SLOT_LEVELS.includes(L.level)) {
-        const room = solo(L, s);
+        // a new design (item 021): a further headline a clear gap from the others, where there is a room so far off; a long
+        // one that comes out on one line is set on two, where there is a room for them
+        const head = now && L.level === 'headline', far = head ? heads.map(({ b, px }) => ({ x: R.x, y: b.y - HEAD_GAP * px, w: R.w, h: b.h + 2 * HEAD_GAP * px })) : [];
+        const seek = (w?: string) => (far.length || ruled.length ? solo(L, s, w, [...far, ...ruled]) : null) ?? (far.length && ruled.length ? solo(L, s, w, far) ?? solo(L, s, w, ruled) : null) ?? solo(L, s, w);
+        let room = seek(), words: string | undefined;
+        const text0 = stringOf(L).trim(), one = (its: Item[]) => its.filter((i): i is TextItem => i.kind === 'text').reduce((n, i) => n + i.runs.length, 0) === 1;
+        if (head && !text0.includes('\n') && !hasJp(text0) && text0.split(/\s+/).length >= LONG_HEAD && (!room || one(soloSet('title', L, room)!))) {
+          const two = seek(halves(text0));
+          if (two) { room = two; words = halves(text0); }
+        }
         if (!room) { got.flagged.push(L.id); continue; }
-        const out = soloSet(LEVEL_SLOT[L.level], L, room)!;
-        got.places.push({ id: L.id, room, slot: LEVEL_SLOT[L.level] });
+        const out = soloSet(LEVEL_SLOT[L.level], L, room, words)!;
+        if (head) heads.push(...headsOf(out));
+        got.places.push({ id: L.id, room, slot: LEVEL_SLOT[L.level], ...(words ? { words } : {}) });
         pre += '|' + sigOf(got.places[got.places.length - 1]);
         const px = maxPx(out);
         if (px) lowest = Math.min(lowest, px);
@@ -331,11 +365,12 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
       let hit: { x: number; y: number; plate: Rect; b: Block } | null = null;
       // clear of the graphics down to the level's minimum; then over them, on its plate, where the style sets text
       // over graphics itself (review R17 S3); else flagged
-      for (const clear of overOk(s) ? [true, false] : [true]) {
+      for (const off of ruled.length ? [ruled, []] : [[]]) for (const clear of overOk(s) ? [true, false] : [true]) {
+        if (hit) break;
         for (let i = 0; i < sizes.length && !hit; i++) {
           const b = blocks[i];
           if (!b) continue;
-          const p = find(b, s, fromTop, clear);
+          const p = find(b, s, fromTop, clear, off);
           if (p) hit = { ...p, b };
         }
         if (hit) break;
@@ -368,7 +403,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   for (const p of got.places) {
     const L = c.spec.text.find((l) => l.id === p.id)!;
     if ('room' in p) {
-      const out = soloSet(p.slot, L, p.room) ?? [];
+      const out = soloSet(p.slot, L, p.room, p.words) ?? [];
       read(p, out);
       for (const it of out) {
         // a group (lines that may touch) is the layer's own: never shared with the lead's or another layer's (review R27 S1)

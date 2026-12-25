@@ -34,9 +34,13 @@
   // ---- the phone: storage, clipboard, share, download ----
   const put = Storage.prototype.setItem;
   if (broken === 'storage') Object.defineProperty(window, 'localStorage', { get() { throw new Error('the storage is blocked'); } });
+  // The two keys that a new design has since RSTR-9 (src/engine/draws.ts) say which rules draw it. They are left out of the sums of
+  // a design here, and of nothing else, so the record still says if anything else of a design is new; what the rules draw is in the
+  // stage's sum and in the pictures. That the keys come and go as they must: tests/draws.test.ts.
+  const plain = t => t.replace(/"draw\.(?:layout|paper)":2(,?)/g, '').replace(/,\}/g, '}');
   Storage.prototype.setItem = function (k, v) {
     if (broken === 'full' || (broken === 'full of steps' && !v.includes('"back":[]'))) throw new DOMException('the storage is full', 'QuotaExceededError');
-    if (k === 'rstr.app.v1') say('stored', `${k} ${v}`); return put.call(this, k, v); };
+    if (k === 'rstr.app.v1') say('stored', `${k} ${plain(v)}`); return put.call(this, k, v); };
   Object.defineProperty(Navigator.prototype, 'clipboard', { value: broken === 'no clipboard' ? undefined : { writeText: async s => { if (broken === 'clipboard') throw new Error('refused'); say('copied', s); } } });
   let late = 0; const share = window.__share; // undefined: a browser with no share. 'ok', 'cancel', 'late': the first one is refused, as Chrome does 5 s after the tap
   Object.defineProperty(Navigator.prototype, 'canShare', { value: share ? () => true : undefined }); Object.defineProperty(Navigator.prototype, 'share', { value: share ? async ({ files, ...more }) => { for (const f of files) await file(`shares ${f.name}, a File`, f); if (Object.keys(more).length) say('file', `shares more: ${Object.keys(more)}`); if (share === 'cancel') throw new DOMException('cancelled', 'AbortError'); if (share === 'late' && !late++) throw new DOMException('the tap is too long ago', 'NotAllowedError'); } : undefined });
@@ -104,8 +108,8 @@
   function state() {
     bind(); const $ = s => document.querySelector(s), out = {}, a = document.activeElement, app = window.__rstr?.app, x = app?.state();
     if (x) { const s = x.spec, p = s.pick;
-      out.design = `${s.style} ${s.format} ${s.mode} ${s.finish} marks ${s.marks}, ${p.mood ?? 'no mood'} ${p.energy ?? ''}, ${Object.values(s.seeds).map(v => v.toString(36)).join('.')}, ${sum(JSON.stringify(s))}`;
-      out.stage = app.stage(); out['steps back'] = String(x.back.length); out['is kept'] = `${x.kept.length} ${sum(JSON.stringify(x.kept))}`; out.locked = few(Object.keys(x.locks).filter(k => x.locks[k]));
+      out.design = `${s.style} ${s.format} ${s.mode} ${s.finish} marks ${s.marks}, ${p.mood ?? 'no mood'} ${p.energy ?? ''}, ${Object.values(s.seeds).map(v => v.toString(36)).join('.')}, ${sum(plain(JSON.stringify(s)))}`;
+      out.stage = app.stage(); out['steps back'] = String(x.back.length); out['is kept'] = `${x.kept.length} ${sum(plain(JSON.stringify(x.kept)))}`; out.locked = few(Object.keys(x.locks).filter(k => x.locks[k]));
       const v = app.preview.open() && app.preview.state(); out.preview = v ? `${v.label} at ${v.tx.toFixed(1)} ${v.ty.toFixed(1)}, ${v.sharp ? `rows ${v.sharp.y0} to ${v.sharp.y1} of ${v.sharp.H}${v.sharp.shown ? '' : ', not shown'}` : 'not sharp'}` : 'closed'; }
     out.tab = few([...document.querySelectorAll('.tabs button')].filter(on).map(b => b.dataset.tab)); out.page = $('.page')?.dataset.page ?? '-'; out.sheet = few([...document.querySelectorAll('.sheet')].filter(shown).map(s => s.getAttribute('aria-label')));
     out.lit = few([...document.querySelectorAll('button')].filter(b => shown(b) && on(b)).map(name)); out.off = few([...document.querySelectorAll('button, input')].filter(b => shown(b) && (b.disabled || b.getAttribute('aria-disabled') === 'true')).map(name));

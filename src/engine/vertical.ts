@@ -7,7 +7,7 @@
  */
 import type { Measure } from './measure';
 import type { FontRef, Run } from './scene';
-import { bare, verticalForm, wordsOf } from './japanese';
+import { bare, verticalForm, wholeOf, wordsOf } from './japanese';
 
 /** Small kana: drawn SMALL_SHIFT em right and up of the centre of their cell when set vertically (review R32 M9). */
 export const SMALL_KANA = new Set([...'ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ']);
@@ -42,14 +42,16 @@ export interface VIn {
   /** Pitch down a column and across columns, in ems. */
   pitch?: number; colPitch?: number;
   step?: number;
+  /** A new design: no column cuts a word (item 043); null where that needs less than the minimum, and the title is set across. */
+  whole?: boolean;
 }
 
 /** The text's characters in columns of at most `per`, never parting a unit; null if a unit is longer than a column. */
-export function columnsOf(text: string, per: number): string[][] | null {
+export function columnsOf(text: string, per: number, whole = false): string[][] | null {
   const cols: string[][] = [];
   for (const para of text.split('\n')) {
     let col: string[] = [];
-    for (const w of wordsOf(para)) {
+    for (const w of whole ? wholeOf(para) : wordsOf(para)) {
       // a typed space kept inside a unit (japanese.ts, M3) takes no cell of a column
       const chars = [...bare(w)].filter((ch) => !/\s/.test(ch)).map(verticalForm);
       if (chars.length > per) return null;
@@ -93,7 +95,7 @@ export function fitVertical(m: Measure, o: VIn): VFit | null {
   if (!text) return null;
   for (let px = Math.round(o.start); px >= o.min; px -= step) {
     const per = Math.max(1, Math.floor((o.maxH / px - 1) / pitch + 1 + 1e-9));
-    const cols = columnsOf(text, per);
+    const cols = columnsOf(text, per, o.whole);
     if (!cols || cols.length > o.maxCols) continue;
     const b = setColumns(m, cols, o.font, px, pitch, colPitch);
     if (b.width <= o.maxW && b.height <= o.maxH) return { size: px, cols: cols.map((c) => c.join('')), ...b, pitch, colPitch };

@@ -3,6 +3,7 @@
  * `layout.vertical` (true: vertical, false: across); unset, a salted stream of the layout seed picks it about one design
  * in two, so no older draw of the layout stream moves. Pure; reads no part.
  */
+import { drawsNew } from '../../draws';
 import { allJp } from '../../japanese';
 import { mix, rng } from '../../rng';
 import { slotsOf, type Spec } from '../../spec';
@@ -19,7 +20,9 @@ export const VERTICAL_SHARE = 0.5;
  */
 export const ACROSS_FROM = 10;
 /** The candidate gives up on a vertical title that did not fit (the next candidate tries again): true before ACROSS_FROM. */
-export const holdVertical = (c: { k: number; fallback: boolean }) => !c.fallback && c.k < ACROSS_FROM;
+export const holdVertical = (c: { k: number; fallback: boolean; spec: Spec }) => !c.fallback && c.k < ACROSS_FROM && !wholeColumns(c.spec);
+/** A new design's columns cut no word (item 043): a title that has no room for that is set across at once, but not where Vertical is picked by hand. */
+export const wholeColumns = (spec: Pick<Spec, 'params'>): boolean => drawsNew(spec, 'layout') && spec.params['layout.vertical'] !== true;
 
 /** The title is all Japanese, on and with words: the only title that may be set vertically. */
 export function jpTitle(spec: Pick<Spec, 'text'>): boolean {
@@ -60,7 +63,8 @@ export function uprightFor<T extends string>(c: { spec: Pick<Spec, 'text' | 'par
 }
 /** The Layout tab's control (spec 10.3), shown only where the title is all Japanese. */
 export function verticalControls(q: ControlQuery): Control[] {
-  if (!jpTitle(q.spec)) return [];
+  // Raw `clash` sets its one huge word across whatever the setting says (item 042)
+  if (!jpTitle(q.spec) || q.scene.frame === 'clash') return [];
   const drawn = q.scene.items.some((i) => i.kind === 'text' && i.slot === 'title' && !!i.vertical);
   return [withDrawn(paramChoice('layout.vertical', 'Setting', [true, false], (v) => (v ? 'Vertical' : 'Across')), drawn)];
 }

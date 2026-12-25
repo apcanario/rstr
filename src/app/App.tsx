@@ -930,7 +930,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   };
   const textPages = paged([...spec.text.map(textRow), addRow]);
   const modeRow = seg('Light or dark', MODES, spec.mode, (m) => set({ mode: m }), 'data-mode', true);
-  const finishRow = seg('Finish', FINISHES, spec.finish, (f) => set({ finish: f }), 'data-finish');
+  const finishRow = seg('Finish', FINISHES, spec.finish, (f) => commit((s) => markDraws(s, { ...s, finish: f })), 'data-finish');
   const marksRow = <div class="captioned"><L t="Marks" c="cap" />{seg('Marks', MARKS, spec.marks, (m) => set({ marks: m }), 'data-marks')}</div>;
   const rerollBtn = (f: Facet) => <button aria-label={REROLL_LABEL[f]} data-reroll={f} onClick={() => commit((s) => reroll(s, f))}><Icon n="reroll" /><L t={FACET_LABEL[f]} /></button>;
 
@@ -1155,7 +1155,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       // marked (M7). Tile is offered on a Tiles design in Simple too from R39 (spec 8.12; review R38 M10): the nine
       // tiles then go three to a row (PER_ROW), so Tile is not alone on a row (review R39 M3)
       ...((all: (string | null)[]) => chunk(all, all.length > SEG_MAX && all.length % SEG_MAX !== 0 && all.length % PER_ROW === 0 ? PER_ROW : SEG_MAX))([null, ...treatmentsFor(spec.style)]).map((part, j) => (
-        <div class="seg" role="group" aria-label="Treatment" data-row={'photo-treat-' + j} data-fit-row="">
+        <div class="seg" role="group" aria-label="Treatment" data-row={'photo-treat-' + j} data-fit-row="treat">
           {part.map((v) => {
             const on = treatNow === v, can = v === null || treatOffered(v as Treatment, form);
             const drawnHere = !on && v !== null && treatNow == null && drawnTreat === v;

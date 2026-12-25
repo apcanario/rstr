@@ -111,62 +111,6 @@ One line per closed row: id, title, date closed, chats it took, review file.
 
 ## Waiting
 
-### 007-retouch-from-r33-bauhaus-designs-that-look-bare · Retouch (from R33): Bauhaus designs that look bare or small (S · needs Pedro)
-
-**Retouch (from R33).** 22 Dec 2026, found by the R33 reviewer and fixer (review R33). Pedro's calls, from the sheets and the phone (H16); each is legal and the spec's own wording makes it: (1) S6, Neue `axis` with the axis on the right: the title sits in the right third, about 250 px wide at 1080, one word a line, the wide side bare (`sheet-bauhaus-neue.jpg` cell 1; `variety-bauhaus.jpg` row 2 cells 2 and 3); with the axis on the left the caption breaks onto three lines (`sheet-bauhaus-neue.jpg` cells 5 and 9). (2) M1, Neue titles read small in 9:16 and with one word (`text-bauhaus.jpg` row 1 cell 3; `sheet-bauhaus-neue.jpg` cells 3 and 11): a title that grows for one word is another class than 8.13's small and normal. (3) M10, a `forms` trio can bleed until a form is a sliver (`sheet-bauhaus-dessau.jpg` cell 2). (4) M12, a descender touches the line below in tight two-line Dessau titles (`palettes-bauhaus.jpg`, Poppins): leading is 0.95 inside 8.13's 0.9 to 1.0. Also: (5) the fixer's reading of 8.13, that `rule` and `list` take the photo in Neue as well as `typophoto` (review S4, E1; 8.13 names only `typophoto`), is Pedro's to veto. (6) Neue's cut-in share is 18% of its designs that draw a graphic against about 30% in 8.13, because the axis's disc and the disc pictures never take one (review M8). (7) With the real fonts the type seed moves the logo in 26 of 400 Bauhaus designs (0 of 288 on the stub): the known exception of spec 8.10 and 9.3, bounded in `tools/smoke.py` (`BAUHAUS_TYPE_MOVES`); the photo's bound is 0. (8) In 9:16 the foot of a `diagonal` page is still barer than its head: a 45 degree band is held by the page's width (review M2). Fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me sheet-bauhaus-neue.jpg, sheet-bauhaus-dessau.jpg, variety-bauhaus.jpg and text-bauhaus.jpg as pictures. Then ask me the question of backlog item 7.
-You see: The pictures in the chat, then the question.
-Minutes: 8
-
-### 009-retouch-from-r5-swiss-designs-that-look-empty · Retouch (from R5): Swiss designs that look empty (S · needs Pedro)
-
-**Retouch (from R5).** 27 Nov 2026 (design chat): R24 adds layouts, graphics and grids to Swiss, so the counts below go stale; R24 runs `tools/tune.py swiss 300` again and writes the new counts here. (1) 19 of 300 Swiss designs are still flagged `empty` by the restored clumsiness rule (2 also `small graphic`): vertical, quarter-turned centred-low and lone-disc layouts look sparse; specs in `docs/tuning-R5.md`; `tools/tune.py` lists them. Review R5 S2. (2) The Yellow light palette has near-black accent and ink, so heavy waves draw as a solid black box (`shots/palettes-swiss.jpg`); the tuning rule counts it as covered. (3) Pedro to say from the phone whether the 19 and the Yellow waves matter. Fix with his Notes. 1 Dec 2026 (R24 rerun, after its build: 12 layouts, the 4 to 12 column grid, 27 graphics, 14 palettes): `python3 tools/tune.py swiss 300` flags 65 of 300 (empty 63, small graphic 18; none a fallback). By layout, flagged/drawn: bands 16/23, centre 16/29, corner 11/19, diagonal 7/25, column 4/28, split 4/33, vertical 3/28, centred-low 2/20, full-bleed 1/21, graphic-above 1/22, graphic-below 0/27, type-only 0/25: the four constructive layouts carry 50 of the 65. Specs in `docs/tuning-R5.md` (R24 section); `shots/tune-swiss.jpg` shows the first 24. After the review fixes (fb1ce66) the same run flags 55 of 300; the counts above are the build's (c117812), the final ones are in Retouch (from R24).
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss. Lock the style, tap Shuffle 20 times.
-Paste: Swiss, too empty: <no, or how many of 20>. Yellow waves: <fine or wrong> (send it in a chat on apcanario/rstr)
-You see: A new Swiss poster at each tap.
-Minutes: 5
-
-### 010-retouch-from-r6-postmodern-titles-that-look-smal · Retouch (from R6): Postmodern titles that look small (S · needs Pedro)
-
-**Retouch (from R6).** 24 Nov 2026, found by R6. The tuning pass on Postmodern (`python3 tools/tune.py pomo 300`, real bundled fonts) still flags 9 of 300 (8 `empty`, 4 `small graphic`): 7 photocopy (copy-column, copy-centre, copy-low, copy-cover, copy-stack; 3:4 and 9:16), 2 ice cream (title-middle). In 9:16, ice cream `title-side` and photocopy designs with narrow serif words leave the title smaller than the refs. Review R6 M9 adds five legal but clumsy seeds, 9:16 and 3:4 titles small over an empty page: `sheet-pomo-photocopy` cell 6 (9:16 light, seeds 44695, 528845, 6503845, 5555, copy-centre tilt, riso), cell 8 (3:4 dark, 60533, 738303, 9103263, 5617, copy-column quarter, milano), cell 12 (9:16 dark, 92209, 1157219, 14302099, 5741, copy-column, lilac); `sheet-pomo-icecream` cell 6 (9:16 light, 44695, 528845, 6503845, 5555, title-middle tilt, riso), cell 12 (9:16 dark, 92209, 1157219, 14302099, 5741, title-side, lilac). Seeds as the review found them, before the R6 fixes moved the photocopy title. Pedro to say from the phone whether they matter; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Postmodern. Size 9:16. Lock the style, tap Shuffle 20 times.
-Paste: Postmodern, title too small: <no, or how many of 20> (send it in a chat on apcanario/rstr)
-You see: A new Postmodern poster at each tap.
-Minutes: 5
-
-### 011-retouch-from-r8-brutalist-designs-with-a-small-g · Retouch (from R8): Brutalist designs with a small graphic (S · needs Pedro)
-
-**Retouch (from R8).** 24 Nov 2026, found by R8. (1) Moved to R20 (from R8) above. (2) Fixed 25 Nov 2026 by the bundle 4 viewer fixes (review bundle 4 S2: a numeral only where it is drawn at least a quarter of the width tall, first graphic or cut-in; tested). (3) (27 Nov 2026, design chat: R26 runs the tuning pass again after widening Heavy and writes the new count here.) `python3 tools/tune.py brutal 300` flags 102 of 300 (47 empty, 84 small graphic), mostly the thin band in the screen layout and tilted pages; small titles in condensed faces can join into one line, so a 9:16 title can look small. Pedro to say from the phone whether they matter; fix with his Notes. 7 Dec 2026 (R26 close): the rerun after widening Heavy (three layouts `wall`, `repeat` and `cells`, four graphics, line fills) flags **185 of 300** (empty 52, small graphic 157) on the final build 662971b; 188 on 8d9e35b and 187 on the base 3bea261, so the 102 above was already stale before R26 and R26 did not raise it. By layout, flagged/drawn: boxed 24/30, cells 17/21, repeat 4/24 (7 before the review fix), screen 20/26, slab 27/38, split 18/25, table-first 26/28, title-bottom 22/29, title-top 22/24, title-up 5/24, wall 0/31. The older layouts and the new `cells` carry the flags; `wall` and `repeat` are the lightest. Pedro to say from the phone whether they matter.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Brutalist. Lock the style, tap Shuffle 20 times.
-Paste: Brutalist, empty or small graphic: <no, or how many of 20> (send it in a chat on apcanario/rstr)
-You see: A new Brutalist poster at each tap.
-Minutes: 5
-
 ### 012-retouch-from-r9-vaporwave-designs-with-a-small-g · Retouch (from R9): Vaporwave designs with a small graphic or title (S · needs Pedro)
 
 **Retouch (from R9).** 24 Nov 2026, found by R9 (the builder's tuning pass). `python3 tools/tune.py vapor 300` flagged 12 of 300 at the build: 9 `small graphic`, 3 `tiny title`. After the R9 review fixes the same run flags 10 (7 `small graphic`, 3 `tiny title`, 1 `empty`; one design can carry two). Pedro to say from the phone whether they matter; fix with his Notes.
@@ -180,34 +124,6 @@ Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Vaporw
 Paste: Vaporwave, too small: <no, or how many of 20, title or graphic> (send it in a chat on apcanario/rstr)
 You see: A new Vaporwave poster at each tap.
 Minutes: 5
-
-### 013-r10-from-r10-title-case-in-postmodern-and-vaporw · R10 (from R10): title case in Postmodern and Vaporwave (S · needs Pedro)
-
-**R10 (from R10).** 27 Nov 2026 (design chat): settled for Brutalist in spec 10.3 (the case belongs to the dialect; `type.case` in Raw, built at R27 on 8 Dec 2026); still open for Postmodern and Vaporwave only. As first written: 25 Nov 2026, found by R10 (review R10 E1). A title case control (spec 10.3: as typed, upper, lower) is built for Swiss only. Brutalist, Postmodern and Vaporwave set the title in upper case by their own rules (8.2, 8.3, 8.4; photocopy sets a case per word): Pedro or a Fable chat to say whether Advanced may override a style's case.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, keep one answer, then send.
-Paste: Backlog item 13. My answer: Advanced may change it / the style decides
-You see: The chat writes your answer in the item.
-Minutes: 2
-
-### 014-r10-from-r10-a-second-graphic-in-postmodern · R10 (from R10): a second graphic in Postmodern (S · needs Pedro)
-
-**R10 (from R10).** 25 Nov 2026, found by R10 (review R10 E2). Postmodern has no second-graphic picker and no cut-in control: its graphics part cuts nothing into a first graphic (ice cream scatters five to eight shapes, photocopy lays four to six found graphics, spec 8.2), so 8.0's combination rule is not built for it and there is no second to pick. Pedro or a Fable chat to say what "second graphic" and "how it is cut in" mean for each dialect; then build them as Swiss and Brutalist have them (`graphics.second`, `graphics.cutShape`).
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, keep one answer, then send.
-Paste: Backlog item 14. My answer: leave it / a design chat defines it
-You see: The chat writes your answer in the item.
-Minutes: 2
 
 ### 015-retouch-from-bundle-4-the-classic-vaporwave-dark · Retouch (from bundle 4): the classic Vaporwave, dark windows, one-word titles (S · needs Pedro)
 
@@ -223,386 +139,6 @@ Paste: Run npm run sheet. Send me sheet-vapor-light.jpg, sheet-vapor-dark.jpg, p
 You see: The pictures in the chat, then the question.
 Minutes: 6
 
-### 016-r14-spec-how-much-of-the-photo-must-show · R14 (spec): how much of the photo must show (S · needs Pedro)
-
-**R14 (spec).** 25 Nov 2026, added by the R14 fixer (review R14 S1). Spec 8.9 gained an "It shows" rule: at least 35% of the photo's box shows once text, plates and graphics are drawn; where no placement reaches it the placement that shows most is drawn. Swiss misses the floor 2 times in 100 even unpinned; with the role pinned Brutalist misses it 23 to 32 times in 100 (its page is full of type), and Ground shows less than before. Pedro to say from the phone whether the rule, its 35% and the Brutalist photo matter; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Photo: add a photo. Tab Style: Brutalist, then Swiss. Tap Shuffle 10 times in each.
-Paste: Photo visible enough: Brutalist <yes or no>, Swiss <yes or no> (send it in a chat on apcanario/rstr)
-You see: Your photo behind or beside the text.
-Minutes: 6
-
-### 017-retouch-from-bundle-5-small-labels-on-the-treatm · Retouch (from bundle 5): small labels on the Treatment tiles (S · needs Pedro)
-
-**Retouch (from bundle 5).** 26 Nov 2026, found by the bundle 5 viewer fixer. At 360 x 640 the second row of Treatment tiles sets its labels at 12 px against 14 px in the first, and 'Duotone' fills its tile edge to edge when the tile is marked as drawn; both pass the layout check. Pedro to say from the phone whether it matters; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tab Photo: add a photo, look at the Treatment tiles.
-Paste: Treatment labels: <fine, or make them equal> (send it in a chat on apcanario/rstr)
-You see: Two rows of small tiles with names.
-Minutes: 2
-
-### 018-retouch-from-r17-text-layers-that-do-not-fit · Retouch (from R17): text layers that do not fit (S · needs Pedro)
-
-**Retouch (from R17).** 27 Nov 2026, found by R17 review S1 and S5. Flagged layers are weighed by level and lower leads give up room, but the reviewer's test (nothing flagged while a lower layer is above its minimum) was not adopted: a second caption must match the lead caption's size, so it cannot shrink to its minimum. The flagged share is still 5.7 to 8% per style on the stub measure and, re-measured by the R12 builder, 4.4 to 10.6% of layers per style and format with real fonts, mostly lists of up to eight headlines that cannot all be set at the lead's size; test ceilings are 8 to 10% per style. On the 8-layer sheets Brutalist flags up to six layers (`layers-brutal.jpg` cell 4: A dark, `layerMix(7)`, seeds 307/407/507/6, frame title-up: t3 to t8 flagged, two of eight headlines drawn; review bundle 6 S4) and Vaporwave up to five. Since review bundle 6 M3 smoke fails above a real-font ceiling per style (Swiss and Postmodern 9%, Brutalist 12%, Vaporwave 11%). Pedro to say from the phone whether it matters; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Text: add layers until there are eight. Tap Shuffle 10 times.
-Paste: Layers that do not fit: <fine, or too often in style X> (send it in a chat on apcanario/rstr)
-You see: A mark on the row of each layer that does not fit.
-Minutes: 5
-
-### 019-retouch-from-r17-small-extra-layers-no-level-but · Retouch (from R17): small extra layers; no level button under More (S · needs Pedro)
-
-**Retouch (from R17).** 27 Nov 2026, found by R17 (review M7). `shots/layers-swiss.jpg` cell 9 (1:1 light, seeds 360/460/560/6): extra layers small at the top right over an empty page. Pedro to say from the phone whether it matters. Also: in Advanced a row's edit controls (More) show no level button, at any width; the level is changed on the row itself (review bundle 6 M1); Pedro to say whether that matters.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Text: add three layers, then open one row with More.
-Paste: Small extra layers: <fine or fix>. Level button in More: <not needed or add> (send it in a chat on apcanario/rstr)
-You see: The row opens with its own buttons.
-Minutes: 4
-
-### 020-retouch-from-r17-the-word-rstr-drawn-on-posters · Retouch (from R17): the word RSTR drawn on posters (S · needs Pedro)
-
-**Retouch (from R17).** 27 Nov 2026, found by the R17 builder. The drawn word "RSTR" on posters (the Brutalist format tag "RSTR/3:4" and the marks' micro label) was left upper case: it is poster content set in the style's case, and changing it changes Scenes. Pedro to say whether those count as the logo of his note "the rstr logo should be all lowercase". The header wordmark and tab title read "rstr".
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, keep one answer, then send.
-Paste: Backlog item 20. My answer: lower case / leave it
-You see: The chat writes your answer in the item.
-Minutes: 2
-
-### 021-retouch-from-bundle-6-clumsy-text-layers · Retouch (from bundle 6): clumsy text layers (S · needs Pedro)
-
-**Retouch (from bundle 6).** 27 Nov 2026, found by the bundle 6 viewer (review bundle 6 M8). Legal but clumsy layer designs; seeds `layerMix(i)`, `{layout: 300+i, colour: 400+i, graphic: 500+i, type: 6}` as `tools/sheet.py` builds them. (1) Extra headlines stacked flush under the lead read as one title: `layers-swiss.jpg` cell 3 (i=5, 3:4 dark, "Signal and noise / Signal / Signal"), `layers-vapor.jpg` cell 7 (i=54, 9:16 light, "Signal / Signal / and noise"); spec 8.6 sets them alike and kept apart, and at the same size with no gap they merge. (2) A Brutalist second headline of eight words on one full-width line reads as a caption: `layers-brutal.jpg` cell 2 (i=3, A dark, top line) and cell 3 (i=5, 3:4 dark, foot line). (3) A Postmodern photocopy second headline loses whole letters at the page edge: `layers-pomo.jpg` cell 3 (i=5, 3:4 dark) reads "IGHT PLAIN / WORDS MAK"; it is the photocopy run-off rule (one side, at most 0.3 em) applied to extras, and the same cut shows on the 8-word photocopy cells of `text-pomo.jpg`. (4) `layers-swiss.jpg` cell 5 (i=50, 9:16 light, no headline): one small subhead at the top over a dot field, its last word "hand" alone on the second line. Pedro to say from the sheets or the phone whether they matter; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me layers-swiss.jpg, layers-vapor.jpg, layers-brutal.jpg and layers-pomo.jpg as pictures. Then ask me the question of backlog item 21.
-You see: The pictures in the chat, then the question.
-Minutes: 6
-
-### 022-retouch-from-r12-error-the-type-seed-can-move-th · Retouch (from R12), error: the type seed can move the photo (S · needs Pedro)
-
-**Retouch (from R12), error.** 27 Nov 2026, found by R12 review E1 (older than R12, from R14). Spec 9.3 says a seed moves only its own part. R12 fixed the colour-seed and mode half: the photo's role, placement and plates are chosen once over every palette form, tested with a photo unpinned and in every role (fails without the fix in all 4 styles). The type-seed half remains: the type seed alone still moves the photo in rare cases (recorded at R12 as 2 of 416 in the test, a count the bundle 6 viewer could not confirm; read at review bundle 6 as 2 of 1024, all Brutalist with the photo pinned to the column, 2 of 32; 1 to 2 of 40 per style in the builder's probe). Since review bundle 6 M2 `tests/proof.test.ts` fails above 2 per style and on any type-seed move of a graphic other than the photo, and writes the count to the check log, because spec 8.9 measures the 'It shows' floor on the drawn letters, which the pairing changes. Measuring on the layout's text zones instead changes that rule. Pedro or a Fable chat to write a 9.3 waiver for the photo into spec 8.9 or change the rule; then fix and test. 28 Nov 2026 (R21): the larger Brutalist pairing list (27 pairings) moves the photo more often: 12 of 256 in the test (unpinned 2, box 4, disc 4, column 2), against 2 of 256 with the nine older pairings that remain (checked by the R21 reviewer); the Brutalist ceiling in `tests/proof.test.ts` is now 12, the waiver is more urgent.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, keep one answer, then send.
-Paste: Backlog item 22. My answer: accept the exception / it must never move
-You see: The chat writes your answer in the item.
-Minutes: 2
-
-### 023-retouch-from-r23-do-the-maps-look-like-maps · Retouch (from R23): do the maps look like maps (S · needs Pedro)
-
-**Retouch (from R23).** 30 Nov 2026, found by R23 (builder, reviewer, fixer). Pedro's eye: on `shots/topo-variety.jpg` the islands landform still reads as mostly sea and relief's islands cell is faint; relief and sections in small boxes were raised to floors (dots at least 6 px at 1080, strips at least 90 px) and are still the faintest of the new graphics. The four new graphics are not yet in `tools/tune.py`; R24 runs the tuning pass again (Retouch from R5) and counts them. 1 Dec 2026 (R24): `tools/tune.py` now counts every graphic and layout drawn (`byGraphic`, `byFrame`); in the 300 Swiss designs at the build (c117812), flagged/drawn: ridges 3/15, flow 3/12, relief 3/10, sections 4/9 (topo 4/33). Pedro to say from the phone whether the maps look like maps; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me topo-variety.jpg as pictures. Then ask me the question of backlog item 23.
-You see: The pictures in the chat, then the question.
-Minutes: 3
-
-### 024-retouch-from-r24-swiss-layouts-that-look-empty · Retouch (from R24): Swiss layouts that look empty (S · needs Pedro)
-
-**Retouch (from R24).** 1 Dec 2026, found by the R24 fixer (after the review fixes); `python3 tools/tune.py swiss 300` on the final build flags 55 of 300 (empty 50, small graphic 16, tiny title 2; was 65 before the fixes), by layout: bands 15 of 23, corner 11 of 19, centre 9 of 29, diagonal 5 of 25, column 4 of 28, split 4 of 33, vertical 3 of 28, centred-low 2 of 20, full-bleed 1 of 21, graphic-above 1 of 22, graphic-below 0 of 27, type-only 0 of 25. Pedro to say from the phone whether they matter; fix with his Notes. (1) `bands` (15 of 23) and `corner` (11 of 19) are still above the review's target of about one in seven. (2) `centre` on tilted and quarter-turned pages and on 4-column grids still leaves a small construction (the title-readability rule keeps a 2/3-wide block at 0.62 of the height there). (3) `diagonal` with a long title gets a tall block and a small graphic side. (4) Steps or gradgrid in `diagonal` do not fill the graphic side edge to edge (`shots/variety-swiss.jpg` row 3 cell 6). Review R24 S1 to S3.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss. Tab Layout: choose bands, corner, centre, diagonal; tap Shuffle 5 times in each.
-Paste: Too empty: bands <y/n>, corner <y/n>, centre <y/n>, diagonal <y/n> (send it in a chat on apcanario/rstr)
-You see: The name of the layout on the Layout tab.
-Minutes: 6
-
-### 025-retouch-from-r25-details-of-the-new-swiss-dialec · Retouch (from R25): details of the new Swiss dialects (S · needs Pedro)
-
-**Retouch (from R25).** 2 Dec 2026, found by the R25 fixer. (1) Zurich's own crowded share on the layer lists is 5 of 21, older than R25 and not tested per dialect. (2) Basel `counter` on a turned page with a long title can shrink the form far below 45% (a disc of radius 86 on a 1340 x 1080 page). (3) Orbit with its labels across the measure gives the construction at least 0.45, not 0.55, of the short side. (4) The Now pixel test finds no text over a blend, so it reads nothing. (5) Look, for Pedro's eye: hairline graphics in small Programme cells; the rays matrix and the faint shade strip; the white half-disc fragment in Now orbit; the flat `modules` tier, often the loudest thing on the page (review bundle 9, Look). (6) `tools/tune.py` was not rerun on the dialects. (7) The spec 8.1 additions the fixer wrote as its reading of the review (edge's filled band, orbit's sizes, Now's turn odds) are for Pedro's judgement on the sheets (H7).
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me sheet-swiss-basel.jpg, sheet-swiss-programme.jpg and sheet-swiss-now.jpg as pictures. Then ask me the question of backlog item 25.
-You see: The pictures in the chat, then the question.
-Minutes: 6
-
-### 026-retouch-from-bundle-9-serif-subtitle-in-swiss-th · Retouch (from bundle 9): serif subtitle in Swiss, the Black palette, the gap in Now (S · needs Pedro)
-
-**Retouch (from bundle 9).** 3 Dec 2026, found by the bundle 9 viewer and its fixer. (1) Review bundle 9 M1: pairings with a `serif` role (`src/data/pairings.json`, for example sw-archivo-instrument) set the subtitle in Instrument Serif italic in every Swiss dialect (`sheet-swiss-*.jpg` row 2 cell 3), where spec 8.1 says one grotesque family; older than R25 (R21). Pedro or a Fable chat to say whether the serif subtitle stays in Swiss; if not, drop the `serif` role from Swiss pairings or let Basel, Programme and Now ignore it. (2) Review bundle 9 M4: the light form of Black still reads as a dark poster (`sheet-swiss-light.jpg` row 2 cell 1; `palettes-swiss.jpg`); accepted at R24 (M3, spec 5's black ground with one colour). Pedro's call. (3) Now `edge`, after the bundle 9 fix (S4), which closed the bare band between the gradient and the labels (now 78 to 98 px at 1080 on the stub, from up to 247): the title's box is sized from the words at about 0.62 em a letter in three lines, and a title set in the pairing's narrow and wide faces often fits fewer lines, so ground can still lie between the title and the gradient (on the stub, 600 Now shuffles, 210 edge: median 58 px, 90th percentile 137, largest 403). Closing it needs the face, which the layout may not read (9.3); Pedro to say from the sheets whether it matters; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me sheet-swiss-light.jpg, palettes-swiss.jpg and sheet-swiss-now.jpg as pictures. Then ask me the question of backlog item 26.
-You see: The pictures in the chat, then the question.
-Minutes: 5
-
-### 027-retouch-from-r19-does-grunge-read-as-a-photocopy · Retouch (from R19): does Grunge read as a photocopy (S · needs Pedro)
-
-**Retouch (from R19).** 28 Nov 2026, found by R19 review S6 (Pedro's call; the look was not changed). Against `refs/v2-grunge-*.jpg` the new Grunge: pinholes read as a starfield on dark solids; the refs' regular feed lines are missing; light paper is flat (240); the edge shadow is narrower than the refs. Pedro to say from `shots/finish-grunge.jpg` and the phone whether it reads as a photocopy; fix with his Notes. Also (R19 M4, rejected): finish noise is one value per export pixel, so at 3x the grain is a third the size; counts scale, texture does not; a per-cell lattice would fail the export-size check of Carried R16, so spec 7.1 records it as an exception.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me finish-grunge.jpg as pictures. Then ask me the question of backlog item 27.
-You see: The pictures in the chat, then the question.
-Minutes: 3
-
-### 028-retouch-from-bundle-7-grunge-paper-light-brutali · Retouch (from bundle 7): Grunge paper, light Brutalist faces, one small Vaporwave title (S · needs Pedro)
-
-**Retouch (from bundle 7).** 28 Nov 2026, found by the bundle 7 viewer (Pedro's calls; legal, the look was not changed). (1) Grunge against `refs/v2-grunge-*.jpg`, beyond Retouch (from R19) (pinholes as a starfield, feed lines, edge shadow): light paper is cool white-grey where the refs' is warm beige with grain (`shots/finish-grunge.jpg` swiss 9:16, brutal 9:16, vapor 1:1), and saturated grounds stay saturated where a copy of the refs' kind would dull them (brutal 1:1 orange, swiss A yellow) (review bundle 7 M1 (4), (5)). (2) Brutalist display faces that look light against spec 6's "heavy display faces" and Pedro's "HEAVY TYPE": br-tinos, br-arimo, br-abril, br-stardos and br-doto (`shots/pairings-brutal.jpg`; `shots/variety-brutal.jpg` cell 1, split tilt barcode, pink regular serif, and cell 11, title-top tilt, blue regular serif); and the condensed faces stretched toward 1.9 (br-bebas, br-big-shoulders, br-oswald, br-sofia-xc, br-saira-xc, br-barlow-c, br-fjalla) read as one regular grotesque at sheet size; which faces stay is Pedro's call (R21 Done-when) (review bundle 7 M3). (3) `shots/pairings-vapor.jpg` cell 8 (vp-cormorant-proza): the title is set clearly smaller than the other seven in the same window, leaving it half empty; older than bundle 7 (review bundle 7 M6). Pedro to say from the sheets or the phone whether they matter; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me finish-grunge.jpg, pairings-brutal.jpg and pairings-vapor.jpg as pictures. Then ask me the question of backlog item 28.
-You see: The pictures in the chat, then the question.
-Minutes: 7
-
-### 029-retouch-from-r26-the-plain-palette-cropped-title · Retouch (from R26): the Plain palette, cropped titles, busy cells (S · needs Pedro)
-
-**Retouch (from R26).** 7 Dec 2026, found by the R26 reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Review R26 M1: Plain's accent barely reads (`src/data/palettes/brutal.ts`, light `#BDBDBD` on `#F4F4F2` about 1.6:1, dark `#5C5C5C` on `#121212` about 2.7:1; the faintest of the 28 forms on `shots/palettes-brutal.jpg`); its ground and ink are off pure white and black so that Grain's 7-level floor (9.4) holds on a wall of type. Pedro to say whether Plain stays as it is, gets a stronger accent or is dropped. (2) Review R26 M2: a top or bottom crop under spec 8.3's waiver (15% of the block's height) can take about half of the end line when the title has three lines (`cropped`, 1:1, top, outline; the first or last line shows only its lower or upper half). Pedro or a Fable chat to say whether the 15% is per block or per line. (3) Look, for Pedro's eye (review R26): `wall` on a tilt runs its mono strip near the canvas corner (`variety-brutal.jpg` row 3 cell 2; `sheet-brutal-*` row 1 cell 1); `cells` on a tilt is busy (`variety-brutal.jpg` row 2 cell 4); outline and split fills, the wall and the exposed grid have no ref image. (4) Fixed 20 Dec 2026 by R20: the outside stroke is held to 0.08 of the line height in both directions (tested in `tests/heavy.test.ts`).
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me palettes-brutal.jpg and variety-brutal.jpg as pictures. Then ask me the question of backlog item 29.
-You see: The pictures in the chat, then the question.
-Minutes: 5
-
-### 031-retouch-from-r27-raw-and-neo-compositions · Retouch (from R27): Raw and Neo compositions (S · needs Pedro)
-
-**Retouch (from R27).** 8 Dec 2026, found by the R27 reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Review R27 M5, clumsy but legal: `sheet-brutal-raw.jpg` cell 6 (`clash`, none, shade, pop, 1:1) a small dither disc alone in an empty lower half; `sheet-brutal-neo.jpg` cell 7 (`cards`, tilt, burst and tri, newsprint) and `variety-brutal.jpg` row 3 col 3 (`window`, tilt, burst), a tilted Neo composition shrunk into the middle of a dark page with wide dead margins; the Neo title spans about 70% of its card in the height-limited case (spec 8.3 says its card's width; the stub median is 0.91). Pedro to say from the sheets and the phone whether they matter; fix with his Notes. (2) Spec 8.3 now lets a Neo title in the widest faces take a fourth line after a tighter inset (builder choice 1, kept by the reviewer; was 'one to three lines'); smoke counts them (0 of 270 per format with real fonts at the final build). Pedro to veto or keep. (3) Raw `frames` is the top Raw layout at 36 to 40% and Neo `cards` the top Neo layout at 40 to 41% with real fonts after the fixes (46 to 53% before; review S6); smoke fails above 45%. Whether that mix is right is for H7. (4) Kept v3 Brutalist designs with the dialect at Any redraw as Raw or Neo about half the time (review M4; recorded in the R27 changelog row, as R21 recorded its Kept redraw).
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me sheet-brutal-raw.jpg, sheet-brutal-neo.jpg and variety-brutal.jpg as pictures. Then ask me the question of backlog item 31.
-You see: The pictures in the chat, then the question.
-Minutes: 6
-
-### 032-retouch-from-bundle-10-the-brutalist-mix-and-its · Retouch (from bundle 10): the Brutalist mix and its odd cells (S · needs Pedro)
-
-**Retouch (from bundle 10).** 8 Dec 2026, found by the bundle 10 viewer and its fixer (Pedro's calls; legal, the look was not changed). (1) Review bundle 10 M2: Neo `window` comes up 20 to 29% against `cards` 39 to 41% and `billboard` 29 to 41%: the window's corner always holds the burst and the layout has no second graphic, so Shuffle's repeat guard redraws most windows; the stub shows the same drop unguarded (32 to 38%), no layout is over 45%. Pedro to say whether the mix matters, or whether the window takes a second graphic. (2) Look, from the viewer's sheets: Heavy cell 6 (`title-top`, burst and disc, pop) a small outlined burst and a thin bar in a band that looks unfinished; Heavy's new wall, outline repeat and split manners have no ref; Raw `clash` at 1:1 sets the rest of the title, subtitle, table and caption small under the huge word, hard to read, lower half empty or one graphic; Raw `frames` with hazard and gradgrid is the busiest Raw design; Neo billboards in 9:16 (title not huge, empty middle above the foot cards); Neo `cards` with arrow cut-in (`cards none arrow+arrow clash`) shows only the arrow's shaft as stripes; Neo `window` with a long title leaves the lower half of the window empty (`text-brutal.jpg` 3:4, 9:16, A); the style tiles on Advanced's Style tab cut their descriptions (older than this bundle). (3) After the fixes Neo's outlines, window bars, shadows and billboard echo take the ground colour where the ink is under 3:1 against the card (spec 8.3, a choice of the fixer, for Pedro to veto); the Link billboard now has visible dark shadows. Pedro to say from `sheet-brutal-neo.jpg` and the phone whether it looks right.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me sheet-brutal-heavy.jpg, sheet-brutal-raw.jpg, sheet-brutal-neo.jpg and text-brutal.jpg as pictures. Then ask me the question of backlog item 32.
-You see: The pictures in the chat, then the question.
-Minutes: 7
-
-### 033-r28-s3-the-zoom-of-the-full-size-preview · R28 (S3): the zoom of the full-size preview (S · needs Pedro)
-
-**R28 (S3).** 11 Dec 2026, found by R28 review S3, left in part by the R28 fixer. The zoomed redraw is on the main thread. The fixer built the review's fallback: rows draw 512 at a time and a touch cancels the draw. Measured in headless Chrome: the main thread blocks 0.9 to 1.3 s at a time (was 2.1 to 3.7 s; two runs still blocked 3.6 and 4.4 s) but the sharp rows take 6.4 to 10.3 s to appear (was 2.2 to 3.8 s). A Worker draw (fonts and photo loaded inside it, and proof that its pixels match the main-thread draw) needs a row of its own. Neither figure has been measured on the phone: Pedro to say from the phone whether the zoom lags or the sharpening is too slow. 12 Dec 2026, bundle 11 S1 (the bundle fixer): the viewer's smoke `app` failed once on "back did not close the preview" (412 x 915, Grunge at 4x) and passed once. Traced in headless Chrome (the same 412 x 915 Grunge design, a pan at 4x, back 250 ms later, with smoke `e4` on the other core): back closed the preview after 3.02 s behind two long tasks back to back (1.29 and 1.79 s: the layout and the first band, with no step between them), and after 0.02 to 1.65 s in two more trials. The fixer added a step between the layout and the first band and makes back drop the zoomed draw first (`cancel`); six trials after it closed in 1.33 to 1.84 s, each behind one long task, the band that was drawing. A band is still not interruptible: the smoke now waits up to 10 s, prints a WARN naming this item past 3 s and fails past 10 s. A FAIL or WARN on this line in smoke `app` is this item until the Worker draw lands.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap the arrows on the poster (full-size preview). Zoom in with two fingers, move, zoom out. Do it also with Grunge on (tab Look).
-Paste: Zoom: <smooth or lags>. Sharp after: <seconds>. Grunge: <same or worse> (send it in a chat on apcanario/rstr)
-You see: The poster fills the screen; it is soft first, then sharp.
-Minutes: 4
-
-### 034-retouch-from-bundle-11-the-ticket-in-swiss-now · Retouch (from bundle 11): the ticket in Swiss Now (S · needs Pedro)
-
-**Retouch (from bundle 11).** 12 Dec 2026, bundle 11 viewer M3 (Pedro's call; legal, older than the bundle, R25). On `screen-360x640-preview-1x.png`, a Swiss Now `ticket` design: the values Lisboa, 23 Nov 2026 and 01 sit on the dashed frame line, which breaks around them, and the left cell above is empty below the title. No overlap is flagged; not trivially fixable (the ticket's cell layout, not one value). Fix with Pedro's Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss, dialect Now. Tab Layout: ticket. Tap Shuffle 5 times.
-Paste: Ticket values on the line: <fine or fix> (send it in a chat on apcanario/rstr)
-You see: A poster that looks like a ticket with a dashed frame.
-Minutes: 3
-
-### 035-retouch-from-r30-moods-that-draw-the-wrong-palet · Retouch (from R30): moods that draw the wrong palette (S · needs Pedro)
-
-**Retouch (from R30).** 13 Dec 2026, found by the R30 reviewer (docs/reviews/R30.md M7, M8). (1) M7, pre-existing, not R30, for a Heavy row: Heavy `repeat` with a photo leaves under 35% of the photo's box showing on pixels in 18 of 576 mood designs, all from one layout seed (200307653), the same with no mood, no Elements and the style's own palette; at 1:1 `band` the Scene says 0.377 and the pixels 0.328; smoke e5 does not sample it. (2) M8, Look, for H10 (Pedro's eye): Soft draws browns and oranges (`wada-182`, `wada-304`) that do not read soft; Dreamy on those palettes is murky (`shots/mood-dreamy.jpg` row 1) and its Vaporwave title crosses the sun's rings on `chromotome-florida-citrus`; Clean often draws a busy Zurich (`shots/mood-clean.jpg` row 1); on the 360 x 640 Mood tab the Raw and Text only tiles can show near-identical designs. All legal; weights and pools are data (spec 10.4). Pedro to say from the phone (H10); fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tab Mood (Simple): tap Dreamy, then Clean; tap Shuffle 10 times in each, at each energy.
-Paste: Soft: <ok or wrong>. Dreamy: <ok or wrong>. Clean: <ok or wrong> (send it in a chat on apcanario/rstr)
-You see: A new poster at each tap.
-Minutes: 6
-
-### 036-retouch-from-r31-how-the-logo-sits · Retouch (from R31): how the logo sits (S · needs Pedro)
-
-**Retouch (from R31).** 13 Dec 2026, found by the R31 reviewer and left by its fixer (`docs/reviews/R31.md` M8 to M10; Pedro's calls). (1) M8: the As row offers four of the seven targets the spec allows (Ink, Accent, White, Black, as the reference; not ground, accent 2, accent 3); a stepper or a second page would add them. (2) M9, legal but clumsy on `shots/logo.jpg`: the plate is a hard square rect in white, black or a palette colour with the same padding in every style, so in Original it reads as a sticker (Swiss cells 0 and 1, Vaporwave 19 and 21); Neo cell 16 wedges the logo between two cards with a gap of 1.2% of the width; Swiss cell 2 sits it on the foot rule beside the caption. The reviewer's fix needs new spec rules (the plate as each style's own text plate, a gap); after the fixer's E1 change 92.6% of drawn test logos sit on a plate (was 85.6%; the test logo's two colours are the cause, not the rule). Pedro to say from the sheet and the phone. (3) M10: the Logo page takes two pages at 412 x 915 and three at 360 x 640 because Place and Size are two rows; the reference has one row, but six options of 48 px need about 303 px and the row holds about 263 px at 412 wide. (4) The type seed moves the logo in a few designs (bounded in `tests/logofix.test.ts` `LOGO_TYPE_MOVES`: Swiss 4, Postmodern 16, Brutalist 2, Vaporwave 12 of 288 each), because the logo keeps off the set text; recorded in spec 8.10 and 9.3. Pedro to say whether the waiver is acceptable. (5) The SVG reader does not draw text, masks or filters and draws pattern fills grey; the Logo page says what was not drawn.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Photo, then Logo: add your logo. Tap Shuffle 15 times in different styles.
-Paste: Logo plate: <ok or sticker>. Too near: <no, or where>. More colours: <no or yes> (send it in a chat on apcanario/rstr)
-You see: Your logo on each poster, often on a plate.
-Minutes: 6
-
-### 037-retouch-from-bundle-12-logo-places-small-titles · Retouch (from bundle 12): logo places, small titles, small Mood tiles (S · needs Pedro)
-
-**Retouch (from bundle 12).** 14 Dec 2026, bundle 12 viewer M3 and M4, for Pedro (H10, logo look). Legal under spec 8.10 and 10.4; changing them reopens the spec. (1) `logo.jpg` and `logo-png.jpg`: r3c6 a Footer logo in a Brutalist table row reads as a table value, r2c6 a logo inside a photocopy crosshair, r3c3 a plated logo in the dot graphic box. (2) `mood-textonly`: a small title over an empty dark page (Swiss Zurich, on the new sheet seeds). (3) At 360 x 640 the Mood tiles are about 20 x 27 px and the energy row is on page 2.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me logo.jpg, logo-png.jpg and mood-textonly.jpg as pictures. Then ask me the question of backlog item 37.
-You see: The pictures in the chat, then the question.
-Minutes: 5
-
-### 038-retouch-from-r38-dark-tiles-palettes-small-title · Retouch (from R38): dark Tiles palettes; small titles in tiles (S · needs Pedro)
-
-**Retouch (from R38).** 15 Dec 2026, found by R38 review (M5, M7); Pedro's call at H13, the look was not changed. (1) The dark forms of the Tiles palettes Sketch, Orchard, Riviera and Candy lean on ochres and olives (#8A5A08, #8E6418, #7A5C10, #866410) that read muddy on `shots/palettes-tiles.jpg`; the dark forms of Civic, Riviera, Signal and Candy each carry a light yellow field that breaks the one tone (`docs/design/tiles.md` 2). Legal; the 25-point lightness band covers only fields that take ink. (2) The `small` title class in a band or spine tile leaves most of the tile empty (`text-tiles.jpg` row 2: about 45% of the width in a band, about 60% of the column below the words in a spine); the rule is spec 8.12 (small = 0.7 of the fit). (3) Stub flags in the layers run rose to 20 of 900 after S1 (statements and lists keep their level's least size); the ceiling is 3%. Pedro to say from the sheets and the phone whether they matter; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me palettes-tiles.jpg and text-tiles.jpg as pictures. Then ask me the question of backlog item 38.
-You see: The pictures in the chat, then the question.
-Minutes: 4
-
-### 039-retouch-from-bundle-13-few-large-numbers-in-tile · Retouch (from bundle 13): few large numbers in Tiles; print with four photos (S · needs Pedro)
-
-**Retouch (from bundle 13).** 16 Dec 2026, found by the bundle 13 viewer (`docs/reviews/bundle-13.md`); Pedro's calls, the look was not changed for these. (1) Review M6, for H13 (2): figure modules often become lists: in the unit run 104 of 248 figures were set as lists because their values do not fit at 120 px in the tile they got (spec 8.12 allows it, review R38 S1), so the pair of large numerals of `docs/design/tiles.md` 1 shows in fewer than six figure modules in ten. If Pedro wants more figures: give a figure module's need more weight in the tiling, or lower the figure floor. (2) Seen on the sheets: a tile with one short label or caption line ("New", "One user, one phone.", "Edition one of three") is often the largest text tile on the page (`text-tiles.jpg` 1:1 4 layers, A 3 layers); the largest tile goes only to the lead title, and with no headline to any module. Part of Retouch (from R38) (2) in kind. (3) Review M3, for H13 (3): the A3 print of Tiles with four full-size photos peaked at 1612 MB in the viewer's run (from 571 MB at reset), and 1665 and 1536 MB in the fixer's two runs on 7cf7ff3, against 1281, 1396 and 1295 MB in the three earlier runs of the same code; no limit fails (spec 9.4 asks for the figure). If the phone struggles with four full-size photos at A3, a strip render for Tiles with more than one photo is the lever; engineering, wanted only if H13 (3) shows it.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Tiles. Tap Shuffle 10 times. Then add four photos and export at Print size.
-Paste: More large numbers: <no or yes>. Print with four photos: <works, slow or fails> (send it in a chat on apcanario/rstr)
-You see: Large numbers in some tiles; a print file at the end.
-Minutes: 8
-
-### 040-retouch-from-r20-chrome-titles-letter-spacing · Retouch (from R20): chrome titles, letter spacing (S · needs Pedro)
-
-**Retouch (from R20).** 20 Dec 2026, found by the R20 builder, reviewer and fixer (Pedro's calls; legal, spec text for M4 and M6 is a choice of the fixer, for Pedro to veto). (1) Vaporwave's chrome title under Grain and Grunge now takes an inner outline only in the cells that read under 3.5:1 on Clean (`chromeCells`, `src/engine/finish.ts`); the row asked for about 3.3:1 per cell and the fixer took 3.5 because 3.3 put Grunge back at 13 of 286 (4.5%), too near the 5% limit; guard now Grain 5 of 286 (1.7%), Grunge 9 of 286 (3.1%); the lowest cell as drawn is still 2.16:1, so a per-cell 3.3 is not met as written. Pedro to say from `shots/finish-vapor-pairings.jpg` (Clean, Grain and Grunge rows from the bundle 15 fixer, review bundle 15 M4) and the phone whether the title still looks chrome under Grain and Grunge. (2) Tracking: Heavy -0.04 to 0.08 em (-0.06 fell back with real fonts), Postmodern ice cream strips -0.08 to 0.12 (letter tiles and photocopy do not read it), Vaporwave -0.06 to 0.04 (+0.06 fell back); `shots/tracking.jpg` shows min, 0 and max. At -0.06 Monoton (review R20 M6) and Playfair (review bundle 15 M3) run the letters of a word together and nearly close the word space ("ANDNOISE", `tracking.jpg` row 7); legal under 9.2, kept in spec 10.3 for Pedro to veto, or `VAPOR_TRACK.min` goes to -0.04 (`src/engine/parts/shared/track.ts`) with smoke `track` rerun. Pedro to say whether the ranges look right. (3) The third round of marks runs for every style, not Brutalist only (spec 7.2, review M4), and Vaporwave's Tracking control is offered on any titled design (M5; was written M6, corrected 21 Dec 2026 by the bundle 15 fixer, review bundle 15 M5): for Pedro to veto. (4) `EXPORT_WARN_X = 3` for the 9:16 exports in `tools/smoke.py` can hide a slowdown of up to 50% against the R7 build; the 4x-throttle Grunge WARN stays at 2x. Engineering, no Pedro call: measure the exports on a quiet machine and lower it if they allow. (5) The reviewer did not rerun 31 of 39 test files and several smoke parts; the fixer ran every file and the full smoke once (below in the changelog).
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me finish-vapor-pairings.jpg and tracking.jpg as pictures. Then ask me the question of backlog item 40.
-You see: The pictures in the chat, then the question.
-Minutes: 4
-
-### 042-retouch-from-r32-japanese-line-breaks-and-raw-cl · Retouch (from R32): Japanese line breaks and Raw clash (S · needs Pedro)
-
-**Retouch (from R32).** 17 Dec 2026, found by the R32 builder, reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Brutalist Raw `clash` always sets its title across, so the Layout tab's Vertical control does nothing there; and a layout with no room for columns in its first 10 candidates sets the title across too (177 to 193 of 200 designs are vertical in the vertical runs). (2) Postmodern `pm-rubikmono-cormorant` breaks "新し/い季/節が/始ま/る": legal under 8.11, clumsy; the `chunksOf` steps are not covered by the softer breaks of review R32 M1. (3) Swiss vertical 2 x 2 columns and Swiss small kana are unchanged by review R32 M2 and M9 (they apply to Brutalist columns only); `sw-inter-tight` "の東/夜京" on `shots/japanese.jpg`. (4) The four Japanese families' css2 names are not checked against Google's servers: part of Carried R3 and H3 (the smoke `fonts` part reports 1 online check SKIPPED). Pedro to say from `shots/japanese.jpg` and the phone whether they matter; fix with his Notes.
-
-Point (4) is done, 22 Dec 2026 (step P12): the css2 check covers the Japanese families, 0 problems.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me japanese.jpg as pictures. Then ask me the question of backlog item 42.
-You see: The pictures in the chat, then the question.
-Minutes: 4
-
-### 043-retouch-from-bundle-14-japanese-titles-that-are · Retouch (from bundle 14): Japanese titles that are cut in a word or lie on the side (S · needs Pedro)
-
-**Retouch (from bundle 14).** 17 Dec 2026, found by the bundle 14 viewer and its fixer (Pedro's calls; legal, the look was not changed, except where stated). (1) Review bundle 14 M1, in part: `fit` and Postmodern's tile title now go up to 15% smaller to avoid a break inside a Japanese word, but `shots/japanese.jpg` still shows "RSTR ポ / スター展" (Swiss `sw-inter`; the Postmodern mincho tile title); a bigger shrink is Pedro's call. (2) Review bundle 14 M2: Postmodern (18 to 32 of 200) and Vaporwave (13 per form) still roll a quarter turn for an all-Japanese title, so it lies on its side; Pedro to say at H15 whether to keep that or never roll a quarter turn for Japanese in those two styles. (3) Spec drift, for a design chat or the next row that touches the layout parts: after bundle 14 S1, the layout part's `verticalOf` means "may be set vertically" (all-Japanese and not pinned Across), so the app fetches the vertical forms for every such title, not only those drawn in columns; spec 8.11 "As built" and its "about one in two" Auto share need a note (unpinned vertical is now Swiss 44 to 45 and Brutalist 41 to 42 of 200, plus 5 inert). (4) Postmodern Photocopy now splits Japanese by phrase, so お or ご followed by a kanji no longer counts as a soft break and `wrap` changes with it. Pedro to say from `shots/japanese.jpg` and the phone whether they matter; fix with his Notes.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
-Paste: Run npm run sheet. Send me japanese.jpg as pictures. Then ask me the question of backlog item 43.
-You see: The pictures in the chat, then the question.
-Minutes: 4
-
-### 044-h7-judge-the-new-dialects · H7. Judge the new dialects (S · needs Pedro)
-
-**H7. Judge the new dialects.** They have no reference image (spec 8). After bundle 9: `shots/sheet-swiss-zurich.jpg`, `-basel`, `-programme`, `-now`, and each on the phone through the Dialect control. After bundle 10: `sheet-brutal-heavy`, `-raw`, `-neo`. Say which to keep, which to change and which to drop; a dropped dialect is switched off in the data with a changelog line. Open until Pedro says done.
-
-Section: By hand (Pedro)
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss, then Brutalist. Set each Dialect, tap Shuffle 10 times.
-Paste: Stay: <...>. Change: <which, what>. Go: <...> (send it in a chat on apcanario/rstr)
-You see: The name of the dialect on the Style tab.
-Minutes: 15
-
 ### 045-h9-strike-palettes-out · H9. Strike palettes out (S · needs Pedro)
 
 **H9. Strike palettes out.** After bundle 11: look at `shots/palettes-wada.jpg`, `-riso.jpg`, `-chromotome.jpg`, `-movement.jpg` and send the ids to drop in the bundle 12 starter's `Notes:` line; R30 switches them off before it builds the offers. No note means none dropped. Open until Pedro says done.
@@ -615,122 +151,6 @@ App: Claude
 Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
 Paste: Run npm run sheet. Send me palettes-wada.jpg, palettes-riso.jpg, palettes-chromotome.jpg and palettes-movement.jpg as pictures. Then ask me the question of backlog item 45.
 You see: The pictures in the chat, then the question.
-Minutes: 8
-
-### 046-h10-judge-the-moods · H10. Judge the moods (S · needs Pedro)
-
-**H10. Judge the moods.** After bundle 12, on the phone in Simple: each of the six moods at each energy for a dozen shuffles. Say which mood draws the wrong thing, which name is wrong, and whether the five palette offers are any good; the recipe weights are data and are changed from the note. Open until Pedro says done.
-
-Section: By hand (Pedro)
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Stay in Simple. Tab Mood: each of the six moods at each energy, tap Shuffle 12 times.
-Paste: Wrong mood: <...>. Wrong name: <...>. Palette offers: <good or bad> (send it in a chat on apcanario/rstr)
-You see: Six mood tiles and three energies.
-Minutes: 15
-
-### 047-h11-change-one-rule-in-claude-md · H11. Change one rule in CLAUDE.md (S · needs Pedro · blocked by 004-r37-punk-zine)
-
-**H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 18, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 8.17, 11). (This line said bundle 19 until 21 Dec 2026: Punk / Zine was bundle 19 until the renumbering of 17 Dec, which did not correct it.)
-
-Section: By hand (Pedro)
-
-The first half is done: `AGENTS.md` (Rules, "Plug and play") says "text, one photo and one logo". Read 22 Dec 2026 (step P12).
-
-#### For Pedro
-Device: phone
-App: Claude
-Button: New session on apcanario/rstr. Paste, keep one answer, then send.
-Paste: Backlog item 47. My answer: keep it / drop it
-You see: The chat writes your answer in the item.
-Minutes: 2
-
-### 048-h16-judge-the-phase-2-styles · H16. Judge the phase 2 styles (S · needs Pedro)
-
-**H16. Judge the phase 2 styles.** They have no reference image (spec 8). After bundle 16: `shots/sheet-bauhaus-*.jpg` and `sheet-destijl-*.jpg`; after bundle 17: `sheet-constructivist-*.jpg` and `sheet-artdeco-*.jpg`; after bundle 18: `sheet-punk-*.jpg`; each with its `palettes-`, `pairings-` and `variety-` sheets, and on the phone in Advanced. Say which layouts, palettes and pairings to drop, and rule on what the design chat left open: section 6 of `docs/design/bauhaus.md`, `destijl.md`, `constructivist.md`, `artdeco.md` and `punkzine.md`. Veto any decision of that chat (changelog entry of 21 Dec 2026, Choices D1 to D18); a veto that changes the spec goes in the next starter's `Notes:` line. Open until Pedro says done.
-
-Section: By hand (Pedro)
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Bauhaus. Set each Dialect (Dessau, Neue), tap Shuffle 15 times.
-Paste: Bauhaus, go: <layouts, palettes, pairings, or none> (send it in a chat on apcanario/rstr)
-You see: Bars, the three forms, small letters.
-Minutes: 8
-
-### 049-h13-tiles · H13. Tiles (S · needs Pedro)
-
-**H13. Tiles.** (1) Before bundle 13, change one rule in `CLAUDE.md` (agents may not edit it): after H11 it reads "text, one photo and one logo"; add "in Tiles, up to four photos" (spec 8.12). (2) After R38: `shots/sheet-tiles-light.jpg`, `-dark`, `modules-tiles.jpg`, and on the phone in Advanced: set the Modules steppers, type into the layers, add a photo, shuffle. Say whether it is what the sketch promised, which tilings, palettes and pairings to drop, and whether photos read well in their tile's colour. (3) After R39, with your own photos, four in one design. (4) Rule on what the design chat left open (`docs/design/tiles.md` 6): locks per module; whether the title may leave the top; a second manner with gutters and a margin; the name "Tiles"; Tiles in the Geometric and Quirky moods at 20 each. (5) Rule on what R39 left open (changelog entry R39, Choices): the S3 rule (with Colour locked a mood draws Tiles only when the held palette serves it; the alternatives were to let the palette change or to let Tiles draw a palette that does not serve it); whether Remove clears every photo outside Tiles (review R39 M2); whether treatment settings are shared by every photo in a treatment (M8); the House change that moved most mood palette offers (S2). Open until Pedro says done.
-
-Section: By hand (Pedro)
-
-Point (1) is done: `AGENTS.md` (Rules, "Plug and play") says "in Tiles, up to four photos". Read 22 Dec 2026 (step P12).
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Tiles. Set the Modules steppers, type into the layers, add four photos, tap Shuffle 15 times.
-Paste: Tiles as promised: <yes or no>. Go: <...>. Photos: <good or bad>. The open rules of points (4) and (5): <your calls> (send it in a chat on apcanario/rstr)
-You see: Flat colour tiles, one thing in each.
-Minutes: 12
-
-### 050-h15-judge-the-japanese-faces · H15. Judge the Japanese faces (S · needs Pedro)
-
-**H15. Judge the Japanese faces.** After bundle 14: `shots/japanese.jpg` (each of the four voices, mixed and all-Japanese titles, horizontal and vertical, every style) and on the phone in Advanced: type 東京の夜 or a mixed title into a layer, shuffle, and set the Layout tab's Vertical control in Swiss and Brutalist. Say which voice looks wrong, which pairings to move to another voice, whether the vertical titles read, and whether Postmodern and Vaporwave keep turning Japanese titles on their side (Retouch from bundle 14). Open until Pedro says done.
-
-Section: By hand (Pedro)
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Text: type 東京の夜 as the headline. Tap Shuffle 10 times. Swiss and Brutalist: tab Layout, Vertical.
-Paste: Wrong voice: <...>. Vertical: <reads or not>. On its side: <fine or never> (send it in a chat on apcanario/rstr)
-You see: The Japanese title, across or in columns.
-Minutes: 10
-
-### 052-h4-try-the-a3-export-on-the-phone · H4. Try the A3 export on the phone (S · needs Pedro)
-
-**H4. Try the A3 export on the phone** once bundle 5 lands: export a design with a photo and Grunge at Print size, and say whether it saves and how long it takes; also say whether the Export sheet lags the first time it opens, and time a Print PNG (A3 with bleed, written in strips).
-
-Section: By hand (Pedro)
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Add a photo, finish Grunge. Tap Export, choose Print, save. Then the same as Print PNG.
-Paste: Print: <saves or fails>, <seconds>. Print PNG: <saves or fails>, <seconds>. Export sheet: <lags or not> (send it in a chat on apcanario/rstr)
-You see: A saved file.
-Minutes: 6
-
-### 053-h5-shuffle-with-grunge-on-the-phone · H5. Shuffle with Grunge on the phone (S · needs Pedro)
-
-**H5. Shuffle with Grunge on the phone.** Turn Grunge on, tap Shuffle a dozen times, and say whether the stage lags (review R7 M6: under a 4x CPU throttle in headless Chrome one 3:4 Grunge render took 1.24 s and a Clean one 0.17 s in the R7 fix smoke).
-
-Section: By hand (Pedro)
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tab Look: Grunge. Tap Shuffle 12 times.
-Paste: Grunge shuffle: <smooth or lags, seconds> (send it in a chat on apcanario/rstr)
-You see: A photocopied poster at each tap.
-Minutes: 2
-
-### 054-h6-try-the-photo-treatments-on-the-phone · H6. Try the photo treatments on the phone (S · needs Pedro)
-
-**H6. Try the photo treatments on the phone.** Pick a photo, leave Treatment on Auto and shuffle a dozen times, then step through all seven by hand (Simple and Advanced): say which look wrong, whether Swiss duotone reads as mono (review R15 M1), whether halftone lags, and whether the Brutalist list (mono, no colour) is right. Open until Pedro says done.
-
-Section: By hand (Pedro)
-
-#### For Pedro
-Device: phone
-App: Chrome
-Button: Open https://apcanario.github.io/rstr/ . Tab Photo: add a photo, tap Shuffle 12 times. Then step through all seven treatments, in Simple and in Advanced.
-Paste: Wrong: <...>. Swiss duotone: <duotone or mono>. Halftone: <smooth or lags>. Brutalist list: <right or wrong> (send it in a chat on apcanario/rstr)
-You see: The photo changes with each treatment.
 Minutes: 8
 
 ### 055-h2-look-and-use · H2. Look and use (S · needs Pedro)
@@ -746,36 +166,6 @@ Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Each style in tur
 Paste: Off: <style, what>. Marks moves the title: <fine or bad> (send it in a chat on apcanario/rstr)
 You see: The title gets smaller when Marks is on.
 Minutes: 10
-
-### 148-a-phone-on-its-side-what-the-page-shows-from-ite · A phone on its side: what the page shows (from item 147) (M · needs Pedro)
-
-At 844 x 390 the page shows no poster, the expand button lies over Advanced, and Save of the Export sheet is cut (RSTR-2's fresh reader; it was always so). The recommendation: the poster on the left, the controls on the right. The alternative: nothing, as the app is made for an upright phone.
-
-#### For Pedro
-Device: phone
-App: rstr in the browser
-Button: Turn the phone on its side with rstr open.
-Paste: nothing
-You see: No poster, and the controls over each other.
-Minutes: 1
-
-### 156-does-de-stijl-look-right-from-r34 · Does De Stijl look right (from R34) (S · needs Pedro)
-
-Built on 25 Dec 2026. No reference image exists (spec 8), so only Pedro can say if it reads as De Stijl and not as Tiles with lines.
-
-**First answer** (25 Dec 2026, as the conductor of the restructure run gives it): merge it, and two changes follow, a rarer pixel typeface and the style's own palettes under a mood. Both are built (RSTR-8), with three small repairs of the layout.
-
-**Now:** the same twelve seeds, old beside new, in `docs/reviews/RSTR-8-destijl.jpg`, and the same twelve as Simple draws them in `docs/reviews/RSTR-8-simple.jpg`. The names "De Stijl", "Bars and right angles" and "Colours" are still proposals.
-
-Section: Carried
-
-#### For Pedro
-Device: phone
-App: GitHub
-Button: Open the pull request of RSTR-8, tab Files changed, docs/reviews/RSTR-8-destijl.jpg, then RSTR-8-simple.jpg. Zoom in.
-Paste: De Stijl: go, or: change <number and what> (send it in a chat on apcanario/rstr)
-You see: Twelve numbered designs, the old one and the NEW one side by side.
-Minutes: 5
 
 ## Ready
 
@@ -1026,6 +416,26 @@ Done on 25 Dec 2026: each of the 120 packages has its version and the registry's
 
 Section: Carried
 
+### 156-does-de-stijl-look-right-from-r34 · Does De Stijl look right (from R34) (S · closed 2026-12-25)
+
+Built on 25 Dec 2026. No reference image exists (spec 8), so only Pedro can say if it reads as De Stijl and not as Tiles with lines.
+
+**First answer** (25 Dec 2026, as the conductor of the restructure run gives it): merge it, and two changes follow, a rarer pixel typeface and the style's own palettes under a mood. Both are built (RSTR-8), with three small repairs of the layout.
+
+**Now:** the same twelve seeds, old beside new, in `docs/reviews/RSTR-8-destijl.jpg`, and the same twelve as Simple draws them in `docs/reviews/RSTR-8-simple.jpg`. The names "De Stijl", "Bars and right angles" and "Colours" are still proposals.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro had De Stijl merged by name.
+
+#### For Pedro
+Device: phone
+App: GitHub
+Button: Open the pull request of RSTR-8, tab Files changed, docs/reviews/RSTR-8-destijl.jpg, then RSTR-8-simple.jpg. Zoom in.
+Paste: De Stijl: go, or: change <number and what> (send it in a chat on apcanario/rstr)
+You see: Twelve numbered designs, the old one and the NEW one side by side.
+Minutes: 5
+
 ### 155-a-planted-fault-of-the-fonts-proof-is-not-always · A planted fault of the fonts proof is not always found: a font goes while a print file is made (from RSTR-6) (S · closed 2026-12-25)
 
 Found on 25 Dec 2026, older than RSTR-6. The case takes a font away while a print file is made. With the planted fault it was not found in 1 run of the whole list on the branch and in 1 of 3 runs on main (c8692a9); alone on the branch it was found in 3 of 3. The case runs on the real clock, so the file can be ready before the font goes. The case without the fault is right each time.
@@ -1051,6 +461,20 @@ RSTR-3 brought it in; it was on `main` from cace7ea. Open Export, choose another
 ### 149-old-faults-that-the-reader-of-rstr-3-found · Old faults that the reader of RSTR-3 found (S · closed 2026-12-24)
 
 RSTR-3, 24 Dec 2026; each was so before that row. (1) A person's own font that is removed right after Save, while files with an effect are made: 1 of 4 files has another font. (2) A tab that starts again takes the design and the steps of the tab that wrote last; its own design is gone when it was not kept. (3) The focus of the keyboard falls to the page after Enter on More of the last text layer, Logo, Photo on the Logo page, Remove logo, and New colours on the second Colour page of Tiles.
+
+### 148-a-phone-on-its-side-what-the-page-shows-from-ite · A phone on its side: what the page shows (from item 147) (M · closed 2026-12-25)
+
+At 844 x 390 the page shows no poster, the expand button lies over Advanced, and Save of the Export sheet is cut (RSTR-2's fresh reader; it was always so). The recommendation: the poster on the left, the controls on the right. The alternative: nothing, as the app is made for an upright phone.
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): leave it: the app is for an upright phone. No work.
+
+#### For Pedro
+Device: phone
+App: rstr in the browser
+Button: Turn the phone on its side with rstr open.
+Paste: nothing
+You see: No poster, and the controls over each other.
+Minutes: 1
 
 ### 147-smaller-faults-of-the-page-from-rstr-2 · Smaller faults of the page (from RSTR-2) (S · closed 2026-12-24)
 
@@ -1555,6 +979,54 @@ Section: Done
 
 Section: Done
 
+### 054-h6-try-the-photo-treatments-on-the-phone · H6. Try the photo treatments on the phone (S · closed 2026-12-25)
+
+**H6. Try the photo treatments on the phone.** Pick a photo, leave Treatment on Auto and shuffle a dozen times, then step through all seven by hand (Simple and Advanced): say which look wrong, whether Swiss duotone reads as mono (review R15 M1), whether halftone lags, and whether the Brutalist list (mono, no colour) is right. Open until Pedro says done.
+
+Section: By hand (Pedro)
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps photos on posters as they are. No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tab Photo: add a photo, tap Shuffle 12 times. Then step through all seven treatments, in Simple and in Advanced.
+Paste: Wrong: <...>. Swiss duotone: <duotone or mono>. Halftone: <smooth or lags>. Brutalist list: <right or wrong> (send it in a chat on apcanario/rstr)
+You see: The photo changes with each treatment.
+Minutes: 8
+
+### 053-h5-shuffle-with-grunge-on-the-phone · H5. Shuffle with Grunge on the phone (S · closed 2026-12-25)
+
+**H5. Shuffle with Grunge on the phone.** Turn Grunge on, tap Shuffle a dozen times, and say whether the stage lags (review R7 M6: under a 4x CPU throttle in headless Chrome one 3:4 Grunge render took 1.24 s and a Clean one 0.17 s in the R7 fix smoke).
+
+Section: By hand (Pedro)
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): the app is smooth on Pedro's phone.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tab Look: Grunge. Tap Shuffle 12 times.
+Paste: Grunge shuffle: <smooth or lags, seconds> (send it in a chat on apcanario/rstr)
+You see: A photocopied poster at each tap.
+Minutes: 2
+
+### 052-h4-try-the-a3-export-on-the-phone · H4. Try the A3 export on the phone (S · closed 2026-12-25)
+
+**H4. Try the A3 export on the phone** once bundle 5 lands: export a design with a photo and Grunge at Print size, and say whether it saves and how long it takes; also say whether the Export sheet lags the first time it opens, and time a Print PNG (A3 with bleed, written in strips).
+
+Section: By hand (Pedro)
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): the print file saves on Pedro's phone, fast enough.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Add a photo, finish Grunge. Tap Export, choose Print, save. Then the same as Print PNG.
+Paste: Print: <saves or fails>, <seconds>. Print PNG: <saves or fails>, <seconds>. Export sheet: <lags or not> (send it in a chat on apcanario/rstr)
+You see: A saved file.
+Minutes: 6
+
 ### 051-h3-run-the-online-type-checks · H3. Run the online type checks (S · closed 2026-12-22)
 
 **H3. Run the online type checks.** (Once R21 has landed, only the two Google-only checks of Carried R3 are left for this.) Where Google Fonts is reachable (your computer): `npm ci`, `npm run smoke`, `python3 tools/fetch_fonts.py --check`, `npm run sheet`; report the output or send it as `Notes:`. Detail in Carried R3. Open until done.
@@ -1581,6 +1053,604 @@ GATE_TIER=small RSTR_SMOKE_PARTS=fonts npm run smoke
 You see: "0 problems" from the font check, and no line "online checks SKIPPED". Send the last 20 lines in a chat on apcanario/rstr.
 Minutes: 15
 
+### 050-h15-judge-the-japanese-faces · H15. Judge the Japanese faces (S · closed 2026-12-25)
+
+**H15. Judge the Japanese faces.** After bundle 14: `shots/japanese.jpg` (each of the four voices, mixed and all-Japanese titles, horizontal and vertical, every style) and on the phone in Advanced: type 東京の夜 or a mixed title into a layer, shuffle, and set the Layout tab's Vertical control in Swiss and Brutalist. Say which voice looks wrong, which pairings to move to another voice, whether the vertical titles read, and whether Postmodern and Vaporwave keep turning Japanese titles on their side (Retouch from bundle 14). Open until Pedro says done.
+
+Section: By hand (Pedro)
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps the Japanese titles as they are. Two small changes follow from the run and not from him: items 042 and 043.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Text: type 東京の夜 as the headline. Tap Shuffle 10 times. Swiss and Brutalist: tab Layout, Vertical.
+Paste: Wrong voice: <...>. Vertical: <reads or not>. On its side: <fine or never> (send it in a chat on apcanario/rstr)
+You see: The Japanese title, across or in columns.
+Minutes: 10
+
+### 049-h13-tiles · H13. Tiles (S · closed 2026-12-25)
+
+**H13. Tiles.** (1) Before bundle 13, change one rule in `CLAUDE.md` (agents may not edit it): after H11 it reads "text, one photo and one logo"; add "in Tiles, up to four photos" (spec 8.12). (2) After R38: `shots/sheet-tiles-light.jpg`, `-dark`, `modules-tiles.jpg`, and on the phone in Advanced: set the Modules steppers, type into the layers, add a photo, shuffle. Say whether it is what the sketch promised, which tilings, palettes and pairings to drop, and whether photos read well in their tile's colour. (3) After R39, with your own photos, four in one design. (4) Rule on what the design chat left open (`docs/design/tiles.md` 6): locks per module; whether the title may leave the top; a second manner with gutters and a margin; the name "Tiles"; Tiles in the Geometric and Quirky moods at 20 each. (5) Rule on what R39 left open (changelog entry R39, Choices): the S3 rule (with Colour locked a mood draws Tiles only when the held palette serves it; the alternatives were to let the palette change or to let Tiles draw a palette that does not serve it); whether Remove clears every photo outside Tiles (review R39 M2); whether treatment settings are shared by every photo in a treatment (M8); the House change that moved most mood palette offers (S2). Open until Pedro says done.
+
+Section: By hand (Pedro)
+
+Point (1) is done: `AGENTS.md` (Rules, "Plug and play") says "in Tiles, up to four photos". Read 22 Dec 2026 (step P12).
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Tiles: "Yes, but bigger titles". Done (RSTR-9), in new designs only: the lead title fills its tile. The rest of these items stays as it is.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Tiles. Set the Modules steppers, type into the layers, add four photos, tap Shuffle 15 times.
+Paste: Tiles as promised: <yes or no>. Go: <...>. Photos: <good or bad>. The open rules of points (4) and (5): <your calls> (send it in a chat on apcanario/rstr)
+You see: Flat colour tiles, one thing in each.
+Minutes: 12
+
+### 048-h16-judge-the-phase-2-styles · H16. Judge the phase 2 styles (S · closed 2026-12-25)
+
+**H16. Judge the phase 2 styles.** They have no reference image (spec 8). After bundle 16: `shots/sheet-bauhaus-*.jpg` and `sheet-destijl-*.jpg`; after bundle 17: `sheet-constructivist-*.jpg` and `sheet-artdeco-*.jpg`; after bundle 18: `sheet-punk-*.jpg`; each with its `palettes-`, `pairings-` and `variety-` sheets, and on the phone in Advanced. Say which layouts, palettes and pairings to drop, and rule on what the design chat left open: section 6 of `docs/design/bauhaus.md`, `destijl.md`, `constructivist.md`, `artdeco.md` and `punkzine.md`. Veto any decision of that chat (changelog entry of 21 Dec 2026, Choices D1 to D18); a veto that changes the spec goes in the next starter's `Notes:` line. Open until Pedro says done.
+
+Section: By hand (Pedro)
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps Bauhaus as it is. No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Bauhaus. Set each Dialect (Dessau, Neue), tap Shuffle 15 times.
+Paste: Bauhaus, go: <layouts, palettes, pairings, or none> (send it in a chat on apcanario/rstr)
+You see: Bars, the three forms, small letters.
+Minutes: 8
+
+### 047-h11-change-one-rule-in-claude-md · H11. Change one rule in CLAUDE.md (S · closed 2026-12-25)
+
+**H11. Change one rule in `CLAUDE.md`** before bundle 12 (agents may not edit it): "The only thing the user brings is text and one photo" becomes "text, one photo and one logo" (spec 8.10). After bundle 18, say whether Postmodern keeps its photocopy dialect now that Punk / Zine exists (spec 8.17, 11). (This line said bundle 19 until 21 Dec 2026: Punk / Zine was bundle 19 until the renumbering of 17 Dec, which did not correct it.)
+
+Section: By hand (Pedro)
+
+The first half is done: `AGENTS.md` (Rules, "Plug and play") says "text, one photo and one logo". Read 22 Dec 2026 (step P12).
+
+**Closed** (25 Dec 2026, by the restructure run): closed without work: decided by the run, easy to undo, not Pedro's words. The rule in `CLAUDE.md` is changed since 21 Dec; Postmodern keeps its photocopy dialect when Punk / Zine is built (row 004), as nothing says otherwise.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, keep one answer, then send.
+Paste: Backlog item 47. My answer: keep it / drop it
+You see: The chat writes your answer in the item.
+Minutes: 2
+
+### 046-h10-judge-the-moods · H10. Judge the moods (S · closed 2026-12-25)
+
+**H10. Judge the moods.** After bundle 12, on the phone in Simple: each of the six moods at each energy for a dozen shuffles. Say which mood draws the wrong thing, which name is wrong, and whether the five palette offers are any good; the recipe weights are data and are changed from the note. Open until Pedro says done.
+
+Section: By hand (Pedro)
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps the six moods as they are. No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Stay in Simple. Tab Mood: each of the six moods at each energy, tap Shuffle 12 times.
+Paste: Wrong mood: <...>. Wrong name: <...>. Palette offers: <good or bad> (send it in a chat on apcanario/rstr)
+You see: Six mood tiles and three energies.
+Minutes: 15
+
+### 044-h7-judge-the-new-dialects · H7. Judge the new dialects (S · closed 2026-12-25)
+
+**H7. Judge the new dialects.** They have no reference image (spec 8). After bundle 9: `shots/sheet-swiss-zurich.jpg`, `-basel`, `-programme`, `-now`, and each on the phone through the Dialect control. After bundle 10: `sheet-brutal-heavy`, `-raw`, `-neo`. Say which to keep, which to change and which to drop; a dropped dialect is switched off in the data with a changelog line. Open until Pedro says done.
+
+Section: By hand (Pedro)
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps Brutalist as it is, all three variants; Swiss stays too, with small faults to repair (items 009, 024, 025 and 034).
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss, then Brutalist. Set each Dialect, tap Shuffle 10 times.
+Paste: Stay: <...>. Change: <which, what>. Go: <...> (send it in a chat on apcanario/rstr)
+You see: The name of the dialect on the Style tab.
+Minutes: 15
+
+### 043-retouch-from-bundle-14-japanese-titles-that-are · Retouch (from bundle 14): Japanese titles that are cut in a word or lie on the side (S · closed 2026-12-25)
+
+**Retouch (from bundle 14).** 17 Dec 2026, found by the bundle 14 viewer and its fixer (Pedro's calls; legal, the look was not changed, except where stated). (1) Review bundle 14 M1, in part: `fit` and Postmodern's tile title now go up to 15% smaller to avoid a break inside a Japanese word, but `shots/japanese.jpg` still shows "RSTR ポ / スター展" (Swiss `sw-inter`; the Postmodern mincho tile title); a bigger shrink is Pedro's call. (2) Review bundle 14 M2: Postmodern (18 to 32 of 200) and Vaporwave (13 per form) still roll a quarter turn for an all-Japanese title, so it lies on its side; Pedro to say at H15 whether to keep that or never roll a quarter turn for Japanese in those two styles. (3) Spec drift, for a design chat or the next row that touches the layout parts: after bundle 14 S1, the layout part's `verticalOf` means "may be set vertically" (all-Japanese and not pinned Across), so the app fetches the vertical forms for every such title, not only those drawn in columns; spec 8.11 "As built" and its "about one in two" Auto share need a note (unpinned vertical is now Swiss 44 to 45 and Brutalist 41 to 42 of 200, plus 5 inert). (4) Postmodern Photocopy now splits Japanese by phrase, so お or ご followed by a kanji no longer counts as a soft break and `wrap` changes with it. Pedro to say from `shots/japanese.jpg` and the phone whether they matter; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run, RSTR-9): decided by the run, easy to undo, not Pedro's words: in new designs a Japanese title gets smaller so that no word is cut, down to the least size of its level, and Postmodern and Vaporwave do not turn an all-Japanese title on its side. Where even the least size has no room the word is still cut.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me japanese.jpg as pictures. Then ask me the question of backlog item 43.
+You see: The pictures in the chat, then the question.
+Minutes: 4
+
+### 042-retouch-from-r32-japanese-line-breaks-and-raw-cl · Retouch (from R32): Japanese line breaks and Raw clash (S · closed 2026-12-25)
+
+**Retouch (from R32).** 17 Dec 2026, found by the R32 builder, reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Brutalist Raw `clash` always sets its title across, so the Layout tab's Vertical control does nothing there; and a layout with no room for columns in its first 10 candidates sets the title across too (177 to 193 of 200 designs are vertical in the vertical runs). (2) Postmodern `pm-rubikmono-cormorant` breaks "新し/い季/節が/始ま/る": legal under 8.11, clumsy; the `chunksOf` steps are not covered by the softer breaks of review R32 M1. (3) Swiss vertical 2 x 2 columns and Swiss small kana are unchanged by review R32 M2 and M9 (they apply to Brutalist columns only); `sw-inter-tight` "の東/夜京" on `shots/japanese.jpg`. (4) The four Japanese families' css2 names are not checked against Google's servers: part of Carried R3 and H3 (the smoke `fonts` part reports 1 online check SKIPPED). Pedro to say from `shots/japanese.jpg` and the phone whether they matter; fix with his Notes.
+
+Point (4) is done, 22 Dec 2026 (step P12): the css2 check covers the Japanese families, 0 problems.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run, RSTR-9): decided by the run, easy to undo, not Pedro's words: in new designs a Japanese title leaves no line of one or two letters where another break fits; the Raw poster with one huge word shows no Vertical control.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me japanese.jpg as pictures. Then ask me the question of backlog item 42.
+You see: The pictures in the chat, then the question.
+Minutes: 4
+
+### 040-retouch-from-r20-chrome-titles-letter-spacing · Retouch (from R20): chrome titles, letter spacing (S · closed 2026-12-25)
+
+**Retouch (from R20).** 20 Dec 2026, found by the R20 builder, reviewer and fixer (Pedro's calls; legal, spec text for M4 and M6 is a choice of the fixer, for Pedro to veto). (1) Vaporwave's chrome title under Grain and Grunge now takes an inner outline only in the cells that read under 3.5:1 on Clean (`chromeCells`, `src/engine/finish.ts`); the row asked for about 3.3:1 per cell and the fixer took 3.5 because 3.3 put Grunge back at 13 of 286 (4.5%), too near the 5% limit; guard now Grain 5 of 286 (1.7%), Grunge 9 of 286 (3.1%); the lowest cell as drawn is still 2.16:1, so a per-cell 3.3 is not met as written. Pedro to say from `shots/finish-vapor-pairings.jpg` (Clean, Grain and Grunge rows from the bundle 15 fixer, review bundle 15 M4) and the phone whether the title still looks chrome under Grain and Grunge. (2) Tracking: Heavy -0.04 to 0.08 em (-0.06 fell back with real fonts), Postmodern ice cream strips -0.08 to 0.12 (letter tiles and photocopy do not read it), Vaporwave -0.06 to 0.04 (+0.06 fell back); `shots/tracking.jpg` shows min, 0 and max. At -0.06 Monoton (review R20 M6) and Playfair (review bundle 15 M3) run the letters of a word together and nearly close the word space ("ANDNOISE", `tracking.jpg` row 7); legal under 9.2, kept in spec 10.3 for Pedro to veto, or `VAPOR_TRACK.min` goes to -0.04 (`src/engine/parts/shared/track.ts`) with smoke `track` rerun. Pedro to say whether the ranges look right. (3) The third round of marks runs for every style, not Brutalist only (spec 7.2, review M4), and Vaporwave's Tracking control is offered on any titled design (M5; was written M6, corrected 21 Dec 2026 by the bundle 15 fixer, review bundle 15 M5): for Pedro to veto. (4) `EXPORT_WARN_X = 3` for the 9:16 exports in `tools/smoke.py` can hide a slowdown of up to 50% against the R7 build; the 4x-throttle Grunge WARN stays at 2x. Engineering, no Pedro call: measure the exports on a quiet machine and lower it if they allow. (5) The reviewer did not rerun 31 of 39 test files and several smoke parts; the fixer ran every file and the full smoke once (below in the changelog).
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run, RSTR-9): decided by the run, easy to undo, not Pedro's words: the tightest letter spacing that Vaporwave offers is -0.04 em in place of -0.06; a design kept at -0.06 keeps it.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me finish-vapor-pairings.jpg and tracking.jpg as pictures. Then ask me the question of backlog item 40.
+You see: The pictures in the chat, then the question.
+Minutes: 4
+
+### 039-retouch-from-bundle-13-few-large-numbers-in-tile · Retouch (from bundle 13): few large numbers in Tiles; print with four photos (S · closed 2026-12-25)
+
+**Retouch (from bundle 13).** 16 Dec 2026, found by the bundle 13 viewer (`docs/reviews/bundle-13.md`); Pedro's calls, the look was not changed for these. (1) Review M6, for H13 (2): figure modules often become lists: in the unit run 104 of 248 figures were set as lists because their values do not fit at 120 px in the tile they got (spec 8.12 allows it, review R38 S1), so the pair of large numerals of `docs/design/tiles.md` 1 shows in fewer than six figure modules in ten. If Pedro wants more figures: give a figure module's need more weight in the tiling, or lower the figure floor. (2) Seen on the sheets: a tile with one short label or caption line ("New", "One user, one phone.", "Edition one of three") is often the largest text tile on the page (`text-tiles.jpg` 1:1 4 layers, A 3 layers); the largest tile goes only to the lead title, and with no headline to any module. Part of Retouch (from R38) (2) in kind. (3) Review M3, for H13 (3): the A3 print of Tiles with four full-size photos peaked at 1612 MB in the viewer's run (from 571 MB at reset), and 1665 and 1536 MB in the fixer's two runs on 7cf7ff3, against 1281, 1396 and 1295 MB in the three earlier runs of the same code; no limit fails (spec 9.4 asks for the figure). If the phone struggles with four full-size photos at A3, a strip render for Tiles with more than one photo is the lever; engineering, wanted only if H13 (3) shows it.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Tiles: "Yes, but bigger titles". Done (RSTR-9), in new designs only: the lead title fills its tile. The rest of these items stays as it is.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Tiles. Tap Shuffle 10 times. Then add four photos and export at Print size.
+Paste: More large numbers: <no or yes>. Print with four photos: <works, slow or fails> (send it in a chat on apcanario/rstr)
+You see: Large numbers in some tiles; a print file at the end.
+Minutes: 8
+
+### 038-retouch-from-r38-dark-tiles-palettes-small-title · Retouch (from R38): dark Tiles palettes; small titles in tiles (S · closed 2026-12-25)
+
+**Retouch (from R38).** 15 Dec 2026, found by R38 review (M5, M7); Pedro's call at H13, the look was not changed. (1) The dark forms of the Tiles palettes Sketch, Orchard, Riviera and Candy lean on ochres and olives (#8A5A08, #8E6418, #7A5C10, #866410) that read muddy on `shots/palettes-tiles.jpg`; the dark forms of Civic, Riviera, Signal and Candy each carry a light yellow field that breaks the one tone (`docs/design/tiles.md` 2). Legal; the 25-point lightness band covers only fields that take ink. (2) The `small` title class in a band or spine tile leaves most of the tile empty (`text-tiles.jpg` row 2: about 45% of the width in a band, about 60% of the column below the words in a spine); the rule is spec 8.12 (small = 0.7 of the fit). (3) Stub flags in the layers run rose to 20 of 900 after S1 (statements and lists keep their level's least size); the ceiling is 3%. Pedro to say from the sheets and the phone whether they matter; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Tiles: "Yes, but bigger titles". Done (RSTR-9), in new designs only: the lead title fills its tile. The rest of these items stays as it is.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me palettes-tiles.jpg and text-tiles.jpg as pictures. Then ask me the question of backlog item 38.
+You see: The pictures in the chat, then the question.
+Minutes: 4
+
+### 037-retouch-from-bundle-12-logo-places-small-titles · Retouch (from bundle 12): logo places, small titles, small Mood tiles (S · closed 2026-12-25)
+
+**Retouch (from bundle 12).** 14 Dec 2026, bundle 12 viewer M3 and M4, for Pedro (H10, logo look). Legal under spec 8.10 and 10.4; changing them reopens the spec. (1) `logo.jpg` and `logo-png.jpg`: r3c6 a Footer logo in a Brutalist table row reads as a table value, r2c6 a logo inside a photocopy crosshair, r3c3 a plated logo in the dot graphic box. (2) `mood-textonly`: a small title over an empty dark page (Swiss Zurich, on the new sheet seeds). (3) At 360 x 640 the Mood tiles are about 20 x 27 px and the energy row is on page 2.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro on the logo: "Good enough for now". No work.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me logo.jpg, logo-png.jpg and mood-textonly.jpg as pictures. Then ask me the question of backlog item 37.
+You see: The pictures in the chat, then the question.
+Minutes: 5
+
+### 036-retouch-from-r31-how-the-logo-sits · Retouch (from R31): how the logo sits (S · closed 2026-12-25)
+
+**Retouch (from R31).** 13 Dec 2026, found by the R31 reviewer and left by its fixer (`docs/reviews/R31.md` M8 to M10; Pedro's calls). (1) M8: the As row offers four of the seven targets the spec allows (Ink, Accent, White, Black, as the reference; not ground, accent 2, accent 3); a stepper or a second page would add them. (2) M9, legal but clumsy on `shots/logo.jpg`: the plate is a hard square rect in white, black or a palette colour with the same padding in every style, so in Original it reads as a sticker (Swiss cells 0 and 1, Vaporwave 19 and 21); Neo cell 16 wedges the logo between two cards with a gap of 1.2% of the width; Swiss cell 2 sits it on the foot rule beside the caption. The reviewer's fix needs new spec rules (the plate as each style's own text plate, a gap); after the fixer's E1 change 92.6% of drawn test logos sit on a plate (was 85.6%; the test logo's two colours are the cause, not the rule). Pedro to say from the sheet and the phone. (3) M10: the Logo page takes two pages at 412 x 915 and three at 360 x 640 because Place and Size are two rows; the reference has one row, but six options of 48 px need about 303 px and the row holds about 263 px at 412 wide. (4) The type seed moves the logo in a few designs (bounded in `tests/logofix.test.ts` `LOGO_TYPE_MOVES`: Swiss 4, Postmodern 16, Brutalist 2, Vaporwave 12 of 288 each), because the logo keeps off the set text; recorded in spec 8.10 and 9.3. Pedro to say whether the waiver is acceptable. (5) The SVG reader does not draw text, masks or filters and draws pattern fills grey; the Logo page says what was not drawn.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro on the logo: "Good enough for now". No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Photo, then Logo: add your logo. Tap Shuffle 15 times in different styles.
+Paste: Logo plate: <ok or sticker>. Too near: <no, or where>. More colours: <no or yes> (send it in a chat on apcanario/rstr)
+You see: Your logo on each poster, often on a plate.
+Minutes: 6
+
+### 035-retouch-from-r30-moods-that-draw-the-wrong-palet · Retouch (from R30): moods that draw the wrong palette (S · closed 2026-12-25)
+
+**Retouch (from R30).** 13 Dec 2026, found by the R30 reviewer (docs/reviews/R30.md M7, M8). (1) M7, pre-existing, not R30, for a Heavy row: Heavy `repeat` with a photo leaves under 35% of the photo's box showing on pixels in 18 of 576 mood designs, all from one layout seed (200307653), the same with no mood, no Elements and the style's own palette; at 1:1 `band` the Scene says 0.377 and the pixels 0.328; smoke e5 does not sample it. (2) M8, Look, for H10 (Pedro's eye): Soft draws browns and oranges (`wada-182`, `wada-304`) that do not read soft; Dreamy on those palettes is murky (`shots/mood-dreamy.jpg` row 1) and its Vaporwave title crosses the sun's rings on `chromotome-florida-citrus`; Clean often draws a busy Zurich (`shots/mood-clean.jpg` row 1); on the 360 x 640 Mood tab the Raw and Text only tiles can show near-identical designs. All legal; weights and pools are data (spec 10.4). Pedro to say from the phone (H10); fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps the six moods as they are. No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tab Mood (Simple): tap Dreamy, then Clean; tap Shuffle 10 times in each, at each energy.
+Paste: Soft: <ok or wrong>. Dreamy: <ok or wrong>. Clean: <ok or wrong> (send it in a chat on apcanario/rstr)
+You see: A new poster at each tap.
+Minutes: 6
+
+### 034-retouch-from-bundle-11-the-ticket-in-swiss-now · Retouch (from bundle 11): the ticket in Swiss Now (S · closed 2026-12-25)
+
+**Retouch (from bundle 11).** 12 Dec 2026, bundle 11 viewer M3 (Pedro's call; legal, older than the bundle, R25). On `screen-360x640-preview-1x.png`, a Swiss Now `ticket` design: the values Lisboa, 23 Nov 2026 and 01 sit on the dashed frame line, which breaks around them, and the left cell above is empty below the title. No overlap is flagged; not trivially fixable (the ticket's cell layout, not one value). Fix with Pedro's Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Swiss: "Keep, fix small faults". Done (RSTR-9), in new designs only: in the ticket no text stands on a line; the like was found in the orbit of Now (a hairline of one pair through the next) and in Programme's level grid lines, and is gone there; Zurich and Basel had none in 160 designs each. The airy pages stay as they are.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss, dialect Now. Tab Layout: ticket. Tap Shuffle 5 times.
+Paste: Ticket values on the line: <fine or fix> (send it in a chat on apcanario/rstr)
+You see: A poster that looks like a ticket with a dashed frame.
+Minutes: 3
+
+### 033-r28-s3-the-zoom-of-the-full-size-preview · R28 (S3): the zoom of the full-size preview (S · closed 2026-12-25)
+
+**R28 (S3).** 11 Dec 2026, found by R28 review S3, left in part by the R28 fixer. The zoomed redraw is on the main thread. The fixer built the review's fallback: rows draw 512 at a time and a touch cancels the draw. Measured in headless Chrome: the main thread blocks 0.9 to 1.3 s at a time (was 2.1 to 3.7 s; two runs still blocked 3.6 and 4.4 s) but the sharp rows take 6.4 to 10.3 s to appear (was 2.2 to 3.8 s). A Worker draw (fonts and photo loaded inside it, and proof that its pixels match the main-thread draw) needs a row of its own. Neither figure has been measured on the phone: Pedro to say from the phone whether the zoom lags or the sharpening is too slow. 12 Dec 2026, bundle 11 S1 (the bundle fixer): the viewer's smoke `app` failed once on "back did not close the preview" (412 x 915, Grunge at 4x) and passed once. Traced in headless Chrome (the same 412 x 915 Grunge design, a pan at 4x, back 250 ms later, with smoke `e4` on the other core): back closed the preview after 3.02 s behind two long tasks back to back (1.29 and 1.79 s: the layout and the first band, with no step between them), and after 0.02 to 1.65 s in two more trials. The fixer added a step between the layout and the first band and makes back drop the zoomed draw first (`cancel`); six trials after it closed in 1.33 to 1.84 s, each behind one long task, the band that was drawing. A band is still not interruptible: the smoke now waits up to 10 s, prints a WARN naming this item past 3 s and fails past 10 s. A FAIL or WARN on this line in smoke `app` is this item until the Worker draw lands.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): the app is smooth on Pedro's phone.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap the arrows on the poster (full-size preview). Zoom in with two fingers, move, zoom out. Do it also with Grunge on (tab Look).
+Paste: Zoom: <smooth or lags>. Sharp after: <seconds>. Grunge: <same or worse> (send it in a chat on apcanario/rstr)
+You see: The poster fills the screen; it is soft first, then sharp.
+Minutes: 4
+
+### 032-retouch-from-bundle-10-the-brutalist-mix-and-its · Retouch (from bundle 10): the Brutalist mix and its odd cells (S · closed 2026-12-25)
+
+**Retouch (from bundle 10).** 8 Dec 2026, found by the bundle 10 viewer and its fixer (Pedro's calls; legal, the look was not changed). (1) Review bundle 10 M2: Neo `window` comes up 20 to 29% against `cards` 39 to 41% and `billboard` 29 to 41%: the window's corner always holds the burst and the layout has no second graphic, so Shuffle's repeat guard redraws most windows; the stub shows the same drop unguarded (32 to 38%), no layout is over 45%. Pedro to say whether the mix matters, or whether the window takes a second graphic. (2) Look, from the viewer's sheets: Heavy cell 6 (`title-top`, burst and disc, pop) a small outlined burst and a thin bar in a band that looks unfinished; Heavy's new wall, outline repeat and split manners have no ref; Raw `clash` at 1:1 sets the rest of the title, subtitle, table and caption small under the huge word, hard to read, lower half empty or one graphic; Raw `frames` with hazard and gradgrid is the busiest Raw design; Neo billboards in 9:16 (title not huge, empty middle above the foot cards); Neo `cards` with arrow cut-in (`cards none arrow+arrow clash`) shows only the arrow's shaft as stripes; Neo `window` with a long title leaves the lower half of the window empty (`text-brutal.jpg` 3:4, 9:16, A); the style tiles on Advanced's Style tab cut their descriptions (older than this bundle). (3) After the fixes Neo's outlines, window bars, shadows and billboard echo take the ground colour where the ink is under 3:1 against the card (spec 8.3, a choice of the fixer, for Pedro to veto); the Link billboard now has visible dark shadows. Pedro to say from `sheet-brutal-neo.jpg` and the phone whether it looks right.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps Brutalist as it is, all three variants. No work.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me sheet-brutal-heavy.jpg, sheet-brutal-raw.jpg, sheet-brutal-neo.jpg and text-brutal.jpg as pictures. Then ask me the question of backlog item 32.
+You see: The pictures in the chat, then the question.
+Minutes: 7
+
+### 031-retouch-from-r27-raw-and-neo-compositions · Retouch (from R27): Raw and Neo compositions (S · closed 2026-12-25)
+
+**Retouch (from R27).** 8 Dec 2026, found by the R27 reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Review R27 M5, clumsy but legal: `sheet-brutal-raw.jpg` cell 6 (`clash`, none, shade, pop, 1:1) a small dither disc alone in an empty lower half; `sheet-brutal-neo.jpg` cell 7 (`cards`, tilt, burst and tri, newsprint) and `variety-brutal.jpg` row 3 col 3 (`window`, tilt, burst), a tilted Neo composition shrunk into the middle of a dark page with wide dead margins; the Neo title spans about 70% of its card in the height-limited case (spec 8.3 says its card's width; the stub median is 0.91). Pedro to say from the sheets and the phone whether they matter; fix with his Notes. (2) Spec 8.3 now lets a Neo title in the widest faces take a fourth line after a tighter inset (builder choice 1, kept by the reviewer; was 'one to three lines'); smoke counts them (0 of 270 per format with real fonts at the final build). Pedro to veto or keep. (3) Raw `frames` is the top Raw layout at 36 to 40% and Neo `cards` the top Neo layout at 40 to 41% with real fonts after the fixes (46 to 53% before; review S6); smoke fails above 45%. Whether that mix is right is for H7. (4) Kept v3 Brutalist designs with the dialect at Any redraw as Raw or Neo about half the time (review M4; recorded in the R27 changelog row, as R21 recorded its Kept redraw).
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps Brutalist as it is, all three variants. No work.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me sheet-brutal-raw.jpg, sheet-brutal-neo.jpg and variety-brutal.jpg as pictures. Then ask me the question of backlog item 31.
+You see: The pictures in the chat, then the question.
+Minutes: 6
+
+### 029-retouch-from-r26-the-plain-palette-cropped-title · Retouch (from R26): the Plain palette, cropped titles, busy cells (S · closed 2026-12-25)
+
+**Retouch (from R26).** 7 Dec 2026, found by the R26 reviewer and fixer (Pedro's calls; legal, the look was not changed). (1) Review R26 M1: Plain's accent barely reads (`src/data/palettes/brutal.ts`, light `#BDBDBD` on `#F4F4F2` about 1.6:1, dark `#5C5C5C` on `#121212` about 2.7:1; the faintest of the 28 forms on `shots/palettes-brutal.jpg`); its ground and ink are off pure white and black so that Grain's 7-level floor (9.4) holds on a wall of type. Pedro to say whether Plain stays as it is, gets a stronger accent or is dropped. (2) Review R26 M2: a top or bottom crop under spec 8.3's waiver (15% of the block's height) can take about half of the end line when the title has three lines (`cropped`, 1:1, top, outline; the first or last line shows only its lower or upper half). Pedro or a Fable chat to say whether the 15% is per block or per line. (3) Look, for Pedro's eye (review R26): `wall` on a tilt runs its mono strip near the canvas corner (`variety-brutal.jpg` row 3 cell 2; `sheet-brutal-*` row 1 cell 1); `cells` on a tilt is busy (`variety-brutal.jpg` row 2 cell 4); outline and split fills, the wall and the exposed grid have no ref image. (4) Fixed 20 Dec 2026 by R20: the outside stroke is held to 0.08 of the line height in both directions (tested in `tests/heavy.test.ts`).
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps Brutalist as it is, all three variants. No work.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me palettes-brutal.jpg and variety-brutal.jpg as pictures. Then ask me the question of backlog item 29.
+You see: The pictures in the chat, then the question.
+Minutes: 5
+
+### 028-retouch-from-bundle-7-grunge-paper-light-brutali · Retouch (from bundle 7): Grunge paper, light Brutalist faces, one small Vaporwave title (S · closed 2026-12-25)
+
+**Retouch (from bundle 7).** 28 Nov 2026, found by the bundle 7 viewer (Pedro's calls; legal, the look was not changed). (1) Grunge against `refs/v2-grunge-*.jpg`, beyond Retouch (from R19) (pinholes as a starfield, feed lines, edge shadow): light paper is cool white-grey where the refs' is warm beige with grain (`shots/finish-grunge.jpg` swiss 9:16, brutal 9:16, vapor 1:1), and saturated grounds stay saturated where a copy of the refs' kind would dull them (brutal 1:1 orange, swiss A yellow) (review bundle 7 M1 (4), (5)). (2) Brutalist display faces that look light against spec 6's "heavy display faces" and Pedro's "HEAVY TYPE": br-tinos, br-arimo, br-abril, br-stardos and br-doto (`shots/pairings-brutal.jpg`; `shots/variety-brutal.jpg` cell 1, split tilt barcode, pink regular serif, and cell 11, title-top tilt, blue regular serif); and the condensed faces stretched toward 1.9 (br-bebas, br-big-shoulders, br-oswald, br-sofia-xc, br-saira-xc, br-barlow-c, br-fjalla) read as one regular grotesque at sheet size; which faces stay is Pedro's call (R21 Done-when) (review bundle 7 M3). (3) `shots/pairings-vapor.jpg` cell 8 (vp-cormorant-proza): the title is set clearly smaller than the other seven in the same window, leaving it half empty; older than bundle 7 (review bundle 7 M6). Pedro to say from the sheets or the phone whether they matter; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Grunge: "Yes, but warmer paper". Done (RSTR-9), in new designs only: beige paper on a white, near white or cream page. The rest of these items stays as it is.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me finish-grunge.jpg, pairings-brutal.jpg and pairings-vapor.jpg as pictures. Then ask me the question of backlog item 28.
+You see: The pictures in the chat, then the question.
+Minutes: 7
+
+### 027-retouch-from-r19-does-grunge-read-as-a-photocopy · Retouch (from R19): does Grunge read as a photocopy (S · closed 2026-12-25)
+
+**Retouch (from R19).** 28 Nov 2026, found by R19 review S6 (Pedro's call; the look was not changed). Against `refs/v2-grunge-*.jpg` the new Grunge: pinholes read as a starfield on dark solids; the refs' regular feed lines are missing; light paper is flat (240); the edge shadow is narrower than the refs. Pedro to say from `shots/finish-grunge.jpg` and the phone whether it reads as a photocopy; fix with his Notes. Also (R19 M4, rejected): finish noise is one value per export pixel, so at 3x the grain is a third the size; counts scale, texture does not; a per-cell lattice would fail the export-size check of Carried R16, so spec 7.1 records it as an exception.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Grunge: "Yes, but warmer paper". Done (RSTR-9), in new designs only: beige paper on a white, near white or cream page. The rest of these items stays as it is.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me finish-grunge.jpg as pictures. Then ask me the question of backlog item 27.
+You see: The pictures in the chat, then the question.
+Minutes: 3
+
+### 026-retouch-from-bundle-9-serif-subtitle-in-swiss-th · Retouch (from bundle 9): serif subtitle in Swiss, the Black palette, the gap in Now (S · closed 2026-12-25)
+
+**Retouch (from bundle 9).** 3 Dec 2026, found by the bundle 9 viewer and its fixer. (1) Review bundle 9 M1: pairings with a `serif` role (`src/data/pairings.json`, for example sw-archivo-instrument) set the subtitle in Instrument Serif italic in every Swiss dialect (`sheet-swiss-*.jpg` row 2 cell 3), where spec 8.1 says one grotesque family; older than R25 (R21). Pedro or a Fable chat to say whether the serif subtitle stays in Swiss; if not, drop the `serif` role from Swiss pairings or let Basel, Programme and Now ignore it. (2) Review bundle 9 M4: the light form of Black still reads as a dark poster (`sheet-swiss-light.jpg` row 2 cell 1; `palettes-swiss.jpg`); accepted at R24 (M3, spec 5's black ground with one colour). Pedro's call. (3) Now `edge`, after the bundle 9 fix (S4), which closed the bare band between the gradient and the labels (now 78 to 98 px at 1080 on the stub, from up to 247): the title's box is sized from the words at about 0.62 em a letter in three lines, and a title set in the pairing's narrow and wide faces often fits fewer lines, so ground can still lie between the title and the gradient (on the stub, 600 Now shuffles, 210 edge: median 58 px, 90th percentile 137, largest 403). Closing it needs the face, which the layout may not read (9.3); Pedro to say from the sheets whether it matters; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps the italic serif subtitle in Swiss. No work.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me sheet-swiss-light.jpg, palettes-swiss.jpg and sheet-swiss-now.jpg as pictures. Then ask me the question of backlog item 26.
+You see: The pictures in the chat, then the question.
+Minutes: 5
+
+### 025-retouch-from-r25-details-of-the-new-swiss-dialec · Retouch (from R25): details of the new Swiss dialects (S · closed 2026-12-25)
+
+**Retouch (from R25).** 2 Dec 2026, found by the R25 fixer. (1) Zurich's own crowded share on the layer lists is 5 of 21, older than R25 and not tested per dialect. (2) Basel `counter` on a turned page with a long title can shrink the form far below 45% (a disc of radius 86 on a 1340 x 1080 page). (3) Orbit with its labels across the measure gives the construction at least 0.45, not 0.55, of the short side. (4) The Now pixel test finds no text over a blend, so it reads nothing. (5) Look, for Pedro's eye: hairline graphics in small Programme cells; the rays matrix and the faint shade strip; the white half-disc fragment in Now orbit; the flat `modules` tier, often the loudest thing on the page (review bundle 9, Look). (6) `tools/tune.py` was not rerun on the dialects. (7) The spec 8.1 additions the fixer wrote as its reading of the review (edge's filled band, orbit's sizes, Now's turn odds) are for Pedro's judgement on the sheets (H7).
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Swiss: "Keep, fix small faults". Done (RSTR-9), in new designs only: in the ticket no text stands on a line; the like was found in the orbit of Now (a hairline of one pair through the next) and in Programme's level grid lines, and is gone there; Zurich and Basel had none in 160 designs each. The airy pages stay as they are.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me sheet-swiss-basel.jpg, sheet-swiss-programme.jpg and sheet-swiss-now.jpg as pictures. Then ask me the question of backlog item 25.
+You see: The pictures in the chat, then the question.
+Minutes: 6
+
+### 024-retouch-from-r24-swiss-layouts-that-look-empty · Retouch (from R24): Swiss layouts that look empty (S · closed 2026-12-25)
+
+**Retouch (from R24).** 1 Dec 2026, found by the R24 fixer (after the review fixes); `python3 tools/tune.py swiss 300` on the final build flags 55 of 300 (empty 50, small graphic 16, tiny title 2; was 65 before the fixes), by layout: bands 15 of 23, corner 11 of 19, centre 9 of 29, diagonal 5 of 25, column 4 of 28, split 4 of 33, vertical 3 of 28, centred-low 2 of 20, full-bleed 1 of 21, graphic-above 1 of 22, graphic-below 0 of 27, type-only 0 of 25. Pedro to say from the phone whether they matter; fix with his Notes. (1) `bands` (15 of 23) and `corner` (11 of 19) are still above the review's target of about one in seven. (2) `centre` on tilted and quarter-turned pages and on 4-column grids still leaves a small construction (the title-readability rule keeps a 2/3-wide block at 0.62 of the height there). (3) `diagonal` with a long title gets a tall block and a small graphic side. (4) Steps or gradgrid in `diagonal` do not fill the graphic side edge to edge (`shots/variety-swiss.jpg` row 3 cell 6). Review R24 S1 to S3.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Swiss: "Keep, fix small faults". Done (RSTR-9), in new designs only: in the ticket no text stands on a line; the like was found in the orbit of Now (a hairline of one pair through the next) and in Programme's level grid lines, and is gone there; Zurich and Basel had none in 160 designs each. The airy pages stay as they are.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss. Tab Layout: choose bands, corner, centre, diagonal; tap Shuffle 5 times in each.
+Paste: Too empty: bands <y/n>, corner <y/n>, centre <y/n>, diagonal <y/n> (send it in a chat on apcanario/rstr)
+You see: The name of the layout on the Layout tab.
+Minutes: 6
+
+### 023-retouch-from-r23-do-the-maps-look-like-maps · Retouch (from R23): do the maps look like maps (S · closed 2026-12-25)
+
+**Retouch (from R23).** 30 Nov 2026, found by R23 (builder, reviewer, fixer). Pedro's eye: on `shots/topo-variety.jpg` the islands landform still reads as mostly sea and relief's islands cell is faint; relief and sections in small boxes were raised to floors (dots at least 6 px at 1080, strips at least 90 px) and are still the faintest of the new graphics. The four new graphics are not yet in `tools/tune.py`; R24 runs the tuning pass again (Retouch from R5) and counts them. 1 Dec 2026 (R24): `tools/tune.py` now counts every graphic and layout drawn (`byGraphic`, `byFrame`); in the 300 Swiss designs at the build (c117812), flagged/drawn: ridges 3/15, flow 3/12, relief 3/10, sections 4/9 (topo 4/33). Pedro to say from the phone whether the maps look like maps; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): the maps are good patterns; they need not look like real maps. No work.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me topo-variety.jpg as pictures. Then ask me the question of backlog item 23.
+You see: The pictures in the chat, then the question.
+Minutes: 3
+
+### 022-retouch-from-r12-error-the-type-seed-can-move-th · Retouch (from R12), error: the type seed can move the photo (S · closed 2026-12-25)
+
+**Retouch (from R12), error.** 27 Nov 2026, found by R12 review E1 (older than R12, from R14). Spec 9.3 says a seed moves only its own part. R12 fixed the colour-seed and mode half: the photo's role, placement and plates are chosen once over every palette form, tested with a photo unpinned and in every role (fails without the fix in all 4 styles). The type-seed half remains: the type seed alone still moves the photo in rare cases (recorded at R12 as 2 of 416 in the test, a count the bundle 6 viewer could not confirm; read at review bundle 6 as 2 of 1024, all Brutalist with the photo pinned to the column, 2 of 32; 1 to 2 of 40 per style in the builder's probe). Since review bundle 6 M2 `tests/proof.test.ts` fails above 2 per style and on any type-seed move of a graphic other than the photo, and writes the count to the check log, because spec 8.9 measures the 'It shows' floor on the drawn letters, which the pairing changes. Measuring on the layout's text zones instead changes that rule. Pedro or a Fable chat to write a 9.3 waiver for the photo into spec 8.9 or change the rule; then fix and test. 28 Nov 2026 (R21): the larger Brutalist pairing list (27 pairings) moves the photo more often: 12 of 256 in the test (unpinned 2, box 4, disc 4, column 2), against 2 of 256 with the nine older pairings that remain (checked by the R21 reviewer); the Brutalist ceiling in `tests/proof.test.ts` is now 12, the waiver is more urgent.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run): a written exception with the tested limit (spec 9.3, `PHOTO_TYPE_MOVES`): decided by the run, easy to undo, not Pedro's words.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, keep one answer, then send.
+Paste: Backlog item 22. My answer: accept the exception / it must never move
+You see: The chat writes your answer in the item.
+Minutes: 2
+
+### 021-retouch-from-bundle-6-clumsy-text-layers · Retouch (from bundle 6): clumsy text layers (S · closed 2026-12-25)
+
+**Retouch (from bundle 6).** 27 Nov 2026, found by the bundle 6 viewer (review bundle 6 M8). Legal but clumsy layer designs; seeds `layerMix(i)`, `{layout: 300+i, colour: 400+i, graphic: 500+i, type: 6}` as `tools/sheet.py` builds them. (1) Extra headlines stacked flush under the lead read as one title: `layers-swiss.jpg` cell 3 (i=5, 3:4 dark, "Signal and noise / Signal / Signal"), `layers-vapor.jpg` cell 7 (i=54, 9:16 light, "Signal / Signal / and noise"); spec 8.6 sets them alike and kept apart, and at the same size with no gap they merge. (2) A Brutalist second headline of eight words on one full-width line reads as a caption: `layers-brutal.jpg` cell 2 (i=3, A dark, top line) and cell 3 (i=5, 3:4 dark, foot line). (3) A Postmodern photocopy second headline loses whole letters at the page edge: `layers-pomo.jpg` cell 3 (i=5, 3:4 dark) reads "IGHT PLAIN / WORDS MAK"; it is the photocopy run-off rule (one side, at most 0.3 em) applied to extras, and the same cut shows on the 8-word photocopy cells of `text-pomo.jpg`. (4) `layers-swiss.jpg` cell 5 (i=50, 9:16 light, no headline): one small subhead at the top over a dot field, its last word "hand" alone on the second line. Pedro to say from the sheets or the phone whether they matter; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run, RSTR-9): decided by the run, easy to undo, not Pedro's words: in new designs a further headline stands a clear gap from the first where there is room, a long one stands on two lines, and no word stands alone on the last line of a subtitle, a body text or a further headline where another setting fits.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me layers-swiss.jpg, layers-vapor.jpg, layers-brutal.jpg and layers-pomo.jpg as pictures. Then ask me the question of backlog item 21.
+You see: The pictures in the chat, then the question.
+Minutes: 6
+
+### 020-retouch-from-r17-the-word-rstr-drawn-on-posters · Retouch (from R17): the word RSTR drawn on posters (S · closed 2026-12-25)
+
+**Retouch (from R17).** 27 Nov 2026, found by the R17 builder. The drawn word "RSTR" on posters (the Brutalist format tag "RSTR/3:4" and the marks' micro label) was left upper case: it is poster content set in the style's case, and changing it changes Scenes. Pedro to say whether those count as the logo of his note "the rstr logo should be all lowercase". The header wordmark and tab title read "rstr".
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run): closed without work: decided by the run, easy to undo, not Pedro's words.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, keep one answer, then send.
+Paste: Backlog item 20. My answer: lower case / leave it
+You see: The chat writes your answer in the item.
+Minutes: 2
+
+### 019-retouch-from-r17-small-extra-layers-no-level-but · Retouch (from R17): small extra layers; no level button under More (S · closed 2026-12-25)
+
+**Retouch (from R17).** 27 Nov 2026, found by R17 (review M7). `shots/layers-swiss.jpg` cell 9 (1:1 light, seeds 360/460/560/6): extra layers small at the top right over an empty page. Pedro to say from the phone whether it matters. Also: in Advanced a row's edit controls (More) show no level button, at any width; the level is changed on the row itself (review bundle 6 M1); Pedro to say whether that matters.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run): closed without work: decided by the run, easy to undo, not Pedro's words.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Text: add three layers, then open one row with More.
+Paste: Small extra layers: <fine or fix>. Level button in More: <not needed or add> (send it in a chat on apcanario/rstr)
+You see: The row opens with its own buttons.
+Minutes: 4
+
+### 018-retouch-from-r17-text-layers-that-do-not-fit · Retouch (from R17): text layers that do not fit (S · closed 2026-12-25)
+
+**Retouch (from R17).** 27 Nov 2026, found by R17 review S1 and S5. Flagged layers are weighed by level and lower leads give up room, but the reviewer's test (nothing flagged while a lower layer is above its minimum) was not adopted: a second caption must match the lead caption's size, so it cannot shrink to its minimum. The flagged share is still 5.7 to 8% per style on the stub measure and, re-measured by the R12 builder, 4.4 to 10.6% of layers per style and format with real fonts, mostly lists of up to eight headlines that cannot all be set at the lead's size; test ceilings are 8 to 10% per style. On the 8-layer sheets Brutalist flags up to six layers (`layers-brutal.jpg` cell 4: A dark, `layerMix(7)`, seeds 307/407/507/6, frame title-up: t3 to t8 flagged, two of eight headlines drawn; review bundle 6 S4) and Vaporwave up to five. Since review bundle 6 M3 smoke fails above a real-font ceiling per style (Swiss and Postmodern 9%, Brutalist 12%, Vaporwave 11%). Pedro to say from the phone whether it matters; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run): closed without work: decided by the run, easy to undo, not Pedro's words.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Text: add layers until there are eight. Tap Shuffle 10 times.
+Paste: Layers that do not fit: <fine, or too often in style X> (send it in a chat on apcanario/rstr)
+You see: A mark on the row of each layer that does not fit.
+Minutes: 5
+
+### 017-retouch-from-bundle-5-small-labels-on-the-treatm · Retouch (from bundle 5): small labels on the Treatment tiles (S · closed 2026-12-25)
+
+**Retouch (from bundle 5).** 26 Nov 2026, found by the bundle 5 viewer fixer. At 360 x 640 the second row of Treatment tiles sets its labels at 12 px against 14 px in the first, and 'Duotone' fills its tile edge to edge when the tile is marked as drawn; both pass the layout check. Pedro to say from the phone whether it matters; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run, RSTR-9): decided by the run, easy to undo, not Pedro's words: the labels of both rows of the photo effects have one size.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tab Photo: add a photo, look at the Treatment tiles.
+Paste: Treatment labels: <fine, or make them equal> (send it in a chat on apcanario/rstr)
+You see: Two rows of small tiles with names.
+Minutes: 2
+
+### 016-r14-spec-how-much-of-the-photo-must-show · R14 (spec): how much of the photo must show (S · closed 2026-12-25)
+
+**R14 (spec).** 25 Nov 2026, added by the R14 fixer (review R14 S1). Spec 8.9 gained an "It shows" rule: at least 35% of the photo's box shows once text, plates and graphics are drawn; where no placement reaches it the placement that shows most is drawn. Swiss misses the floor 2 times in 100 even unpinned; with the role pinned Brutalist misses it 23 to 32 times in 100 (its page is full of type), and Ground shows less than before. Pedro to say from the phone whether the rule, its 35% and the Brutalist photo matter; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps photos on posters as they are. No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Photo: add a photo. Tab Style: Brutalist, then Swiss. Tap Shuffle 10 times in each.
+Paste: Photo visible enough: Brutalist <yes or no>, Swiss <yes or no> (send it in a chat on apcanario/rstr)
+You see: Your photo behind or beside the text.
+Minutes: 6
+
+### 014-r10-from-r10-a-second-graphic-in-postmodern · R10 (from R10): a second graphic in Postmodern (S · closed 2026-12-25)
+
+**R10 (from R10).** 25 Nov 2026, found by R10 (review R10 E2). Postmodern has no second-graphic picker and no cut-in control: its graphics part cuts nothing into a first graphic (ice cream scatters five to eight shapes, photocopy lays four to six found graphics, spec 8.2), so 8.0's combination rule is not built for it and there is no second to pick. Pedro or a Fable chat to say what "second graphic" and "how it is cut in" mean for each dialect; then build them as Swiss and Brutalist have them (`graphics.second`, `graphics.cutShape`).
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run): closed without work: decided by the run, easy to undo, not Pedro's words.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, keep one answer, then send.
+Paste: Backlog item 14. My answer: leave it / a design chat defines it
+You see: The chat writes your answer in the item.
+Minutes: 2
+
+### 013-r10-from-r10-title-case-in-postmodern-and-vaporw · R10 (from R10): title case in Postmodern and Vaporwave (S · closed 2026-12-25)
+
+**R10 (from R10).** 27 Nov 2026 (design chat): settled for Brutalist in spec 10.3 (the case belongs to the dialect; `type.case` in Raw, built at R27 on 8 Dec 2026); still open for Postmodern and Vaporwave only. As first written: 25 Nov 2026, found by R10 (review R10 E1). A title case control (spec 10.3: as typed, upper, lower) is built for Swiss only. Brutalist, Postmodern and Vaporwave set the title in upper case by their own rules (8.2, 8.3, 8.4; photocopy sets a case per word): Pedro or a Fable chat to say whether Advanced may override a style's case.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run, RSTR-9): decided by the run, easy to undo, not Pedro's words: Advanced has the title case control in Postmodern and Vaporwave too; with nothing picked a design is as it was.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, keep one answer, then send.
+Paste: Backlog item 13. My answer: Advanced may change it / the style decides
+You see: The chat writes your answer in the item.
+Minutes: 2
+
+### 011-retouch-from-r8-brutalist-designs-with-a-small-g · Retouch (from R8): Brutalist designs with a small graphic (S · closed 2026-12-25)
+
+**Retouch (from R8).** 24 Nov 2026, found by R8. (1) Moved to R20 (from R8) above. (2) Fixed 25 Nov 2026 by the bundle 4 viewer fixes (review bundle 4 S2: a numeral only where it is drawn at least a quarter of the width tall, first graphic or cut-in; tested). (3) (27 Nov 2026, design chat: R26 runs the tuning pass again after widening Heavy and writes the new count here.) `python3 tools/tune.py brutal 300` flags 102 of 300 (47 empty, 84 small graphic), mostly the thin band in the screen layout and tilted pages; small titles in condensed faces can join into one line, so a 9:16 title can look small. Pedro to say from the phone whether they matter; fix with his Notes. 7 Dec 2026 (R26 close): the rerun after widening Heavy (three layouts `wall`, `repeat` and `cells`, four graphics, line fills) flags **185 of 300** (empty 52, small graphic 157) on the final build 662971b; 188 on 8d9e35b and 187 on the base 3bea261, so the 102 above was already stale before R26 and R26 did not raise it. By layout, flagged/drawn: boxed 24/30, cells 17/21, repeat 4/24 (7 before the review fix), screen 20/26, slab 27/38, split 18/25, table-first 26/28, title-bottom 22/29, title-top 22/24, title-up 5/24, wall 0/31. The older layouts and the new `cells` carry the flags; `wall` and `repeat` are the lightest. Pedro to say from the phone whether they matter.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps Brutalist as it is, all three variants. No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Brutalist. Lock the style, tap Shuffle 20 times.
+Paste: Brutalist, empty or small graphic: <no, or how many of 20> (send it in a chat on apcanario/rstr)
+You see: A new Brutalist poster at each tap.
+Minutes: 5
+
+### 010-retouch-from-r6-postmodern-titles-that-look-smal · Retouch (from R6): Postmodern titles that look small (S · closed 2026-12-25)
+
+**Retouch (from R6).** 24 Nov 2026, found by R6. The tuning pass on Postmodern (`python3 tools/tune.py pomo 300`, real bundled fonts) still flags 9 of 300 (8 `empty`, 4 `small graphic`): 7 photocopy (copy-column, copy-centre, copy-low, copy-cover, copy-stack; 3:4 and 9:16), 2 ice cream (title-middle). In 9:16, ice cream `title-side` and photocopy designs with narrow serif words leave the title smaller than the refs. Review R6 M9 adds five legal but clumsy seeds, 9:16 and 3:4 titles small over an empty page: `sheet-pomo-photocopy` cell 6 (9:16 light, seeds 44695, 528845, 6503845, 5555, copy-centre tilt, riso), cell 8 (3:4 dark, 60533, 738303, 9103263, 5617, copy-column quarter, milano), cell 12 (9:16 dark, 92209, 1157219, 14302099, 5741, copy-column, lilac); `sheet-pomo-icecream` cell 6 (9:16 light, 44695, 528845, 6503845, 5555, title-middle tilt, riso), cell 12 (9:16 dark, 92209, 1157219, 14302099, 5741, title-side, lilac). Seeds as the review found them, before the R6 fixes moved the photocopy title. Pedro to say from the phone whether they matter; fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps the Postmodern title as it is. No work.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Postmodern. Size 9:16. Lock the style, tap Shuffle 20 times.
+Paste: Postmodern, title too small: <no, or how many of 20> (send it in a chat on apcanario/rstr)
+You see: A new Postmodern poster at each tap.
+Minutes: 5
+
+### 009-retouch-from-r5-swiss-designs-that-look-empty · Retouch (from R5): Swiss designs that look empty (S · closed 2026-12-25)
+
+**Retouch (from R5).** 27 Nov 2026 (design chat): R24 adds layouts, graphics and grids to Swiss, so the counts below go stale; R24 runs `tools/tune.py swiss 300` again and writes the new counts here. (1) 19 of 300 Swiss designs are still flagged `empty` by the restored clumsiness rule (2 also `small graphic`): vertical, quarter-turned centred-low and lone-disc layouts look sparse; specs in `docs/tuning-R5.md`; `tools/tune.py` lists them. Review R5 S2. (2) The Yellow light palette has near-black accent and ink, so heavy waves draw as a solid black box (`shots/palettes-swiss.jpg`); the tuning rule counts it as covered. (3) Pedro to say from the phone whether the 19 and the Yellow waves matter. Fix with his Notes. 1 Dec 2026 (R24 rerun, after its build: 12 layouts, the 4 to 12 column grid, 27 graphics, 14 palettes): `python3 tools/tune.py swiss 300` flags 65 of 300 (empty 63, small graphic 18; none a fallback). By layout, flagged/drawn: bands 16/23, centre 16/29, corner 11/19, diagonal 7/25, column 4/28, split 4/33, vertical 3/28, centred-low 2/20, full-bleed 1/21, graphic-above 1/22, graphic-below 0/27, type-only 0/25: the four constructive layouts carry 50 of the 65. Specs in `docs/tuning-R5.md` (R24 section); `shots/tune-swiss.jpg` shows the first 24. After the review fixes (fb1ce66) the same run flags 55 of 300; the counts above are the build's (c117812), the final ones are in Retouch (from R24).
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Swiss: "Keep, fix small faults". Done (RSTR-9), in new designs only: in the ticket no text stands on a line; the like was found in the orbit of Now (a hairline of one pair through the next) and in Programme's level grid lines, and is gone there; Zurich and Basel had none in 160 designs each. The airy pages stay as they are.
+
+#### For Pedro
+Device: phone
+App: Chrome
+Button: Open https://apcanario.github.io/rstr/ . Tap Advanced. Tab Style: Swiss. Lock the style, tap Shuffle 20 times.
+Paste: Swiss, too empty: <no, or how many of 20>. Yellow waves: <fine or wrong> (send it in a chat on apcanario/rstr)
+You see: A new Swiss poster at each tap.
+Minutes: 5
+
 ### 008-r3-the-two-font-checks-that-need-google-s-own-se · R3: the two font checks that need Google's own servers (S · blocked by 051-h3-run-the-online-type-checks · closed 2026-12-22)
 
 **R3.** 28 Nov 2026 (R21 close). What is left of the old items needs Google's own servers; everything else was proved at R21 with the real font files from npm (items (1), (3), (4), (5) of the old text: every pairing passes 9.2 and 9.3 with its real fonts, no `pairings NOT LOADED` line, the vapor picked-fallback ceiling is 0 over 8,400 designs per format, every kept Brutalist face fills every line at full width with no fallback, the one-word-per-line share is in the R21 changelog entry). Left: (1) the `online checks SKIPPED` line of smoke is now one check, the used-pairing-offline check against Google itself; it must run once where fonts.googleapis.com and fonts.gstatic.com are reachable. (2) `python3 tools/fetch_fonts.py --check` must report 0 problems against the css2 API; if `Big Shoulders Display` or any other family fails, swap it for the family that replaced it as a `sources` alias in `src/data/pairings.json` (as `Archivo Expanded` is) and record the swap in the changelog; also confirm Archivo's wdth axis reaches 125 on css2 (R21 proved it only on the npm variable file). Open until H3 is done.
@@ -1588,6 +1658,22 @@ Minutes: 15
 Closed 22 Dec 2026 by step P12, with the output. `python3 tools/fetch_fonts.py --check` against the css2 API: exit 0, "114 families, 322 faces, 0 problems" (`Big Shoulders Display` ok). css2 gives Archivo at `font-stretch: 125%`. The smoke part `fonts` on GitHub Actions (check `gate` of pull request 2, run 51087385950), where Google's servers are reachable: "fonts (Google Fonts): sw-inter used once, then the font hosts cut: drawn with its own fonts from the service worker cache"; passed, nothing skipped. `npm run sheet` was not run.
 
 Section: Carried
+
+### 007-retouch-from-r33-bauhaus-designs-that-look-bare · Retouch (from R33): Bauhaus designs that look bare or small (S · closed 2026-12-25)
+
+**Retouch (from R33).** 22 Dec 2026, found by the R33 reviewer and fixer (review R33). Pedro's calls, from the sheets and the phone (H16); each is legal and the spec's own wording makes it: (1) S6, Neue `axis` with the axis on the right: the title sits in the right third, about 250 px wide at 1080, one word a line, the wide side bare (`sheet-bauhaus-neue.jpg` cell 1; `variety-bauhaus.jpg` row 2 cells 2 and 3); with the axis on the left the caption breaks onto three lines (`sheet-bauhaus-neue.jpg` cells 5 and 9). (2) M1, Neue titles read small in 9:16 and with one word (`text-bauhaus.jpg` row 1 cell 3; `sheet-bauhaus-neue.jpg` cells 3 and 11): a title that grows for one word is another class than 8.13's small and normal. (3) M10, a `forms` trio can bleed until a form is a sliver (`sheet-bauhaus-dessau.jpg` cell 2). (4) M12, a descender touches the line below in tight two-line Dessau titles (`palettes-bauhaus.jpg`, Poppins): leading is 0.95 inside 8.13's 0.9 to 1.0. Also: (5) the fixer's reading of 8.13, that `rule` and `list` take the photo in Neue as well as `typophoto` (review S4, E1; 8.13 names only `typophoto`), is Pedro's to veto. (6) Neue's cut-in share is 18% of its designs that draw a graphic against about 30% in 8.13, because the axis's disc and the disc pictures never take one (review M8). (7) With the real fonts the type seed moves the logo in 26 of 400 Bauhaus designs (0 of 288 on the stub): the known exception of spec 8.10 and 9.3, bounded in `tools/smoke.py` (`BAUHAUS_TYPE_MOVES`); the photo's bound is 0. (8) In 9:16 the foot of a `diagonal` page is still barer than its head: a 45 degree band is held by the page's width (review M2). Fix with his Notes.
+
+Section: Carried
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Pedro keeps Bauhaus as it is. No work.
+
+#### For Pedro
+Device: phone
+App: Claude
+Button: New session on apcanario/rstr. Paste, then send. Answer in the same chat.
+Paste: Run npm run sheet. Send me sheet-bauhaus-neue.jpg, sheet-bauhaus-dessau.jpg, variety-bauhaus.jpg and text-bauhaus.jpg as pictures. Then ask me the question of backlog item 7.
+You see: The pictures in the chat, then the question.
+Minutes: 8
 
 ### 006-b4-the-first-nightly-run-and-the-limits-of-the-r · B4: the first nightly run and the limits of the row gate (S · closed 2026-12-25)
 

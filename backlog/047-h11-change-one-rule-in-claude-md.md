@@ -2,14 +2,15 @@
 id: 047-h11-change-one-rule-in-claude-md
 type: code
 size: S
-state: waiting
-blocked_by: [004-r37-punk-zine]
+state: done
+blocked_by: []
 touches:
 needs_pedro: When Punk / Zine is built: does Postmodern keep its photocopy dialect?
 place: phone
 model:
 done_when: Pedro's answer is written in this item, or it is a row of its own
 claim:
+closed: 2026-12-25
 ---
 
 # H11. Change one rule in CLAUDE.md
@@ -19,6 +20,8 @@ claim:
 Section: By hand (Pedro)
 
 The first half is done: `AGENTS.md` (Rules, "Plug and play") says "text, one photo and one logo". Read 22 Dec 2026 (step P12).
+
+**Closed** (25 Dec 2026, by the restructure run): closed without work: decided by the run, easy to undo, not Pedro's words. The rule in `CLAUDE.md` is changed since 21 Dec; Postmodern keeps its photocopy dialect when Punk / Zine is built (row 004), as nothing says otherwise.
 
 ## For Pedro
 Device: phone

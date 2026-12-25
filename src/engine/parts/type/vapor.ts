@@ -18,12 +18,13 @@ import type { Item, Paint } from '../../scene';
 import { fit, fitLine, inkW, type Fit } from '../../text';
 import type { Measure } from '../../measure';
 import type { FontRef } from '../../scene';
-import { fitLines, upper } from '../shared/text';
+import { caseControl, casedTitle, fitLines, upper } from '../shared/text';
 import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
-import { joinWords, softBreak, wordsOf } from '../../japanese';
-import { trackControl, trackOf, VAPOR_TRACK } from '../shared/track';
+import { drawsNew } from '../../draws';
+import { hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
+import { trackControl, trackOf, VAPOR_DRAWN, VAPOR_TRACK } from '../shared/track';
 export { VAPOR_TRACK };
 /** Text layers beyond the slots (spec 8.6): centred, upper case where 8.4 sets it, inside window-colour plates. */
 export const VAPOR_LEVELS: LevelSets = {
@@ -59,7 +60,7 @@ export const vaporType: TypePart = {
   id: 'vapor', min: MIN,
   // Tracking on any design with a title (review R20 M5): Vaporwave has no vertical title today, so every title is set in
   // lines across; ice cream and Heavy check that, and a vertical chrome title would have to too
-  controls: ({ scene }) => [capControl(), ...(scene.items.some((i) => i.kind === 'text' && i.slot === 'title') ? [trackControl(VAPOR_TRACK)] : [])],
+  controls: ({ scene }) => (scene.items.some((i) => i.kind === 'text' && i.slot === 'title') ? [caseControl(), capControl(), trackControl(VAPOR_TRACK)] : [capControl()]),
   set(c, plan, below) {
     const { W, m, P, T } = c;
     const tx = c.tx, force = c.fallback, B = plan.boxes, xf = plan.xf;
@@ -109,10 +110,10 @@ export const vaporType: TypePart = {
     let t: Fit | null = null, s: Fit | null = null;
     if (tOn) {
       const size = { small: 0.72, normal: 1, oversize: 1.3 }[plan.size];
-      const o = { text: upper(tx.title.v), font: T.display, track: trackOf(c.spec, VAPOR_TRACK), maxW: inner.w, maxH: Math.max(0, (inner.h - subRoom) / (1 + 0.055 * 1.5 + 2 * OUTLINE_MIN)), start: Math.round(W * 0.14 * c.cap * size), min: MIN.title, lh: 1.08, maxLines: 4, force };
+      const o = { text: casedTitle(tx.title.v, c.spec), font: T.display, track: trackOf(c.spec, VAPOR_DRAWN), maxW: inner.w, maxH: Math.max(0, (inner.h - subRoom) / (1 + 0.055 * 1.5 + 2 * OUTLINE_MIN)), start: Math.round(W * 0.14 * c.cap * size), min: MIN.title, lh: 1.08, maxLines: 4, force, whole: drawsNew(c.spec, 'layout') };
       t = fit(m, o);
       if (!t) { if (!force) return null; }
-      else if (t.lines.length > 1 && !t.shortened && !o.text.includes('\n')) {
+      else if (t.lines.length > 1 && !t.shortened && !o.text.includes('\n') && !(o.whole && hasJp(o.text))) {
         // balance the lines (spec 8.4 centres the title; no last word left alone): the breaks that give the narrowest
         // block at the same size and line count, with at least two words on the last line where there are words to spare
         const b = balanced(m, o.text, o.font, t.size, t.lines.length, inner.w, t.tracking);

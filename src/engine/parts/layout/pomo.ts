@@ -19,6 +19,8 @@ import { bleed, frameFor } from '../frame';
 import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, type Transform } from '../types';
 import { choice, layoutPicker, sizeControl, transformControl } from '../../controls';
 import { turnPick } from '../../energy';
+import { drawsNew } from '../../draws';
+import { jpTitle } from '../shared/vertical';
 
 export const ICE_LAYOUTS = ['title-top', 'title-bottom', 'title-middle', 'stairs', 'title-side', 'big-shape'];
 export const COPY_LAYOUTS = ['copy-stack', 'copy-low', 'copy-centre', 'copy-column', 'copy-cover'];
@@ -70,13 +72,16 @@ export const pomoLayout: LayoutPart = {
     const ud = c.rf(), ul = c.rf(), ut = c.rf(), ua = c.rf(), uz = c.rf();
     const dialect: Dialect = askedDialect(spec.pick) ?? (ud < 0.5 ? 'icecream' : 'photocopy');
     const list = OF[dialect] ?? ICE_LAYOUTS;
-    const name = list.includes(spec.pick.layout ?? '') ? spec.pick.layout! : list[Math.floor(ul * list.length)];
+    const level = drawsNew(spec, 'layout') && jpTitle(spec), drawnName = list[Math.floor(ul * list.length)];
+    const name = list.includes(spec.pick.layout ?? '') ? spec.pick.layout! : level && drawnName === 'title-side' ? 'title-top' : drawnName;
     const odds: Transform[] = dialect === 'icecream' ? ['none', 'none', 'none', 'none', 'none', 'tilt'] : ['none', 'none', 'none', 'none', 'none', 'none', 'tilt', 'quarter'];
     let transform = turnPick(odds, ut, spec);
     if (TRANSFORMS.includes(prm['layout.transform'] as Transform)) transform = prm['layout.transform'] as Transform;
     // a title already set up the edge is not turned again, nor is a staircase that needs the page's height; these
     // style rules win over an Advanced value (review R10 S2)
     if (name === 'title-side' || name === 'stairs') transform = 'none';
+    // an all-Japanese title of a new design does not lie on its side (item 043), but where the turn is picked by hand
+    if (level && transform === 'quarter' && prm['layout.transform'] !== 'quarter') transform = 'none';
     // a 9:16 page turned on its side leaves the words small in a band (tuning pass, R6)
     if (story && transform === 'quarter') transform = 'tilt';
     const deg = (ua < 0.5 ? -1 : 1) * (9 + 5 * ((ua * 2) % 1));

@@ -9,6 +9,7 @@ import type { LogoSpec } from '../engine/logospec';
 import type { Scene } from '../engine/scene';
 import { defaultSpec, FACETS, MAX_LAYERS, MODULE_MAX, type Modules, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
 import { secondDraw } from '../engine/parts/shared/destijl-lists';
+import { DRAW_NOW } from '../engine/draws';
 import { markDraws, moodLayout, newColours, pinPalette } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
@@ -111,7 +112,7 @@ export function withEnergy(s: Spec, energy: Energy): Spec {
 }
 
 /** A new design in Simple (spec 10.4): new seeds, mood Clean, energy Bold. */
-export const newDesign = (seeds: Spec['seeds'] = newSeeds()): Spec => withMood({ ...defaultSpec(seeds), pick: { ...defaultSpec(seeds).pick, energy: FIRST_ENERGY } }, FIRST_MOOD);
+export const newDesign = (seeds: Spec['seeds'] = newSeeds()): Spec => withMood({ ...defaultSpec(seeds), params: { ...DRAW_NOW }, pick: { ...defaultSpec(seeds).pick, energy: FIRST_ENERGY } }, FIRST_MOOD);
 
 /**
  * Locking Layout holds the photo's role and crop (spec 8.9). The role is not the layout seed's alone: the search of the
