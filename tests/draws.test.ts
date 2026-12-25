@@ -81,7 +81,8 @@ describe('Swiss: no text on a line (items 009, 024, 025, 034)', () => {
       if (!g) return;
       const boxes = texts(sc).map((t) => bounds(t.quad)), gone = (x: number, y: number) => (g.avoid ?? []).some((q) => { const b = bounds(q); return x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; });
       for (const s of segsOf(g.params.segs)) {
-        if (s[1] !== s[3] || !boxes.some((b) => s[1] > b.y && s[1] < b.y + b.h)) continue;
+        if (s[1] !== s[3]) continue;
+        if (!boxes.some((b) => s[1] > b.y && s[1] < b.y + b.h && s[0] < b.x + b.w && s[2] > b.x)) { if (s[2] - s[0] < 80 && !boxes.some((b) => s[1] > b.y - 20 && s[1] < b.y + b.h + 20 && s[0] < b.x + b.w + 20 && s[2] > b.x - 20)) expect(gone((s[0] + s[2]) / 2, s[1]), `the tick at ${s[1]}`).toBe(false); continue; }
         cut++;
         let left = 0;
         for (let x = s[0]; x <= s[2]; x++) if (!gone(x + 0.5, s[1])) left++;
