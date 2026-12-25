@@ -76,3 +76,4 @@ Dated lines from the record: who said what, what was cut, what went wrong and wh
 - 2026-12-25: a variable font that a person adds can be drawn in each weight that it has, in every style; before, it had one weight. (src/data/own.ts; docs/plans/rstr-6/README.md)
 - 2026-12-25 went wrong: at a weight where the font was too wide, the control to change the weight went away with the font. An agent that had not built it found this before the merge. (docs/plans/rstr-6/README.md)
 - 2026-12-25 went wrong: the first version changed posters that were already made with such a font. Now an old design keeps its look, and only a new one takes the new weights. (docs/plans/rstr-6/README.md)
+- 2026-12-25 went wrong: a fault that was put in the app on purpose was missed in one run of four, because the poster was sometimes ready before the font went. The test now holds the drawing, and finds the fault in 20 of 20 runs. (tests/front/own.mjs; docs/plans/rstr-7/README.md)

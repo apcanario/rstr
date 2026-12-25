@@ -42,3 +42,20 @@ The new `[split.seconds]` are in `.agent/gate.toml` since 25 December 2026, on P
 | the job `gate`, after them | 18 | | |
 
 The rest of the 279 s is GitHub's waiting between the jobs. The check measured: `unit = 441, app = 122, e4 = 61, fonts = 49, e1 = 48, typecheck = 2`. For a check of every test, unit-2-of-3 is on a machine of its own as here, so 21 s are left to the limit if no other machine is slower than it. To close the item: read the next pull request that starts every test (a change of `package-lock.json`, `tsconfig.json` or a vite config does).
+
+- **RSTR-6, the last head** (pull request 30, run 51774376386, cdaf077, 25 Dec 2026, 11:00 UTC): **11 min 44 s, green, most of it waiting for machines of GitHub.** The gate's own count is 684 s, 431 s of it waiting. The longest machine ran 250 s.
+
+| machine | waited for a machine (s) | from start to end (s) |
+|---|---|---|
+| the plan | 14 | 6 |
+| 5: e4, e1, library | 51 | 194 |
+| 6: e3, fonts, typecheck | 152 | 170 |
+| 3: unit-3-of-3 | 201 | 205 |
+| 2: unit-2-of-3 | 214 | 218 |
+| 4: app | 323 | 178 |
+| 1: unit-1-of-3 (the proof of the page alone) | 328 | 250 |
+| the job `gate` | 91 | 14 |
+
+The machines came one after the other, not together: that looks like a queue at GitHub. Its cause is not read. With no waiting the same run takes about 6 + 250 + 14 = 270 s. The check measured: `e4 = 63, e1 = 48, library = 18, e3 = 60, fonts = 37, typecheck = 1, unit = 566, app = 124`.
+
+**No line of `.agent/gate.toml` takes the waiting away.** The proposal for its seconds, with the exact lines and what they give: `docs/plans/rstr-7/README.md`.

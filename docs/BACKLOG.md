@@ -1004,9 +1004,22 @@ The new `[split.seconds]` are in `.agent/gate.toml` since 25 December 2026, on P
 
 The rest of the 279 s is GitHub's waiting between the jobs. The check measured: `unit = 441, app = 122, e4 = 61, fonts = 49, e1 = 48, typecheck = 2`. For a check of every test, unit-2-of-3 is on a machine of its own as here, so 21 s are left to the limit if no other machine is slower than it. To close the item: read the next pull request that starts every test (a change of `package-lock.json`, `tsconfig.json` or a vite config does).
 
-### 155-a-planted-fault-of-the-fonts-proof-is-not-always · A planted fault of the fonts proof is not always found: a font goes while a print file is made (from RSTR-6) (S)
+- **RSTR-6, the last head** (pull request 30, run 51774376386, cdaf077, 25 Dec 2026, 11:00 UTC): **11 min 44 s, green, most of it waiting for machines of GitHub.** The gate's own count is 684 s, 431 s of it waiting. The longest machine ran 250 s.
 
-Found on 25 Dec 2026, older than RSTR-6. The case takes a font away while a print file is made. With the planted fault it was not found in 1 run of the whole list on the branch and in 1 of 3 runs on main (c8692a9); alone on the branch it was found in 3 of 3. The case runs on the real clock, so the file can be ready before the font goes. The case without the fault is right each time.
+| machine | waited for a machine (s) | from start to end (s) |
+|---|---|---|
+| the plan | 14 | 6 |
+| 5: e4, e1, library | 51 | 194 |
+| 6: e3, fonts, typecheck | 152 | 170 |
+| 3: unit-3-of-3 | 201 | 205 |
+| 2: unit-2-of-3 | 214 | 218 |
+| 4: app | 323 | 178 |
+| 1: unit-1-of-3 (the proof of the page alone) | 328 | 250 |
+| the job `gate` | 91 | 14 |
+
+The machines came one after the other, not together: that looks like a queue at GitHub. Its cause is not read. With no waiting the same run takes about 6 + 250 + 14 = 270 s. The check measured: `e4 = 63, e1 = 48, library = 18, e3 = 60, fonts = 37, typecheck = 1, unit = 566, app = 124`.
+
+**No line of `.agent/gate.toml` takes the waiting away.** The proposal for its seconds, with the exact lines and what they give: `docs/plans/rstr-7/README.md`.
 
 ## Inbox
 
@@ -1019,6 +1032,12 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 155-a-planted-fault-of-the-fonts-proof-is-not-always · A planted fault of the fonts proof is not always found: a font goes while a print file is made (from RSTR-6) (S · closed 2026-12-25)
+
+Found on 25 Dec 2026, older than RSTR-6. The case takes a font away while a print file is made. With the planted fault it was not found in 1 run of the whole list on the branch and in 1 of 3 runs on main (c8692a9); alone on the branch it was found in 3 of 3. The case runs on the real clock, so the file can be ready before the font goes. The case without the fault is right each time.
+
+Closed on 25 Dec 2026 (RSTR-7), one chat. The cause: the fault takes the font away as soon as the store has let it go, some turns of the page after the tap; the drawing went on in these turns, and on a quick run its last strip was drawn before. The case now holds the drawing between two strips until a removal that does not wait has ended, then counts the fonts and lets the drawing go on. Found in 20 of 20 runs, four at a time; the case without the fault right in 12 of 12.
 
 ### 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S · closed 2026-12-25)
 
