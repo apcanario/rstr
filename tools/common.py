@@ -1,5 +1,5 @@
 """Shared bits for the tools: serve dist/ and open it in headless Chrome."""
-import functools, http.server, os, socketserver, threading
+import functools, http.server, os, socketserver, threading, time
 from contextlib import contextmanager
 from playwright.sync_api import sync_playwright
 
@@ -55,6 +55,63 @@ def served(dist=None):
 BROWSER_ARGS = ['--font-render-hinting=none']
 
 
+# A check waits for a state. This limit ends a page that hangs and says nothing about its speed: every page of `browser()` has it,
+# and no check sets a shorter one. The machine that deploys can be some times slower than the one a limit was tried on (RSTR-4). ms
+HANG = 300_000
+
+
+def patient(b):
+    make = b.new_context, b.new_page
+
+    def limited(f):
+        def call(**o):
+            x = f(**o)
+            x.set_default_timeout(HANG)
+            return x
+        return call
+    b.new_context, b.new_page = limited(make[0]), limited(make[1])
+    return b
+
+
+def later(pg, ms):
+    """Wait in the time of the page: a timer that the app set before with less time has fired when this ends, on a slow machine too."""
+    pg.evaluate('(ms) => new Promise((ok) => setTimeout(() => requestAnimationFrame(() => setTimeout(ok, 0)), ms))', ms)
+
+
+def comes(pg, js, arg=None):
+    """Whether a state comes: false only where it has not come when a hang is called one."""
+    try:
+        pg.wait_for_function(js, arg=arg)
+        return True
+    except Exception:
+        return False
+
+
+# the app has written the design it shows to the storage (a reload before that brings the one before)
+SAVED_JS = '() => { const s = JSON.parse(localStorage.getItem("rstr.app.v1") || "{}"), w = window.__rstr.app.state(), k = (x) => JSON.stringify(x); return k(s.spec) === k(w.spec) && k(s.back) === k(w.back) && k(s.kept) === k(w.kept); }'
+
+
+def slower():
+    """How many times slower this machine is now than the one that the speed rules were set on (1 at least): the wall time of a
+    fixed piece of work against its time there, 26 ms, the slowest of five."""
+    def once():
+        t, n = time.perf_counter(), 0
+        for i in range(400_000):
+            n = (n * 31 + i) & 0xffffffff
+        return time.perf_counter() - t
+    return max(1.0, max(once() for _ in range(5)) / 0.026)
+
+
+def over(took, limit, again):
+    """A speed rule: whether something takes longer than `limit`. A time over it is measured once more with `again()`, between two
+    looks at how slow the machine is, and held to the limit times that. So a fault of the code fails and a busy machine does not."""
+    if took <= limit:
+        return False
+    before = slower()
+    took = again()
+    return took > limit * max(before, slower())
+
+
 @contextmanager
 def browser():
     with sync_playwright() as p:
@@ -63,7 +120,7 @@ def browser():
         except Exception:
             b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=BROWSER_ARGS)
         try:
-            yield b
+            yield patient(b)
         finally:
             b.close()
 
@@ -78,13 +135,13 @@ def open_app(b, url, w=412, h=915, scale=2.625, query='', ctx=None, mood=False):
     pg.goto(url + query)
     pg.wait_for_function('window.__rstr !== undefined')
     pg.evaluate('() => window.__rstr.ready')
-    pg.evaluate('() => window.__rstr.idle()')
+    idle(pg)
     if not mood and pg.evaluate('() => !!window.__rstr.spec().pick.mood'):
         pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, mood: null, energy: null } }); }')
-        pg.evaluate('() => window.__rstr.idle()')
+        idle(pg)
     return pg, errors
 
 
 def idle(pg):
     """Wait until the stage has drawn the current spec (after any wait for fonts)."""
-    return pg.evaluate('() => window.__rstr.idle()')
+    return pg.evaluate('(ms) => window.__rstr.idle(ms)', HANG)

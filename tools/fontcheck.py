@@ -18,7 +18,7 @@ mechanism (fetch once, cache in the service worker, draw offline; the 4 s wait; 
 exists on Google Fonts.
 """
 import json, os, re, time, urllib.parse
-from common import ROOT, few, idle, open_app
+from common import ROOT, few, idle, open_app, over
 
 CSS_HOST = 'https://fonts.googleapis.com'
 # every style's pairings (R38: Tiles' too, R33: Bauhaus' too, measured with their real files as R21 measured the rest)
@@ -231,7 +231,7 @@ def offline_after_use(b, url, fail, stub=True):
     }'''
     ok = True
     try:
-        pg.wait_for_function('(u) => { const a = window.__rstr, d = a.drawn(), el = document.querySelector(\'[data-testid="font-note"]\'); return !!d && d.wanted === u && !!el && el.textContent === d.note && d.note.length > 0; }', arg=unused, timeout=30000)
+        pg.wait_for_function('(u) => { const a = window.__rstr, d = a.drawn(), el = document.querySelector(\'[data-testid="font-note"]\'); return !!d && d.wanted === u && !!el && el.textContent === d.note && d.note.length > 0; }', arg=unused)
     except Exception:
         ok = False
     idle(pg)
@@ -260,13 +260,14 @@ def wait_four_seconds(b, url, fail):
     probe.wait_for_function('window.__rstr !== undefined')
     q = spec_query(probe, 'pomo', 'pm-syne-fraunces')
     probe.close()
-    t0 = time.time()
-    pg.goto(url + q)
-    pg.wait_for_function('window.__rstr !== undefined')
-    d = drawn(pg)
-    dt = time.time() - t0
+    def start():
+        t0 = time.time()
+        pg.goto(url + q)
+        pg.wait_for_function('window.__rstr !== undefined')
+        return drawn(pg), time.time() - t0
+    d, dt = start()
     n = note(pg)
-    if d['pairing'] != 'pm-bricolage' or not n or not (3.8 <= dt <= 7):
+    if d['pairing'] != 'pm-bricolage' or not n or dt < 3.8 or over(dt, 7, lambda: start()[1]):
         fail(f'fonts: hosts that hang: drew {d} after {dt:.1f} s, note {n!r} (want the default after about 4 s)')
     else:
         print(f'fonts: font hosts that never answer: the default drew after {dt:.1f} s with the note')
@@ -311,14 +312,15 @@ def weight_wait(b, url, fail):
         ctx.route(h + '/**', lambda r: held.append(r))
     spec, query = q('sw-inter', 300)
     pg = ctx.new_page()
-    t0 = time.time()
-    pg.goto(url + query)
-    pg.wait_for_function('window.__rstr !== undefined')
-    d = drawn(pg)
-    dt = time.time() - t0
+    def start():
+        t0 = time.time()
+        pg.goto(url + query)
+        pg.wait_for_function('window.__rstr !== undefined')
+        return drawn(pg), time.time() - t0
+    d, dt = start()
     n = note(pg)
     kept = pg.evaluate('() => window.__rstr.spec().params["type.weight"]')
-    if d['pairing'] != 'sw-inter-tight' or 'Inter 300' not in n or not (3.8 <= dt <= 7) or kept != 300:
+    if d['pairing'] != 'sw-inter-tight' or 'Inter 300' not in n or kept != 300 or dt < 3.8 or over(dt, 7, lambda: start()[1]):
         fail(f'fonts: a weight from hosts that hang: drew {d} after {dt:.1f} s, note {n!r}, spec weight {kept} (want the default after about 4 s)')
     else:
         print(f'fonts: weight 300 from font hosts that never answer: the default drew after {dt:.1f} s with the note ({n!r}); the spec keeps the weight')

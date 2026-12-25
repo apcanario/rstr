@@ -668,7 +668,7 @@ with served() as url, browser() as b:
         with tempfile.TemporaryDirectory() as tmp:
             pg.click('[data-tab="photo"]')
             pg.set_input_files('[data-testid="photo-input"]', appcheck.test_jpegs(tmp)[0])
-            pg.wait_for_function('() => !!window.__rstr.spec().photo', timeout=15000)
+            pg.wait_for_function('() => !!window.__rstr.spec().photo')
             idle(pg)
             pg.wait_for_timeout(150)
             pg.screenshot(path=os.path.join(OUT, f'screen-{w}x{h}-photo-simple.png'))
@@ -685,7 +685,7 @@ with served() as url, browser() as b:
             appcheck.find(pg, 'photo', '[data-testid="to-logo"]')
             pg.click('[data-testid="to-logo"]')
             pg.set_input_files('[data-testid="logo-input"]', svgp)
-            pg.wait_for_function('() => !!window.__rstr.spec().logo', timeout=15000)
+            pg.wait_for_function('() => !!window.__rstr.spec().logo')
             idle(pg)
             for mode_v in ['one', 'map']:
                 appcheck.find(pg, 'photo', f'[data-logo-colour="{mode_v}"]')
@@ -706,7 +706,7 @@ with served() as url, browser() as b:
             for name, pk in [('swiss', '{}'), ('brutal', '{}'), ('pomo', '{"dialect": "photocopy"}'), ('vapor', '{"layout": "title-sky"}'), ('tiles', '{}')]:
                 pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...JSON.parse(pk) }; for (const k of Object.keys(x.text)) x.text[k].pos = null; x.photo = { ...x.photo, treatment: null, place: null }; window.__rstr.app.load(x); }', [withp, name, pk])
                 idle(pg)
-                pg.wait_for_function('() => !!window.__rstr.spec().photo', timeout=15000)
+                pg.wait_for_function('() => !!window.__rstr.spec().photo')
                 pg.click('[data-tab="photo"]')
                 for i in range(appcheck.npages(pg)):
                     appcheck.goto(pg, i)

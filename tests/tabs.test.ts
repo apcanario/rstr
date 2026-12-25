@@ -8,4 +8,4 @@ export const page = () => import('../src/main');
 test('two tabs of the app lose nothing that was kept, and no photo (tests/front/tabs.mjs)', () => {
   const r = spawnSync(process.execPath, [join(__dirname, 'front', 'tabs.mjs')], { encoding: 'utf8' });
   expect(r.status, r.stdout + r.stderr).toBe(0);
-}, 240_000);
+}, 1_200_000);

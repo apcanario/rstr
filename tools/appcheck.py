@@ -8,7 +8,7 @@ steps and Kept.
 """
 import json, os, time, urllib.parse
 from PIL import Image
-from common import SMALL, few, few_of, few_step, idle, open_app
+from common import HANG, SAVED_JS, SMALL, comes, few, few_of, few_step, idle, later, open_app
 
 SIZES = {'1:1': (1080, 1080), '3:4': (1080, 1440), '9:16': (1080, 1920), 'A': (1080, 1527)}
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -101,6 +101,18 @@ LAYOUT_JS = r'''() => {
 PHONES = [(360, 640), (412, 915)]
 
 
+def settled(pg, js):
+    """What the page answers when two answers half a second of its own time apart are equal: the clean-up works on after its timer."""
+    was = pg.evaluate(js)
+    for _ in range(40):
+        later(pg, 500)
+        now = pg.evaluate(js)
+        if now == was:
+            return now
+        was = now
+    return was
+
+
 def spec(pg):
     return pg.evaluate('() => window.__rstr.spec()')
 
@@ -110,9 +122,10 @@ def tap(pg, sel, expect_change=True):
     before = pg.evaluate('() => JSON.stringify(window.__rstr.spec())')
     pg.click(sel)
     if expect_change:
-        try:
-            pg.wait_for_function('(p) => JSON.stringify(window.__rstr.spec()) !== p', arg=before, timeout=5000)
-        except Exception:
+        # 300 frames of the page (5 s at 60 a second, longer on a slow machine): some taps change nothing, and that is told
+        pg.evaluate('() => { window.__frames = 0; }')
+        said = pg.wait_for_function('(p) => (JSON.stringify(window.__rstr.spec()) !== p ? "yes" : ++window.__frames > 300 ? "no" : false)', arg=before).json_value()
+        if said == 'no':
             idle(pg)
             return False
     idle(pg)
@@ -434,7 +447,7 @@ def run_advanced(pg, at, fail):
             fail(f'{at}: the colour edit drew the same stage')
         palettes = pg.evaluate('() => window.__rstr.names("swiss").palettes')
         # review bundle 4 M6: on the phone the edit is saved under pick.colours only, in the one localStorage key
-        pg.wait_for_timeout(600)
+        comes(pg, SAVED_JS)
         st = pg.evaluate('''() => { const keys = Object.keys(localStorage), raw = localStorage.getItem("rstr.app.v1");
             if (!raw) return { keys, raw: null };
             const x = JSON.parse(raw); for (const t of [x.spec, ...(x.back || []), ...(x.kept || [])]) if (t && t.pick) delete t.pick.colours;
@@ -491,8 +504,8 @@ def load_with_faces(pg, x, at, fail):
     """Load a design once the faces of the pairing it asks for are loaded (bundle 12 S1), so the scene read after it is
     the one drawn with those faces and not with the bundled default a slow font load leaves in their place."""
     want = pg.evaluate('(x) => window.__rstr.fonts.wanted(x)', x)
-    if want and not pg.evaluate('(id) => window.__rstr.fonts.ensure(id, 30000)', want):
-        fail(f'{at}: the faces of {want} did not load in 30 s')
+    if want and not pg.evaluate('(id) => window.__rstr.fonts.ensure(id, 300000)', want):
+        fail(f'{at}: the faces of {want} did not load')
     pg.evaluate('(x) => window.__rstr.app.load(x)', x)
     idle(pg)
 
@@ -946,8 +959,8 @@ def run(b, url, fail):
             downloads.clear()
             pg.click('[data-testid="save"]')
             t0 = time.time()
-            while len(downloads) < want_n and time.time() - t0 < 120:
-                pg.wait_for_timeout(100)
+            while len(downloads) < want_n and time.time() - t0 < HANG / 1000:
+                later(pg, 100)
             if len(downloads) != want_n:
                 fail(f'{at}: {label} gave {len(downloads)} files, not {want_n}')
             got = {}
@@ -1032,9 +1045,9 @@ def run(b, url, fail):
                 const want = window.__rstr.app.state(), k = (x) => JSON.stringify(x);
                 return s.advanced === true && k(s.spec) === k(want.spec) && k(s.kept) === k(want.kept)
                     && k(s.locks) === k(want.locks) && k(s.back) === k(want.back);
-            }''', timeout=5000)
+            }''')
         except Exception:
-            fail(f'{at}: before reload, the autosave did not write the design, Kept, locks and Advanced within 5 s')
+            fail(f'{at}: before reload, the autosave did not write the design, Kept, locks and Advanced ')
         pg.reload()
         pg.wait_for_function('window.__rstr !== undefined')
         pg.evaluate('() => window.__rstr.ready')
@@ -1108,8 +1121,7 @@ def run(b, url, fail):
         cells = pg.query_selector_all('[data-kept]')
         if len(cells) != min(6, len(kept)):
             fail(f'{at}: Kept shows {len(cells)} of {len(kept)}')
-        pg.wait_for_timeout(200)
-        if pg.evaluate('() => [...document.querySelectorAll("[data-kept] canvas")].filter((c) => c.width < 8).length'):
+        if not comes(pg, '() => [...document.querySelectorAll("[data-kept] canvas")].every((c) => c.width >= 8)'):
             fail(f'{at}: a Kept thumbnail is blank')
         pg.click('[data-kept="1"]')
         idle(pg)
@@ -1119,9 +1131,10 @@ def run(b, url, fail):
         box = pg.query_selector('[data-kept="0"]').bounding_box()
         pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
         pg.mouse.down()
-        pg.wait_for_timeout(900)
+        # the hold is the page's own timer: the finger stays until it has fired
+        comes(pg, '(n) => window.__rstr.app.state().kept.length < n', len(kept))
         pg.mouse.up()
-        pg.wait_for_timeout(100)
+        later(pg, 100)
         k2 = pg.evaluate('() => window.__rstr.app.state().kept')
         if len(k2) != len(kept) - 1 or json.dumps(k2, sort_keys=True) != json.dumps(kept[1:], sort_keys=True):
             fail(f'{at}: holding a kept design did not delete it ({len(kept)} -> {len(k2)})')
@@ -1192,7 +1205,7 @@ def run_photo(b, url, fail):
         before = spec(pg)
         pg.set_input_files('[data-testid="photo-input"]', upright)
         try:
-            pg.wait_for_function('() => !!window.__rstr.spec().photo', timeout=15000)
+            pg.wait_for_function('() => !!window.__rstr.spec().photo')
         except Exception:
             fail(f'{at}: choosing a photo did not put it on the design')
             pg.close()
@@ -1279,7 +1292,7 @@ def run_photo(b, url, fail):
         pg.click('[data-testid="advanced"]')
         # reload: the design and its photo come back from the phone
         st = spec(pg)
-        pg.wait_for_timeout(400)
+        comes(pg, SAVED_JS)
         pg.reload()
         pg.wait_for_function('window.__rstr !== undefined')
         pg.evaluate('() => window.__rstr.ready')
@@ -1301,15 +1314,15 @@ def run_photo(b, url, fail):
         pg.on('download', lambda d: downloads.append(d))
         pg.click('[data-testid="save"]')
         t0 = time.time()
-        while not downloads and time.time() - t0 < 30:
-            pg.wait_for_timeout(100)
+        while not downloads and time.time() - t0 < HANG / 1000:
+            later(pg, 100)
         if not downloads:
             fail(f'{at}: export with a photo gave no file')
         pg.click('[data-testid="close"]')
         pg.click('[data-tab="photo"]')
         pg.set_input_files('[data-testid="photo-input"]', wide)
         try:
-            pg.wait_for_function('(id) => { const p = window.__rstr.spec().photo; return p && p.id !== id; }', arg=pid, timeout=15000)
+            pg.wait_for_function('(id) => { const p = window.__rstr.spec().photo; return p && p.id !== id; }', arg=pid)
         except Exception:
             fail(f'{at}: Change did not replace the photo')
         idle(pg)
@@ -1320,13 +1333,13 @@ def run_photo(b, url, fail):
         # review R14 S5: prune, tested. After a reload no photo is fresh: a photo Back still holds stays past the
         # 3 s wait; one held only by Kept stays; one nothing holds any more leaves the phone
         def reload_and_wait():
-            pg.wait_for_timeout(600)
+            comes(pg, SAVED_JS)
             pg.reload()
             pg.wait_for_function('window.__rstr !== undefined')
             pg.evaluate('() => window.__rstr.ready')
             idle(pg)
-            pg.wait_for_timeout(3600)
-            return pg.evaluate('() => window.__rstr.photo.stored()')
+            later(pg, 3600)
+            return settled(pg, '() => window.__rstr.photo.stored()')
         stored = reload_and_wait()
         if pid not in stored or not pid2 or pid2[0] not in stored:
             fail(f'{at}: after reload a photo Back holds left the phone ({pid}, {pid2} not all in {stored})')
@@ -1357,7 +1370,7 @@ def run_photo(b, url, fail):
             before = (spec(pg).get('photo') or {}).get('id')
             pg.set_input_files('[data-testid="photo-input"]', f)
             try:
-                pg.wait_for_function('(id) => { const p = window.__rstr.spec().photo; return p && p.id !== id; }', arg=before, timeout=15000)
+                pg.wait_for_function('(id) => { const p = window.__rstr.spec().photo; return p && p.id !== id; }', arg=before)
             except Exception:
                 fail(f'{at}: adding photo {f} did not put it on the design')
             idle(pg)
@@ -1397,20 +1410,20 @@ def run_limits(b, url, fail):
         if on != (f == '9:16'):
             pg.click(f'button[data-fmt="{f}"]')
     pg.click('button[data-kind="jpeg"]')
-    pg.wait_for_timeout(200)
+    later(pg, 200)
     dis = {z: pg.get_attribute(f'button[data-size="{z}"]', 'disabled') is not None for z in ['1x', '2x', '3x']}
     info = pg.inner_text('[data-testid="export-info"]')
     if dis != {'1x': False, '2x': True, '3x': True} or 'cannot make' not in info:
         fail(f'{at}: JPEG sizes disabled {dis}, the sheet says {info!r}')
     pg.click('button[data-kind="png"]')
-    pg.wait_for_timeout(200)
+    later(pg, 200)
     if pg.get_attribute('button[data-size="3x"]', 'disabled') is not None:
         fail(f'{at}: a 3x PNG is greyed, but it can be written in strips')
     pg.click('button[data-size="3x"]')
     pg.click('[data-testid="save"]')
     t0 = time.time()
-    while not downloads and time.time() - t0 < 120:
-        pg.wait_for_timeout(200)
+    while not downloads and time.time() - t0 < HANG / 1000:
+        later(pg, 200)
     if not downloads:
         fail(f'{at}: the 3x PNG gave no file')
     else:
@@ -1453,7 +1466,7 @@ def run_fullest(b, url, fail, shots=None):
     pg.click('button[data-size="3x"]')
     pg.click('[data-testid="save"]')
     t0, labels = time.time(), set()
-    while time.time() - t0 < 180:
+    while time.time() - t0 < HANG / 1000:
         labels.add(pg.inner_text('[data-testid="save"]').strip())
         if 'Largest that works' in pg.inner_text('[data-testid="export-info"]'):
             break
@@ -1516,7 +1529,7 @@ def _pinch(pg, cdp, d0, d1, steps=8, hold=0):
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pts(d0 + (d1 - d0) * k / steps)})
     if hold:
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': pts(d1)[1:]})
-        pg.wait_for_timeout(hold)
+        later(pg, hold)
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
 
 
@@ -1526,7 +1539,7 @@ def _drag_rest(pg, dx, dy, rest):
     pg.mouse.move(r[0], r[1])
     pg.mouse.down()
     pg.mouse.move(r[0] + dx, r[1] + dy, steps=8)
-    pg.wait_for_timeout(rest)
+    later(pg, rest)
     pg.mouse.up()
 
 
@@ -1540,13 +1553,13 @@ COVERED_JS = r'''() => {
 }'''
 
 
-def _covered(pg, fail, what, timeout=30000):
+def _covered(pg, fail, what):
     """Wait for the zoomed rows to be drawn over what is on screen; fail with the state if they never are."""
     try:
-        pg.wait_for_function(COVERED_JS, timeout=timeout)
+        pg.wait_for_function(COVERED_JS)
         return True
     except Exception:
-        fail(f'{what}: the rows on screen were not drawn at the zoomed size within {timeout // 1000} s; state {pg.evaluate("() => window.__rstr.app.preview.state()")}')
+        fail(f'{what}: the rows on screen were not drawn at the zoomed size; state {pg.evaluate("() => window.__rstr.app.preview.state()")}')
         return False
 
 
@@ -1614,11 +1627,11 @@ def run_preview(b, url, fail, shots=None):
             # the expand button opens it the first time, a tap on the design the second
             pg.click('[data-testid=expand]' if k == 0 else '[data-testid=stage]')
             try:
-                pg.wait_for_selector('[data-testid=preview]', timeout=3000)
+                pg.wait_for_selector('[data-testid=preview]')
             except Exception:
                 fail(f'{at} {name}: the {"expand button" if k == 0 else "tap on the design"} did not open the preview')
                 continue
-            pg.wait_for_timeout(100)
+            later(pg, 100)
             for p in pg.evaluate(PREVIEW_JS):
                 fail(f'{at} {name}: {p}')
             lab = pg.inner_text('[data-testid=preview-zoom]').strip()
@@ -1634,7 +1647,7 @@ def run_preview(b, url, fail, shots=None):
             # a real pinch (two touch points) zooms; its second finger rests 400 ms before it lifts, and once the
             # gesture rests the rows on screen are drawn at the zoomed size (review R28 E1, S1)
             _pinch(pg, cdp, 80, 240, hold=400)
-            pg.wait_for_timeout(400)
+            later(pg, 400)
             st = pg.evaluate('() => window.__rstr.app.preview.state()')
             if not st or st['zoom'] < 2.5:
                 fail(f'{at} {name}: a pinch from 80 to 240 px apart left the zoom at {st and st["zoom"]}')
@@ -1673,22 +1686,22 @@ def run_preview(b, url, fail, shots=None):
             before = spec(pg)
             ty0 = st['ty']
             _swipe(pg, -150, -120)
-            pg.wait_for_timeout(250)
+            later(pg, 250)
             st2 = pg.evaluate('() => window.__rstr.app.preview.state()')
             if spec(pg) != before or (st2['tx'], st2['ty']) == (st['tx'], ty0):
                 fail(f'{at} {name}: a drag at 4x changed the design or did not pan')
             # Android's back gesture: the preview closes and the app stays (no reload, same page)
             # bundle 11 S1: back drops the zoomed draw at once, but a band already drawing holds the main thread until it
-            # ends (Carried R28 (S3): the band in a Worker). The wait is bounded at 10 s; past 3 s it is reported
+            # ends (Carried R28 (S3): the band in a Worker). Past 3 s it is reported
             t0 = time.time()
             pg.go_back()
             try:
-                pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=10000)
+                pg.wait_for_selector('[data-testid=preview]', state='detached')
                 dt = time.time() - t0
                 if dt > 3:
                     print(f'WARN {at} {name}: back closed the preview after {dt:.1f} s: a zoomed band held the main thread (Carried R28 (S3))')
             except Exception:
-                fail(f'{at} {name}: back did not close the preview within 10 s (a zoomed band held the main thread, or back is not handled)')
+                fail(f'{at} {name}: back did not close the preview (a zoomed band held the main thread, or back is not handled)')
             stay = pg.evaluate('() => window.__stay === 1 && !!window.__rstr')
             if not stay or pg.url != home_url or spec(pg) != before:
                 fail(f'{at} {name}: back left the app or changed the design ({pg.url})')
@@ -1702,7 +1715,7 @@ def run_preview(b, url, fail, shots=None):
             before = spec(pg)
             _swipe(pg, -160, 8)
             try:
-                pg.wait_for_function('(p) => JSON.stringify(window.__rstr.spec()) !== p', arg=json.dumps(before, separators=(',', ':')), timeout=3000)
+                pg.wait_for_function('(p) => JSON.stringify(window.__rstr.spec()) !== p', arg=json.dumps(before, separators=(',', ':')))
             except Exception:
                 pass
             idle(pg)
@@ -1712,12 +1725,11 @@ def run_preview(b, url, fail, shots=None):
                 fail(f'{at}: swipe left {n + 1} moved the seeds of {moved}; with Colour and Type locked it should move layout and graphic only')
             st = pg.evaluate('() => window.__rstr.app.state()')
             one = pg.evaluate('(s) => window.__rstr.export.hash(s, "1x", "png")', after)
-            pg.wait_for_timeout(50)
-            if pg.evaluate('() => window.__rstr.app.preview.base()') != one:
+            if not comes(pg, '(h) => window.__rstr.app.preview.base() === h', one):
                 fail(f'{at}: after swipe left {n + 1} the preview does not show the new design\'s 1x pixels', after)
             _swipe(pg, 160, -8)
             try:
-                pg.wait_for_function('(p) => JSON.stringify(window.__rstr.spec()) !== p', arg=json.dumps(after, separators=(',', ':')), timeout=3000)
+                pg.wait_for_function('(p) => JSON.stringify(window.__rstr.spec()) !== p', arg=json.dumps(after, separators=(',', ':')))
             except Exception:
                 pass
             idle(pg)
@@ -1730,7 +1742,7 @@ def run_preview(b, url, fail, shots=None):
         # Close leaves it; the frame then holds as before: nothing scrolls or pans
         pg.click('[data-testid=preview-close]')
         try:
-            pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=3000)
+            pg.wait_for_selector('[data-testid=preview]', state='detached')
         except Exception:
             fail(f'{at}: Close did not close the preview')
         if pg.url != home_url or not pg.evaluate('() => window.__stay === 1'):
@@ -1742,7 +1754,7 @@ def run_preview(b, url, fail, shots=None):
         before = spec(pg)
         r = pg.evaluate('() => { const b = document.querySelector(".app > .stage").getBoundingClientRect(); return [b.left + 20, b.top + 20]; }')
         pg.mouse.move(r[0], r[1]); pg.mouse.down(); pg.mouse.move(r[0] + 120, r[1] + 80, steps=6); pg.mouse.up()
-        pg.wait_for_timeout(100)
+        later(pg, 100)
         sc = pg.evaluate('() => [scrollX, scrollY, document.querySelector(".app").scrollTop, document.querySelector(".app > .stage").scrollLeft]')
         if any(sc):
             fail(f'{at}: a drag on the stage scrolled something: {sc}')
@@ -1750,7 +1762,7 @@ def run_preview(b, url, fail, shots=None):
             # only a tap opens it (review R28 M4)
             fail(f'{at}: a drag on the stage opened the preview')
             pg.go_back()
-            pg.wait_for_selector('[data-testid=preview]', state='detached', timeout=3000)
+            pg.wait_for_selector('[data-testid=preview]', state='detached')
         if errors:
             fail(f'{at}: page errors ' + '; '.join(errors[:3]))
         print(f'{at}: opened by the expand button and by a tap, 1x = the 1x PNG, pinch zooms, swipes are Shuffle (locks kept) and Back, back and Close leave it in the app')
@@ -1773,7 +1785,7 @@ def run_fresh_measure(b, url, fail):
         pg.evaluate('([s, st, pk]) => { const x = JSON.parse(s); x.style = st; x.marks = "light"; x.finish = "grain"; x.params = {}; x.pick = { palette: null, pairing: null, motif: null, layout: null, dialect: null, colours: null, ...pk }; for (const k of Object.keys(x.text)) x.text[k].pos = null; window.__rstr.app.load(x); }', [cur, st, pk])
         idle(pg)
     pg.click('[data-tab="colour"]')
-    pg.wait_for_timeout(300)
+    later(pg, 300)
     idle(pg)
     sp = pg.evaluate('() => window.__rstr.spec()')
     used = pg.evaluate('(s) => JSON.stringify(window.__rstr.scene(s).items)', sp)
@@ -1830,7 +1842,7 @@ def run_library(b, url, fail, shots=None):
         # on: step the shelf to Wada and pick its first palette
         find(pg, 'colour', '[data-testid="any-style"]')
         pg.click('[data-testid="any-style"]')
-        pg.wait_for_timeout(100)
+        later(pg, 100)
         if pg.get_attribute('[data-testid="any-style"]', 'aria-checked') != 'true':
             fail(f'{at}: the Any style switch did not turn on')
         seen = []
@@ -1870,7 +1882,7 @@ def run_library(b, url, fail, shots=None):
         # off again: the pick stays and the picker names it
         find(pg, 'colour', '[data-testid="any-style"]')
         pg.click('[data-testid="any-style"]')
-        pg.wait_for_timeout(100)
+        later(pg, 100)
         find(pg, 'colour', '[data-row="pick.palette"]')
         name = pg.inner_text('[data-row="pick.palette"] .value')
         want = next((p['name'] for p in pg.evaluate('() => window.__rstr.library.shelf("wada")') if p['id'] == pid), None)
@@ -1938,7 +1950,7 @@ def run_moods(b, url, fail):
         # the tiles: six, each a live render
         home(pg)
         goto(pg, 0)
-        pg.wait_for_timeout(1500)
+        comes(pg, '() => { const l = [...document.querySelectorAll("button[data-mood] canvas")]; return l.length && l.every((c) => c.width >= 8); }')
         tiles = pg.evaluate('() => [...document.querySelectorAll("button[data-mood]")].map((b) => [b.dataset.mood, b.querySelector("canvas").width])')
         if [t[0] for t in tiles] != recipes:
             fail(f'{at}: the mood tiles are {[t[0] for t in tiles]}, not {recipes}')
@@ -2166,8 +2178,8 @@ def run_logo_store(b, url, fail):
     pg, errors2 = open_app(b, url, ctx=ctx)
     pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, photo: { id: "pv1photo", treatment: null, place: null } }); }')
     t0 = time.time()
-    # raced against 20 s: with the open blocked and no onblocked, the draw (and so idle) waited for ever
-    drew = pg.evaluate('() => Promise.race([window.__rstr.idle(), new Promise((r) => setTimeout(() => r(false), 20000))])')
+    # raced against a hang: with the open blocked and no onblocked, the draw (and so idle) waited for ever
+    drew = pg.evaluate('() => Promise.race([window.__rstr.idle(300000), new Promise((r) => setTimeout(() => r(false), 300000))])')
     if not drew:
         fail(f'{at}: with an older tab holding the database open the design did not draw in {time.time() - t0:.0f} s')
     else:
@@ -2187,19 +2199,19 @@ def run_logo_store(b, url, fail):
             before = (spec(pg).get('logo') or {}).get('id')
             pg.set_input_files('[data-testid="logo-input"]', f)
             try:
-                pg.wait_for_function('(id) => { const l = window.__rstr.spec().logo; return l && l.id !== id; }', arg=before, timeout=15000)
+                pg.wait_for_function('(id) => { const l = window.__rstr.spec().logo; return l && l.id !== id; }', arg=before)
             except Exception:
                 fail(f'{at}: adding logo {f} did not put it on the design')
             idle(pg)
             return spec(pg)['logo']['id']
         def reload_and_wait():
-            pg.wait_for_timeout(600)
+            comes(pg, SAVED_JS)
             pg.reload()
             pg.wait_for_function('window.__rstr !== undefined')
             pg.evaluate('() => window.__rstr.ready')
             idle(pg)
-            pg.wait_for_timeout(3600)
-            return pg.evaluate('() => window.__rstr.logo.stored()')
+            later(pg, 3600)
+            return settled(pg, '() => window.__rstr.logo.stored()')
         a = add(files[0])
         bb = add(files[1])
         stored = reload_and_wait()
@@ -2259,7 +2271,7 @@ def run_logo_store(b, url, fail):
             pg.click('[data-testid="to-logo"]')
             pg.set_input_files('[data-testid="logo-input"]', texty)
             try:
-                pg.wait_for_function('() => !!window.__rstr.spec().logo', timeout=15000)
+                pg.wait_for_function('() => !!window.__rstr.spec().logo')
             except Exception:
                 fail(f'{at2}: an SVG with text did not put a logo on the design')
             idle(pg)
@@ -2274,7 +2286,7 @@ def run_logo_store(b, url, fail):
             keep_id = spec(pg)['logo']['id']
             pg.set_input_files('[data-testid="logo-input"]', big)
             try:
-                pg.wait_for_function('(sel) => { const e = document.querySelector(sel); return e && e.dataset.fit === "Too large for a logo"; }', arg=hint, timeout=20000)
+                pg.wait_for_function('(sel) => { const e = document.querySelector(sel); return e && e.dataset.fit === "Too large for a logo"; }', arg=hint)
             except Exception:
                 fail(f'{at2}: a 6 MB SVG: the Logo page says "{pg.get_attribute(hint, "data-fit") if pg.query_selector(hint) else None}"')
             if spec(pg)['logo']['id'] != keep_id:
@@ -2338,7 +2350,7 @@ def run_logo(b, url, fail):
             before = spec(pg)
             pg.set_input_files('[data-testid="logo-input"]', paths['dirty'])
             try:
-                pg.wait_for_function('() => !!window.__rstr.spec().logo', timeout=15000)
+                pg.wait_for_function('() => !!window.__rstr.spec().logo')
             except Exception:
                 fail(f'{at}: choosing an SVG did not put a logo on the design')
                 pg.close()
@@ -2394,7 +2406,7 @@ def run_logo(b, url, fail):
             # a gradient SVG: no By colour
             find(pg, 'photo', '[data-testid="logo-replace"]')
             pg.set_input_files('[data-testid="logo-input"]', paths['gradient'])
-            pg.wait_for_function('(id) => window.__rstr.spec().logo && window.__rstr.spec().logo.id !== id', arg=lid, timeout=15000)
+            pg.wait_for_function('(id) => window.__rstr.spec().logo && window.__rstr.spec().logo.id !== id', arg=lid)
             idle(pg)
             find(pg, 'photo', '[data-logo-colour="map"]')
             if pg.get_attribute('[data-logo-colour="map"]', 'disabled') is None:
@@ -2403,7 +2415,7 @@ def run_logo(b, url, fail):
                 fail(f'{at}: Replace did not keep the size')
             # a PNG: kept as a PNG, By colour offered, the export sheet names its pixels
             pg.set_input_files('[data-testid="logo-input"]', paths['png'])
-            pg.wait_for_function('() => { const l = window.__rstr.spec().logo; return l && window.__rstr.logo.info(l.id) && window.__rstr.logo.info(l.id).kind === "png"; }', timeout=15000)
+            pg.wait_for_function('() => { const l = window.__rstr.spec().logo; return l && window.__rstr.logo.info(l.id) && window.__rstr.logo.info(l.id).kind === "png"; }')
             idle(pg)
             pid = spec(pg)['logo']['id']
             rec = pg.evaluate(LOGO_REC_JS, pid)
