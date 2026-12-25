@@ -5,7 +5,7 @@ import { MORE_MAX, PHOTO_ROLES, type MorePhoto, type PhotoPlace, type PhotoSpec 
 import { isTreatment } from './treat';
 import { logoRef, type LogoSpec } from './logospec';
 
-export type StyleId = 'swiss' | 'pomo' | 'brutal' | 'vapor' | 'tiles' | 'bauhaus';
+export type StyleId = 'swiss' | 'pomo' | 'brutal' | 'vapor' | 'tiles' | 'bauhaus' | 'destijl';
 export type Mode = 'light' | 'dark';
 export type Finish = 'clean' | 'grain' | 'grunge' | 'vhs' | 'glitch';
 export type Marks = 'off' | 'light' | 'full';
@@ -18,7 +18,7 @@ export type Dialect = 'icecream' | 'photocopy' | 'zurich' | 'basel' | 'programme
 /** Postmodern's two dialects (spec 8.2). */
 export const DIALECTS: Dialect[] = ['icecream', 'photocopy'];
 /** The dialects each style names (spec 3). Built so far: Postmodern's two, Swiss's Zurich, Brutalist's Heavy. */
-export const DIALECTS_OF: Record<StyleId, Dialect[]> = { pomo: DIALECTS, swiss: ['zurich', 'basel', 'programme', 'now'], brutal: ['heavy', 'raw', 'neo'], vapor: [], tiles: [], bauhaus: ['dessau', 'neue'] };
+export const DIALECTS_OF: Record<StyleId, Dialect[]> = { pomo: DIALECTS, swiss: ['zurich', 'basel', 'programme', 'now'], brutal: ['heavy', 'raw', 'neo'], vapor: [], tiles: [], bauhaus: ['dessau', 'neue'], destijl: [] };
 /** The one manner Swiss and Brutalist had before v3: a v2 design of either migrates into it (spec 3). */
 export const FIRST_DIALECT: Partial<Record<StyleId, Dialect>> = { swiss: 'zurich', brutal: 'heavy' };
 /** The six moods of spec 10.4 (v4, R30): recipes in `src/data/moods.ts`. */
@@ -28,9 +28,9 @@ export type Mood = (typeof MOODS)[number];
 export const ENERGIES = ['soft', 'bold', 'wild'] as const;
 export type Energy = (typeof ENERGIES)[number];
 export const SLOTS: Slot[] = ['title', 'subtitle', 'info', 'caption'];
-export const STYLE_IDS: StyleId[] = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus'];
-/** The Style tab's order (spec 8, 10.2: the prime styles first): Swiss, Brutalist, Postmodern, Vaporwave; Tiles the fifth (8.12, R38); Bauhaus after it (8, R33). */
-export const STYLE_ORDER: StyleId[] = ['swiss', 'brutal', 'pomo', 'vapor', 'tiles', 'bauhaus'];
+export const STYLE_IDS: StyleId[] = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl'];
+/** The Style tab's order (spec 8, 10.2: the prime styles first): Swiss, Brutalist, Postmodern, Vaporwave; Tiles the fifth (8.12, R38); Bauhaus and De Stijl after it (8, R33, R34). */
+export const STYLE_ORDER: StyleId[] = ['swiss', 'brutal', 'pomo', 'vapor', 'tiles', 'bauhaus', 'destijl'];
 export const FACETS = ['layout', 'colour', 'graphic', 'type'] as const;
 export type Facet = (typeof FACETS)[number];
 

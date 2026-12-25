@@ -7,6 +7,7 @@ from sheet_lib import blocks, img, strip
 import appcheck, fontcheck, graphicsheet
 from tiles_sheet import tiles_sheets
 from bauhaus_sheet import bauhaus_sheets
+from destijl_sheet import destijl_sheets
 
 OUT = os.path.join(ROOT, 'shots')
 os.makedirs(OUT, exist_ok=True)
@@ -213,6 +214,8 @@ with served() as url, browser() as b:
     tiles_sheets(pg, OUT)
     # row R33: Bauhaus (spec 8.13): 12 designs per mode, one sheet per dialect, palettes, pairings, text, variety
     bauhaus_sheets(pg, OUT)
+    # row R34: De Stijl (spec 8.14): 12 designs per mode, each layout, palettes, pairings, text, variety
+    destijl_sheets(pg, OUT)
     # per style: 12 designs across the three formats, in light and in dark (the same seeds in both)
     for style in STYLES:
         for mode in ['light', 'dark']:
@@ -643,7 +646,7 @@ with served() as url, browser() as b:
         # the style tiles are on Advanced's Style tab since R30
         appcheck.to_mode(pg, True)
         pg.click('[data-tab="style"]')
-        for style in STYLES + ['bauhaus', 'tiles']:
+        for style in STYLES + ['bauhaus', 'tiles', 'destijl']:
             appcheck.find(pg, 'style', f'button[data-style="{style}"]')
             pg.click(f'button[data-style="{style}"]')
             idle(pg)

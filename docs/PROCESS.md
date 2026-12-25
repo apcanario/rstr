@@ -32,6 +32,21 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 25 Dec 2026 · Restructure run, row RSTR-7 (a planted fault, the minutes, R34 De Stijl) · chat 1 of 1
+- Started from: a message of the conductor, not typed by Pedro: items 155 and 153 in one pull request, then R34 on a branch on top of it, "It is a new look: it ends in a pull request that waits for Pedro's eye".
+- Main chat model: in the commit trailer. It built R34 itself, with no builder agent. The chat's context was summarised once.
+- Rows: 1 attempted (R34), built. Items 155 closed, 153 worked.
+- Agents: one fresh reviewer, same model, for R34, twice.
+- Reviews: first read fix, 1 error, 9 should-fix, 9 minor. Second read, of the repairs: fix, 1 error, 2 should-fix, 6 minor. What was applied: the end of `docs/reviews/R34.md`.
+- Scripts: `docs/CHANGELOG.md`, the row's line.
+- Failures: (1) The first run of `npm run front` had all 139 cases different: eight new palettes shuffled the draw of every colour seed. (2) The rule on neighbours compared the numbers of accents and not their colours; the reviewer found it. (3) The small counts were green while the full counts were red ("5 graphics"); the builder had not run the whole file at full counts before the push of 278b6f4. (4) The repair of the specks first left pages with three pieces; a count over 400 designs found it. (5) The whole gate was first run at the end of the row and was red in four older tests; three more were red at full counts only. All asked De Stijl for something that 8.14 does not give it.
+- Choices taken without asking: spec 8.14, "As built"; `docs/plans/rstr-7/README.md`.
+- Human input during the chat: none.
+- Stopped: finished the row; the look waits for Pedro.
+- Commits: on branches `restructure/RSTR-7` and `restructure/RSTR-7-STIJL`.
+- Usage: not visible.
+- Carried out of this chat: the item that asks Pedro about the look; the guarded lines for `.agent/gate.toml`.
+
 ### 25 Dec 2026 · Restructure run, row RSTR-5 (a photo of a tab that was put away, the check in 5 minutes) · chat 1 of 1
 - Started from: a message of the conductor, not typed by Pedro. It quotes him: "Set the 5 minute limit after the library update"; for the night: "just keep going, of changes are trivial, non destructive, and improve times and performance, just do it".
 - Main chat model: in the commit trailer. Started 02:27 UTC by the container's clock.

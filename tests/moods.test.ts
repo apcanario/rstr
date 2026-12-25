@@ -8,7 +8,7 @@ import { stubMeasure } from '../src/engine/measure';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { moodSpecs, runMoodIndependence, runMoods, seedSet } from '../src/engine/proof';
 import { defaultSpec, ENERGIES, FACETS, migrate, MOODS, validate, type Mood, type Spec } from '../src/engine/spec';
-import { chipsFor, linesOf, moodDraw, moodLayout, offersFor, paletteOffers, poolOf } from '../src/engine/mood';
+import { chipsFor, editionOf, linesOf, moodDraw, moodLayout, offersFor, paletteOffers, poolOf } from '../src/engine/mood';
 import { turnOdds, turnPick } from '../src/engine/energy';
 import { ENERGY_LIST, HIDDEN_NAMES, RECIPES, hiddenIn, recipeOf } from '../src/data/moods';
 import { LIBRARY, plainName } from '../src/data/palettes/library';
@@ -320,7 +320,7 @@ describe('proposed palettes (spec 10.2)', () => {
     for (let i = 0; i < 40; i++) {
       const s = { ...moodSpec(MOODS[i % 6], i, ENERGIES[i % 3]), format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4] };
       // (Tiles draws from the pool's palettes that serve it, R39)
-      const offers = paletteOffers(s.seeds.colour, s.pick.energy, 5, s.style);
+      const offers = paletteOffers(s.seeds.colour, s.pick.energy, 5, s.style, editionOf(s));
       expect(offers).toHaveLength(5);
       expect(new Set(offers.map((p) => p.id)).size).toBe(5);
       const a = solve(s, stubMeasure).scene;
@@ -329,7 +329,7 @@ describe('proposed palettes (spec 10.2)', () => {
       expect(n.seeds.colour).not.toBe(s.seeds.colour);
       for (const f of FACETS) if (f !== 'colour') expect(n.seeds[f]).toBe(s.seeds[f]);
       const b = solve(n, stubMeasure).scene;
-      expect(b.palette).toBe(paletteOffers(n.seeds.colour, n.pick.energy, 1, n.style)[0].id);
+      expect(b.palette).toBe(paletteOffers(n.seeds.colour, n.pick.energy, 1, n.style, editionOf(n))[0].id);
       const box = (sc: Scene) => JSON.stringify(sc.items.filter((x) => !(x.kind === 'rect' && x.repair)).map((x) => [x.kind, x.kind === 'graphic' ? [x.name, x.box, x.params.seed] : 0, x.quad.map((p) => p.map((v) => Math.round(v)))]));
       expect(box(b), `seed set ${i}`).toBe(box(a));
       expect(b.graphics).toEqual(a.graphics);
@@ -394,8 +394,8 @@ describe('proposed palettes (spec 10.2)', () => {
 
 describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
   test('Geometric and Quirky each give Tiles 20, the other lines scaled down by 0.8', () => {
-    // R33 then gives Bauhaus Dessau 10 and scales these by 0.9 (spec 10.4): Tiles 18 of 100
-    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 28.8], ['swiss', 'now', 14.4], ['swiss', 'basel', 14.4], ['brutal', 'heavy', 14.4], ['tiles', null, 18], ['bauhaus', 'dessau', 10]]);
+    // R33 gives Bauhaus Dessau 10 and R34 De Stijl 10, these scaled by 0.8 (spec 10.4): Tiles 16 of 100
+    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 25.6], ['swiss', 'now', 12.8], ['swiss', 'basel', 12.8], ['brutal', 'heavy', 12.8], ['tiles', null, 16], ['bauhaus', 'dessau', 10], ['destijl', null, 10]]);
     expect(recipeOf('quirky').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['pomo', 'icecream', 48], ['brutal', 'neo', 32], ['tiles', null, 20]]);
     for (const m of MOODS.filter((x) => x !== 'geometric' && x !== 'quirky')) expect(recipeOf(m).lines.some((l) => l.style === 'tiles'), m).toBe(false);
   });

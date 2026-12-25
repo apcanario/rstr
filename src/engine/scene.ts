@@ -96,7 +96,7 @@ export interface RectItem {
   /**
    * What the rect is in Brutalist's Raw and Neo dialects (spec 8.3, R27), for the tests: a Neo card or pill (outline and
    * shadow), a window's title bar or one of its squares, a Raw table or frame cell, the title's underline, a full rule;
-   * a Bauhaus bar (spec 8.13, R33: the layout's own geometry).
+   * a Bauhaus bar (spec 8.13, R33: the layout's own geometry); a De Stijl bar or field (spec 8.14, R34).
    */
   part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field' | 'bar';
   /** Tiles (spec 8.12): the tile it is the field of, or drawn in. */
@@ -159,6 +159,9 @@ export interface GraphicItem {
 /** Tiles (spec 8.12): one tile of the design, as drawn: where, which module, its field and text colour (before any edit). */
 export interface SceneTile { r: import('./geom').Rect; kind: string; lid?: string; lead?: boolean; field: string; text: string; }
 
+/** De Stijl (spec 8.14): one field of the design, as drawn: where, ground, grey or colour, what it holds, and its accent (0, 1, 2; -1 none). */
+export interface SceneField { r: import('./geom').Rect; kind: 'ground' | 'tint' | 'colour'; hold: string; lids: string[]; lead?: boolean; accent: number; /** Its colour, before any edit. */ fill: string; }
+
 export type Item = TextItem | RectItem | GraphicItem;
 
 export interface Scene {
@@ -187,6 +190,9 @@ export interface Scene {
   logo?: import('./logo').LogoNote;
   /** Tiles (spec 8.12): the tiles and the counts of the modules drawn (the Modules control shows these). */
   tiles?: SceneTile[];
+  /** De Stijl (spec 8.14): its fields, the area that its lattice is drawn in, and the room a field keeps inside its edges. */
+  fields?: SceneField[];
+  lattice?: { r: import('./geom').Rect; pad: number };
   modules?: { text: number; graphic: number; photo: number; colour: number };
   designRoles?: ('ground' | 'ink' | 'accent' | 'accent2' | 'accent3' | 'paper' | 'toner' | 'spot' | 'window' | 'windowInk' | 'chrome')[][];
 }

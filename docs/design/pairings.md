@@ -182,13 +182,32 @@ Spec 8.13: sans serif only, one or two families; the title in the display face a
 
 R33 measures every pairing as R21 measured Brutalist's: 9.2 with its real files, every text variant, light and dark, in every format (the smoke run, part `bauhaus`, "each pairing, real fonts"). None was dropped or swapped on the stub; the real-font figures are in the R33 changelog entry.
 
+## De Stijl (row R34)
+
+Spec 8.14: a square-built display face in capitals and a grotesque for the rest; subheads and the values of data in the bold of the text face. Default Silkscreen with Inter Tight, all core, so the default draws offline. All twelve candidates of 8.14 are kept: each is `type: google` and OFL-1.1 on npm (25 Dec 2026), and each passes 9.2 with its real files in every format, light and dark, with every text variant (the smoke run, part `destijl`, "each pairing, real fonts"). "Advance" is the mean width of a capital in ems, read from the files: the layout keeps room for the widest. None is van Doesburg's alphabet (`destijl.md` 4). Which ones read wrong is Pedro's call (H16).
+
+| Id | Display | Text | Bold | Advance | From |
+|---|---|---|---|---|---|
+| ds-silkscreen | Silkscreen 400 | Inter Tight 400 | Inter Tight 700 | 0.65 | Spec 8.14 default |
+| ds-tiny5 | Tiny5 400 | Work Sans 400 | Work Sans 700 | 0.50 | 8.14 |
+| ds-jersey | Jersey 10 400 | Public Sans 400 | Public Sans 700 | 0.35 | 8.14 |
+| ds-pixelify | Pixelify Sans 700 | Inter 400 | Inter 700 | 0.52 | 8.14 |
+| ds-tektur | Tektur 900 | Tektur 400 | Tektur 700 | 0.55 | 8.14 |
+| ds-oxanium | Oxanium 800 | Oxanium 400 | Oxanium 700 | 0.55 | 8.14 |
+| ds-chakra | Chakra Petch 700 | Chakra Petch 400 | Chakra Petch 700 | 0.53 | 8.14 |
+| ds-rajdhani | Rajdhani 700 | Rajdhani 400 | Rajdhani 700 | 0.44 | 8.14 |
+| ds-teko | Teko 700 | Teko 400 | Teko 700 | 0.41 | 8.14 |
+| ds-squada | Squada One 400 | Archivo 400 | Archivo 700 | 0.38 | 8.14 |
+| ds-unica | Unica One 400 | Work Sans 400 | Work Sans 700 | 0.42 | 8.14 |
+| ds-big-shoulders | Big Shoulders Display 900 | Archivo 400 | Archivo 700 | 0.40 | 8.14 |
+
 ## Japanese voices (R32, spec 8.11)
 
 Each pairing names one of four voices in `pairings.json` (`jp`); a design with Japanese sets its Japanese characters in it.
 
 | Voice | Family | Weights | Pairings |
 |---|---|---|---|
-| gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; every Bauhaus pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
+| gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; every Bauhaus pairing; every De Stijl pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
 | heavy | Dela Gothic One | 400 | every Brutalist pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
 | mincho | Shippori Mincho | 400, 800 | pm-eczar-gentium; vp-playfair, vp-cormorant-proza; ti-league, ti-fjalla |
 | rounded | M PLUS Rounded 1c | 400, 800 | pm-bricolage, pm-rubik-trirong, pm-unbounded-young; vp-audiowide, vp-monoton |

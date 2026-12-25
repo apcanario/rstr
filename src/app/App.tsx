@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Fragment, type ComponentChildren } from 'preact';
 import { installApi } from '../api';
 import { choosePairing, render, scene as sceneOf, thumb, type Use } from '../engine';
-import { varietyKey } from '../engine/proof';
+import { fieldsSig, varietyKey } from '../engine/proof';
 import { choosePalette, resolvePairing } from '../engine/layout';
 import { pixelHash } from '../engine/pixels';
 import { defaultPairing, facesOf, pairingOf } from '../data/pairings';
@@ -442,7 +442,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   }, []);
   // the session's recent shuffles (spec 8.0: no repeat of layout, transform, graphics and palette in 60; review R9 S1)
   const recentShuffles = useRef<string[]>([]);
-  const shuffleKey = (s: Spec) => `${s.style}|${s.format}|${varietyKey(sceneOf(s))}`;
+  const shuffleKey = (s: Spec) => `${s.style}|${s.format}|${((sc) => varietyKey(sc.fields ? { ...sc, tiles: fieldsSig(sc) } : { ...sc, tiles: sc.tiles }))(sceneOf(s))}`;
   const doShuffle = () => commit((s) => {
     // Layout locked: the photo keeps the role it is drawn in (spec 8.9, Carried R12 from R17)
     // the Scene on the stage when it was drawn from this spec (review R12 M4), else one solve of it

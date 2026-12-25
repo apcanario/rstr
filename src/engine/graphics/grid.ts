@@ -13,6 +13,14 @@ export const grid: Graphic = {
   draw(ctx, g, _r, T) {
     const G = grid, C = g.colours, W = g.box.w, hz = g.box.y, H = g.box.y + g.box.h;
     const rays = val(g, G, 'rays'), rows = val(g, G, 'rows'), curve = val(g, G, 'curve');
+    // `level` (the placing part's own, De Stijl, spec 8.14): no perspective and no glow, level and upright lines inside the box
+    if (g.params.level) {
+      const R = g.box, w = Math.max(2, Number(g.params.line) || Number(g.params.W) * 0.0032), n = Math.round(rays), m = Math.round(rows);
+      ctx.fillStyle = C.line;
+      for (let i = 0; i <= n; i++) ctx.fillRect(R.x + ((R.w - w) * i) / n, R.y, w, R.h * T.rev(i * 0.05));
+      for (let k = 0; k <= m; k++) ctx.fillRect(R.x, R.y + (R.h - w) * Math.pow(k / m, curve / 2), R.w * T.rev(k * 0.05), w);
+      return;
+    }
     ctx.strokeStyle = C.line; ctx.lineWidth = Math.max(2, W * 0.003); ctx.shadowColor = C.line; ctx.shadowBlur = (W * 0.012) * scaleOf(ctx);
     ctx.beginPath();
     for (let i = -rays; i <= rays; i++) { ctx.moveTo(W / 2 + i * W * 0.035 * 14 / rays, hz); ctx.lineTo(W / 2 + i * W * 0.42 * 14 / rays, H); }

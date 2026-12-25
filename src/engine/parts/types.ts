@@ -15,6 +15,7 @@ import type { FormGeom } from '../graphics/form';
 import type { Seg } from '../graphics/rulings';
 import type { TilePlan } from './shared/tiles';
 import type { BhPlan } from './shared/bauhaus';
+import type { DsPlan } from './shared/destijl';
 import type { PhotoRole } from '../photo';
 
 /** What every part is called with for one candidate. */
@@ -204,6 +205,8 @@ export interface Plan {
   layerPx?: number;
   /** Bauhaus (spec 8.13): its bars, forms, text rooms and setting rules, which its type and graphics parts read. */
   bh?: BhPlan;
+  /** De Stijl (spec 8.14): its bars, its fields and what each holds; every part of the style reads it. */
+  ds?: DsPlan;
 }
 
 /** A plan with every shared value at its neutral setting, for a layout to fill in. */

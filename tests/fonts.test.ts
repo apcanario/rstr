@@ -13,9 +13,11 @@ describe('pairings data (spec 6, docs/design/pairings.md)', () => {
   test('80 pairings less the dropped ones, unique ids, every id in docs/design/pairings.md, the dropped ones listed there as dropped', () => {
     // R38: Tiles' ten (spec 8.12), listed in pairings.md's Tiles section
     // R33: Bauhaus' eleven (spec 8.13), listed in pairings.md's Bauhaus section
-    expect(all.length).toBe(80 - DROPPED.length + PAIRINGS.tiles.length + PAIRINGS.bauhaus.length);
+    expect(all.length).toBe(80 - DROPPED.length + PAIRINGS.tiles.length + PAIRINGS.bauhaus.length + PAIRINGS.destijl.length);
     expect(PAIRINGS.tiles.length).toBe(10);
     expect(PAIRINGS.bauhaus.length).toBe(11);
+    // R34: De Stijl's twelve (spec 8.14)
+    expect(PAIRINGS.destijl.length).toBe(12);
     expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
     expect({ swiss: PAIRINGS.swiss.length, pomo: PAIRINGS.pomo.length, brutal: PAIRINGS.brutal.length, vapor: PAIRINGS.vapor.length }).toEqual({ swiss: 32, pomo: 8, brutal: 27, vapor: 8 });
     const md = readFileSync(join(__dirname, '..', 'docs', 'design', 'pairings.md'), 'utf8');
@@ -71,7 +73,7 @@ describe('pairings data (spec 6, docs/design/pairings.md)', () => {
     }
   });
   test('each style has its own prefix, and its default uses core fonts only', () => {
-    const prefix = { swiss: 'sw-', pomo: 'pm-', brutal: 'br-', vapor: 'vp-', tiles: 'ti-', bauhaus: 'bh-' } as const;
+    const prefix = { swiss: 'sw-', pomo: 'pm-', brutal: 'br-', vapor: 'vp-', tiles: 'ti-', bauhaus: 'bh-', destijl: 'ds-' } as const;
     for (const s of STYLE_IDS) {
       for (const p of PAIRINGS[s]) expect(p.id.startsWith(prefix[s])).toBe(true);
       expect(facesOf(defaultPairing(s)).every(isCoreFace), s).toBe(true);

@@ -36,7 +36,7 @@ const show = (f: { spec: Spec; facet: string }[]) => f.slice(0, 4).map((x) => `$
  * tile where the design had no colour tile; review R38 S2: with a logo the stream's counts always hold a colour module
  * and the logo tries every colour tile at every size first, so 0 of 288 (14 Dec 2026).
  */
-const LOGO_TYPE_MOVES: Record<StyleId, number> = { swiss: 4, pomo: 16, brutal: 2, vapor: 12, tiles: 0, bauhaus: 0 };
+const LOGO_TYPE_MOVES: Record<StyleId, number> = { swiss: 4, pomo: 16, brutal: 2, vapor: 12, tiles: 0, bauhaus: 0, destijl: 0 };
 // R33: Bauhaus 0 of 288 on the stub (21 Dec 2026)
 
 describe('9.3 with a logo (review R31 E1)', () => {
@@ -171,9 +171,11 @@ describe('no room: Shuffle draws again (review R31 S5)', () => {
   });
   test('a shuffle whose first draw finds no room for the logo is drawn again and draws it', () => {
     const noRoom = (s: Spec) => !solve(s, stubMeasure).scene.logo?.drawn;
+    // R34: De Stijl keeps a field for the logo
+    const ANY = STYLE_IDS.filter((x) => x !== 'destijl');
     let found = 0;
     for (let k = 0; k < 400 && found < 2; k++) {
-      const base: Spec = { ...defaultSpec(seedSet(k)), style: STYLE_IDS[k % STYLE_IDS.length], format: FORMAT_LIST[k % 4], logo: L({ size: 'l' }) };
+      const base: Spec = { ...defaultSpec(seedSet(k)), style: ANY[k % ANY.length], format: FORMAT_LIST[k % 4], logo: L({ size: 'l' }) };
       const seeds = () => { let n = k * 101; return () => mix(0x51, n++); };
       const plain = shuffleFresh(base, NO_LOCKS, [], () => 'k', seeds());
       if (!noRoom(plain.spec)) continue;

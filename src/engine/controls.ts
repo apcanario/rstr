@@ -289,6 +289,8 @@ export const VALUE_NAMES: Record<string, Record<string, string[]>> = {
   placeholder: { fill: ['Bare', 'Filled'] },
   burst: { outline: ['Solid', 'Outline'] },
   // R33: Bauhaus's own two
+  // R34: De Stijl's own two
+  planes: shared('planes'),
   trio: { ...shared('trio'), arr: TRIO_ARRANGEMENTS.map((x) => (x === 'overlap' ? 'Diagonal' : x === 'nested' ? 'One in another' : human(x))), point: ['Up', 'Down', 'Left', 'Right'],
     order: ['Square first', 'Square, circle', 'Triangle first', 'Triangle, circle', 'Circle first', 'Circle, triangle'], outline: ['Solid', 'Outline'] },
   elbow: { ...shared('elbow'), form: ELBOW_FORMS.map((x) => (x === 'cross' ? 'Cross' : x === 'stair' ? 'Stair' : x)), turn: ['As drawn', 'Mirrored across', 'Mirrored down', 'Turned half'], cap: ['None', 'Square', 'Disc'], roles: ['One colour', 'Two colours'], steps: ['Two', 'Three'] },
@@ -394,9 +396,11 @@ export function photoControls(q: ControlQuery, form?: Form): Control[] {
   if (q.spec.style === 'tiles') return [treatmentControl(String(P.treat), form, 'tiles'), ...(form ? treatControls(g, form).filter((c) => c.id !== 'photo.duo') : [])];
   const role = withDrawn(choice('photo.role', 'Role', { at: 'photo', key: 'role' }, 'layout', ['ground', 'box', 'disc', 'column', 'band'],
     (v) => ({ ground: 'Ground', box: 'In box', disc: 'Disc', column: 'Column', band: 'Band' })[String(v)] ?? String(v)), String(P.role));
+  // De Stijl (spec 8.14): the photo fills its field, so it has a crop and no role
+  const inField = q.spec.style === 'destijl';
   const range = (key: 'scale' | 'x' | 'y', label: string, min: number, max: number, shown: number | undefined, log = false): Ranged =>
     ({ kind: 'range', id: 'photo.' + key, label, where: { at: 'photo', key }, facet: 'layout', min, max, step: (max - min) / 100, ...(shown !== undefined && Number.isFinite(shown) ? { shown: Math.max(min, Math.min(max, shown)) } : {}), ...(log ? { log: true } : {}) });
-  return [role, range('scale', 'Scale', 1, 2.5, Number(P.scale), true), range('x', 'Across', 0, 1, sx), range('y', 'Down', 0, 1, sy),
+  return [...(inField ? [] : [role]), range('scale', 'Scale', 1, 2.5, Number(P.scale), true), range('x', 'Across', 0, 1, sx), range('y', 'Down', 0, 1, sy),
     treatmentControl(String(P.treat), form, q.spec.style), ...(form ? treatControls(g, form) : [])];
 }
 

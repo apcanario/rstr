@@ -5,7 +5,7 @@ kind = "Generator"
 accent = "yellow"
 line = "A phone app that makes posters inside design rules: pick a mood or a style, shuffle, type, export. Generated, not drawn, and no image model anywhere in it."
 why = "I wanted to create a tool to generate posters easily without looking like AI slop, so I leaned on my experience as a graphic and type designer to specify the requirements of the tool I needed, and used AI to build the tool, not the result."
-summary = "A six-style poster app with photos, Japanese text and A3 export."
+summary = "A seven-style poster app with photos, Japanese text and A3 export."
 status = "building"
 started = 2026-11-23
 updated = 2026-12-24
@@ -30,14 +30,14 @@ label = "from the request to a working prototype with a live demo"
 source = "docs/PROCESS.md, design chat 1: request 18:40, spike and plan page with a live demo 18:54, 23 Nov 2026"
 
 [[stats]]
-value = "6"
+value = "7"
 label = "styles, with eleven dialects between them"
-source = "src/engine/spec.ts, STYLE_IDS and DIALECTS_OF, read at 652497f on 24 Dec 2026: Swiss 4, Brutalist 3, Postmodern 2, Bauhaus 2; Vaporwave and Tiles have none"
+source = "src/engine/spec.ts, STYLE_IDS and DIALECTS_OF, read on 25 Dec 2026 (R34): Swiss 4, Brutalist 3, Postmodern 2, Bauhaus 2; Vaporwave, Tiles and De Stijl have none"
 
 [[stats]]
-value = "96"
+value = "108"
 label = "font pairings built in, with nothing to manage"
-source = "README.md, Font pairings, and src/data/pairings.json, read at 652497f on 24 Dec 2026"
+source = "README.md, Font pairings, and src/data/pairings.json, read on 25 Dec 2026 (R34)"
 
 [[stats]]
 value = "963"

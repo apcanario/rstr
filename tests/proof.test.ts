@@ -18,7 +18,7 @@ const showFb = (r: { fallbackSpecs: unknown[] }) => r.fallbackSpecs.slice(0, 3).
  * R21 (Carried R3 item 4) re-derived it with every pairing's real fonts: the smoke run's picked Vaporwave runs (200 seed
  * sets, every format, 8,400 designs each) gave 0 fallbacks, so 0 holds for real metrics too.
  */
-const PICKED_FALLBACKS: Record<StyleId, number> = { swiss: 0, pomo: 0, brutal: 0, vapor: 0, tiles: 0, bauhaus: 0 };
+const PICKED_FALLBACKS: Record<StyleId, number> = { swiss: 0, pomo: 0, brutal: 0, vapor: 0, tiles: 0, bauhaus: 0, destijl: 0 };
 
 describe('9.2 on the stub measure, every style x format x mode, every text variant on every seed set', () => {
   for (const style of STYLE_IDS) {
@@ -91,7 +91,7 @@ describe('9.3 stream independence on the stub measure, light and dark', () => {
  * box and disc are newly affected. The cause is the carried error (Carried R12), unchanged; the ceiling holds the
  * new count so it cannot grow unseen.
  */
-const PHOTO_TYPE_MOVES: Record<StyleId, number> = { swiss: 2, pomo: 2, brutal: 12, vapor: 2, tiles: 0, bauhaus: 0 };
+const PHOTO_TYPE_MOVES: Record<StyleId, number> = { swiss: 2, pomo: 2, brutal: 12, vapor: 2, tiles: 0, bauhaus: 0, destijl: 0 };
 // R33: Bauhaus 0 of 256 on the stub (21 Dec 2026): its rooms are sized from the words, so no pairing sends the solver to
 // another candidate, and Neue's photo stays in its picture box
 

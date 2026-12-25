@@ -59,3 +59,15 @@ The rest of the 279 s is GitHub's waiting between the jobs. The check measured: 
 The machines came one after the other, not together: that looks like a queue at GitHub. Its cause is not read. With no waiting the same run takes about 6 + 250 + 14 = 270 s. The check measured: `e4 = 63, e1 = 48, library = 18, e3 = 60, fonts = 37, typecheck = 1, unit = 566, app = 124`.
 
 **No line of `.agent/gate.toml` takes the waiting away.** The proposal for its seconds, with the exact lines and what they give: `docs/plans/rstr-7/README.md`.
+
+- **RSTR-7** (pull request 31, run 51780832418, 0872055, 25 Dec 2026, 11:53 UTC): **4 min 45 s from start to end, green.** Tests and docs changed, no app code: every unit test in three shards, no smoke part. No machine waited more than 6 s.
+
+| machine | waited for a machine (s) | from start to end (s) |
+|---|---|---|
+| the plan | 5 | 4 |
+| 1: unit-1-of-3 (the proof of the page alone) | 6 | 249 |
+| 2: unit-2-of-3 | 5 | 185 |
+| 3: unit-3-of-3 | 6 | 166 |
+| the job `gate` | 6 | 14 |
+
+  The check measured `unit = 492`. The proof of the page takes 249 s with its machine, so 15 s are left to the limit whatever else the check runs.

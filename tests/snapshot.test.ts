@@ -35,7 +35,8 @@ import { describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { specs } from '../src/engine/proof';
-import type { Spec, StyleId } from '../src/engine/spec';
+import { ENERGIES, MOODS, type Spec, type StyleId } from '../src/engine/spec';
+import { recipeOf } from '../src/data/moods';
 
 const SNAPSHOT: Partial<Record<StyleId, string>> = {
   swiss: '48d623c3',
@@ -44,7 +45,11 @@ const SNAPSHOT: Partial<Record<StyleId, string>> = {
   vapor: 'cabbe2a2',
   // R33 (spec 10.4 Done when): Tiles' Scenes as the build before R33 drew them (17b9448f, recorded on a972fc6)
   tiles: '17b9448f',
+  // R34: Bauhaus' Scenes as the build before R34 drew them (recorded on d184f36)
+  bauhaus: '2b66e0e1',
 };
+/** R34: designs of each mood and energy that name no palette, as the build before R34 drew them (recorded on d184f36): the palettes of De Stijl join the library, and a design that is kept draws none of them (`editionOf`). */
+const SNAPSHOT_MOODS = '872db93e';
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
 const SNAPSHOT_HEAVY = '8725efde';
 
@@ -60,18 +65,33 @@ export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}): str
   return (h >>> 0).toString(16);
 }
 
+/** The hash of 126 designs under a mood, seven for each mood and energy, a style and a dialect of the mood in turn. */
+export function moodHash(): string {
+  let h = 2166136261, k = 0;
+  for (const mood of MOODS) for (const energy of ENERGIES) for (const s0 of specs({ styles: ['swiss'], formats: ['3:4'], modes: ['light'], n: 7, variants: 'cycle' })) {
+    const ls = recipeOf(mood).lines.filter((l) => l.style !== 'destijl'), l = ls[k % ls.length], s: Spec = { ...s0, style: l.style, mode: k++ % 2 ? 'dark' : 'light', pick: { ...s0.pick, dialect: l.dialect, mood, energy } };
+    const sc = solve(s, stubMeasure).scene, str = JSON.stringify([sc.layout, sc.frame, sc.palette, sc.pairing, sc.items], round);
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  }
+  return (h >>> 0).toString(16);
+}
+
 describe('unchanged styles (snapshot on the stub measure)', () => {
   for (const style of Object.keys(SNAPSHOT) as StyleId[]) {
     test(style, () => {
       expect(sceneHash(style), `${style} Scenes changed: if on purpose, update the hash and say so in the changelog`).toBe(SNAPSHOT[style]);
     }, 240000);
   }
+  test('designs under a mood that name no palette (R34)', () => {
+    expect(moodHash()).toBe(SNAPSHOT_MOODS);
+  }, 240000);
   // review R27 S4: the same 240 Brutalist Scenes with the dialect pinned to Heavy hash as Brutalist did before R27 (a
   // Heavy design reads its layout stream as it did), so no later row moves Heavy quietly
   test('brutal pinned to Heavy', () => {
     expect(sceneHash('brutal', { dialect: 'heavy' }), 'Heavy-pinned Brutalist Scenes changed: if on purpose, update the hash and say so in the changelog').toBe(SNAPSHOT_HEAVY);
   }, 240000);
   test.skipIf(!process.env.RSTR_SNAPSHOT_ALL)('print every style\'s hash', () => {
-    for (const s of ['swiss', 'pomo', 'brutal', 'vapor'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
+    for (const s of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
+    console.log('snapshot moods', moodHash());
   }, 120000);
 });

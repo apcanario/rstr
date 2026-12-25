@@ -109,6 +109,10 @@ TILES_FLAG_CEILING = 0.02
 # N = 200 on 22 Dec 2026 (review R33 S1), 0 and 26 of 400 (the logo keeps off the set text, whose quads the pairing
 # changes, spec 8.10); the runs draw the same designs each time, so growth shows
 BAUHAUS_TYPE_MOVES = {'photo': 0, 'logo': 26}
+# R34 (spec 9.3): the same for De Stijl; its photo and its logo have a field of their own, whatever the pairing. And the most
+# layers flagged where a design has eight of one level (spec 8.6), measured with the real fonts: 0 of 4800 on 25 Dec 2026
+DESTIJL_TYPE_MOVES = {'photo': 0, 'logo': 0}
+DESTIJL_FLAGGED = 0.01
 # The treatments a photo can be given by hand (spec 8.9, 8.12): the smoke run draws Tiles in each (review R38 S5)
 TREATMENTS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither', 'tile']
 
@@ -1385,6 +1389,84 @@ with served() as url, browser() as b:
             if not SMALL and abs(shares[m] - want) > 6:
                 fail(f'bauhaus mood {m}: {shares[m]:.1f} in 100, want {want} within 6')
         print(f'bauhaus: {time.time() - tb:.0f} s')
+    if part_on('destijl'):
+        # row R34 (spec 8.14, 9.2 to 9.4): De Stijl with the real fonts; proof.fields reads 9.2 and the style's own rules
+        td = time.time()
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        for kind in ['svg', 'png']:
+            pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [kind, 'test-logo-' + kind])
+        shown = [0, 0]
+
+        def ds_run(label, o):
+            r = pg.evaluate('(o) => window.__rstr.proof.fields(o)', o)
+            shown[0] += r['flagged']
+            shown[1] += r['layers']
+            print(f'destijl {label}: {r["count"]} designs, {r["fallbacks"]} fallbacks, {r["flagged"]} of {r["layers"]} layers flagged, {len(r["failures"])} failing')
+            if r['fallbacks']:
+                fail(f'destijl {label}: {r["fallbacks"]} fallbacks')
+            for f in r['failures'][:5]:
+                fail(f'destijl {label}: ' + '; '.join(f['failures'][:4]), f['spec'])
+            return r
+        ph = lambda tr: {'photo': {'id': 'test-portrait', 'treatment': tr, 'place': None}}
+        for fi, fmt in enumerate(FORMATS):
+            one = {'formats': [fmt], 'variants': 'cycle'}
+            ds_run(fmt, {'formats': [fmt], 'n': N})
+            for tr in ['mono', 'duotone', 'halftone', 'threshold', None]:
+                ds_run(f'{fmt} photo {tr or "as drawn"}', {**one, 'n': few(max(10, N // 10), 2), **ph(tr)})
+            ds_run(f'{fmt} picked', {**one, 'n': few(max(10, N // 10), 2), 'picks': 'each'})
+            ds_run(f'{fmt} each palette', {**one, 'n': few(max(10, N // 10), 1), 'palettes': True})
+            r = ds_run(f'{fmt} each pairing, real fonts', {'formats': [fmt], 'n': few(max(4, N // 10), 1), 'pairings': True})
+            if len(r['pairings']) != len(pg.evaluate('() => window.__rstr.fonts.pairings("destijl")')):
+                fail(f'destijl {fmt}: not every pairing drew with its own fonts: {r["pairings"]}')
+            for level in ['light', 'full']:
+                ds_run(f'{fmt} marks {level}', {**one, 'n': few(max(20, N // 4), 7), 'marks': level})
+            for kind in ['svg', 'png']:
+                ds_run(f'{fmt} logo {kind}', {**one, 'n': few(max(20, N // 4), 7), 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'm'}})
+            r = ds_run(f'{fmt} layers of every level', {**one, 'n': few(48, 12), 'layers': True})
+            # eight layers of each level (spec 8.6): each drawn or flagged, the share under the ceiling measured with the real fonts
+            e = pg.evaluate('(o) => window.__rstr.proof.eightLayers(o)', {'format': fmt, 'n': few(25, 3), 'style': 'destijl'})
+            share = e['flagged'] / e['layers']
+            print(f'destijl {fmt} eight layers of a level: {e["designs"]} designs, {e["flagged"]} of {e["layers"]} layers flagged ({100 * share:.1f}%, ceiling {100 * DESTIJL_FLAGGED:.0f}%), least text {e["minPx"]:.1f} px')
+            if e['neither'] or e['minPx'] < 22 - 1e-6 or share > DESTIJL_FLAGGED:
+                fail(f'destijl {fmt} eight layers: {e["neither"]} neither drawn nor flagged, least {e["minPx"]:.1f} px, {100 * share:.1f}% flagged')
+            for f in e['failures'][:3]:
+                fail(f'destijl {fmt} eight layers: ' + '; '.join(f['failures'][:4]), f['spec'])
+            v = pg.evaluate('([f, n]) => window.__rstr.proof.variety("destijl", f, n)', [fmt, few(300, 60)])
+            print(f'destijl {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
+            if not variety_ok(v):
+                fail(f'destijl {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
+        # read on pixels: the photo changes nothing outside its field; colour and ground as drawn, the graphics counted with
+        # the fields (the text's ink takes some of the ground, so its floor is 3 points lower than the fields' own)
+        n = 0
+        for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['destijl'], 'n': few(4, 1), 'variants': 'cycle', **ph(None)}):
+            r = pg.evaluate('(s) => window.__rstr.tilePhotoLeak(s)', spec)
+            n += r['photos']
+            if r['photos'] != 1 or r['outside'] or r['inside'] < 2000:
+                fail(f'destijl photo on pixels: {r}', spec)
+        most, least = 0, 1
+        for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['destijl'], 'n': few(40, 4), 'variants': 'cycle', 'modes': ['light'], 'pick': {'palette': 'destijl-primary'}}):
+            r = pg.evaluate('(s) => window.__rstr.shares(s)', spec)
+            most, least = max(most, r['colour']), min(least, r['ground'])
+            if r['colour'] > 0.35 or r['ground'] < 0.37:
+                fail(f'destijl on pixels: colour on {100 * r["colour"]:.0f}%, ground on {100 * r["ground"]:.0f}% of the page', spec)
+        print(f'destijl on pixels: {n} photos inside their field; colour on {100 * most:.0f}% of a page at most, ground on {100 * least:.0f}% at least')
+        # 9.3, light and dark: plain, with the photo and with the logo
+        for what, o in [('', {}), ('photo', ph(None)), ('logo', {'logo': {'id': 'test-logo-svg', 'colour': None, 'place': None, 'size': 'm'}})]:
+            r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['destijl'], 'n': few(max(20, N // 4), 7), 'variants': 'cycle', **o})
+            moves = {k: [f for f in r['failures'] if f['facet'] == f'type moved the {k}'] for k in DESTIJL_TYPE_MOVES}
+            other = [f for f in r['failures'] if f['facet'] not in [f'type moved the {k}' for k in moves]]
+            print(f'9.3 destijl {what + " " if what else ""}streams, light and dark: {r["count"]} designs, {len(other)} failing; the type seed moved the photo in {len(moves["photo"])}, the logo in {len(moves["logo"])}, text in {r["typeMoved"]}')
+            for f in other[:5]:
+                fail(f'9.3 destijl {what}: {f["facet"]}', f['spec'])
+            for k, fs in moves.items():
+                if len(fs) > DESTIJL_TYPE_MOVES[k]:
+                    fail(f'9.3 destijl {what}: the type seed moved the {k} in {len(fs)} of {r["count"]}, over the bound of {DESTIJL_TYPE_MOVES[k]}', fs[0]['spec'])
+        # the mood's share (spec 10.4) over 600 shuffles
+        share = pg.evaluate("""() => { let t = 0; for (let i = 0; i < 600; i++) { const x = window.__rstr.spec(); x.style = 'swiss'; x.seeds = { layout: 77000 + i * 7919, colour: 1, graphic: 2, type: 3 }; x.pick = { ...x.pick, mood: 'geometric', energy: 'bold', dialect: null, layout: null, elements: null };
+              if (window.__rstr.moods.layout(x).style === 'destijl') t++; } return t / 6; }""")
+        print(f'destijl mood share: Geometric {share:.1f} in 100 (10); {shown[0]} of {shown[1]} layers flagged over the part; {time.time() - td:.0f} s')
+        if abs(share - 10) > 6:
+            fail(f'destijl mood Geometric: {share:.1f} in 100, want 10 within 6')
     if part_on('export'):
         exportcheck.run(pg, fail)
     if part_on('strips'):
@@ -1414,7 +1496,7 @@ with served() as url, browser() as b:
         appcheck.run_preview(b, url, fail)
         # the parts of `run` that need nothing of the rest: each on a page of its own
         appcheck.run_apart(b, url, fail)
-        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_limits):
+        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_destijl, appcheck.run_limits):
             if mine(f.__name__):
                 f(b, url, fail)
         # bundle 11 E1: widths measured before a face loaded are not kept
@@ -1428,6 +1510,9 @@ with served() as url, browser() as b:
     # row R33: the Bauhaus tile, its Dialect control and its three controls; no name of it in Simple
     if part_on('bauhaus') and mine('bauhaus in the app') and not part_on('app'):
         appcheck.run_bauhaus(b, url, fail)
+    # row R34: the De Stijl tile and its two controls; no name of it in Simple
+    if part_on('destijl') and mine('destijl in the app') and not part_on('app'):
+        appcheck.run_destijl(b, url, fail)
 
 done()
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)

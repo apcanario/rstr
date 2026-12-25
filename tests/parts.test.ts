@@ -80,7 +80,9 @@ describe('parts (spec 8.7)', () => {
     // R33 adds the third: shared/bauhaus.ts holds Bauhaus' lists, its dialect pick, the plan its layout writes for its
     // type and graphics parts (`BhPlan`, carried on the Plan) and the estimate of a text block's depth from its words
     // (never a face, so the type seed moves no bar, 9.3). It is pure and reads nothing of any part.
-    expect(owned.sort()).toEqual(['bauhaus.ts', 'brutal.ts', 'tiles.ts']);
+    // R34 adds the fourth: shared/destijl.ts holds De Stijl's lattice, what each field is and holds, and the accent of each
+    // colour field, which every part of the style reads (`DsPlan`). It is pure and reads nothing of any part.
+    expect(owned.sort()).toEqual(['bauhaus.ts', 'brutal.ts', 'destijl.ts', 'tiles.ts']);
   });
   test('every layout composes with every type, ground and graphics part (spec 8.8)', () => {
     // parts meet only through the Plan's shared vocabulary and the Scene (review R13 S1): any mix runs, and

@@ -30,8 +30,8 @@ export const RECIPES: Recipe[] = [
   // R33 (spec 10.4): Bauhaus Neue joins Clean at 20, the R39 lines times 0.8
   { id: 'clean', name: 'Clean', lines: [{ style: 'swiss', dialect: 'zurich', w: 40 }, { style: 'swiss', dialect: 'programme', w: 24 }, { style: 'swiss', dialect: 'basel', w: 16 }, { style: 'bauhaus', dialect: 'neue', w: 20 }], elements: 'own', draws: 'Grid, air, one graphic or none' },
   // Tiles joins Geometric and Quirky at 20 each (spec 10.4, R39), the other lines scaled down in proportion (by 0.8);
-  // R33: Bauhaus Dessau joins Geometric at 10, the R39 lines times 0.9
-  { id: 'geometric', name: 'Geometric', lines: [{ style: 'swiss', dialect: 'zurich', w: 28.8 }, { style: 'swiss', dialect: 'now', w: 14.4 }, { style: 'swiss', dialect: 'basel', w: 14.4 }, { style: 'brutal', dialect: 'heavy', w: 14.4 }, { style: 'tiles', dialect: null, w: 18 }, { style: 'bauhaus', dialect: 'dessau', w: 10 }], elements: ['lines', 'dots', 'circles', 'shapes'], draws: 'Shapes carry the design' },
+  // R33: Bauhaus Dessau joins Geometric at 10; R34: De Stijl at 10, the R39 lines times 0.8
+  { id: 'geometric', name: 'Geometric', lines: [{ style: 'swiss', dialect: 'zurich', w: 25.6 }, { style: 'swiss', dialect: 'now', w: 12.8 }, { style: 'swiss', dialect: 'basel', w: 12.8 }, { style: 'brutal', dialect: 'heavy', w: 12.8 }, { style: 'tiles', dialect: null, w: 16 }, { style: 'bauhaus', dialect: 'dessau', w: 10 }, { style: 'destijl', dialect: null, w: 10 }], elements: ['lines', 'dots', 'circles', 'shapes'], draws: 'Shapes carry the design' },
   // Text only draws no layout built round a graphic box, which would stay empty (review R30 S3): Heavy without
   // `screen`; Zurich without graphic-above, graphic-below, full-bleed, column and diagonal; Programme, whose manner is
   // the cell series, left out and its weight given to Zurich

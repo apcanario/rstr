@@ -16,7 +16,7 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
+import { clumsyOf, runFields, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
 import { moodLayout, offersFor } from './engine/mood';
 import { HIDDEN_NAMES, RECIPES, hiddenIn } from './data/moods';
 import { STYLES } from './engine/styles';
@@ -43,7 +43,7 @@ import { clearTints, tintCount } from './engine/logodraw';
 import { logoNeed } from './engine/export';
 import { exportDims, type Size } from './engine/formats';
 import { exportName, forgetFailures, makeExport, photoNeed, photoNeeds, workingSizes, type FileKind, type Limits } from './engine/export';
-import { exportBench, exportPaths, scaleProof, stripsSame, tilePhotoLeak, zoomProof } from './engine/pixels';
+import { exportBench, exportPaths, scaleProof, shares, stripsSame, tilePhotoLeak, zoomProof } from './engine/pixels';
 import { seedCode } from './engine/spec';
 import { finishStats } from './engine/finishstats';
 import { swissBefore22 } from './engine/parts/graphics/swiss';
@@ -109,6 +109,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     graphicLeak: (raw: unknown) => { const s = migrate(raw); return graphicLeak(s, useOf(s)); },
     /** R38 (spec 8.12): Tiles' photo read on pixels: whatever it paints lies inside its tile. */
     tilePhotoLeak: (raw: unknown) => { const s = migrate(raw); return tilePhotoLeak(s, useOf(s)); },
+    /** R34 (spec 8.14): how much of the page is ground and how much is colour, as drawn. */
+    shares: (raw: unknown) => { const s = migrate(raw); return shares(s, useOf(s)); },
     ghostShows: (raw: unknown) => { const s = migrate(raw); return ghostShows(s, useOf(s)); },
     /** R26: Brutalist's outlined lines against what is drawn under them, read on pixels (spec 8.3). */
     outline: (raw: unknown) => { const s = migrate(raw); return outlineProof(s, useOf(s)); },
@@ -310,6 +312,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /** R32: spec i of the Japanese run, for the sheet and the pixel checks. */
       jpChars: () => JP_TEST_CHARS,
       jpSpec: (style: StyleId, format: Format, i: number, o?: Parameters<typeof jpSpec>[3]) => jpSpec(style, format, i, o),
+      /** R34: 9.2 and De Stijl's own rules (spec 8.14) over a proof run. */
+      fields: (o: Opts) => runFields(browserMeasure(), o, resolve),
       /** R38: 9.2 and Tiles' own rules (spec 8.12) over a proof run. */
       tiles: (o: Opts) => runTiles(browserMeasure(), o, resolve),
       eightLayers: (o: Parameters<typeof runEightLayers>[1]) => runEightLayers(browserMeasure(), o, resolve),

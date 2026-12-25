@@ -6,16 +6,17 @@ import { isJpKey, PAIRINGS, weightsOffered } from '../data/pairings';
 import { allJp, badBreak, hasJp, phrasesOf, wordsOf, jpChars, verticalForm } from './japanese';
 import type { Measure } from './measure';
 import { mix, rng } from './rng';
-import type { GraphicItem, Item, Scene, TextItem } from './scene';
+import type { GraphicItem, Item, RectItem, Scene, SceneField, TextItem } from './scene';
 import { coverOf } from './cover';
 import { contains, overlaps, rectQuad, type Quad, type Rect } from './geom';
-import { contrast } from './colour';
+import { contrast, parseHex } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
+import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
 import { photoIdsOf, photoOf } from './photo';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
-import { DEFAULT_SLOTS, defaultSpec, extrasOf, layersOf, LEVELS, slotsOf, SLOTS, type InfoPair, type Level, type TextLayer, STYLE_IDS, type Mode, type Spec, type StyleId } from './spec';
+import { DEFAULT_SLOTS, defaultSpec, extrasOf, hasContent, layersOf, LEVELS, slotsOf, SLOTS, type InfoPair, type Level, type TextLayer, STYLE_IDS, type Mode, type Spec, type StyleId } from './spec';
 import { advancedOf, allControls, valuesOf } from './advanced';
 import { apply, designColours, setColour } from './controls';
 import { choosePalette } from './layout';
@@ -252,6 +253,9 @@ export interface VarietyRow { frame: string; transform: string; graphics: string
 /** Tiles' part of the variety key (spec 8.12): the set of tile rectangles and the module in each. */
 export const tilesSig = (tiles: readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[]): string =>
   tiles.map((t) => `${Math.round(t.r.x)},${Math.round(t.r.y)},${Math.round(t.r.w)},${Math.round(t.r.h)}:${t.kind}`).sort().join(';');
+/** De Stijl's (spec 8.14): the set of bars and the kind of every field, with what it holds. */
+export const fieldsSig = (sc: { fields?: Scene['fields']; items: Item[] }): string =>
+  [...sc.items.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'bar').map((b) => `${Math.round(b.r.x)},${Math.round(b.r.y)},${Math.round(b.r.w)},${Math.round(b.r.h)}`), ...sc.fields!.map((f) => `${Math.round(f.r.x)},${Math.round(f.r.y)}:${f.kind}:${f.hold}`)].sort().join(';');
 export interface VarietyLists { layouts: string[]; graphics: string[]; palettes: string[]; pairings: string[]; }
 export interface Variety {
   count: number;
@@ -331,7 +335,7 @@ export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, 
     const s = defaultSpec(shuffleSeeds(c++, base));
     s.style = style; s.format = format; s.pick = { ...s.pick, ...pick };
     const sc = solve(s, m, resolve?.(s)).scene;
-    return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : {}) };
+    return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}) };
   };
   for (let i = 0; i < n; i++) {
     const { value, key } = o.raw ? (() => { const v = draw(); return { value: v, key: varietyKey(v) }; })() : freshDraw(draw, varietyKey, recent);
@@ -364,6 +368,7 @@ export function varietyWindows(m: Measure, style: StyleId, format: Format, windo
  */
 export function clumsyOf(sc: Scene, spec: Spec): string[] {
   if (sc.tiles) return tilesClumsy(sc, spec);
+  if (sc.fields) return fieldsClumsy(sc, spec);
   const out: string[] = [];
   const W = sc.w, H = sc.h;
   const title = sc.items.find((i) => i.kind === 'text' && i.slot === 'title');
@@ -423,6 +428,22 @@ function tilesClumsy(sc: Scene, spec: Spec): string[] {
   if (small.size) out.push(`cramped ${small.size}`);
   const bare = tiles.filter((t) => t.kind === 'colour').length;
   if (bare > tiles.length / 2) out.push(`flat ${bare} of ${tiles.length}`);
+  if (sc.layout === 'fallback') out.push('fallback');
+  return out;
+}
+
+/**
+ * De Stijl's tuning rules (R34; most of its page is white on purpose, spec 8.14, so 8.0's `empty` does not apply): `tiny
+ * title` as above; `cramped` where a text is at the least size of 22 px at 1080; `void` where an empty ground field is over
+ * a third of the page; `fallback`. Candidates for a person to look at, not verdicts.
+ */
+function fieldsClumsy(sc: Scene, spec: Spec): string[] {
+  const out: string[] = [], W = sc.w, at = sc.fields!.find((f) => f.lead)?.lids[0], title = sc.items.find((i): i is TextItem => i.kind === 'text' && i.lid === at);
+  if (title && slotsOf(spec.text).title.v.trim().split(/\s+/).length <= 3 && title.px < W * 0.06) out.push(`tiny title ${Math.round(title.px)} px`);
+  const small = new Set(sc.items.filter((i): i is TextItem => i.kind === 'text' && i.px <= 22 * (W / 1080) + 0.5 && i.lid !== undefined).map((i) => i.lid));
+  if (small.size) out.push(`cramped ${small.size}`);
+  const bare = Math.max(0, ...sc.fields!.filter((f) => f.hold === 'none' && f.kind === 'ground').map((f) => f.r.w * f.r.h)) / (sc.w * sc.h);
+  if (bare > 1 / 3) out.push(`void ${Math.round(bare * 100)}%`);
   if (sc.layout === 'fallback') out.push('fallback');
   return out;
 }
@@ -914,6 +935,99 @@ export function tileFailures(s: Spec, sc: Scene): string[] {
 }
 
 /**
+ * De Stijl's rules on a design (spec 8.14, R34), one line for each that fails: right angles; the bars and the fields and
+ * their number; no mirror image; the shares; the accents of fields that share a bar; nothing over anything; each text
+ * in a ground or grey field, or a title on a colour that reads with no plate; the graphics of the list, each in its field.
+ */
+export function fieldFailures(s: Spec, sc: Scene): string[] {
+  const out: string[] = [], fs = sc.fields, G = sc.lattice?.r, page = sc.w * sc.h, size = (r: Rect) => r.w * r.h;
+  if (!fs || !G) return ['no fields'];
+  const bars = sc.items.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'bar'), open = sc.frame === 'open', k = sc.w / 1080;
+  const level = (q: Quad) => q.every((p, i) => { const n = q[(i + 1) % q.length]; return Math.abs(p[0] - n[0]) < 0.01 || Math.abs(p[1] - n[1]) < 0.01; });
+  // a card or a cell mark is not the lattice's; the marks keep their own rules (7.2)
+  const own = sc.items.filter((i) => !(i.kind === 'graphic' && (i.layer === 'mark' || i.name === 'logo')));
+  for (const i of own) if (!level(i.quad)) out.push(`${i.kind} not at a right angle`);
+  if (sc.transform !== 'none') out.push('the page is turned');
+  if (open ? bars.length : bars.length < 2 || bars.length > 7) out.push(`${bars.length} bars`);
+  if (!open && (fs.length < 4 || fs.length > 12)) out.push(`${fs.length} fields`);
+  const w = bars.map((b) => Math.min(b.r.w, b.r.h));
+  if (new Set(w).size > 1 || w.some((v) => v < 10 * k - 0.5 || v > 28 * k + 0.5)) out.push(`bars ${[...new Set(w)].join(', ')} px`);
+  // a bar runs to the edge of the lattice, or to a bar that crosses it
+  const ends = (b: Rect) => (b.w > b.h ? [[b.x, b.y + b.h / 2, -1, 0], [b.x + b.w, b.y + b.h / 2, 1, 0]] : [[b.x + b.w / 2, b.y, 0, -1], [b.x + b.w / 2, b.y + b.h, 0, 1]]);
+  for (const b of bars) for (const [x, y, dx, dy] of ends(b.r)) {
+    const X = x + dx, Y = y + dy, edge = X < G.x || Y < G.y || X > G.x + G.w || Y > G.y + G.h;
+    if (!edge && !bars.some((q) => q !== b && X >= q.r.x && X <= q.r.x + q.r.w && Y >= q.r.y && Y <= q.r.y + q.r.h)) out.push('a bar ends in a field');
+  }
+  if (mirrored(open ? fs.map((f) => f.r) : bars.map((b) => b.r), G)) out.push('the lattice is its own mirror image');
+  // the shares, the photo's field left out
+  const photo = fs.filter((f) => f.hold === 'photo'), den = page - photo.reduce((a, f) => a + size(f.r), 0), of = (kind: string) => fs.filter((f) => f.kind === kind && f.hold !== 'photo'), colour = of('colour'), sum = (l: SceneField[]) => l.reduce((a, f) => a + size(f.r), 0);
+  const lattice = open ? 0 : size(G) - sum(fs);
+  if (colour.length < 1 || colour.length > 4) out.push(`${colour.length} colour fields`);
+  if (colour.some((f) => size(f.r) > 0.2 * den + 1)) out.push('a colour field over a fifth of the page');
+  if (sum(colour) > 0.35 * den + 1) out.push(`colour on ${Math.round((100 * sum(colour)) / den)}% of the page`);
+  if ((den - lattice - sum(colour) - sum(of('tint'))) / den < 0.4 - 1e-6) out.push(`ground on ${Math.round((100 * (den - lattice - sum(colour) - sum(of('tint')))) / den)}% of the page`);
+  if (of('tint').length > 2) out.push(`${of('tint').length} grey fields`);
+  const lines = bars.map((b) => ({ r: b.r, down: b.r.h > b.r.w }));
+  for (const [i, a] of fs.entries()) for (const b of fs.slice(i + 1)) {
+    if (overlaps(rectQuad(a.r), rectQuad(b.r))) out.push('two fields overlap');
+    if (a.kind === 'colour' && b.kind === 'colour' && a.fill.toLowerCase() === b.fill.toLowerCase() && shareBar(a.r, b.r, lines)) out.push('two fields on one bar have one accent');
+  }
+  // what is drawn is what the fields say: one rectangle for each that is not ground, in its colour, which is not the page's nor the bars'
+  const P = choosePalette(s), grey = accentsIn(P).filter((a) => isGrey(a.hex)).length, tint = greyOf(P).hex, rects = own.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'field'), solid = fs.filter((f) => f.kind !== 'ground');
+  if (rects.length !== solid.length || solid.some((f) => !rects.some((q) => q.fill === f.fill && [q.r.x - f.r.x, q.r.y - f.r.y, q.r.w - f.r.w, q.r.h - f.r.h].every((d) => Math.abs(d) < 0.5)))) out.push('a field is not drawn as it is');
+  if (fs.some((f) => f.kind === 'tint' && f.fill !== tint)) out.push('a grey field is not the grey of the palette');
+  const near = (a: string, b: string) => Math.max(...parseHex(a).map((v, i) => Math.abs(v - parseHex(b)[i]))) < 18;
+  if (colour.some((f) => near(f.fill, sc.ground) || near(f.fill, P.ink))) out.push('a colour field in the colour of the page or of the bars');
+  // (a palette of the library can have two greys or three for its accents)
+  if (grey < 2 && fs.filter((f) => f.kind !== 'ground' && isGrey(f.fill)).length > 2) out.push('more than two fields are grey');
+  if (grey < 3 && colour.length && colour.every((f) => isGrey(f.fill) && !f.lead)) out.push('no field has a colour');
+  // what is drawn lies in one field, and a field holds one thing
+  const held = new Map<SceneField, string>();
+  for (const it of own) {
+    if (it.kind === 'rect' && (it.part === 'bar' || it.part === 'field')) continue;
+    const f = fs.find((x) => contains(rectQuad(x.r), it.quad, 0.5)), name = it.kind === 'graphic' ? it.name : it.kind;
+    if (!f) { out.push(`${name} outside every field`); continue; }
+    if (bars.some((b) => overlaps(b.quad, it.quad))) out.push(`${name} over a bar`);
+    const what = it.kind === 'graphic' ? `graphic ${it.name}` : 'text', was = held.get(f);
+    if (was && (was !== what || it.kind === 'graphic')) out.push(`a field holds ${was} and ${what}`);
+    held.set(f, what);
+    if (it.kind === 'text') {
+      if (f.kind === 'colour' && it.slot !== 'title') out.push(`${it.slot} on a colour field`);
+      if (it.px < 22 * k - 1e-6) out.push(`${it.slot} at ${it.px.toFixed(1)} px`);
+    }
+    if (it.kind === 'rect' && it.plate) out.push('text on a plate');
+    if (it.kind === 'graphic' && it.name !== 'photo') {
+      if (!DS_GRAPHICS.includes(it.name)) out.push(`${it.name} is not in the list`);
+      const fixed = Object.entries(DS_ANGLES[it.name] ?? {}).filter(([p, ok]) => !ok.includes(Number(it.params[p])));
+      if (fixed.length) out.push(`${it.name}: ${fixed.map(([p]) => `${p} ${it.params[p]}`).join(', ')}`);
+      if (it.params.turn && it.name === 'partition' && sc.frame !== 'counter') out.push('a turned partition outside counter');
+    }
+    if (it.kind === 'graphic' && it.name === 'photo' && (Math.abs(it.box.w - f.r.w) + Math.abs(it.box.h - f.r.h) > 0.01 || f.kind !== 'ground')) out.push('the photo does not fill its field');
+  }
+  const gs = own.filter((i) => i.kind === 'graphic' && i.name !== 'photo').length;
+  if (gs > (open ? 4 : 3)) out.push(`${gs} graphics`);
+  if (sc.frame === 'counter' && !own.some((i) => i.kind === 'graphic' && i.name === 'partition' && i.params.turn === 45 && Math.abs(i.box.w - i.box.h) <= 1)) out.push('counter without its square panel');
+  if (sc.logo?.drawn) { const q = sc.items.find((i) => i.kind === 'graphic' && i.name === 'logo')!.quad; if (!fs.some((f) => f.kind !== 'colour' && f.hold !== 'photo' && contains(rectQuad(f.r), q, 0.5))) out.push('the logo is not inside one ground or grey field'); }
+  return out;
+}
+/** What must be so for a graphic of the list to have right angles alone, and nothing round (spec 8.14). */
+const DS_ANGLES: Record<string, Record<string, number[]>> = { bars: { angle: [0, 90] }, blocks: { disc: [0] }, squares: { turn: [0] }, gradgrid: { prim: [2, 6], what: [0, 1] }, grid: { level: [1] }, checker: { level: [1] } };
+
+/** De Stijl's rules over a proof run (R34): 9.2 and `fieldFailures` on each spec, the fallbacks and the flagged layers counted. */
+export function runFields(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; layers: number; flagged: number; pairings: string[]; failures: { spec: Spec; failures: string[] }[] } {
+  const r = { count: 0, fallbacks: 0, layers: 0, flagged: 0, pairings: [] as string[], failures: [] as { spec: Spec; failures: string[] }[] };
+  for (const s of specs({ ...o, styles: ['destijl'] })) {
+    const sc = solve(s, m, resolve?.(s)).scene;
+    r.count++; r.layers += s.text.filter(hasContent).length; r.flagged += sc.flagged?.length ?? 0;
+    if (sc.layout === 'fallback') r.fallbacks++;
+    if (!r.pairings.includes(sc.pairing)) r.pairings.push(sc.pairing);
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.marks === 'off' ? [] : markOverlaps(sc)), ...fieldFailures(s, sc)];
+    if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
+  }
+  return r;
+}
+
+/**
  * The logo in Tiles (spec 8.12, review R38 S2): inside one tile, never across an edge, and in a colour tile where the
  * design has one with room for it at the size drawn (the logo tries every colour tile at every size first).
  */
@@ -954,19 +1068,19 @@ export function runTiles(m: Measure, o: Opts = {}, resolve?: Resolve): { count: 
  * the words short, typical and long in turn. Each layer drawn or flagged, 9.2 and the tile rules held; the flagged share
  * and the smallest text size are reported (the smoke run holds the share under the ceiling it measured with real fonts).
  */
-export function runEightLayers(m: Measure, o: { format: Format; n?: number; start?: number }, resolve?: Resolve): { designs: number; layers: number; flagged: number; minPx: number; neither: number; failures: { spec: Spec; failures: string[] }[] } {
+export function runEightLayers(m: Measure, o: { format: Format; n?: number; start?: number; style?: StyleId }, resolve?: Resolve): { designs: number; layers: number; flagged: number; minPx: number; neither: number; failures: { spec: Spec; failures: string[] }[] } {
   const r = { designs: 0, layers: 0, flagged: 0, minPx: Infinity, neither: 0, failures: [] as { spec: Spec; failures: string[] }[] };
   const n = o.n ?? 25, start = o.start ?? 0;
   for (const level of LEVELS) for (let i = start; i < start + n; i++) {
     const s = defaultSpec(seedSet(i));
-    s.style = 'tiles'; s.format = o.format; s.mode = i % 2 ? 'dark' : 'light';
+    s.style = o.style ?? 'tiles'; s.format = o.format; s.mode = i % 2 ? 'dark' : 'light';
     s.text = Array.from({ length: 8 }, (_, j) => ({ id: 't' + (j + 1), level, v: level === 'data' ? structuredClone(PAIRS[(i + j) % 3]) : WORDS[level][(i + j) % 3], on: true, pos: null }));
     const sc = solve(s, m, resolve?.(s)).scene;
     r.designs++; r.layers += 8; r.flagged += sc.flagged?.length ?? 0;
     const drawn = new Set(sc.items.filter((x): x is TextItem => x.kind === 'text').map((x) => x.lid));
     r.neither += s.text.filter((L) => !drawn.has(L.id) && !sc.flagged?.includes(L.id)).length;
     for (const it of sc.items) if (it.kind === 'text') r.minPx = Math.min(r.minPx, it.px);
-    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...tileFailures(s, sc)];
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.style === 'destijl' ? fieldFailures(s, sc) : tileFailures(s, sc))];
     if (f.length && r.failures.length < 20) r.failures.push({ spec: s, failures: f });
   }
   return r;
