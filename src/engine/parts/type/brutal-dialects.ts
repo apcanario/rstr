@@ -13,14 +13,15 @@
  * squares) or a table card; the caption in a pill (the one rounded form) or a tag. On the billboard the title is huge on
  * the accent field, outlined, with an echo of itself in ink as its shadow.
  */
+import { drawsNew } from '../../draws';
 import { contrast, firstInk, needRatio } from '../../colour';
 import type { Rect } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Item, TextItem } from '../../scene';
-import { allJp, bare, clashWords, joinWords } from '../../japanese';
+import { allJp, bare, clashLead, clashWords, hasJp, joinWords } from '../../japanese';
 import { fitVertical } from '../../vertical';
-import { holdVertical } from '../shared/vertical';
-import { fit, fitLine, inkW } from '../../text';
+import { holdVertical, wholeColumns } from '../shared/vertical';
+import { fit, fitLine, inkW, wrapWhole } from '../../text';
 import { mix, rng } from '../../rng';
 import type { Spec } from '../../spec';
 import type { LevelSets, PartCtx, Plan } from '../types';
@@ -124,7 +125,7 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
     // the longest word alone at the largest size the width takes; the rest of the title and every other layer at text
     // size, butted under it (2 px apart: no gap, no overlap)
     const R = B.title ?? B.subtitle ?? B.info ?? B.caption ?? B.text, room = plan.titleRoom ?? R, butt = 2;
-    const words = clashWords(title), longest0 = words.reduce((a, x) => (bare(x).length > bare(a).length ? x : a), ''), longest = bare(longest0);
+    const words = clashWords(title, drawsNew(c.spec, 'layout')), longest0 = clashLead(words, title, drawsNew(c.spec, 'layout')), longest = bare(longest0);
     const rest = joinWords(words.filter((x, i) => i !== words.indexOf(longest0)));
     const n0 = rects.length, t0 = texts.length;
     let y = R.y;
@@ -140,13 +141,13 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
       if (tsz < MIN.subtitle && !force) return null;
       tsz = Math.max(MIN.subtitle, tsz);
       if (rest) {
-        const f = fit(m, { text: rest, font: titleF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.15, maxLines: 4, force });
+        const f = fit(m, { text: rest, font: titleF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.15, maxLines: 4, force, whole: drawsNew(c.spec, 'layout') });
         if (!f) { if (!force) return null; }
         else { f.lines.forEach((l, i) => at(l, titleF, f.size, R.x, y + f.asc + i * 1.15 * f.size, 'title', 'line' + (i + 1), P.ground, MIN.subtitle)); y += f.height + butt; }
       }
     }
     if (w.subtitle) {
-      const f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force });
+      const f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') && !!plan.solo });
       if (!f) { if (!force) return null; }
       else { f.lines.forEach((l, i) => at(l, plainF, f.size, R.x, y + f.asc + i * 1.25 * f.size, 'subtitle', 'line' + i, P.ground, MIN.subtitle)); y += f.height + butt + bw / 2; }
     }
@@ -176,15 +177,15 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
     // the underline takes the room under the last line where the box has it (one less draw on the title's size otherwise)
     const room = LF.under ? Math.ceil(start * 0.16) : 0;
     // an all-Japanese title set vertically (spec 8.11): columns against the box's right edge, from its head
-    const v = plan.vertical && allJp(title) ? fitVertical(m, { text: title, font: titleF, maxW: box.w, maxH: box.h, start, min, maxCols: 8, short: true }) : null;
+    const v = plan.vertical && allJp(title) ? fitVertical(m, { text: title, font: titleF, maxW: box.w, maxH: box.h, start, min, maxCols: 8, short: true, whole: wholeColumns(c.spec) }) : null;
     if (plan.vertical && allJp(title) && !v && holdVertical(c)) return null;
     if (v) {
       tpx = v.size;
       const ink = inkOn(P, P.ground, v.size), ox = box.x + box.w - v.width;
       texts.push(mkText(m, { slot: 'title', part: 'block', font: titleF, size: v.size, vertical: v.cols, runs: v.runs.map((r) => ({ ...r, x: r.x + ox, y: r.y + box.y })), fill: ink, ink: [ink], min: MIN.title, group: 'raw-title' }));
     }
-    const f = v ? null : fit(m, { text: title, font: titleF, maxW: box.w, maxH: box.h - room, start, min, lh: LF.lead, maxLines: 8, force: false })
-      ?? fit(m, { text: title, font: titleF, maxW: box.w, maxH: box.h, start, min, lh: LF.lead, maxLines: 8, force });
+    const f = v ? null : fit(m, { text: title, font: titleF, maxW: box.w, maxH: box.h - room, start, min, lh: LF.lead, maxLines: 8, force: false, whole: drawsNew(c.spec, 'layout'), pair: drawsNew(c.spec, 'layout') && solo })
+      ?? fit(m, { text: title, font: titleF, maxW: box.w, maxH: box.h, start, min, lh: LF.lead, maxLines: 8, force, whole: drawsNew(c.spec, 'layout'), pair: drawsNew(c.spec, 'layout') && solo });
     if (v) { /* set above */ }
     else if (!f) { if (!force) return null; }
     else {
@@ -202,7 +203,7 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
   if (tpx) tsz = Math.min(ts, Math.floor(tpx / 4));
   if (tsz < MIN.subtitle) { if (!force && !plan.solo) return null; tsz = MIN.subtitle; }
   if (w.subtitle && B.subtitle) {
-    const b = B.subtitle, f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: b.w, maxH: b.h, start: plan.solo ? ts : tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force });
+    const b = B.subtitle, f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: b.w, maxH: b.h, start: plan.solo ? ts : tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') && !!plan.solo });
     if (!f) { if (!force) return null; }
     else f.lines.forEach((l, i) => at(l, plainF, f.size, b.x, b.y + f.asc + i * 1.25 * f.size, 'subtitle', 'line' + i, P.ground, MIN.subtitle));
   }
@@ -264,10 +265,11 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
       const lhAt = (px: number) => 0.92 + n.dy / px;
       const o = { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, maxLines: 3 };
       let f: ReturnType<typeof fit> = null;
+      if (drawsNew(c.spec, 'layout') && hasJp(t)) for (let px = Math.round(Math.min(box.h, W * 0.5) * c.cap); px >= MIN.title && !f; px -= 2) { const g = fit(m, { ...o, start: px, min: px, lh: lhAt(px), force: false, whole: true }); const ls = g && wrapWhole(m, t, T.display, px, 0, o.maxW); if (g && ls && ls.length <= o.maxLines) f = g; }
       for (let px = Math.round(Math.min(box.h, W * 0.5) * c.cap); px >= MIN.title && !f; px -= 2) f = fit(m, { ...o, start: px, min: px, lh: lhAt(px), force: false });
       if (!f && force) f = fit(m, { ...o, start: MIN.title, min: MIN.title, lh: lhAt(MIN.title), force });
       // an all-Japanese title set vertically (spec 8.11): columns centred on the field, in the ink that reads on the accent
-      const v = plan.vertical && allJp(t) ? fitVertical(m, { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4, short: true }) : null;
+      const v = plan.vertical && allJp(t) ? fitVertical(m, { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4, short: true, whole: wholeColumns(c.spec) }) : null;
       if (plan.vertical && allJp(t) && !v && holdVertical(c)) return null;
       if (v) {
         const fill = contrast(P.ground, P.accent) >= needRatio(v.size) ? P.ground : P.ink;
@@ -296,17 +298,17 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
       for (const [d, lines] of [[pad, 3], [Math.round(pad / 3), 3], [Math.round(pad / 3), 4]] as const) {
         room = inset(inner, d);
         if (room.w <= 0 || room.h <= 0) continue;
-        f = fit(m, { text: t, font: T.display, maxW: room.w, maxH: room.h, start: Math.min(room.h, W * 0.3) * c.cap, min: MIN.title, lh: 0.92, maxLines: lines, force: false });
+        f = fit(m, { text: t, font: T.display, maxW: room.w, maxH: room.h, start: Math.min(room.h, W * 0.3) * c.cap, min: MIN.title, lh: 0.92, maxLines: lines, force: false, whole: drawsNew(c.spec, 'layout'), pair: drawsNew(c.spec, 'layout') && !!plan.solo });
         if (f) break;
       }
       // an all-Japanese title set vertically (spec 8.11): columns centred in the card's room
-      const vr = inset(inner, pad), v = plan.vertical && allJp(t) && vr.w > 0 && vr.h > 0 ? fitVertical(m, { text: t, font: T.display, maxW: vr.w, maxH: vr.h, start: Math.min(vr.h, W * 0.3) * c.cap, min: MIN.title, maxCols: 4, short: true }) : null;
+      const vr = inset(inner, pad), v = plan.vertical && allJp(t) && vr.w > 0 && vr.h > 0 ? fitVertical(m, { text: t, font: T.display, maxW: vr.w, maxH: vr.h, start: Math.min(vr.h, W * 0.3) * c.cap, min: MIN.title, maxCols: 4, short: true, whole: wholeColumns(c.spec) }) : null;
       if (plan.vertical && allJp(t) && !v && holdVertical(c)) return null;
       if (v) {
         f = null;
         const ink = inkOn(P, fill, v.size), ox = vr.x + (vr.w - v.width) / 2, oy = vr.y + (vr.h - v.height) / 2;
         texts.push(mkText(m, { slot: 'title', part: 'block', font: T.display, size: v.size, vertical: v.cols, runs: v.runs.map((r) => ({ ...r, x: r.x + ox, y: r.y + oy })), fill: ink, ink: [ink], min: MIN.title, group: 'neo-title' }));
-      } else if (!f && force && room.w > 0 && room.h > 0) f = fit(m, { text: t, font: T.display, maxW: room.w, maxH: room.h, start: Math.min(room.h, W * 0.3) * c.cap, min: MIN.title, lh: 0.92, maxLines: 4, force });
+      } else if (!f && force && room.w > 0 && room.h > 0) f = fit(m, { text: t, font: T.display, maxW: room.w, maxH: room.h, start: Math.min(room.h, W * 0.3) * c.cap, min: MIN.title, lh: 0.92, maxLines: 4, force, whole: drawsNew(c.spec, 'layout'), pair: drawsNew(c.spec, 'layout') && !!plan.solo });
       if (v) { /* set above */ }
       else if (!f) { if (!force) return null; }
       else {
@@ -326,7 +328,7 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
     const r = cardOf('subtitle'), fill = fillOf('subtitle');
     card(r, fill);
     const room = inset(r, n.o / 2 + pad);
-    const f = fit(m, { text: c.tx.subtitle.v.trim(), font: T.text, maxW: room.w, maxH: room.h, start: sts, min: MIN.subtitle, lh: 1.2, maxLines: 3, force });
+    const f = fit(m, { text: c.tx.subtitle.v.trim(), font: T.text, maxW: room.w, maxH: room.h, start: sts, min: MIN.subtitle, lh: 1.2, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') && !!plan.solo });
     if (!f) { if (!force) return null; }
     else f.lines.forEach((l, i) => put(l, T.text, f.size, room.x, room.y + (room.h - f.height) / 2 + f.asc + i * 1.2 * f.size, 'subtitle', 'line' + i, fill, MIN.subtitle));
   }

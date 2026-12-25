@@ -9,16 +9,17 @@
  * under its level's least size (24 px at 1080 for the title); what cannot fit there is shortened with an ellipsis, and the
  * layer is flagged on its row (8.6).
  */
+import { drawsNew } from '../../draws';
 import { mkRect, mkText } from '../../items';
 import type { Measure, Metrics } from '../../measure';
 import type { FontRef, Item, Run } from '../../scene';
 import { LEVEL_SLOT, pairsOf, stringOf, type InfoPair, type TextLayer } from '../../spec';
-import { inkW, wrap } from '../../text';
+import { inkW, wrap, wrapWhole } from '../../text';
 import { choice, withDrawn } from '../../controls';
-import { figureGeometry, FIGURE_SIZE, LIST_SIZE, STATEMENT_SIZE, TILE_MIN, tileColours, titleText } from '../shared/tiles';
+import { spineWords, figureGeometry, FIGURE_SIZE, LIST_SIZE, STATEMENT_SIZE, TILE_MIN, tileColours, titleText } from '../shared/tiles';
 import type { LevelSet, LevelSets, TypePart } from '../types';
 import type { Rect } from '../../geom';
-import { bare, wordsOf } from '../../japanese';
+import { hasJp } from '../../japanese';
 
 /** The levels as the shared placer would read them: Tiles sets every layer itself (`all`), so these are never placed. */
 const LV: LevelSet = { font: 'text', upper: false, size: 0.03, min: 24, lh: 1.22, lines: 4, track: 0, from: 'top', align: 'left', plate: 'ground', places: ['head'], over: false };
@@ -98,10 +99,12 @@ export const tilesType: TypePart = {
 
       function setTitle(L: TextLayer, I: Rect, spine: boolean | undefined) {
         const s = titleText(stringOf(L), kase).trim(), lh = tp!.lead;
-        const words = wordsOf(s).map(bare);
+        const whole = drawsNew(spec, 'layout'), words = spineWords(s, whole);
         const split = spine ? () => words : undefined;
         const hi = Math.min(I.h / 0.7, I.w * 1.2) * c.cap;
-        let b = largestFit(m, s, display, hi, min, I.w, I.h, lh, spine ? Math.max(4, words.length) : 4, split);
+        // a new design cuts no Japanese word where a smaller size saves it (item 043)
+        const uncut = whole && !spine && hasJp(s) ? largestFit(m, s, display, hi, min, I.w, I.h, lh, 4, (px) => wrapWhole(m, s, display, px, 0, I.w) ?? ['', '', '', '', '']) : null;
+        let b = uncut ?? largestFit(m, s, display, hi, min, I.w, I.h, lh, spine ? Math.max(4, words.length) : 4, split);
         if (b && tp!.size === 'small' && b.px * 0.7 >= min) b = block(m, b.lines, display, Math.floor(b.px * 0.7), lh);
         if (!b && force) b = shortFit(m, s, display, min, I.w, I.h, lh, spine ? 99 : 4);
         if (b) text('line0', display, b.px, runsOf(b, I.x, I.y, lh));

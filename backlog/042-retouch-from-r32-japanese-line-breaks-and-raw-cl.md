@@ -2,7 +2,7 @@
 id: 042-retouch-from-r32-japanese-line-breaks-and-raw-cl
 type: code
 size: S
-state: waiting
+state: done
 blocked_by: []
 touches:
 needs_pedro: Do these matter: a Japanese title that breaks after two letters, Raw clash that ignores the Vertical control?
@@ -10,6 +10,7 @@ place: phone
 model:
 done_when: Pedro's answer is written in this item, or it is a row of its own
 claim:
+closed: 2026-12-25
 ---
 
 # Retouch (from R32): Japanese line breaks and Raw clash
@@ -19,6 +20,8 @@ claim:
 Point (4) is done, 22 Dec 2026 (step P12): the css2 check covers the Japanese families, 0 problems.
 
 Section: Carried
+
+**Closed** (25 Dec 2026, by the restructure run, RSTR-9): decided by the run, easy to undo, not Pedro's words: in new designs a Japanese title leaves no line of one or two letters where another break fits; the Raw poster with one huge word shows no Vertical control.
 
 ## For Pedro
 Device: phone

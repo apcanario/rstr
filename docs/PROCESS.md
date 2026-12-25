@@ -32,6 +32,21 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 25 Dec 2026 · Restructure run, row RSTR-9 (Pedro's answers on the open questions) · chat 1 of 1
+- Started from: a message of the conductor, not typed by Pedro. It gives his answers of 21:35 to 21:42 UTC, among them "Keep, fix small faults" (Swiss), "Yes, but warmer paper" (Grunge), "Yes, but bigger titles" (Tiles), "Good enough for now" (the logo), and a list that the run decides itself.
+- Main chat model: in the commit trailer.
+- Rows: no product row. 43 items closed, 15 of them with work.
+- Agents: one fresh reader, same model, once.
+- Reviews: fix; 3 errors, 4 should-fix, 3 minor; `docs/reviews/RSTR-9.md` says what was applied.
+- Scripts: `docs/CHANGELOG.md`, the line of RSTR-9.
+- Failures: (1) The first rule of the keys gave them to a design with a new style too; an old test found that a kept Tiles design that goes to Swiss and back came back changed. (2) The three errors of the reader, all in Japanese titles; the worker's own count of cut words did not look at the size or the order. (3) The rule for Programme's lines also took ticks at the margin away; found in the pictures of the proof of the page. (4) The rule of no word alone changed the first subtitle of Brutalist and Bauhaus, which Pedro keeps as they are; found while the rules of the proof were written, and taken back. (5) The guard stopped the chat once at the end of a turn: no changelog line yet.
+- Choices taken without asking: the changelog, and `docs/plans/rstr-9/README.md` 3.
+- Human input during the chat: none typed here.
+- Stopped: finished; the pull request waits for Pedro's word.
+- Commits: the branch `restructure/RSTR-9`.
+- Usage: not visible.
+- Carried out of this chat: none.
+
 ### 25 Dec 2026 · Restructure run, row RSTR-8 (De Stijl after the first look; the font versions) · chat 1 of 1, the chat of RSTR-7
 - Started from: a message of the conductor, not typed by Pedro. It quotes him on the first sheet: "Merge and do what you need. Approval confirmed", after two changes that the conductor had told him: a rarer pixel typeface, and De Stijl's own palettes under a mood.
 - Main chat model: in the commit trailer.

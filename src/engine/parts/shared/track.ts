@@ -30,7 +30,9 @@ export const HEAVY_TRACK: TrackRange = { def: 0, min: -0.04, max: 0.08 };
  * and the photocopy words (each word its own face and size, colliding) do not, and the control is not shown there.
  */
 export const POMO_TRACK: TrackRange = { def: 0, min: -0.08, max: 0.12 };
-/** Vaporwave's chrome title (spec 8.4). */
-export const VAPOR_TRACK: TrackRange = { def: 0, min: -0.06, max: 0.04 };
+/** Vaporwave's chrome title (spec 8.4). To -0.04 since RSTR-9 (item 040): at -0.06 the letters of a word ran together. */
+export const VAPOR_TRACK: TrackRange = { def: 0, min: -0.04, max: 0.04 };
+/** What is drawn: a design kept with the old least value keeps its look. */
+export const VAPOR_DRAWN: TrackRange = { ...VAPOR_TRACK, min: -0.06 };
 /** Bauhaus Dessau's title (spec 8.13: 0 to -0.03 em). */
 export const BH_TRACK: TrackRange = { def: -0.015, min: -0.03, max: 0 };

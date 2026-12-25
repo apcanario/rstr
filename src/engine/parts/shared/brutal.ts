@@ -5,7 +5,7 @@
 import type { Measure } from '../../measure';
 import type { FontRef } from '../../scene';
 import { upper } from './text';
-import { hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
+import { bare, hasJp, joinWords, shortLines, softBreak, wholeOf, wordsOf } from '../../japanese';
 export { HEAVY_TRACK } from './track';
 
 /** What a hard break inside a run of Japanese costs in `balanced`, in characters of imbalance (review R32 M1). */
@@ -21,21 +21,21 @@ export const KX_OK = 0.995;
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
-/** Title lines: a typed line break is kept; otherwise one word per line up to four, else three balanced lines. */
-export function brutalLines(title: string): string[] {
+/** Title lines: a typed line break is kept; otherwise one word per line up to four, else three balanced lines. `whole`: a new design cuts no Japanese word. */
+export function brutalLines(title: string, whole = false): string[] {
   const t = upper(title).trim();
   if (t.includes('\n')) return t.split('\n').map((l) => l.trim()).filter(Boolean);
   // a title with Japanese (spec 8.11) breaks between its characters by the rule of 8.11: one to three lines of about
   // four characters, never a character a line
   const words = wordsOf(t);
-  if (hasJp(t)) return balanced(words, Math.max(1, Math.min(3, Math.round([...joinWords(words)].length / 4))));
+  if (hasJp(t)) return balanced(whole ? wholeOf(t) : words, Math.max(1, Math.min(3, Math.round([...joinWords(words)].length / 4))), whole);
   if (words.length <= 4) return words;
   return balanced(words, 3);
 }
 
 /** Words in k lines of about equal length (by characters), in order. */
-function balanced(words: string[], k: number): string[] {
-  if (k >= words.length) return words;
+function balanced(words: string[], k: number, whole = false): string[] {
+  if (k >= words.length) return whole ? words.map(bare) : words;
   if (k <= 1) return [joinWords(words)];
   let best: string[] = [], score = Infinity;
   // a break that cuts a run of Japanese where no phrase ends counts as SOFT_COST characters of imbalance (review R32
@@ -43,7 +43,7 @@ function balanced(words: string[], k: number): string[] {
   const go = (from: number, left: number, acc: string[], cost: number) => {
     if (left === 1) {
       const all = [...acc, joinWords(words.slice(from))], ls = all.map((l) => l.length);
-      const s = Math.max(...ls) - Math.min(...ls) + cost;
+      const s = Math.max(...ls) - Math.min(...ls) + cost + (whole ? SOFT_COST * shortLines(all) : 0);
       if (s < score) { score = s; best = all; }
       return;
     }
@@ -63,12 +63,12 @@ export function brutalBreaks(title: string): string[][] {
   return breaksFrom(brutalLines(title), upper(title).includes('\n'));
 }
 /** The breaks that start from these lines: they first, then their words in fewer balanced lines (none if typed). */
-export function breaksFrom(first: string[], typed = false): string[][] {
+export function breaksFrom(first: string[], typed = false, whole = false): string[][] {
   if (typed) return [first];
   // the lines joined back (a Japanese line ends where the next starts with no space between them)
-  const words = wordsOf(first.reduce((a, l, i) => (i === 0 ? l : a + (hasJp(a.slice(-1)) && hasJp(l.slice(0, 1)) ? '' : ' ') + l), ''));
+  const units = whole ? wholeOf : wordsOf, words = units(first.reduce((a, l, i) => (i === 0 ? l : a + (hasJp(a.slice(-1)) && hasJp(l.slice(0, 1)) ? '' : ' ') + l), ''));
   const out = [first];
-  for (let k = first.length - 1; k >= 1; k--) out.push(balanced(words, k));
+  for (let k = first.length - 1; k >= 1; k--) out.push(balanced(words, k, whole));
   return out;
 }
 

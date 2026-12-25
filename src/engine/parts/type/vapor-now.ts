@@ -11,8 +11,9 @@ import { hasJp } from '../../japanese';
 import { mix, rng } from '../../rng';
 import type { Item, Linear, Paint, TextItem } from '../../scene';
 import { fit, fitLine, inkW, type Fit } from '../../text';
-import { trackOf, VAPOR_TRACK } from '../shared/track';
-import { fitLines, upper } from '../shared/text';
+import { drawsNew } from '../../draws';
+import { trackOf, VAPOR_DRAWN } from '../shared/track';
+import { casedTitle, fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan } from '../types';
 import { CHROME_INNER, INNER_FINISHES } from './vapor';
 
@@ -56,10 +57,10 @@ export function setNow(c: PartCtx, plan: Plan, below: Item[], balanced: (text: s
   const deepK = treat === 'block' ? 0.115 : 0.075, pad = (px: number) => px * (OUTLINE_MIN + deepK);
   if (tOn) {
     const size = { small: 0.78, normal: 1, oversize: 1.25 }[plan.size], wild = W * 0.215;
-    const o = { text: upper(tx.title.v), font: T.display, track: trackOf(c.spec, VAPOR_TRACK), maxW: box.w - W * 0.03, maxH: Math.max(0, (box.h - sH) / (1 + 2 * (OUTLINE_MIN + deepK) * 0.7)), start: Math.round(wild * size * c.cap), min: MIN.title, lh: 0.98, maxLines: 4, force };
+    const o = { text: casedTitle(tx.title.v, c.spec), font: T.display, track: trackOf(c.spec, VAPOR_DRAWN), maxW: box.w - W * 0.03, maxH: Math.max(0, (box.h - sH) / (1 + 2 * (OUTLINE_MIN + deepK) * 0.7)), start: Math.round(wild * size * c.cap), min: MIN.title, lh: 0.98, maxLines: 4, force, whole: drawsNew(c.spec, 'layout') };
     t = fit(m, o);
     if (!t) { if (!force) return null; }
-    else if (t.lines.length > 1 && !t.shortened && !o.text.includes('\n')) {
+    else if (t.lines.length > 1 && !t.shortened && !o.text.includes('\n') && !(o.whole && hasJp(o.text))) {
       const b = balanced(o.text, o.font, t.size, t.lines.length, o.maxW, t.tracking);
       if (b) { const f2 = fit(m, { ...o, text: b, start: t.size }); if (f2 && f2.size === t.size && f2.lines.length === t.lines.length) t = f2; }
     }

@@ -39,11 +39,13 @@ export function fit(el: HTMLElement): void {
 
 export function fitAll(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>('[data-fit]').forEach(fit);
-  // a row marked data-fit-row sets every label at the size its smallest needed (review R15 S5: the Treatment tiles)
-  root.querySelectorAll<HTMLElement>('[data-fit-row]').forEach((row) => {
-    const ls = [...row.querySelectorAll<HTMLElement>('[data-fit]')];
-    if (ls.length < 2 || !ls.some((l) => l.style.fontSize)) return;
+  // the rows with one word in data-fit-row set every label at the size that the smallest of them needed (review R15 S5: the
+  // Treatment tiles; item 017: both of their rows, on a small screen too)
+  const rows = new Map<string, HTMLElement[]>();
+  root.querySelectorAll<HTMLElement>('[data-fit-row]').forEach((row) => { const k = row.dataset.fitRow ?? ''; rows.set(k, [...(rows.get(k) ?? []), ...row.querySelectorAll<HTMLElement>('[data-fit]')]); });
+  for (const ls of rows.values()) {
+    if (ls.length < 2 || !ls.some((l) => l.style.fontSize)) continue;
     const min = Math.min(...ls.map((l) => parseFloat(getComputedStyle(l).fontSize)));
     for (const l of ls) if (parseFloat(getComputedStyle(l).fontSize) > min) l.style.fontSize = `${min}px`;
-  });
+  }
 }

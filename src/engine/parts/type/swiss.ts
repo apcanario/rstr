@@ -8,6 +8,7 @@
  * not the page, so a tilted or turned page gives the text less room, never smaller type (graphics pay for the
  * tilt). Text on a field of colour takes the ink that reads on it.
  */
+import { drawsNew } from '../../draws';
 import { firstInk, needRatio } from '../../colour';
 import { mix, rng } from '../../rng';
 import type { Rect } from '../../geom';
@@ -15,8 +16,8 @@ import { mkRect, mkText, type TextIn } from '../../items';
 import type { FontRef, Item } from '../../scene';
 import { fit, fitLine, inkW, type FitIn } from '../../text';
 import { fitVertical } from '../../vertical';
-import { allJp, joinWords, wordsOf } from '../../japanese';
-import { holdVertical } from '../shared/vertical';
+import { allJp, hasJp, joinWords, wholeOf, wordsOf } from '../../japanese';
+import { holdVertical, wholeColumns } from '../shared/vertical';
 import type { Measure, Metrics } from '../../measure';
 import { SLOTS } from '../../spec';
 import { fieldColour, inkOn } from '../shared/field';
@@ -140,6 +141,8 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     const capCase = (v: string) => (o.capUpper ? upper(v) : o.lower ? v.toLocaleLowerCase() : v);
     const labCase = (v: string) => (o.labUpper ? upper(v) : o.lower ? v.toLocaleLowerCase() : v);
     const rh = Math.max(2, W * 0.003);
+    // a new design: no Japanese word cut, no word of a subtitle or a further headline alone on its last line (RSTR-9)
+    const whole = drawsNew(spec, 'layout'), pair = whole && !!plan.solo;
     const emit = (b: Block, dy: number) => {
       for (const r of b.rects) items.push(r.xf ? mkRect(r.r, r.fill, { xf: { ...r.xf, y: r.xf.y + dy } }) : mkRect({ ...r.r, y: r.r.y + dy }, r.fill));
       for (const t of b.texts) items.push(mkText(m, { ...t, runs: t.runs.map((r) => ({ ...r, y: r.y + dy })) }));
@@ -248,7 +251,7 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     const vert = hasT && !!plan.vertical && allJp(tx.title.v);
     // an all-Japanese title set vertically (spec 8.11) in the strip: columns from its right edge, from its head; the
     // fallback sets one with no room for its columns up the strip, as any title
-    const vUp = vert && up ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: plan.boxes.title!.w, maxH: plan.boxes.title!.h, start: W * 0.15 * c.cap * cls.k, min: MIN.title, maxCols: Math.min(2, cls.lines), short: true }) : null;
+    const vUp = vert && up ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: plan.boxes.title!.w, maxH: plan.boxes.title!.h, start: W * 0.15 * c.cap * cls.k, min: MIN.title, maxCols: Math.min(2, cls.lines), short: true, whole: wholeColumns(spec) }) : null;
     if (vert && up && !vUp && holdVertical(c)) return null;
     if (vUp) {
       const S = plan.boxes.title!, v = vUp;
@@ -260,7 +263,7 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     } else if (hasT && up) {
       // reading up the page in its own strip: lines stack rightward, low starts at the strip's foot, top ends at its head
       const S = plan.boxes.title!;
-      const t = fit(m, { text: tx.title.v, font: T.display, maxW: S.h, maxH: S.w, start: W * 0.15 * c.cap * cls.k, min: MIN.title, lh: 0.94, maxLines: Math.min(2, cls.lines), track: titleTrack(spec), force });
+      const t = fit(m, { text: tx.title.v, font: T.display, maxW: S.h, maxH: S.w, start: W * 0.15 * c.cap * cls.k, min: MIN.title, lh: 0.94, maxLines: Math.min(2, cls.lines), track: titleTrack(spec), force, whole, pair });
       if (!t) { if (!force) return null; }
       else {
         const lo = pos.title !== 'top';
@@ -279,10 +282,12 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
       // a long title in type only may take two more lines, so it grows into the room instead of leaving the lower
       // part of the page bare (review bundle 2 M2)
       const only = plan.frame === 'type-only', kT = cls.k * (only ? 1.75 : 1);
-      const fo = { text: tx.title.v, font: T.display, maxW: tw, maxH, start: W * 0.15 * c.cap * kT, min: MIN.title, lh: 0.94, maxLines: cls.lines + (only ? 2 : 0), track: o.track, force };
+      const fo = { text: tx.title.v, font: T.display, maxW: tw, maxH, start: W * 0.15 * c.cap * kT, min: MIN.title, lh: 0.94, maxLines: cls.lines + (only ? 2 : 0), track: o.track, force, whole, pair };
       const fonts = o.titleFonts && new Set(o.titleFonts.map((f) => `${f.family}|${f.weight}`)).size > 1 && !vert ? o.titleFonts : null;
       // an all-Japanese title set vertically (spec 8.11): columns, flush left on the axis like the lines they replace
-      const v = vert && maxH > 0 ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: tw, maxH, start: fo.start, min: MIN.title, maxCols: fo.maxLines + 1, short: true }) : null;
+      const down = vert && maxH > 0 ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: tw, maxH, start: fo.start, min: MIN.title, maxCols: fo.maxLines + 1, short: true, whole: wholeColumns(spec) }) : null;
+      // a new design: columns that hold a long word whole only when very small give way to the title across (item 043)
+      const v = down && wholeColumns(spec) && (fit(m, { ...fo, force: false })?.size ?? 0) > down.size * 1.4 ? null : down;
       const alt = fonts && maxH > 0 ? fitAlt(m, fo, fonts) : null;
       // a late candidate and the fallback set a title that has no room for its columns across, as any title (ACROSS_FROM)
       const t = alt || v || (vert && holdVertical(c)) ? null : maxH > 0 ? fit(m, fo) : null;
@@ -305,7 +310,7 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
     const TB = !up ? o.titleBox : undefined, sW = !!TB && !!o.subWith;
     if (hasS) {
       const avail = (sW ? TB!.h : room) - (tb && (!TB || sW) ? tb.h + G : 0), sx = sW ? TB!.x : ax, sw = sW ? TB!.w : aw;
-      const s = avail > 0 ? fit(m, { text: tx.subtitle.v, font, maxW: sw, maxH: avail, start: subS, min: MIN.subtitle, lh: 1.18, maxLines: 2, force }) : null;
+      const s = avail > 0 ? fit(m, { text: tx.subtitle.v, font, maxW: sw, maxH: avail, start: subS, min: MIN.subtitle, lh: 1.18, maxLines: 2, force, pair: whole }) : null;
       if (!s) { if (!force) return null; }
       else sb = { h: s.height, texts: [{ slot: 'subtitle', part: 'block', font, size: s.size, runs: s.lines.map((l, i) => ({ s: l, x: sx + s.metrics[i].left, y: s.asc + i * s.size * 1.18 })), fill: ink, ink: [ink], min: MIN.subtitle }], rects: [] };
     }
@@ -348,7 +353,7 @@ export function arrowRects(dir: 'right' | 'up' | 'down', x: number, y: number, e
  * two lines at least, so both faces show. Null where nothing fits (the caller falls back to one face).
  */
 export function fitAlt(m: Measure, o: FitIn, fonts: FontRef[]): { size: number; lines: string[]; fonts: FontRef[]; tracking: number; metrics: Metrics[]; asc: number; ys: number[]; height: number; width: number } | null {
-  const words = wordsOf(o.text.trim());
+  const words = o.whole && hasJp(o.text) ? wholeOf(o.text.trim()) : wordsOf(o.text.trim());
   if (!words.length) return null;
   const f = (i: number) => fonts[i % fonts.length];
   for (let px = Math.round(o.start); px >= o.min; px -= o.step ?? 2) {

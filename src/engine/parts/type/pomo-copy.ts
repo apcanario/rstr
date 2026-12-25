@@ -14,6 +14,7 @@
  * Info and caption share a band at the free end (opposite sides of it); the title and subtitle take the zone.
  * Word attitudes come from the layout seed (a stream of their own per candidate), never the graphic stream.
  */
+import { drawsNew } from '../../draws';
 import { firstInk, luminance, mixOf, needRatio, type Mix } from '../../colour';
 import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
@@ -21,9 +22,9 @@ import { mix, rng, type Rng } from '../../rng';
 import type { FontRef, Item } from '../../scene';
 import { fitLine, inkW } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
-import { fitLines, upper } from '../shared/text';
+import { casedTitle, fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan } from '../types';
-import { bare, joinWords, phrasesOf, wordsOf } from '../../japanese';
+import { bare, joinWords, phrasesOf, wholeOf, wordsOf } from '../../japanese';
 
 const MIN = { title: 40, subtitle: 20, info: 16, caption: 16 };
 /** Ghost, box and slice choices for each title unit. */
@@ -89,10 +90,11 @@ export const CAPTION_MID = 9;
 /** The mix of a toward b with the least share of b that reaches the ratio on a (so the copy fades as far as it may). */
 /**
  * Title units: the words, or past five words, pairs of them; a typed line break is kept as a unit break. A run of
- * Japanese counts by its phrases, not its characters (review bundle 14 S3: a word is not cut in two).
+ * Japanese counts by its phrases, not its characters (review bundle 14 S3: a word is not cut in two). `whole`: a new
+ * design, where a long word is one unit too (item 043).
  */
-export function unitsOf(title: string): string[] {
-  const paras = title.split('\n').map((p) => phrasesOf(wordsOf(p))).filter((p) => p.length);
+export function unitsOf(title: string, whole = false): string[] {
+  const paras = title.split('\n').map((p) => (whole ? wholeOf(p) : phrasesOf(wordsOf(p)))).filter((p) => p.length);
   const words = paras.flat();
   if (words.length <= 5) return words.map(bare);
   return paras.flatMap((p) => { const out: string[] = []; for (let i = 0; i < p.length; i += 2) out.push(joinWords(p.slice(i, i + 2))); return out; });
@@ -196,6 +198,8 @@ export function copyType(c: PartCtx, plan: Plan): Item[] | null {
   if (tx.subtitle.on && tx.subtitle.v.trim()) {
     const words = subtitleWords(upper(tx.subtitle.v)), chunks: string[] = [];
     for (let i = 0; i < words.length; i += 2) chunks.push(joinWords(words.slice(i, i + 2)));
+    // a new design leaves no word alone on the last strip (item 021)
+    if (drawsNew(spec, 'layout') && chunks.length > 1 && words.length % 2) { const last = words.slice(-3); chunks.splice(-2, 2, joinWords(last)); }
     const shown = chunks.slice(0, 4);
     if (chunks.length > 4) shown[3] = shown[3] + ' …';
     const f = fitLines(m, shown, T.mono, Math.round(W * 0.034), MIN.subtitle, Math.min(zone.w, area.w) - W * 0.06, 0.06, force);
@@ -251,20 +255,22 @@ interface Inks { paper: string; toner: string; spot: string; edge: boolean; }
 function copyTitle(c: PartCtx, plan: Plan, title: string, zone: Rect, availH: number, rw: Rng, ink: Inks): { rects: Item[]; texts: Item[]; h: number } | null {
   const { W, m, T, fallback: force } = c, pg = plan.page, pos = plan.pos ?? {};
   const faces: FontRef[] = [T.display, T.serif ?? T.display, T.heavy ?? T.display];
-  const raw = unitsOf(title);
+  const raw = unitsOf(title, drawsNew(c.spec, 'layout'));
   let fi = Math.floor(rw() * 3);
+  const picked = ['typed', 'upper', 'lower'].includes(String(c.spec.params['type.case']));
   const units: Unit[] = raw.map((s) => {
     fi = (fi + 1 + Math.floor(rw() * 2)) % 3;
     const face = force ? T.display : faces[fi];
     const serif = face === T.serif && face !== T.display;
     const cased = serif ? s : force || rw() < 0.72 ? upper(s) : s.toLocaleLowerCase('en');
-    return { s: cased, face, rel: force ? 1 : RELS[Math.floor(rw() * RELS.length)], size: 0 };
+    // a case picked in Advanced is every word's (item 013); the draws are the same, so nothing else moves
+    return { s: picked ? casedTitle(s, c.spec) : cased, face, rel: force ? 1 : RELS[Math.floor(rw() * RELS.length)], size: 0 };
   });
   // every title word its own case (review R6 S6): if the draws left every word in one case, the last word that
   // is not set in the serif takes the other one
   const caseOf = (t: string) => (t === t.toLocaleUpperCase('en') ? (t === t.toLocaleLowerCase('en') ? '' : 'U') : t === t.toLocaleLowerCase('en') ? 'L' : 'M');
   const cases = new Set(units.map((u) => caseOf(u.s)).filter(Boolean));
-  if (!force && units.length > 1 && cases.size === 1 && !cases.has('M')) {
+  if (!picked && !force && units.length > 1 && cases.size === 1 && !cases.has('M')) {
     const k = units.map((u, i) => (u.face === T.serif && u.face !== T.display ? -1 : i)).filter((i) => i >= 0).pop();
     if (k !== undefined) units[k].s = cases.has('U') ? units[k].s.toLocaleLowerCase('en') : upper(units[k].s);
   }

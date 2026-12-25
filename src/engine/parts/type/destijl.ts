@@ -6,6 +6,7 @@
  * between them. Layers of one field lie under each other. Where the real face needs more room than the words were given,
  * the small text shrinks first, to 22 px at 1080; what still does not fit is shortened, and its row is flagged (8.6).
  */
+import { drawsNew } from '../../draws';
 import { needRatio } from '../../colour';
 import { hasJp } from '../../japanese';
 import type { Xf } from '../../geom';
@@ -50,7 +51,7 @@ export const destijlType: TypePart = {
       const title = f.lead ? ls[0] : undefined, small = f.lead ? ls.slice(1) : ls, gap = DS_GAP * ds.text;
       if (title && f.up) {
         // reading upward: the line runs from the foot of the field to its head, the first line at the left
-        const b = titleFit(m, upperOf(stringOf(title)), T.display, I.h, I.w, c.cap, pitch, min);
+        const b = titleFit(m, upperOf(stringOf(title)), T.display, I.h, I.w, c.cap, pitch, min, drawsNew(c.spec, 'layout'));
         if (b) { text(title, 'line0', T.display, b.size, b.lines.map((s, j) => ({ s, x: b.metrics[j].left, y: b.asc + j * pitch * b.size })), { x: I.x, y: I.y + I.h, rot: -Math.PI / 2 }); capSub(b.size); }
         return;
       }
@@ -63,7 +64,7 @@ export const destijlType: TypePart = {
       const was = sub, b0 = title ? lines() : null;
       if (b0) capSub(b0.size);
       if (sub !== was) largest();
-      function lines() { return titleFit(m, upperOf(stringOf(title!)), T.display, I.w, I.h - (sets.length ? depth() + 1.6 * ds.text : 0), c.cap, pitch, min); }
+      function lines() { return titleFit(m, upperOf(stringOf(title!)), T.display, I.w, I.h - (sets.length ? depth() + 1.6 * ds.text : 0), c.cap, pitch, min, drawsNew(c.spec, 'layout')); }
       function depth() { return sets.reduce((h, q) => h + q.h, 0) + Math.max(0, sets.length - 1) * gap; }
       // still too much: the layers from the last are shortened to the room that the ones before them leave
       if (sets.some((q) => !q.ok) || depth() > room) {
@@ -124,7 +125,7 @@ export const destijlType: TypePart = {
 };
 
 /** The largest size at which a title fits a room in one to four lines; at the least size, shortened. */
-function titleFit(m: Measure, s: string, font: FontRef, w: number, h: number, cap: number, lh: number, min: number) {
+function titleFit(m: Measure, s: string, font: FontRef, w: number, h: number, cap: number, lh: number, min: number, whole: boolean) {
   const word = Math.max(1, ...s.split(/\s+/).map((q) => inkW(m(q, font, 100)))), start = Math.max(min, Math.min((w / word) * 100, h / Math.max(0.3, m(s, font, 100).ascent / 100)) * cap);
-  return h > 0 && s ? fit(m, { text: s, font, maxW: w, maxH: h, start, min, lh, maxLines: 4, force: true }) : null;
+  return h > 0 && s ? fit(m, { text: s, font, maxW: w, maxH: h, start, min, lh, maxLines: 4, force: true, whole }) : null;
 }

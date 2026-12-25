@@ -128,6 +128,9 @@ export function softBreak(prev: string, next: string): boolean {
   return /[ぁ-ゖ]/.test(a) && !/[ぁ-ゖ]/.test(b);
 }
 
+/** の before お or ご (展示会の / お知らせ): two words, though both letters are hiragana. Read in a new design's title alone. */
+const joinsHonorific = (prev: string, next: string): boolean => bare(prev).endsWith('の') && /^[おご]/.test(bare(next));
+
 /** A phrase of Japanese longer than this is cut into parts of about PHRASE_PART characters (bundle 14 S3). */
 export const PHRASE_MAX = 6;
 export const PHRASE_PART = 4;
@@ -135,25 +138,30 @@ export const PHRASE_PART = 4;
  * The units of `wordsOf` grouped into phrases (review bundle 14 S3): inside a run of Japanese the characters of one
  * phrase (up to a soft break, `softBreak`) are one unit, and a phrase over PHRASE_MAX characters is cut into parts of
  * about PHRASE_PART, where a line may break (8.11). Latin words stay as they are. A unit glued to the one before keeps
- * its GLUE, so `joinWords` gives the text back unchanged.
+ * its GLUE, so `joinWords` gives the text back unchanged. `max`: Infinity in a new design's title (`wholeOf`).
  */
-export function phrasesOf(ws: readonly string[]): string[] {
+export function phrasesOf(ws: readonly string[], max = PHRASE_MAX): string[] {
   const out: string[] = [];
   let cur: string[] = [];
   const flush = () => {
     if (!cur.length) return;
     const len = cur.reduce((a, w) => a + [...bare(w)].length, 0);
-    const parts = len > PHRASE_MAX ? chunksOf(cur, Math.ceil(len / PHRASE_PART)) : [cur];
+    const parts = len > max ? chunksOf(cur, Math.ceil(len / PHRASE_PART)) : [cur];
     parts.forEach((p, i) => { const t = joinWords(p); out.push(i === 0 ? (p[0].startsWith(GLUE) ? GLUE + t : t) : GLUE + t); });
     cur = [];
   };
   for (const w of ws) {
-    if (cur.length && softBreak(cur[cur.length - 1], w)) flush();
+    if (cur.length && (softBreak(cur[cur.length - 1], w) || (max === Infinity && joinsHonorific(cur[cur.length - 1], w)))) flush();
     cur.push(w);
   }
   flush();
   return out;
 }
+
+/** The units of a title that no line of a new design cuts (RSTR-9, item 043): a Latin word, a phrase of Japanese of any length. */
+export const wholeOf = (s: string): string[] => phrasesOf(wordsOf(s), Infinity);
+/** Lines of one or two Japanese letters, where the text has more than one line (item 042). */
+export const shortLines = (lines: readonly string[]): number => (lines.length < 2 ? 0 : lines.filter((l) => { const ch = [...l.replace(/\s/g, '')]; return ch.length < 3 && ch.every(isJpChar); }).length);
 
 /** Units back into text: a GLUE unit joins the one before with no space, any other with one space. */
 export function joinWords(ws: readonly string[]): string {
@@ -184,10 +192,17 @@ export const VERTICAL_FORMS: Record<string, string> = {
 export const verticalForm = (ch: string) => VERTICAL_FORMS[ch] ?? ch;
 
 /**
+ * `whole` (a new design): with Japanese, its first phrases as one word and the others uncut.
  * The words of a Brutalist Raw `clash` title (spec 8.3: the longest word alone, huge): a Latin word, or a run of
  * Japanese as one word (cut into units it would give the huge size to one character). Without Japanese, the words.
  */
-export function clashWords(s: string): string[] {
+export function clashWords(s: string, whole = false): string[] {
+  if (whole && hasJp(s)) {
+    // the title reads in its order: its first words, three letters at least, are the huge one, and the rest stands under it
+    const ws = wholeOf(s); let n = 1;
+    while (n < ws.length && ws[n].startsWith(GLUE) && [...joinWords(ws.slice(0, n))].length < 3) n++;
+    return n < ws.length ? [joinWords(ws.slice(0, n)), ...ws.slice(n)] : [joinWords(ws)];
+  }
   const out: string[] = [];
   for (const word of String(s).split(/\s+/).filter(Boolean)) {
     if (!hasJp(word)) { out.push(word); continue; }
@@ -202,6 +217,9 @@ export function clashWords(s: string): string[] {
   }
   return out;
 }
+
+/** The huge word of `clash`: the longest, the first of equals; in a new design with Japanese the first (`clashWords`), so the title reads in its order. */
+export const clashLead = (words: string[], title: string, whole: boolean): string => (whole && hasJp(title) ? words[0] ?? '' : words.reduce((a, x) => (bare(x).length > bare(a).length ? x : a), ''));
 
 /** Units in at most k groups, in order, of about as many characters each (none empty). */
 export function chunksOf(ws: readonly string[], k: number): string[][] {

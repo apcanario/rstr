@@ -9,19 +9,20 @@
  * In `stairs` the strips step across the whole page; in `title-side` the title and subtitle read up the left side.
  * Every piece of text sits on its own plate: shapes may sit behind the plates, never on the text (spec 8.2).
  */
+import { drawsNew } from '../../draws';
 import { capControl, type Switch } from '../../controls';
 import { firstInk, needRatio } from '../../colour';
 import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Item } from '../../scene';
-import { fit, fitLine, fitShort, inkW, SOFTER_DOWN } from '../../text';
+import { fit, fitLine, fitShort, inkW, SOFTER_DOWN, wrapWhole } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
-import { fitLines, upper } from '../shared/text';
+import { caseControl, casedTitle, fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan, TypePart } from '../types';
 import { copyType } from './pomo-copy';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
-import { bare, chunksOf, GLUE, hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
+import { bare, chunksOf, GLUE, hasJp, joinWords, softBreak, wholeOf, wordsOf } from '../../japanese';
 import { POMO_TRACK, trackControl, trackOf } from '../shared/track';
 export { POMO_TRACK };
 /** Text layers beyond the slots (spec 8.6), ice cream: display upper, serif italic, mono, each on a ground plate. */
@@ -139,8 +140,8 @@ function iceType(c: PartCtx, plan: Plan): Item[] | null {
     // a tall page (9:16) gives the title more to start from
     const maxH = gh - subH, start = Math.round(W * { small: 0.1, normal: 0.15, oversize: 0.2 }[plan.size] * c.cap * (c.story ? 1.25 : 1));
     const tiles = !force && plan.emphasis === 2 && frame !== 'stairs';
-    title = tiles ? tileTitle(c, upper(titleText), gw - W * 0.04, maxH, start, d, A) : null;
-    if (!title) title = stripTitle(c, ang, upper(titleText), gw, maxH, start, d, A, frame === 'stairs');
+    title = tiles ? tileTitle(c, casedTitle(titleText, c.spec), gw - W * 0.04, maxH, start, d, A) : null;
+    if (!title) title = stripTitle(c, ang, casedTitle(titleText, c.spec), gw, maxH, start, d, A, frame === 'stairs');
     if (!title) return null;
   }
   if (!title && !sub) { if (info) out.push(...at(info, plan.side === 'left' ? area.x : area.x + area.w - info.b.w, infoAtTop ? area.y : area.y + area.h - info.b.h)); return out; }
@@ -186,8 +187,10 @@ function stripTitle(c: PartCtx, slant: number, text: string, maxW: number, maxH:
   const step = stairs ? 0.55 : 0.22;
   // three lines step 2 x step x size; the widest line plus its step must fit, so fit narrower by the steps
   // a staircase takes one word a step (three steps at most)
+  // a new design cuts no Japanese word (item 043)
+  const whole = drawsNew(c.spec, 'layout');
   if (stairs) {
-    const w = wordsOf(text);
+    const w = whole && hasJp(text) ? wholeOf(text) : wordsOf(text);
     if (w.length > 1 && w.length <= 3) text = w.map(bare).join('\n');
     // a title with Japanese (spec 8.11) in three steps of about as many characters each, broken by the rule of 8.11
     else if (hasJp(text)) text = chunksOf(w, 3).map(joinWords).join('\n');
@@ -195,9 +198,12 @@ function stripTitle(c: PartCtx, slant: number, text: string, maxW: number, maxH:
   }
   // three strips at most; a fourth only where three cannot hold the title at the minimum size (R21: a wide display
   // face, Syne 800, with an eight-word title in a 3:4, 9:16 or A zone), so every design three strips held is unchanged
-  const track = trackOf(c.spec, POMO_TRACK);
-  for (const most of stairs ? [3] : [3, 4]) for (let px = Math.max(MIN.title, start); px >= MIN.title; px -= 2) {
-    const tt = fit(m, { text, font: T.display, track, maxW: maxW - px * (0.32 + step * 2) - W * 0.02, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: most });
+  const track = trackOf(c.spec, POMO_TRACK), uncut = whole && hasJp(text);
+  // a new design looks for a size that cuts no Japanese word first; where none does, the title is set as before
+  for (const strict of uncut ? [true, false] : [false]) for (const most of stairs ? [3] : [3, 4]) for (let px = Math.max(MIN.title, start); px >= MIN.title; px -= 2) {
+    const w = maxW - px * (0.32 + step * 2) - W * 0.02;
+    if (strict) { const ls = wrapWhole(m, text, T.display, px, track * px, w); if (!ls || ls.length > most) continue; }
+    const tt = fit(m, { text, font: T.display, track, maxW: w, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: most, whole: strict });
     if (!tt) continue;
     const b = strips(c, slant, tt.lines, tt.size, d, A, stairs ? Math.max(1.2, Math.min(2.4, (maxH - tt.size) / Math.max(1, tt.lines.length - 1) / tt.size)) : 1.2, step);
     if (b.b.w <= maxW + 0.5 && b.b.h <= maxH + 0.5) return b;
@@ -230,7 +236,8 @@ function tileTitle(c: PartCtx, text: string, maxW: number, maxH: number, start: 
   // units a line may break between (spec 8.11: a Japanese title breaks between its characters, by its rule)
   // a unit that follows the one before with no space (GLUE, inside a run of Japanese) follows it at the letter gap, not
   // the word gap: a Japanese title has no word gaps (spec 8.11; review R32 S7)
-  const words = wordsOf(text);
+  // (in a new design the units are whole words: a row cuts none, item 043)
+  const words = drawsNew(c.spec, 'layout') && hasJp(text) ? wholeOf(text) : wordsOf(text);
   const fills = [A.accent, P.ink, A.accent2, A.accent3];
   let first: Block | null = null, firstPx = 0;
   for (let px = start; px >= MIN.title; px -= 2) {
@@ -302,7 +309,8 @@ export const pomoType: TypePart = {
   // tracking where the title is set as strips (not on letter tiles, not in photocopy)
   controls: ({ scene }) => {
     const strip = !scene.frame.startsWith('copy-') && scene.items.some((i) => i.kind === 'text' && i.slot === 'title' && i.part.startsWith('line'));
-    return [capControl(), ...(scene.frame.startsWith('copy-') ? [paperEdge()] : []), ...(strip ? [trackControl(POMO_TRACK)] : [])];
+    const titled = scene.items.some((i) => i.kind === 'text' && i.slot === 'title');
+    return [...(titled ? [caseControl(scene.frame.startsWith('copy-') ? null : 'upper')] : []), capControl(), ...(scene.frame.startsWith('copy-') ? [paperEdge()] : []), ...(strip ? [trackControl(POMO_TRACK)] : [])];
   },
   set(c, plan) {
     return plan.dialect === 'photocopy' ? copyType(c, plan) : iceType(c, plan);

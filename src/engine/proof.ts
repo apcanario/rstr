@@ -14,6 +14,7 @@ import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
 import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
 import { SECOND_NOW } from './parts/shared/second';
+import { DRAW_NOW } from './draws';
 import { photoIdsOf, photoOf } from './photo';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
@@ -110,8 +111,8 @@ function pairingPicks(style: StyleId, o: Opts, picks: Pick[]): Pick[] {
   return ids.flatMap((pairing) => picks.map((pk) => ({ ...pk, pairing })));
 }
 
-/** The params of a design that is made now: De Stijl's and Vaporwave's say that they are drawn the second way (spec 8.14, 8.4). */
-const drawsNow = (style: StyleId, first = false): Spec['params'] => (first ? {} : { ...SECOND_NOW[style] });
+/** The params of a design that is made now (`DRAW`, src/engine/draws.ts); De Stijl's and Vaporwave's say too that they are drawn the second way (spec 8.14, 8.4). `first`: as a kept design. */
+export const drawsNow = (style: StyleId, first = false): Spec['params'] => (first ? {} : { ...DRAW_NOW, ...SECOND_NOW[style] });
 
 export function* specs(o: Opts = {}): Generator<Spec> {
   const variants = textVariants();

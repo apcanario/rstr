@@ -1,5 +1,6 @@
 /** Vaporwave's second draw (spec 8.4, row RSTR-VAPOR), on the stub measure: scenes, bodies, the switch for kept designs. */
 import { describe, expect, test } from 'vitest';
+import { DRAW } from '../src/engine/draws';
 import { newColours, markDraws, offersFor } from '../src/engine/mood';
 import { formOf } from '../src/data/palettes';
 import { VAPOR_NOW } from '../src/data/palettes/vapor-now';
@@ -61,7 +62,7 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     }
     // and a kept layout with a new colour seed keeps to the palettes it had
     const kept: Spec = { ...defaultSpec({ layout: 5, colour: 6, graphic: 7, type: 8 }), style: 'vapor' }, c = markDraws(kept, { ...kept, seeds: { ...kept.seeds, colour: 60 } });
-    expect(c.params).toEqual({ 'vapor.colour': 2 });
+    expect(c.params).toEqual({ 'vapor.colour': 2, [DRAW.paper]: 2 });
     expect(VAPOR.map((p) => formOf(p, 'light'))).toContainEqual(choosePalette(c));
   });
   test('a large dolphin or a large head is in every design: at least 0.4 of the page\'s width across, most of it on the page', () => {
@@ -91,15 +92,15 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     expect(VAPOR_LAYOUTS).toContain(solve(kept, stubMeasure).scene.frame);
     expect(markDraws(kept, { ...kept, seeds: { ...kept.seeds, graphic: 99 } }).params).toEqual({});
     const l = markDraws(kept, { ...kept, seeds: { ...kept.seeds, layout: 99 } });
-    expect(l.params).toEqual({ 'vapor.layout': 2 });
+    expect(l.params).toEqual({ 'vapor.layout': 2, [DRAW.layout]: 2 });
     expect(VP_LAYOUTS as readonly string[]).toContain(solve(l, stubMeasure).scene.frame);
     // its palette has the same name, in the form made for the scene; its faces are the same, and the script comes with the scene
     expect(choosePalette(l).id).toBe(choosePalette(kept).id);
     expect(formOf(VAPOR_NOW.find((p) => p.id === choosePalette(l).id)!, 'light')).toEqual(choosePalette(l));
     expect({ ...choosePairing(l), draws: undefined }).toEqual({ ...choosePairing(kept), draws: undefined });
     expect(markDraws({ ...kept, style: 'swiss' }, kept).params).toEqual(VP_NOW);
-    // and another style carries none
-    expect(markDraws(l, { ...l, style: 'swiss' }).params).toEqual({});
+    // and another style carries none of them (the keys of every style stay, `DRAW`)
+    expect(markDraws(l, { ...l, style: 'swiss' }).params).toEqual({ [DRAW.layout]: 2 });
   });
 
   test('its own palettes: the eight names, under a mood too; the held library id is the palette on screen', () => {

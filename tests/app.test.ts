@@ -1,4 +1,5 @@
 import { VP_NOW } from '../src/engine/parts/shared/vapor-lists';
+import { DRAW_NOW } from '../src/engine/draws';
 import { describe, expect, test } from 'vitest';
 import { addKept, BACK_STEPS, infoText, KEPT_MAX, NO_LOCKS, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffle, shuffleFresh, withStyle, type Locks, drop, joinKept, threePairs, undrop } from '../src/app/state';
 import { varietyKey } from '../src/engine/proof';
@@ -71,20 +72,20 @@ describe('Shuffle and locks (spec 10.1)', () => {
     expect(n.pick).toEqual({ ...s.pick, palette: null });
   });
   test('the Paper edge value set by hand: Shuffle clears it unless Type is locked; New type clears it, other rerolls keep it (spec 10.3, review R6 S5)', () => {
-    const s: Spec = { ...defaultSpec(), style: 'pomo', params: { 'pomo.paperEdge': false, 'finish.grain.strength': 0.5 } };
-    expect(shuffle(s, NO_LOCKS, counter()).params).toEqual({ 'finish.grain.strength': 0.5 });
+    const s: Spec = { ...defaultSpec(), style: 'pomo', params: { ...DRAW_NOW, 'pomo.paperEdge': false, 'finish.grain.strength': 0.5 } };
+    expect(shuffle(s, NO_LOCKS, counter()).params).toEqual({ ...DRAW_NOW, 'finish.grain.strength': 0.5 });
     expect(shuffle(s, { ...NO_LOCKS, type: true }, counter()).params).toEqual(s.params);
-    expect(shuffle(s, { ...NO_LOCKS, layout: true, colour: true, graphic: true }, counter()).params).toEqual({ 'finish.grain.strength': 0.5 });
-    expect(reroll(s, 'type', counter()).params).toEqual({ 'finish.grain.strength': 0.5 });
+    expect(shuffle(s, { ...NO_LOCKS, layout: true, colour: true, graphic: true }, counter()).params).toEqual({ ...DRAW_NOW, 'finish.grain.strength': 0.5 });
+    expect(reroll(s, 'type', counter()).params).toEqual({ ...DRAW_NOW, 'finish.grain.strength': 0.5 });
     for (const f of ['layout', 'colour', 'graphic'] as const) expect(reroll(s, f, counter()).params).toEqual(s.params);
   });
   test('the graphic facet\'s Advanced keys (vapor.first, vapor.second, vapor.extras, graphics.cut): Shuffle clears them unless Graphic is locked (review R9 M5)', () => {
-    const p = { 'vapor.first': 'sun', 'vapor.second': 'grid', 'vapor.extras': 0, 'graphics.cut': 0, 'g.sun.slits': 4, 'marks.no.grid': true };
+    const p = { ...DRAW_NOW, 'vapor.first': 'sun', 'vapor.second': 'grid', 'vapor.extras': 0, 'graphics.cut': 0, 'g.sun.slits': 4, 'marks.no.grid': true };
     const s: Spec = { ...defaultSpec(), style: 'vapor', params: p };
     // (the new layout, colour and type seeds draw Vaporwave's second way, and say so: spec 8.4)
-    expect(shuffle(s, NO_LOCKS, counter()).params).toEqual({ 'marks.no.grid': true, ...VP_NOW });
+    expect(shuffle(s, NO_LOCKS, counter()).params).toEqual({ ...DRAW_NOW, 'marks.no.grid': true, ...VP_NOW });
     expect(shuffle(s, { ...NO_LOCKS, graphic: true }, counter()).params).toEqual({ ...p, ...VP_NOW });
-    expect(reroll(s, 'graphic', counter()).params).toEqual({ 'marks.no.grid': true });
+    expect(reroll(s, 'graphic', counter()).params).toEqual({ ...DRAW_NOW, 'marks.no.grid': true });
   });
   test('Shuffle holds spec 8.0 in a session: 200 shuffles of each style, no repeat of the variety key in any 60 in a row (review R9 S1)', () => {
     const keyOf = (s: Spec) => varietyKey(layout(s, stubMeasure));
