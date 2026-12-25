@@ -10,7 +10,7 @@ import type { Ctx } from './graphics/types';
 import type { Quad } from './geom';
 import { rng, skip } from './rng';
 import { fontCss, type GraphicItem, type Item, type Paint, type RectItem, type Scene, type TextItem } from './scene';
-import { banded, base, surfaceLike, viewOf } from './view';
+import { banded, base, letGo, surfaceLike, viewOf } from './view';
 
 function style(ctx: Ctx, p: Paint, size = 1): string | CanvasGradient {
   if (typeof p === 'string') return p;
@@ -343,6 +343,7 @@ function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, n
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(L.canvas as CanvasImageSource, 0, 0);
   ctx.restore();
+  letGo(L);
 }
 
 /**
@@ -351,6 +352,13 @@ function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, n
  */
 export const TREATED_KEEP = 6;
 const treated = new Map<string, CanvasImageSource>();
+/** Forget the kept layers and pictures of more than `area` pixels: those of a big export, which nothing draws again. */
+export function dropBig(area: number): void {
+  for (const m of [outlineLayers, treated] as Map<string, Ctx | CanvasImageSource>[]) for (const [k, x] of m) {
+    const c = ('canvas' in x ? x.canvas : x) as { width: number; height: number };
+    if (c.width * c.height > area) { m.delete(k); c.width = 0; c.height = 0; }
+  }
+}
 /** Forget every kept treated picture (review R15 S2, M3: the determinism check and the timing treat afresh). */
 export const clearTreated = (): void => treated.clear();
 /** How many treated pictures are kept (tests). */
@@ -377,6 +385,7 @@ export function treatedBox(g: GraphicItem, s: number, fresh = false): CanvasImag
   const im = L.getImageData(0, 0, w, h);
   treatPixels(im.data, w, h, g.params, treatColours(g), s);
   L.putImageData(im, 0, 0);
+  letGo(im.data);
   const out = L.canvas as CanvasImageSource;
   if (!fresh) {
     treated.set(key, out);
@@ -420,6 +429,7 @@ function treatedOnGrid(c: Ctx, g: GraphicItem, p: { img?: CanvasImageSource }): 
     const im = L.getImageData(0, 0, w, h);
     treatPixels(im.data, w, h, g.params, treatColours(g), s, { ox: sx0 - X0, oy: wy0 - Y0, x0: sx0 - X0, x1: sx1 - X0, y0: Math.max(Y0, ey0) - Y0, y1: Math.min(Math.ceil(by1), ey1) - Y0 });
     L.putImageData(im, 0, 0);
+    letGo(im.data);
     T = L.canvas as CanvasImageSource;
     treated.set(key, T);
     while (treated.size > TREATED_KEEP) treated.delete(treated.keys().next().value as string);

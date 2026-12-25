@@ -8,7 +8,7 @@
 import { val } from './params';
 import type { Graphic } from './types';
 import { noiseAt } from '../rng';
-import { viewOf } from '../view';
+import { letGo, viewOf } from '../view';
 
 export const copier: Graphic = {
   name: 'copier',
@@ -47,5 +47,6 @@ export const copier: Graphic = {
       for (let c = 0; c < 3; c++) { const p = (d[i + c] - 128) * k + 128 + v; d[i + c] = p < 0 ? 0 : p > 255 ? 255 : p; }
     }
     ctx.putImageData(im, 0, y0 - top);
+    letGo(d);
   },
 };

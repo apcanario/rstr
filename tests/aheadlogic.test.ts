@@ -38,7 +38,9 @@ test('any order of choices, taps, closings and dying workers: each file that a t
       await vi.advanceTimersByTimeAsync(r() * 700);
       expect(made.filter((w) => !w.dead).length, `run ${run}: workers`).toBeLessThanOrEqual(2);
     }
+    a.want([]); a.rest();
     await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(made.filter((w) => !w.dead).length, `run ${run}: workers after a closed sheet`).toBeLessThanOrEqual(1);
     expect(open.filter((o) => !o.done).length, `run ${run}: taps that wait for ever`).toBe(0);
   }
 }, 120_000);
@@ -54,4 +56,7 @@ test('a worker that hangs at its start holds a tap for 3 s and not longer; one t
   const small = await at(new Ahead('app.js', '/', 1, true), 0), big = await at(new Ahead('app.js', '/', 1, true), 2);
   expect(small).toBeGreaterThan(45_000); expect(small).toBeLessThan(48_000);
   expect(big).toBeGreaterThan(150_000); expect(big).toBeLessThan(153_000);
+  // four big files and a worker that goes silent with each: the page takes over after the first
+  let end = 0; const t0 = performance.now(); void Promise.all(new Ahead('app.js', '/', 1, true).take([0, 1, 2, 3].map((f) => want(1, f, 2)), () => undefined).files).then(() => { end = performance.now() - t0; });
+  await vi.advanceTimersByTimeAsync(1_000_000); expect(end).toBeGreaterThan(150_000); expect(end).toBeLessThan(153_000);
 });

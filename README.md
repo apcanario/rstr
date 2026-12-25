@@ -63,7 +63,7 @@ python3 tools/fetch_fonts.py --from npm   # every pairing's Google Fonts files, 
 
 Without the bundle, `npm run gate` fetches it first (`tools/ready.py`), `npm run check` fails its bundle test and `npm run smoke` and `npm run sheet` stop at once with a banner giving these lines (review R21 S2). fontTools and brotli are a tool dependency, not part of the app; nothing is added to `package.json`.
 
-`npm run front` compares the page with a record: 96 states, 99 cases of what a hand and a keyboard do, and 43 exported files byte for byte (`tests/front/`). The sheets, tabs and choices are parts of apcanario/toolkit, taken by copy with a lock (`src/lib/`, `src/engines/`).
+`npm run front` compares the page with a record: 96 states, 138 cases of what a hand and a keyboard do, and 43 exported files byte for byte (`tests/front/`). The sheets, tabs and choices are parts of apcanario/toolkit, taken by copy with a lock (`src/lib/`, `src/engines/`).
 
 `node tests/front/own.mjs` does what a person does with fonts of their own, and `node tests/front/own.mjs plant` proves that it finds planted faults (`tests/fixtures/own/`: seven small fonts, SIL Open Font License).
 

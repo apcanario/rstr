@@ -39,6 +39,7 @@ export class Ahead {
   warm(): void { if (!this.off && !this.hands[0]) this.hire(0); }
   /** The files that the sheet asks for now, in the order in which they are made. Another design than before throws all away. */
   want(list: Want[]): void {
+    if (list.length) this.rests = false;
     this.wanted = this.off ? [] : list.map((w) => this.add(w));
     const design = list[0] && this.designOf(list[0]);
     for (const [k, j] of this.jobs) if (!this.asked(k) && (j.state !== 'made' || (design && this.designOf(j.want) !== design))) this.drop(k, j);
@@ -63,7 +64,7 @@ export class Ahead {
       j.state = 'runs';
       return { i, give: (b: Blob | null) => { j!.state = 'made'; j!.end(b); } };
     };
-    return { files, help, release: () => { for (const k of mine) { this.held.splice(this.held.indexOf(k), 1); const j = this.jobs.get(k); if (j) j.at = undefined; } this.want(this.wanted.flatMap((k) => this.jobs.get(k)?.want ?? [])); } };
+    return { files, help, release: () => { for (const k of mine) { this.held.splice(this.held.indexOf(k), 1); const j = this.jobs.get(k); if (j) j.at = undefined; } this.want(this.wanted.flatMap((k) => this.jobs.get(k)?.want ?? [])); if (this.rests) this.rest(); } };
   }
   /** The design is another one, or gone: nothing of it stays but what a tap waits for. */
   clear(): void { this.wanted = []; for (const [k, j] of this.jobs) if (!this.asked(k)) this.drop(k, j); }
@@ -102,6 +103,8 @@ export class Ahead {
         this.jobs.delete(h.key);
         this.dismiss(i);
         j?.end(null);
+        // the page makes the rest of the tap itself: the next worker can go silent too, and each costs its whole limit
+        for (const k of [...this.held]) { const w = this.jobs.get(k); if (w?.state === 'waits') { this.jobs.delete(k); w.end(null); } }
       });
       if (this.hands.some((h) => h?.ready)) this.none = now;
       else if (now - this.none >= START_MS) for (const k of [...this.held]) { const j = this.jobs.get(k); if (j?.state === 'waits') { this.jobs.delete(k); j.end(null); } }
@@ -110,8 +113,9 @@ export class Ahead {
     };
     this.clock = setTimeout(again, 1000);
   }
-  /** The sheet is closed: one worker is enough to be ready for the next time. */
-  rest(): void { this.hands.forEach((h, i) => { if (i && h && !this.held.includes(h.key)) this.dismiss(i); }); }
+  /** The sheet is closed: one worker is enough to be ready for the next time; those that still make the files of a tap go after it. */
+  rest(): void { this.rests = true; this.hands.forEach((h, i) => { if (i && h && !this.held.includes(h.key)) this.dismiss(i); }); }
+  private rests = false;
   /** A fault in here must not hold a file back: the page makes it then. */
   private go(): void { try { this.give(); } catch { this.fail(); } }
   private give(): void {
@@ -143,7 +147,7 @@ export class Ahead {
       if (a.id !== hand.id) return;
       hand.heard = performance.now();
       if ('at' in a) { j?.at?.(...a.at); return; }
-      hand.key = '';
+      if (hand.big) this.dismiss(i); else hand.key = ''; // what a big file took stays with its worker for as long as it lives (measured): both go
       // nobody wants it any more: it was small, so it was let run to its end
       if (j) { j.state = 'made'; j.end(a.blob); }
       this.go();

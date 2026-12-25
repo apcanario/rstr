@@ -1,0 +1,14 @@
+// the memory of the page's process while Save makes one file. node peak.mjs <root|git:c> <finish> <1x|2x|3x|print> <jpeg|png>
+import { browser, serve } from '../../../../tests/front/app.mjs'; import { design, T, D } from '../../../../tests/front/states.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+const [from, finish = 'clean', size = '3x', kind = 'jpeg'] = process.argv.slice(2), b = await browser(), s = await serve(from), wait = ms => new Promise(r => setTimeout(r, ms));
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' }), p = await c.newPage(), cdp = await c.newCDPSession(p);
+await p.addInitScript(x => { if (!localStorage.getItem('rstr.app.v1')) localStorage.setItem('rstr.app.v1', x); }, JSON.stringify({ v: 1, spec: design(5, { finish, format: size === 'print' ? 'A' : '9:16' }) }));
+await p.addInitScript(() => { window.live = 0; window.made = 0; const W = Worker; window.Worker = class extends W { constructor(...a) { super(...a); window.live++; this.addEventListener('message', e => { if (e.data.blob) window.made++; }); } terminate() { window.live--; super.terminate(); } }; });
+await p.goto(s.url); await p.waitForFunction(() => window.__rstr?.app?.stage()); await wait(4500);
+const kids = root => { const up = {}; for (const pid of readdirSync('/proc').filter(x => /^\d+$/.test(x))) try { up[pid] = +/PPid:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))[1]; } catch { } const out = [root]; for (let k = 0; k < out.length; k++) for (const q in up) if (up[q] === +out[k]) out.push(+q); return out; };
+const find = () => kids(process.pid).filter(q => { try { return readFileSync(`/proc/${q}/cmdline`, 'utf8').includes('--type=renderer'); } catch { return false; } });
+const rss = () => ['Rss', 'Private_Dirty'].map(k => Math.round(find().reduce((a, q) => { try { return a + +new RegExp(`${k}:\\s+(\\d+)`).exec(readFileSync(`/proc/${q}/smaps_rollup`, 'utf8'))[1]; } catch { return a; } }, 0) / 1024)).join('/');
+const one = () => +rss().split('/')[0]; await wait(500); const base = one(); let peak = 0; const t = setInterval(() => { peak = Math.max(peak, one()); }, 25);
+await p.tap(T('export')); if (kind !== 'jpeg') await p.tap(D('kind', kind)); await p.tap(D('size', size)); await p.evaluate(() => { window.f = 0; const m = URL.createObjectURL; URL.createObjectURL = o => { if (o instanceof File) window.f++; return m.call(URL, o); }; });
+const t0 = Date.now(); await wait(300); await p.tap(T('save')); await p.waitForFunction(() => window.f, null, { timeout: 50000 }); const ms = Date.now() - t0; clearInterval(t); await wait(300); const after = one(); await p.tap(T('close')); await wait(4500); console.log(`${from.slice(4)} ${finish} ${size} ${kind}: at rest ${base} MB, peak ${peak}, after ${after}, closed ${one()}; ${ms} ms`); await b.close(); s.close();

@@ -45,6 +45,26 @@ export function localTransform(ctx: Ctx): DOMMatrix | null {
   return b.inverse().multiply(m);
 }
 
+/**
+ * Give back a layer's pixels, or pixels that were read, now and not when the browser collects them: at 3x each is up to 75 MB,
+ * a finish makes some twenty of them, and a phone has room for a few. Nothing may use them after this.
+ */
+export function letGo(...all: (Ctx | Uint8ClampedArray | null | undefined)[]): void {
+  const read: Transferable[] = [];
+  for (const x of all) {
+    if (!x) continue;
+    if ('canvas' in x) { x.canvas.width = 0; x.canvas.height = 0; }
+    else if (x.byteLength >= 1 << 20) read.push(x.buffer as ArrayBuffer);
+  }
+  if (!read.length || typeof MessageChannel === 'undefined') return;
+  // sent to a port that is closed: the one way that frees them at once (measured in Chrome 24 Dec 2026: twelve reads of 75 MB
+  // take 154 MB so, 721 MB with nothing done and 937 MB with ArrayBuffer.transfer(0))
+  const { port1, port2 } = new MessageChannel();
+  port2.close();
+  try { port1.postMessage(0, read); } catch { /* then the browser collects them */ }
+  port1.close();
+}
+
 /** A canvas like ctx's: the same pixel size and the same view, with its base transform on. */
 export function surfaceLike(ctx: Ctx, read = true): Ctx {
   const src = ctx.canvas as AnyCanvas, w = src.width, h = src.height;
@@ -93,7 +113,9 @@ export function banded(ctx: Ctx, draw: (c: Ctx) => void, span?: [number, number]
       const S = scratchOf(cw, bh);
       setView(S.canvas as AnyCanvas, { ...v, top: y });
       // byte copies both ways (getImageData, putImageData): no compositing, no resampling
-      S.putImageData(ctx.getImageData(0, a, cw, bh), 0, 0);
+      const under = ctx.getImageData(0, a, cw, bh);
+      S.putImageData(under, 0, 0);
+      letGo(under.data);
       // a reused canvas keeps its current path through save and restore: start each band with none
       S.beginPath();
       S.save();
@@ -101,7 +123,9 @@ export function banded(ctx: Ctx, draw: (c: Ctx) => void, span?: [number, number]
       S.globalAlpha = alpha;
       draw(S);
       S.restore();
-      ctx.putImageData(S.getImageData(0, 0, cw, bh), 0, a);
+      const drawn = S.getImageData(0, 0, cw, bh);
+      ctx.putImageData(drawn, 0, a);
+      letGo(drawn.data);
     }
   } finally { inBand = false; }
 }

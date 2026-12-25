@@ -51,9 +51,19 @@ function sumOf(b: Uint8Array): string {
   return (h >>> 0).toString(36) + b.length.toString(36);
 }
 
+/** Files that are made now draw with the fonts as they were at the tap: what changes the list waits for the last of them. */
+let making = 0;
+const waiting: (() => void)[] = [];
+export function holdOwnFonts(): () => void {
+  making++;
+  return () => { if (--making === 0) for (const go of waiting.splice(0)) go(); };
+}
+const quiet = (): Promise<void> => (making ? new Promise((ok) => { waiting.push(ok); }) : Promise.resolve());
+
 /** Take the list from the store again: another tab can have changed it. What is here for this visit alone stays. */
 export const syncOwnFonts = (): Promise<void> => sync();
 async function sync(): Promise<void> {
+  await quiet();
   const all = await tx<Face[]>('readonly', (f) => f.getAll(), START_MS).catch(() => null);
   if (!all) return;
   const next = [...all.filter((f) => !visit.has(f.id)), ...faces.filter((f) => visit.has(f.id))], of = (l: Face[]) => l.map((f) => f.id + ' ' + f.sum).sort().join();
@@ -84,6 +94,7 @@ export async function addFonts(files: readonly File[]): Promise<AddResult> {
   for (const file of files) {
     try {
       if (file.size > MAX_BYTES) throw new FontRefused('large');
+      await quiet();
       const buf = await file.arrayBuffer().catch(() => { throw new FontRefused('damaged'); }), b = new Uint8Array(buf);
       let offline = false;
       const info = await readFont(b, file.name, () => brotliWords().catch((e) => { offline = true; throw e; })).catch((e) => { if (offline) return null; throw e; });
@@ -92,6 +103,7 @@ export async function addFonts(files: readonly File[]): Promise<AddResult> {
       await new FontFace('rstr-try', buf.slice(0)).load().catch(() => { throw new FontRefused('damaged'); });
       const family = ownFamily(info.family)?.name ?? info.family;
       const face: Face = { ...info, family, id: slot({ ...info, family }), sum: sumOf(b) };
+      await quiet(); // a Save can have begun while the file was read
       const kept = await tx('readwrite', (f, y) => { f.put(face); return y.put(buf, face.id); }).then(() => true, () => false);
       if (kept) visit.delete(face.id); else { visit.set(face.id, buf); face.visit = true; out.kept = false; }
       out.added.push({ family, weight: face.weight, italic: face.italic, replaced: faces.some((f) => f.id === face.id && f.sum !== face.sum) });
@@ -105,9 +117,10 @@ export async function addFonts(files: readonly File[]): Promise<AddResult> {
 
 /**
  * Take a family away, its files too, also the weights that another tab added. A design that names it falls back, and says
- * so. False when the phone does not let go of the files: then the family stays in the list.
+ * so. False when the phone does not let go of the files: then the family stays in the list. It waits for files that are made.
  */
 export async function removeFont(name: string): Promise<boolean> {
+  await quiet();
   const mine = (f: { family: string }) => f.family.toLowerCase() === name.toLowerCase();
   const gone = await tx('readwrite', (f, b) => {
     const q = f.getAll() as IDBRequest<Face[]>;

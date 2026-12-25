@@ -983,11 +983,7 @@ RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6
 
 ### 142-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 3 (from RSTR-2) (M)
 
-What is left and why: docs/plans/rstr-2/README.md. Row 11 needs a pager that goes round and says its value, row 25 the engine file-out: both first in apcanario/toolkit.
-
-### 149-old-faults-that-the-reader-of-rstr-3-found · Old faults that the reader of RSTR-3 found (S)
-
-RSTR-3, 24 Dec 2026; each was so before that row. (1) A person's own font that is removed right after Save, while files with an effect are made: 1 of 4 files has another font. (2) A tab that starts again takes the design and the steps of the tab that wrote last; its own design is gone when it was not kept. (3) The focus of the keyboard falls to the page after Enter on More of the last text layer, Logo, Photo on the Logo page, Remove logo, and New colours on the second Colour page of Tiles.
+What is left and why: docs/plans/rstr-2/README.md. Row 25, the engine file-out, is in (RSTR-4): `canShare` and `save`, not `share`, which cannot tell a closed sheet from a tap that came too late. Left: row 11 needs a pager that goes round and says its value, first in apcanario/toolkit (not there at 81103dd). Row 4, the treatments: in Tiles `paged()` puts their two rows on two pages, and one choice has one parent, so first the rows of one choice must stay on one page; `tools/appcheck.py` reads their `aria-pressed`.
 
 ### 153-the-check-of-a-pull-request-in-5-minutes-where-t · The check of a pull request in 5 minutes: where the time goes (Pedro, 25 Dec 2026) (M)
 
@@ -1001,6 +997,10 @@ The limit is Pedro's, as the conductor gives it on 25 Dec 2026, for every app; t
 - **The machines differ**: the same steps took 1.9 times as long on the night of 25 Dec.
 - Without a new machine: by the sum, 2138 s of work on six machines is 356 s each, over the limit before anything is installed. So more machines, or less work: `app` and `front` first.
 - Tried in RSTR-4 and no gain: a cache of Scenes in `advanced.test.ts` (one in ten is asked for again), a larger young heap, one page that is loaded again in place of a new one (650 ms, not 730).
+
+### 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S)
+
+The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it. A reload that takes longer than those 3 s is enough: the tab says that it is open only when the bundle runs (src/main.tsx, sayOpen).
 
 ## Inbox
 
@@ -1025,6 +1025,10 @@ The Pages run of 7d2cdec was red: `tests/ahead.test.ts` had a limit of 25 s of r
 ### 150-export-save-waits-for-ever-after-a-quick-change · Export: Save waits for ever after a quick change of the size (from RSTR-3) (S · closed 2026-12-24)
 
 RSTR-3 brought it in; it was on `main` from cace7ea. Open Export, choose another size at once, Save: the list of files in `src/ahead.ts` threw and Save had no end. Repaired with `tests/aheadlogic.test.ts` and a case in `tests/front/ahead.mjs`.
+
+### 149-old-faults-that-the-reader-of-rstr-3-found · Old faults that the reader of RSTR-3 found (S · closed 2026-12-24)
+
+RSTR-3, 24 Dec 2026; each was so before that row. (1) A person's own font that is removed right after Save, while files with an effect are made: 1 of 4 files has another font. (2) A tab that starts again takes the design and the steps of the tab that wrote last; its own design is gone when it was not kept. (3) The focus of the keyboard falls to the page after Enter on More of the last text layer, Logo, Photo on the Logo page, Remove logo, and New colours on the second Colour page of Tiles.
 
 ### 147-smaller-faults-of-the-page-from-rstr-2 · Smaller faults of the page (from RSTR-2) (S · closed 2026-12-24)
 

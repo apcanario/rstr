@@ -23,7 +23,8 @@ import { logoOf } from './logo';
 import { photoIdsOf, photoOf } from './photo';
 import type { GraphicItem, Scene, TextItem } from './scene';
 import type { Spec } from './spec';
-import { exportView, setView, surfaceLike, type View } from './view';
+import { exportView, letGo, setView, surfaceLike, type View } from './view';
+import { dropBig } from './paint';
 import { PngWriter, tagJpeg, tagPng } from './png';
 import { paintFinished } from './finish';
 
@@ -127,7 +128,9 @@ export function renderSingle(canvas: AnyCanvas, spec: Spec, sc: Scene, D: Export
     const sink = bleedSink(canvasSink(o), D);
     for (let y = 0; y < D.trimH; y += BAND) {
       const n = Math.min(BAND, D.trimH - y);
-      sink.rows(x.getImageData(0, y, D.trimW, n).data, y, n);
+      const d = x.getImageData(0, y, D.trimW, n).data;
+      sink.rows(d, y, n);
+      letGo(d);
     }
     free(trim);
   }
@@ -379,7 +382,7 @@ export async function makeExport(spec: Spec, use: Use, size: Size, bleed: boolea
     const at = SIZE_LIST.indexOf(size), ok = workingSizes(spec.format, k, sizesOf(spec.format), bleed, lim).filter((z) => SIZE_LIST.indexOf(z) < at);
     const msg = e instanceof ExportError ? e.message : `This phone cannot make ${SIZE_LABEL[size]} ${KIND_LABEL[k]} for ${spec.format}`;
     throw new ExportError(msg, ok[ok.length - 1] ?? null);
-  }
+  } finally { const [w, h] = FORMATS[spec.format]; dropBig(w * h); }
 }
 /** Strips drawn of all the final pass draws, as it goes (the sheet's `Making… 4 of 10`, review R16 M9). */
 export type Progress = (done: number, of: number) => void;
