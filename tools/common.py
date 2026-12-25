@@ -36,11 +36,19 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(socketserver.ThreadingTCPServer):
+    """A thread for each connection: the browser can open one ahead and leave it empty, and with one thread for all, every
+    other request waited behind it (two fonts did not come in 90 s on GitHub, 25 Dec 2026)."""
+    allow_reuse_address = True
+    daemon_threads = True
+    block_on_close = False
+    request_queue_size = 128
+
+
 @contextmanager
 def served(dist=None):
     handler = functools.partial(Quiet, directory=dist or DIST)
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(('127.0.0.1', 0), handler) as httpd:
+    with Server(('127.0.0.1', 0), handler) as httpd:
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
         t.start()
         try:

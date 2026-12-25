@@ -73,3 +73,6 @@ Dated lines from the record: who said what, what was cut, what went wrong and wh
 - 2026-12-25 went wrong: the first repair of that photo had two holes of its own, both proved by an agent that had not built it: a photo that both tabs had, and a copy of a tab that was away. (docs/CHANGELOG.md, RSTR-5)
 - 2026-12-25: the longest test of the app runs in 112 seconds, not 349, with the same checks: four copies of it share the sections out. (tools/common.py; docs/plans/rstr-5/README.md)
 - 2026-12-25: the plan that shares the tests over machines uses the new, shorter times. By calculation the check takes under five minutes; on GitHub it is not measured yet. (.agent/gate.toml; backlog item 153)
+- 2026-12-25: a variable font that a person adds can be drawn in each weight that it has, in every style; before, it had one weight. (src/data/own.ts; docs/plans/rstr-6/README.md)
+- 2026-12-25 went wrong: at a weight where the font was too wide, the control to change the weight went away with the font. An agent that had not built it found this before the merge. (docs/plans/rstr-6/README.md)
+- 2026-12-25 went wrong: the first version changed posters that were already made with such a font. Now an old design keeps its look, and only a new one takes the new weights. (docs/plans/rstr-6/README.md)

@@ -2,7 +2,7 @@
 id: 006-b4-the-first-nightly-run-and-the-limits-of-the-r
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: .github/workflows/full-nightly.yml, .agent/gate.toml
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: the first nightly run on main is read: seconds of each part against 300 minutes are in docs/PROCESS.md, and each red part is a row of its own
 claim:
+closed: 2026-12-25
 ---
 
 # B4: the first nightly run and the limits of the row gate

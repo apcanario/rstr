@@ -6,7 +6,7 @@
 import type { StyleId } from '../engine/spec';
 import type { FontRef, JpRef } from '../engine/scene';
 import data from './pairings.json';
-import { isOwnCss, nearest, ownByCss, ownFamilies, ownFamily, ownId, ownName, ownWeights, type OwnFamily } from './own';
+import { isOwnCss, nearest, ownByCss, ownFamilies, ownFamily, ownId, ownName, ownWeights, type OwnFamily, type OwnFile } from './own';
 
 export interface Pairing {
   id: string;
@@ -54,19 +54,23 @@ export const SOURCES: Record<string, FontSource> = raw.sources;
 /** Every weight each display family offers (spec 6, R21: from its @fontsource metadata), upright. */
 export const WEIGHTS: Record<string, number[]> = raw.weights;
 /** The weights a family offers for its title (spec 10.3 Type, `type.weight`); empty if it is not a display family. */
-export const weightsOffered = (family: string): number[] => {
+export const weightsOffered = (family: string, axes = true): number[] => {
   if (!isOwnCss(family)) return WEIGHTS[family] ?? [];
   const F = ownByCss(family);
-  return F ? ownWeights(F) : [];
+  return F ? ownWeights(axes ? F : { faces: F.files }) : [];
 };
 
 /**
  * The pairing with its title set in weight w (spec 10.3, `type.weight`), where its display family offers w; else the
- * pairing as it is. Same id: it is the same pairing, drawn at another weight, so its other faces are its own.
+ * pairing as it is. Same id: it is the same pairing, drawn at another weight, so its other faces are its own. A person's
+ * family (6.1) draws every word of a title that is in it at w: the photocopy's second face and the bold of Raw too.
+ * `axes`: the design knows the weights of a variable font (`knowsAxes`); without it, only the weights of the files.
  */
-export function withWeight(p: Pairing, w: unknown): Pairing {
-  if (typeof w !== 'number' || w === p.display.weight || !weightsOffered(p.display.family).includes(w)) return p;
-  return { ...p, name: `${p.name} ${w}`, display: { ...p.display, weight: w } };
+export function withWeight(p: Pairing, w: unknown, axes = true): Pairing {
+  const mine = isOwnCss(p.display.family);
+  if (typeof w !== 'number' || (w === p.display.weight && !mine) || !weightsOffered(p.display.family, axes).includes(w)) return p;
+  const display = { ...p.display, weight: w };
+  return { ...p, name: `${p.name} ${w}`, display, ...(mine && p.heavy ? { heavy: display } : {}), ...(mine && p.plain ? { plainBold: display } : {}) };
 }
 
 export const PAIRINGS: Record<StyleId, Pairing[]> = Object.fromEntries(
@@ -120,11 +124,11 @@ export const ALT_FAMILY = 'Inter Tight';
  * A person's family as a pairing of the style (spec 6.1): the style's default, which is always here, with the family in
  * the title, and in the small text where it has a weight that small text can take (300 to 600; a label 400 to 800). The
  * faces of another kind (the mono, the pixel face, a serif beside the title) stay the default's. A family with the name of
- * a built-in one says that it is theirs.
+ * a built-in one says that it is theirs. `axes`: as in `withWeight`.
  */
-export function ownPairing(style: StyleId, F: OwnFamily): Pairing {
+export function ownPairing(style: StyleId, F: OwnFamily, axes = true): Pairing {
   const base = defaultPairing(style);
-  const at = (w: number, lo = 1, hi = 1000): FontRef | null => { const f = nearest(F, w); return f.weight < lo || f.weight > hi ? null : { family: F.css, weight: f.weight, ...(f.italic ? { italic: true } : {}), alt: ALT_FAMILY }; };
+  const at = (w: number, lo = 1, hi = 1000): FontRef | null => { const f = nearest<OwnFile>(axes ? F : { faces: F.files }, w); return f.weight < lo || f.weight > hi ? null : { family: F.css, weight: f.weight, ...(f.italic ? { italic: true } : {}), alt: ALT_FAMILY }; };
   const title = at(800)!, text = at(400, 300, 600);
   const out: Pairing = { ...base, id: ownId(F.name), name: `${F.name}${builtIn(F.name) ? ' (yours)' : ''}${text ? '' : ` / ${base.text.family}`}`, display: title, text: text ?? base.text, from: '', notes: '' };
   const label = at(700, 400, 800);
@@ -139,9 +143,9 @@ const builtIn = (name: string) => Object.values(PAIRINGS).flat().some((p) => [p.
 /** Each pairing that the style offers: the built-in ones, then the families a person brought. */
 export const pairingsOf = (style: StyleId): Pairing[] => (ownFamilies().length ? [...PAIRINGS[style], ...ownFamilies().map((F) => ownPairing(style, F))] : PAIRINGS[style]);
 /** One of them by its id; none for a family that is not on this phone. */
-export function pairingOf(style: StyleId, id: string | null | undefined): Pairing | undefined {
+export function pairingOf(style: StyleId, id: string | null | undefined, axes = true): Pairing | undefined {
   const own = ownName(id), F = own ? ownFamily(own) : undefined;
-  return F ? ownPairing(style, F) : PAIRINGS[style].find((p) => p.id === id);
+  return F ? ownPairing(style, F, axes) : PAIRINGS[style].find((p) => p.id === id);
 }
 
 /** The roles a style draws with today: only these are fetched and loaded for a pairing (spec 6). */

@@ -8,6 +8,8 @@ import { unbrotli } from './brotli';
 
 export interface FontInfo {
   family: string; weight: number; italic: boolean; variable: boolean;
+  /** The ends of the weight axis of a variable font; both are its weight where it has no such axis. */
+  axis?: [number, number];
   /** The characters it has: first, last, first, last, in order. */
   cover: number[];
 }
@@ -142,14 +144,19 @@ function describe(t: Tables, fallback: string): FontInfo {
   if (!t.cmap || !t.head) damaged();
   const id = t.name ? names(t.name) : () => '', style = id(17) || id(2), os2 = t['OS/2'];
   const said = WORDS.find(([r]) => r.test(style))?.[1], mac = t.head.getUint16(44), select = os2 && os2.byteLength >= 64 ? os2.getUint16(62) : 0;
-  let weight = os2 ? os2.getUint16(4) : 0, variable = false;
+  let weight = os2 ? os2.getUint16(4) : 0, variable = false, axis: [number, number] | undefined;
   if (weight >= 1 && weight <= 9) weight *= 100;
   // a draft often leaves 400 in every file: then the name of the style is the better word
   if (weight < 1 || weight > 1000 || weight === 400) weight = said ?? (mac & 1 || select & 32 ? 700 : 400);
   if (t.fvar) {
     const at = t.fvar.getUint16(4), n = t.fvar.getUint16(8), size = t.fvar.getUint16(10);
     variable = n > 0;
-    for (let i = 0; i < n; i++) if (tagAt(t.fvar, at + i * size) === 'wght') weight = Math.max(1, Math.min(1000, Math.round(t.fvar.getInt32(at + i * size + 8) / 65536)));
+    // lowest, default, highest; CSS knows the weights 1 to 1000
+    for (let i = 0; i < n; i++) if (tagAt(t.fvar, at + i * size) === 'wght') {
+      const [lo, def, hi] = [4, 8, 12].map((k) => Math.max(1, Math.min(1000, Math.round(t.fvar.getInt32(at + i * size + k) / 65536))));
+      weight = def; axis = [Math.min(lo, def), Math.max(hi, def)];
+    }
+    if (variable) axis ??= [weight, weight];
   }
   let family = id(16) || id(1) || cleanName(fallback.replace(/\.[^.]*$/, '')) || 'Font';
   const wide = os2 ? WIDTHS[os2.getUint16(6)] ?? '' : '';
@@ -157,7 +164,7 @@ function describe(t: Tables, fallback: string): FontInfo {
   if (wide && !/cond|narrow|compress|expand|extend|wide/i.test(family)) family = cleanName(`${family} ${wide}`);
   const cover = coverOf(t.cmap);
   if (!cover.length) damaged();
-  return { family, weight, italic: !!(select & 1 || select & 512 || mac & 2 || /italic|oblique/i.test(style)), variable, cover };
+  return { family, weight, italic: !!(select & 1 || select & 512 || mac & 2 || /italic|oblique/i.test(style)), variable, ...(axis ? { axis } : {}), cover };
 }
 
 /** Read a font file. `words`: the dictionary that a WOFF2 needs. Throws FontRefused, or what `words` throws. */

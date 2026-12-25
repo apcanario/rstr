@@ -335,7 +335,7 @@ export interface TypePart {
   inertOf?(c: PartCtx, plan: Plan): string[];
   /** Its Advanced controls (spec 10.3), shown on the Type tab. */
   controls?(q: ControlQuery): Control[];
-  /** It reads a title weight (spec 10.3 Type, `type.weight`, R21): the pairing is drawn with its title at that weight. */
+  /** It reads a title weight (spec 10.3 Type, `type.weight`, R21): the pairing is drawn with its title at that weight. A person's own family has it in each style (6.1). */
   titleWeight?: boolean;
   /** The pairing roles beyond the drawn ones each dialect sets text in (spec 6: only the faces the drawn dialect uses are fetched). */
   rolesOf?: Partial<Record<Dialect, ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold')[]>>;

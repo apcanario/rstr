@@ -3,7 +3,7 @@
  * and what is saved on the phone. No DOM here, so the unit tests run them directly.
  */
 import { freshDraw, pushRecent } from '../engine/proof';
-import { facetOfParam } from '../engine/controls';
+import { facetOfParam, withOwnFont } from '../engine/controls';
 import { PHOTO_MAX, PHOTO_ROLES, photoIdsOf, photosOf, type PhotoEntry, type PhotoPlace, type PhotoRole } from '../engine/photo';
 import type { LogoSpec } from '../engine/logospec';
 import type { Scene } from '../engine/scene';
@@ -11,7 +11,7 @@ import { defaultSpec, FACETS, MAX_LAYERS, MODULE_MAX, type Modules, migrate, new
 import { moodLayout, pinPalette } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
-import { keepOwn, ownFamilies, ownId } from '../data/own';
+import { keepOwn, ownFamilies } from '../data/own';
 import { mix, rng } from '../engine/rng';
 
 /** Back keeps this many steps (spec 10.1). */
@@ -62,7 +62,7 @@ export function drawOwn(s: Spec): Spec {
   const all = ownFamilies();
   if (!all.length) return s;
   const r = rng(mix(s.seeds.type, OWN_SALT));
-  return r() < OWN_SHARE ? { ...s, pick: { ...s.pick, pairing: ownId(all[Math.floor(r() * all.length)].name) } } : s;
+  return r() < OWN_SHARE ? withOwnFont(s, all[Math.floor(r() * all.length)].name) : s;
 }
 
 /**

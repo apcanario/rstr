@@ -102,6 +102,7 @@ def main(src):
     save(named(slanted(static(src, 400)), 'Proof Sans', 'Italic', 400, italic=True), 'proof-italic.woff', 'woff')
     save(named(static(src, 800), 'Proof Sans ExtraBold', 'ExtraBold', 800, group='Proof Sans'), 'proof-extrabold.woff2', 'woff2')
     save(named(cut(src, FEW), 'Proof Flex', 'Regular', 400), 'proof-variable.ttf')
+    save(TTFont(OUT / 'proof-variable.ttf'), 'proof-variable.woff2', 'woff2')
     save(named(static(src, 700), 'Inter Tight', 'Bold', 700), 'proof-same-name.ttf')
     plain = named(static(src, 600, MORE, features=()), 'Proof Plain', 'SemiBold', 600)
     for t in ('GPOS', 'GSUB', 'GDEF'):

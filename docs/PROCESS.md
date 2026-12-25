@@ -689,3 +689,33 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 - One chat, one fresh agent, which tried to break the work before the first commit: 14 faults proved, 4 suspected, about 15 minutes. All 14 repaired in the chat; the agent did not read the repairs. Its own scripts were run again on the repaired app for the hostile files, the wide fonts, the two tabs, the storage, the slow phone and the export.
 - Went wrong: two tables of the Brotli decoder were written from memory and were wrong; found by its first test. Three planted faults were not found on the first run, and one was found for a wrong reason (its case was red without the fault). The guard at the end of a turn stopped the chat one time, because the changelog had no line yet.
 - Checks and rulings: the changelog row of the same date. Usage: not visible.
+
+### 25 Dec 2026 · Restructure run, step RSTR-6 (the first nightly runs, item 006; no product row)
+
+The limit is 300 minutes (18000 s) for a part and for the unit tests. Seconds of each job, from start to end, so with 90 to 170 s of installation; read from GitHub. Both runs are green in every job; no red part, so no new row from them.
+
+| Job | 23 Dec, run 51311885907 (bb9ec0c) | 24 Dec, run 51568995695 (652497f) | Share of the limit, the longer one |
+|---|---|---|---|
+| types and every unit test | 4178 | 3143 | 23 % |
+| e2 | 2028 | 1586 | 11 % |
+| e4 | 1693 | 1684 | 9 % |
+| e1 | 1052 | 1388 | 8 % |
+| e3 | 1045 | 1075 | 6 % |
+| app | 694 | 932 | 5 % |
+| export | 368 | 361 | 2 % |
+| fonts | 362 | 367 | 2 % |
+| moods | 336 | 280 | 2 % |
+| track | 269 | 348 | 2 % |
+| logo | 265 | 224 | 1 % |
+| strips | 250 | 214 | 1 % |
+| e5 | 235 | 230 | 1 % |
+| tiles | 221 | 266 | 1 % |
+| bench | 173 | 122 | 1 % |
+| japanese | 164 | 236 | 1 % |
+| library | 161 | 149 | 1 % |
+| bauhaus | 159 | 170 | 1 % |
+| the whole run | 70 min 15 s | 52 min 54 s | |
+
+- The longest job uses less than a quarter of its limit, and GitHub's own end of a job (6 hours) is further away. No limit has to change.
+- The other points of item 006: (2) what only the nightly sees goes to the issue `Full run failed`, as written in `docs/RUN.md`; no run has opened it. (3) and (4) are rules on purpose and stay. (5) `app` is shared out over four copies since RSTR-5.
+- Neither run has the code of 25 Dec in it.
