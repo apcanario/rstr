@@ -8,7 +8,7 @@
  * photo, or nothing. A bar runs from one edge of the page to the other, or stops at a bar that crosses it.
  */
 import type { Form } from '../../../data/palettes/types';
-import { contrast, mixHex, type Mix } from '../../colour';
+import { contrast, mixHex, parseHex, type Mix } from '../../colour';
 import { allowedOf } from '../../elements';
 import { STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from '../../formats';
 import type { Rect } from '../../geom';
@@ -27,13 +27,19 @@ export { DS_BAR, DS_COLOURS, DS_GRAPHICS, DS_LAYOUTS, type DsLayout } from './de
 export const DS_STRIP = 80;
 /** The least size of any text (spec 8.14, 9.2), px at 1080. */
 export const DS_MIN = 22;
-/** The size a lead title's need is read at, px at 1080: the type part sets it larger where its field allows. */
-export const DS_TITLE_NEED = 74;
+/** The sizes a lead title's need is read at, px at 1080, the first that some field holds: the type part sets it larger where its field allows. */
+export const DS_TITLE_NEED = [74, 60, 48, 36, 26];
+/** What a graphic colours of its field, about: it counts with the colour fields in the shares of 8.14. */
+const INKED = { graphic: 0.5, planes: 0.25, panel: 0.35 };
 /** The shares of 8.14: the largest colour field, all colour fields, the least ground; and the most grey fields. */
 export const DS_SHARE = { field: 0.2, colour: 0.35, ground: 0.4, grey: 2 };
 /** The ink in the grey field (spec 8.14: ground mixed with ink, 78 to 22). */
 export const DS_GREY = 0.22;
-export const greyOf = (P: Form): { hex: string; mix: Mix } => ({ hex: mixHex(P.ground, P.ink, DS_GREY), mix: { a: P.ground, b: P.ink, k: DS_GREY } });
+/** The grey of a form. A palette of the library whose ink only just reads on its ground takes a lighter one, so text reads on it with no plate. */
+export function greyOf(P: Form): { hex: string; mix: Mix } {
+  const k = [DS_GREY, 0.14, 0.08, 0.04, 0.02].find((v) => contrast(P.ink, mixHex(P.ground, P.ink, v)) >= 4.5) ?? 0;
+  return { hex: mixHex(P.ground, P.ink, k), mix: { a: P.ground, b: P.ink, k } };
+}
 
 /** `tint`: the grey field, ground mixed with ink. */
 export type FieldKind = 'ground' | 'tint' | 'colour';
@@ -83,10 +89,10 @@ function cut(L: Lattice, c: Cell, down: boolean, at: number, min: number, on: ()
   return true;
 }
 
-/** Whether the bars are their own mirror image, left to right or top to bottom (spec 8.14), to 2% of the page: such a lattice is drawn again. */
+/** Whether the bars are their own mirror image, left to right or top to bottom (spec 8.14), to 4.5% of the page, which is what the eye takes for even: such a lattice is drawn again. */
 export function mirrored(rs: readonly Rect[], G: Rect): boolean {
   if (!rs.length) return false;
-  const tol = 0.02 * Math.min(G.w, G.h), near = (a: Rect, b: Rect) => Math.abs(a.x - b.x) < tol && Math.abs(a.y - b.y) < tol && Math.abs(a.w - b.w) < tol && Math.abs(a.h - b.h) < tol;
+  const tol = 0.045 * Math.min(G.w, G.h), near = (a: Rect, b: Rect) => Math.abs(a.x - b.x) < tol && Math.abs(a.y - b.y) < tol && Math.abs(a.w - b.w) < tol && Math.abs(a.h - b.h) < tol;
   const flip = [(r: Rect): Rect => ({ ...r, x: 2 * G.x + G.w - r.x - r.w }), (r: Rect): Rect => ({ ...r, y: 2 * G.y + G.h - r.y - r.h })];
   return flip.some((f) => rs.every((r) => rs.some((q) => near(f(r), q))));
 }
@@ -162,8 +168,9 @@ function first(layout: DsLayout, G: Rect, b: number, W: number, r: Rng): Lattice
       return L;
     }
     case 'frame': {
-      const px = [G.w, G.w, G.h, G.h].map((s) => s * span(r, 0.08, 0.2));
-      if (px.some((p, i) => p < min || px.some((q, j) => j > i && Math.abs(p - q) < 0.022 * W))) return null;
+      // of two opposite margins one is plainly the larger, or the page reads as a window
+      const px = [G.w, G.h].flatMap((s) => { const a = span(r, 0.075, 0.13) * s, z = Math.min(0.26 * s, Math.max(1.6 * a, a + 0.05 * s) * span(r, 1, 1.35)); return r() < 0.5 ? [a, z] : [z, a]; });
+      if (px.some((p, i) => p < min || px.some((q, j) => j > i && Math.abs(p - q) < 0.022 * W)) || [0, 2].some((i) => Math.abs(px[i] - px[i + 1]) < 0.05 * (i ? G.h : G.w))) return null;
       if (!cut(L, L.cells[0], true, G.x + px[0], min - 1, all) || !cut(L, at(G.x + G.w - 1, G.y), true, G.x + G.w - px[1] - b, min - 1, all)
         || !cut(L, L.cells[0], false, G.y + px[2], min - 1, all) || !cut(L, at(G.x, G.y + G.h - 1), false, G.y + G.h - px[3] - b, min - 1, all)) return null;
       big().tag = 'main';
@@ -221,7 +228,7 @@ export const upperOf = (s: string) => s.toLocaleUpperCase('en').trim();
 /** The depth a title takes at `px`: four lines at most, or null. */
 const titleDepth = (L: TextLayer, px: number, w: number, most = 4): number | null => { const n = lines(M_TITLE, upperOf(stringOf(L)), px, w); return n === null || n > most ? null : n * px * 1.02; };
 /** The depth of any other layer at the text size `t` (a further headline and a subhead at `sub`), or null where a word is too wide. */
-function depth(L: TextLayer, w: number, t: number, sub: number): number | null {
+function depth(L: TextLayer, w: number, t: number, sub: number, wideSub = false): number | null {
   if (L.level === 'headline') return titleDepth(L, sub, w, 6);
   if (L.level === 'data') {
     const ps = pairsOf(L), wide = (s: string) => inkW(M_TEXT(s, STUB, t));
@@ -229,7 +236,10 @@ function depth(L: TextLayer, w: number, t: number, sub: number): number | null {
     const key = Math.max(...ps.map((p) => wide(p.k)));
     return ps.length * t * 1.9 + (ps.some((p) => p.k && p.v && key + t + wide(p.v) > w) ? ps.length * t * 1.25 : 0);
   }
-  const px = L.level === 'subhead' ? sub : t, n = lines(M_TEXT, stringOf(L).trim(), px, w);
+  const px = L.level === 'subhead' ? sub : t, s = stringOf(L).trim();
+  // a subhead with one word to a line reads as a list: it has room for ten letters, or for all that it says
+  if (wideSub && L.level === 'subhead' && w < 10 * EM.text * px && w < inkW(M_TEXT(s, STUB, px))) return null;
+  const n = lines(M_TEXT, s, px, w);
   return n === null ? null : n * px * 1.28;
 }
 /** The gap between two layers in one field, in text sizes. */
@@ -283,10 +293,11 @@ function make(spec: Spec, W: number, H: number, k: number): DsPlan {
   const start = picked ?? list[Math.floor(u * list.length)], bar = Math.round(((barOf(spec) ?? DS_BAR.roll[Math.floor(ub * DS_BAR.roll.length)]) * W) / 1080);
   const text = Math.round(W * (0.024 + 0.006 * ut)), set = { bar, text, sub: Math.round(text * (1.4 + 0.6 * us)), lead: 0.94 + 0.08 * ue, n: coloursOf(spec) ?? (un < 0.12 ? 1 : un < 0.5 ? 2 : un < 0.85 ? 3 : 4) };
   const run = (l: DsLayout): { p: DsPlan; w: number } | null => {
-    let best: { p: DsPlan; w: number } | null = null;
-    for (let a = 0; a < ATTEMPTS && !(best && best.w === 0); a++) {
+    let best: { p: DsPlan; w: number } | null = null, last = 0;
+    // where the best has not become better for a while, more attempts seldom help
+    for (let a = 0; a < ATTEMPTS && !(best && (best.w === 0 || a - last > 24)); a++) {
       const got = attempt(spec, W, H, l, set, a, rng(mix(mix(spec.seeds.layout, 0xde30 + Math.max(-1, k) * 131), a * 17 + DS_LAYOUTS.indexOf(l))), !!motif, can.length);
-      if (got && (!best || got.w < best.w)) best = got;
+      if (got && (!best || got.w < best.w)) { best = got; last = a; }
     }
     return best;
   };
@@ -321,18 +332,25 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
   // the title: in the field its layout names, else the largest that holds it; sometimes a tall one, a quarter turn; in `cross`
   // and `counter` sometimes a colour field
   const colourAt = (f: DsField) => area(f.r) <= DS_SHARE.field * page;
+  let need = DS_TITLE_NEED[0] * k;
   if (title) {
-    const px = DS_TITLE_NEED * k, across = (f: DsField, s = px) => { const I = inner(f), d = titleDepth(title, s, I.w); return d !== null && d <= I.h; };
+    let px = need;
+    const across = (f: DsField, s = px) => { const I = inner(f), d = titleDepth(title, s, I.w); return d !== null && d <= I.h; };
     const up = (f: DsField) => { const I = inner(f), d = titleDepth(title, px, I.h); return f.r.h > 2 * f.r.w && d !== null && d <= I.w; };
-    const by = free().sort((p, q) => area(inner(q)) - area(inner(p))), uTall = r(), uCol = r(), uUp = r();
+    const by = free().sort((p, q) => area(inner(q)) - area(inner(p)));
+    // a long word: the first smaller size that a field holds; the larger that size, the better the lattice
+    const step = DS_TITLE_NEED.findIndex((s) => { px = s * k; return by.some((f) => across(f) || up(f)); });
+    if (step > 0) w += 20 * step;
+    need = px;
+    const uTall = r(), uCol = r(), uUp = r();
     const tall = (layout === 'lattice' || layout === 'cross' || layout === 'counter') && uTall < 0.3 ? by.find(up) : undefined;
-    const col = !tall && (layout === 'cross' || layout === 'counter') && uCol < 0.3 ? by.find((f) => colourAt(f) && across(f)) : undefined;
+    const col = !tall && (layout === 'cross' || layout === 'counter') && uCol < 0.3 ? by.find((f) => colourAt(f) && across(f, 0.085 * W)) : undefined;
     const main = fields[tag.indexOf('main')], f = tall ?? col ?? (main && main.hold === 'none' && (across(main) || up(main)) ? main : by.find((x) => across(x) || up(x))) ?? by[0];
     if (!f) return null;
     f.hold = 'text'; f.lead = true; f.lids.push(title.id);
     if (col === f) f.kind = 'colour';
     if (tall === f || (up(f) && (!across(f) || uUp < 0.3))) f.up = true;
-    if (!across(f) && !up(f)) miss(title, true);
+    if (step < 0) miss(title, true);
   }
   // the photo: a large field that is not a sliver
   if (photo) {
@@ -341,14 +359,16 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
     f.hold = 'photo'; if (area(f.r) < 0.05 * page) w += 5;
   }
   // the other layers, in list order, a few to a field: under the title, or in a field of their own
-  const lead = fields.find((f) => f.lead), stack = (ls: TextLayer[], x: number) => { let h = 0; for (const [i, l] of ls.entries()) { const d = depth(l, x, set.text, set.sub); if (d === null) return null; h += d + (i ? DS_GAP * set.text : 0); } return h; };
+  let strict = true;
+  const lead = fields.find((f) => f.lead), stack = (ls: TextLayer[], x: number) => { let h = 0; for (const [i, l] of ls.entries()) { const d = depth(l, x, set.text, set.sub, strict); if (d === null) return null; h += d + (i ? DS_GAP * set.text : 0); } return h; };
   const under = lead && !lead.up && lead.kind !== 'colour' ? lead : undefined, used = new Map<DsField, TextLayer[]>();
   const holds = (f: DsField, ls: TextLayer[]) => {
     const I = inner(f), got = used.get(f) ?? [], h = stack([...got, ...ls], I.w);
     if (h === null) return false;
     if (f !== under) return h <= I.h * 0.96;
     // the title keeps room to be the largest thing on the page
-    const d = Math.min(...[1.7, 1.35].map((s) => titleDepth(title!, DS_TITLE_NEED * k * s, I.w) ?? Infinity), titleDepth(title!, DS_TITLE_NEED * k, I.w)! * 1.6);
+    const d0 = titleDepth(title!, need, I.w); if (d0 === null) return false;
+    const d = Math.min(...[1.7, 1.35].map((s) => titleDepth(title!, need * s, I.w) ?? Infinity), d0 * 1.6);
     return h + d + 1.6 * set.text <= I.h;
   };
   const put = (f: DsField, ls: TextLayer[]) => { used.set(f, [...(used.get(f) ?? []), ...ls]); f.hold = 'text'; const got = [...f.lids, ...ls.map((l) => l.id)]; f.lids = layers.filter((l) => got.includes(l.id)).sort((p, q) => Number(q === title && !!f.lead) - Number(p === title && !!f.lead)).map((l) => l.id); };
@@ -362,6 +382,9 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
     return !!f;
   };
   for (const ls of parts.sort((p, q) => (stack(q, 0.4 * W) ?? 9e9) - (stack(p, 0.4 * W) ?? 9e9))) {
+    strict = true;
+    if (place(ls)) continue;
+    strict = false;
     if (place(ls)) continue;
     for (const l of ls) if (!place([l])) {
       const g = [...used.keys()].find((f) => f !== under && holds(f, [l]));
@@ -381,32 +404,48 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
   const zone = (f: DsField) => story && (f.r.y + f.r.h <= STORY_TEXT_TOP || f.r.y >= STORY_TEXT_BOTTOM), tagOf = (f: DsField) => tag[fields.indexOf(f)];
   const score = (f: DsField) => (zone(f) ? 1.2 : 0) + (tagOf(f) === 'corner' || tagOf(f) === 'narrow' ? 1.5 : 0) + 0.25 * Math.min(2, edge(f)) + r();
   const colour = fields.filter((f) => f.kind === 'colour'), sum = () => colour.reduce((s, f) => s + area(f.r), 0);
+  // what the graphics colour counts too: the planes and the panel are known now, the others are held to what is left
+  const inked = () => fields.reduce((s, f) => s + (f.hold === 'planes' ? INKED.planes : f.hold === 'panel' ? INKED.panel : f.hold === 'graphic' ? INKED.graphic : 0) * area(f.r), 0);
   const den = page - fields.filter((f) => f.hold === 'photo').reduce((s, f) => s + area(f.r), 0);
   // a title's colour field was taken before the photo had its field
   if (sum() > DS_SHARE.field * den) return null;
   for (const f of free().map((x) => ({ f: x, s: score(x) })).sort((p, q) => q.s - p.s).map((x) => x.f)) {
     if (colour.length >= n) break;
-    if (area(f.r) > DS_SHARE.field * den || sum() + area(f.r) > DS_SHARE.colour * den) continue;
+    if (area(f.r) > DS_SHARE.field * den || sum() + inked() + area(f.r) > DS_SHARE.colour * den) continue;
     f.kind = 'colour'; colour.push(f);
     if (!colourings(colour.map((x) => x.r), open ? [] : L.bars).length) { f.kind = 'ground'; colour.pop(); }
   }
   if (!colour.length) return null;
   if (colour.length < n) w += coloursOf(spec) === null ? 0 : 0.5;
   // a colour rectangle of `open` stands free: smaller than its box, on one of its corners
-  if (open) for (const f of colour) { const s = span(r, 0.45, 1), t = span(r, 0.45, 1), x = r() < 0.5, y = r() < 0.5, q = f.r; const wq = Math.round(q.w * s), hq = Math.round(q.h * t); f.r = { x: x ? q.x : q.x + q.w - wq, y: y ? q.y : q.y + q.h - hq, w: wq, h: hq }; }
+  // and off the page's edge, as the boxes of the planes do: every piece of this page stands alone
+  if (open) for (const f of fields) if (f.kind === 'colour' || f.hold === 'planes') {
+    const x0 = Math.max(f.r.x, G.x + pad), y0 = Math.max(f.r.y, G.y + pad), q = { x: x0, y: y0, w: Math.min(f.r.x + f.r.w, G.x + G.w - pad) - x0, h: Math.min(f.r.y + f.r.h, G.y + G.h - pad) - y0 };
+    if (f.hold === 'planes') { f.r = q; continue; }
+    const wq = Math.round(Math.min(q.w * span(r, 0.5, 1), 0.36 * W)), hq = Math.round(Math.min(q.h * span(r, 0.5, 1), 0.36 * W)), x = r() < 0.5, y = r() < 0.5;
+    f.r = { x: x ? q.x : q.x + q.w - wq, y: y ? q.y : q.y + q.h - hq, w: wq, h: hq };
+  }
 
   // the graphics: fields with room for one, the larger first, but none over a fifth of the page: the white leads there too
   const gs = free().filter((f) => area(f.r) <= DS_SHARE.field * page && Math.min(f.r.w, f.r.h) - 2 * pad >= 0.1 * W && Math.max(f.r.w, f.r.h) < 4.5 * Math.min(f.r.w, f.r.h)).map((f) => ({ f, s: area(f.r) / page + 0.3 * r() })).sort((p, q) => q.s - p.s).slice(0, nGraph);
   if (motif && !open && layout !== 'counter' && !gs.length) return null;
-  for (const { f } of gs) f.hold = 'graphic';
+  for (const { f } of gs) { f.hold = 'graphic'; if (sum() + inked() > DS_SHARE.colour * den && !(motif && f === gs[0].f)) f.hold = 'none'; }
 
   // the grey fields, among those with nothing, with text or with a graphic, while enough of the page stays ground
   const lattice = open ? 0 : area(G) - L.cells.reduce((s, c) => s + area(c.r), 0);
-  const ground = () => (den - lattice - fields.reduce((s, f) => s + (f.kind === 'ground' || f.hold === 'photo' ? 0 : area(f.r)), 0)) / den;
-  if (!open) for (const f of shuffle(r, fields.filter((x) => x.kind === 'ground' && ['none', 'text', 'graphic'].includes(x.hold) && !(x.lead && r() < 0.8))).sort((p, q) => Number(zone(q) && q.hold === 'none') - Number(zone(p) && p.hold === 'none')).slice(0, nGrey)) { f.kind = 'tint'; if (ground() < DS_SHARE.ground + 0.02) f.kind = 'ground'; }
+  const ground = () => (den - lattice - fields.reduce((s, f) => s + (f.kind === 'ground' || f.hold === 'photo' ? 0 : area(f.r)), 0) - inked()) / den;
+  // (three of the style's palettes have a grey for an accent: where the bars leave a colour field no other accent, it is one of the two)
+  const forced = Math.min(...colourings(colour.map((x) => x.r), open ? [] : L.bars).map((c) => Math.min(...[0, 1, 2].map((v) => c.filter((x) => x === v).length))));
+  if (!open) for (const f of shuffle(r, fields.filter((x) => x.kind === 'ground' && ['none', 'text', 'graphic'].includes(x.hold) && !(x.lead && r() < 0.8))).sort((p, q) => Number(zone(q) && q.hold === 'none') - Number(zone(p) && p.hold === 'none')).slice(0, Math.min(nGrey, DS_SHARE.grey - forced))) { f.kind = 'tint'; if (ground() < DS_SHARE.ground + 0.02) f.kind = 'ground'; }
   if (ground() < DS_SHARE.ground) return null;
   // white leads, but an empty field of a third of the page beside a small title reads as a hole
   if (!open && fields.some((f) => f.kind === 'ground' && f.hold === 'none' && area(f.r) > 0.28 * page)) w += 0.3;
+  // so does the white under some small lines, or under the text in the title's field
+  if (!open) for (const [f, ls] of used) if (f !== lead && (inner(f).h - (stack(ls, inner(f).w) ?? 0)) * f.r.w > 0.2 * page) w += 0.25;
+  if (lead && !lead.up && lead.kind !== 'colour') {
+    const I = inner(lead), widest = Math.max(...upperOf(stringOf(title!)).split(/\s+/).map((s) => inkW(M_TITLE(s, STUB, 100)))), px = Math.min((I.w / widest) * 100, I.h), used0 = (titleDepth(title!, px * 0.98, I.w) ?? 0) + (stack(used.get(lead) ?? [], I.w) ?? 0);
+    if ((I.h - used0) * lead.r.w > 0.24 * page) w += 0.2;
+  }
   // `open` has no lattice, so its boxes are what must not mirror; its empty boxes are the page, not fields
   const kept = open ? fields.filter((f) => f.hold !== 'none' || f.kind !== 'ground') : fields;
   if (open && mirrored(kept.map((f) => f.r), G)) return null;
@@ -423,19 +462,58 @@ export function colourings(rs: readonly Rect[], bars: readonly DsBar[]): number[
   for (let i = 0; i < rs.length; i++) out = out.flatMap((c) => [0, 1, 2].filter((v) => next[i].every((j) => c[j] !== v)).map((v) => [...c, v]));
   return out;
 }
-/** Which accent each field takes (-1: none), from the colour seed and the plan only: both modes and every palette give a field the same role. */
-export function accentsOf(p: DsPlan, colourSeed: number): number[] {
-  const at = p.fields.map((f, i) => (f.kind === 'colour' ? i : -1)).filter((i) => i >= 0), all = colourings(at.map((i) => p.fields[i].r), p.bars);
-  // where the bars allow it, one accent does not take every field
-  const mixed = all.filter((c) => new Set(c).size >= Math.min(2, c.length)), pool = mixed.length ? mixed : all, got = pool[Math.floor(rng(mix(colourSeed, 0xde90))() * pool.length)] ?? [];
+/** One of the style's three accents in a form: its colour, and the recipe where it is mixed (spec 5: an edit mixes it again). */
+export interface Accent { hex: string; mix?: Mix; }
+/** How far two colours are apart, 0 to 255: under `APART` one is taken for the other in a flat field. */
+const apart = (a: string, b: string) => { const p = parseHex(a), q = parseHex(b); return Math.max(...p.map((v, i) => Math.abs(v - q[i]))); }, APART = 40;
+export const isGrey = (hex: string) => { const p = parseHex(hex); return Math.max(...p) - Math.min(...p) < 20; };
+const accentMemo = new WeakMap<Form, Accent[]>();
+/**
+ * The three accents of a form: its own, where each is a colour apart from the others, the page and the bars. A palette of the
+ * library can have fewer (5.1): the places left take greys mixed from ground and ink, as three of the style's own palettes
+ * have a grey in a role, so two fields on one bar never have one colour and no field is lost in the bars.
+ */
+export function accentsIn(P: Form): Accent[] {
+  let out = accentMemo.get(P);
+  if (out) return out;
+  out = [];
+  const free = (c: string) => apart(c, P.ground) >= APART && apart(c, P.ink) >= APART && out!.every((x) => apart(x.hex, c) >= APART);
+  for (const c of [P.accent, P.accent2, P.accent3]) if (c && free(c)) out.push({ hex: c });
+  // the grey that is farthest from all that is there, each time
+  while (out.length < 3) {
+    const all = [P.ground, P.ink, ...out.map((x) => x.hex)], far = (k: number) => Math.min(...all.map((c) => apart(c, mixHex(P.ground, P.ink, k))));
+    const k = Array.from({ length: 13 }, (_, i) => 0.2 + 0.05 * i).reduce((a, b) => (far(b) > far(a) + 1e-9 ? b : a));
+    out.push({ hex: mixHex(P.ground, P.ink, k), mix: { a: P.ground, b: P.ink, k } });
+  }
+  accentMemo.set(P, out);
+  return out;
+}
+
+/**
+ * Which accent each field takes (-1: none), from the colour seed, the plan and the palette. Of the ways that the bars allow,
+ * those where a title on a colour reads with no plate, then those with at most two grey fields in all and a colour that is no
+ * grey, then those with more than one accent.
+ */
+export function accentsOf(p: DsPlan, P: Form, colourSeed: number): number[] {
+  const at = p.fields.map((f, i) => (f.kind === 'colour' ? i : -1)).filter((i) => i >= 0), A = accentsIn(P), grey = A.map((a) => isGrey(a.hex)), tints = p.fields.filter((f) => f.kind === 'tint').length, lead = at.findIndex((i) => p.fields[i].lead);
+  let pool = colourings(at.map((i) => p.fields[i].r), p.bars);
+  const keep = (ok: (c: number[]) => boolean) => { const l = pool.filter(ok); if (l.length) pool = l; };
+  if (lead >= 0) keep((c) => reads(A[c[lead]].hex, P));
+  keep((c) => c.some((v) => !grey[v]));
+  keep((c) => c.filter((v) => grey[v]).length + tints <= DS_SHARE.grey);
+  keep((c) => new Set(c).size >= Math.min(2, c.length));
+  const got = pool[Math.floor(rng(mix(colourSeed, 0xde90))() * pool.length)] ?? [];
   return p.fields.map((_, i) => (at.includes(i) ? got[at.indexOf(i)] ?? 0 : -1));
 }
-export const accentHex = (P: Form, i: number): string => [P.accent, P.accent2 ?? P.accent, P.accent3 ?? P.accent2 ?? P.accent][i] ?? P.accent;
+/** A large title reads on this colour in ink or in the ground (spec 5: 3:1). */
+const reads = (hex: string, P: Form) => Math.max(contrast(P.ink, hex), contrast(P.ground, hex)) >= 3;
 /** What each field is filled with in this form, and the colour a text takes on it: the first of ink and ground that meets the contrast rule at that size (spec 8, "Text on a colour"). */
 export function fieldFills(p: DsPlan, P: Form, colourSeed: number): { fill: string; mixed?: Mix; accent: number; ink: (need: number) => string }[] {
-  const acc = accentsOf(p, colourSeed), grey = greyOf(P);
+  const acc = accentsOf(p, P, colourSeed), A = accentsIn(P), grey = greyOf(P), ku = [0.32, 0.24, 0.16].find((k) => reads(mixHex(P.ground, P.ink, k), P)) ?? 0.1, under: Accent = { hex: mixHex(P.ground, P.ink, ku), mix: { a: P.ground, b: P.ink, k: ku } };
   return p.fields.map((f, i) => {
-    const fill = f.kind === 'colour' ? accentHex(P, acc[i]) : f.kind === 'tint' ? grey.hex : P.ground;
-    return { fill, accent: acc[i], ...(f.kind === 'tint' ? { mixed: grey.mix } : {}), ink: (need) => (contrast(P.ink, fill) >= need ? P.ink : contrast(P.ground, fill) >= need ? P.ground : contrast(P.ink, fill) >= contrast(P.ground, fill) ? P.ink : P.ground) };
+    // (no accent of the palette takes a title: a light grey does)
+    const own = f.kind === 'colour' ? (f.lead && !reads(A[acc[i]].hex, P) ? under : A[acc[i]]) : f.kind === 'tint' ? { hex: grey.hex, mix: grey.mix } : { hex: P.ground };
+    const fill = own.hex;
+    return { fill, accent: acc[i], ...(own.mix ? { mixed: own.mix } : {}), ink: (need) => (contrast(P.ink, fill) >= need ? P.ink : contrast(P.ground, fill) >= need ? P.ground : contrast(P.ink, fill) >= contrast(P.ground, fill) ? P.ink : P.ground) };
   });
 }

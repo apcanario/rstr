@@ -9,10 +9,10 @@ import { mix, rng } from './rng';
 import type { GraphicItem, Item, RectItem, Scene, SceneField, TextItem } from './scene';
 import { coverOf } from './cover';
 import { contains, overlaps, rectQuad, type Quad, type Rect } from './geom';
-import { contrast } from './colour';
+import { contrast, parseHex } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
-import { DS_GRAPHICS, mirrored, shareBar } from './parts/shared/destijl';
+import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
 import { photoIdsOf, photoOf } from './photo';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
@@ -970,8 +970,17 @@ export function fieldFailures(s: Spec, sc: Scene): string[] {
   const lines = bars.map((b) => ({ r: b.r, down: b.r.h > b.r.w }));
   for (const [i, a] of fs.entries()) for (const b of fs.slice(i + 1)) {
     if (overlaps(rectQuad(a.r), rectQuad(b.r))) out.push('two fields overlap');
-    if (a.accent >= 0 && a.accent === b.accent && shareBar(a.r, b.r, lines)) out.push('two fields on one bar have one accent');
+    if (a.kind === 'colour' && b.kind === 'colour' && a.fill.toLowerCase() === b.fill.toLowerCase() && shareBar(a.r, b.r, lines)) out.push('two fields on one bar have one accent');
   }
+  // what is drawn is what the fields say: one rectangle for each that is not ground, in its colour, which is not the page's nor the bars'
+  const P = choosePalette(s), grey = accentsIn(P).filter((a) => isGrey(a.hex)).length, tint = greyOf(P).hex, rects = own.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'field'), solid = fs.filter((f) => f.kind !== 'ground');
+  if (rects.length !== solid.length || solid.some((f) => !rects.some((q) => q.fill === f.fill && [q.r.x - f.r.x, q.r.y - f.r.y, q.r.w - f.r.w, q.r.h - f.r.h].every((d) => Math.abs(d) < 0.5)))) out.push('a field is not drawn as it is');
+  if (fs.some((f) => f.kind === 'tint' && f.fill !== tint)) out.push('a grey field is not the grey of the palette');
+  const near = (a: string, b: string) => Math.max(...parseHex(a).map((v, i) => Math.abs(v - parseHex(b)[i]))) < 18;
+  if (colour.some((f) => near(f.fill, sc.ground) || near(f.fill, P.ink))) out.push('a colour field in the colour of the page or of the bars');
+  // (a palette of the library can have two greys or three for its accents)
+  if (grey < 2 && fs.filter((f) => f.kind !== 'ground' && isGrey(f.fill)).length > 2) out.push('more than two fields are grey');
+  if (grey < 3 && colour.length && colour.every((f) => isGrey(f.fill) && !f.lead)) out.push('no field has a colour');
   // what is drawn lies in one field, and a field holds one thing
   const held = new Map<SceneField, string>();
   for (const it of own) {

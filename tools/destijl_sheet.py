@@ -1,11 +1,12 @@
 """De Stijl's contact sheets (spec 8.14, row R34), called by tools/sheet.py; also runnable alone on a built app:
 
-    python3 tools/destijl_sheet.py [--out DIR] [name ...]     names: light dark palettes pairings text variety layouts
+    python3 tools/destijl_sheet.py [--out DIR] [name ...]     names: light dark palettes pairings text variety layouts look
 
 writes sheet-destijl-light.jpg and sheet-destijl-dark.jpg (12 designs across the formats per mode), palettes-destijl.jpg
 (every palette, light above dark, with its colours as swatches), pairings-destijl.jpg, text-destijl.jpg (1, 3 and 8 title
 words in each format; 1 to 8 layers), variety-destijl.jpg (24 shuffles at 3:4) and layouts-destijl.jpg (each layout in
-three formats). No reference image exists: whether it reads as De Stijl, and not as Tiles with lines, is Pedro's call (H16).
+three formats). `look`, by name alone, writes the sheet that Pedro judges on the phone: docs/reviews/R34-destijl.jpg, 12
+seeds in a row (the first row of twelve that holds all eight layouts as posters; nothing else was chosen), each as a poster (3:4) and as a phone screen (9:16). No reference image exists: whether it reads as De Stijl, and not as Tiles with lines, is Pedro's call (H16).
 """
 import os
 import sys
@@ -43,6 +44,26 @@ def destijl_sheets(pg, out, only=None):
             specs = [make(pg, 'const [f, n, l] = a; x.format = f; x.pick.layout = l;' + seeds(500 + 90 * i), [f, n, l]) for n, l in enumerate(LAYOUTS)]
             rows.append([(img(pg, s), label(pg, s)) for s in specs])
         save('layouts-destijl', rows, h=460, wrap=True)
+    if only and 'look' in only:
+        from PIL import Image, ImageDraw, ImageFont
+        from common import ROOT
+        font = ImageFont.load_default(34)
+        h, gap, band = 620, 20, 52
+        w = [round(h * 3 / 4), round(h * 9 / 16)]
+        sh = Image.new('RGB', (gap + 2 * (sum(w) + gap // 2 + 2 * gap), gap + 6 * (h + band + gap)), (34, 34, 38))
+        d = ImageDraw.Draw(sh)
+        frames = lambda b: {pg.evaluate('(s) => window.__rstr.scene(s).frame', make(pg, 'const [n] = a; x.format = "3:4";' + seeds(b), [n])) for n in range(12)}
+        base = next(b for b in range(12000, 400000, 1000) if len(frames(b)) == 8)
+        print('seeds from', base)
+        for n in range(12):
+            x, y = gap + (n % 2) * (sum(w) + gap // 2 + 2 * gap), gap + (n // 2) * (h + band + gap)
+            for k, f in enumerate(['3:4', '9:16']):
+                s = make(pg, 'const [f, n] = a; x.format = f; x.mode = n % 4 === 3 ? "dark" : "light";' + seeds(base), [f, n])
+                sh.paste(img(pg, s).resize((w[k], h), Image.LANCZOS), (x + k * (w[0] + gap // 2), y + band))
+                d.text((x + k * (w[0] + gap // 2), y + 6), f'{n + 1}  {label(pg, s).split(" ")[0]}' if not k else label(pg, s).split(' ')[0], font=font, fill=(235, 235, 235))
+        at = os.path.join(ROOT, 'docs/reviews/R34-destijl.jpg')
+        sh.save(at, quality=86)
+        print('wrote', at, sh.size)
     if on('palettes'):
         rows = []
         for mode in ['light', 'dark']:

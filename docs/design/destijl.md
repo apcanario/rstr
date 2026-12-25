@@ -68,6 +68,8 @@ Starting values for the light forms; the chat's own, from the words "red, yellow
 | `destijl-blue-yellow` | Blue and yellow | `#F4F2EC` | `#111111` | `#1C3F94` | `#F4C80F` | `#8F9092` |
 | `destijl-red-blue` | Red and blue | `#F4F2EC` | `#111111` | `#D5281E` | `#8F9092` | `#1C3F94` |
 
+The dark forms are R34's (`src/data/palettes/destijl.ts`): the paper becomes a near black, the ink the paper, so the bars are light; the blues are lifted, and the grey in a role is darker, so it keeps apart from the light ink. The light values are as above, none moved.
+
 ## 6. Left open, for Pedro after the first sheets (H16)
 
 - Whether it reads as De Stijl or as Tiles with lines.

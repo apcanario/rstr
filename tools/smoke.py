@@ -1435,6 +1435,21 @@ with served() as url, browser() as b:
             print(f'destijl {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
             if not variety_ok(v):
                 fail(f'destijl {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
+        # read on pixels: the photo changes nothing outside its field; colour and ground as drawn, the graphics counted with
+        # the fields (the text's ink takes some of the ground, so its floor is 3 points lower than the fields' own)
+        n = 0
+        for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['destijl'], 'n': few(4, 1), 'variants': 'cycle', **ph(None)}):
+            r = pg.evaluate('(s) => window.__rstr.tilePhotoLeak(s)', spec)
+            n += r['photos']
+            if r['photos'] != 1 or r['outside'] or r['inside'] < 2000:
+                fail(f'destijl photo on pixels: {r}', spec)
+        most, least = 0, 1
+        for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['destijl'], 'n': few(40, 4), 'variants': 'cycle', 'modes': ['light'], 'pick': {'palette': 'destijl-primary'}}):
+            r = pg.evaluate('(s) => window.__rstr.shares(s)', spec)
+            most, least = max(most, r['colour']), min(least, r['ground'])
+            if r['colour'] > 0.35 or r['ground'] < 0.37:
+                fail(f'destijl on pixels: colour on {100 * r["colour"]:.0f}%, ground on {100 * r["ground"]:.0f}% of the page', spec)
+        print(f'destijl on pixels: {n} photos inside their field; colour on {100 * most:.0f}% of a page at most, ground on {100 * least:.0f}% at least')
         # 9.3, light and dark: plain, with the photo and with the logo
         for what, o in [('', {}), ('photo', ph(None)), ('logo', {'logo': {'id': 'test-logo-svg', 'colour': None, 'place': None, 'size': 'm'}})]:
             r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['destijl'], 'n': few(max(20, N // 4), 7), 'variants': 'cycle', **o})

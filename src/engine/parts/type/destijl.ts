@@ -7,6 +7,7 @@
  * the small text shrinks first, to 22 px at 1080; what still does not fit is shortened, and its row is flagged (8.6).
  */
 import { needRatio } from '../../colour';
+import { hasJp } from '../../japanese';
 import type { Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Measure } from '../../measure';
@@ -33,7 +34,12 @@ export const destijlType: TypePart = {
     if (!plan.ds) return null;
     const ds = plan.ds;
     const { m, T, W, spec } = c, k = W / 1080, min = DS_MIN * k, fills = fieldFills(ds, c.P, spec.seeds.colour), bold = T.label ?? T.text, rules: Item[] = [], out: Item[] = [];
-    ds.fields.forEach((f, i) => {
+    // the title first: no other text is set as large as it (a long word can be small), so a subhead stays under 0.7 of it
+    const order = ds.fields.map((f, i) => ({ f, i })).sort((a, b) => Number(!!b.f.lead) - Number(!!a.f.lead));
+    // the pitch of its lines: by the height of the face's capitals, which is 0.54 em in one and 0.8 in another
+    const caps = m('H', T.display, 100).ascent / 100, jp = spec.text.some((l) => l.level === 'headline' && hasJp(stringOf(l))), pitch = Math.max((1.24 + (ds.lead - 0.94) * 0.8) * caps, jp ? 1.04 : 0);
+    let sub = ds.sub;
+    order.forEach(({ f, i }) => {
       if (f.hold !== 'text') return;
       const I = innerOf(f.r, ds.pad, c.story), ls = f.lids.map((id) => spec.text.find((l) => l.id === id)).filter((l): l is TextLayer => !!l);
       if (I.w <= 0 || I.h <= 0) return;
@@ -44,17 +50,20 @@ export const destijlType: TypePart = {
       const title = f.lead ? ls[0] : undefined, small = f.lead ? ls.slice(1) : ls, gap = DS_GAP * ds.text;
       if (title && f.up) {
         // reading upward: the line runs from the foot of the field to its head, the first line at the left
-        const b = titleFit(m, upperOf(stringOf(title)), T.display, I.h, I.w, c.cap, ds.lead, min);
-        if (b) text(title, 'line0', T.display, b.size, b.lines.map((s, j) => ({ s, x: b.metrics[j].left, y: b.asc + j * ds.lead * b.size })), { x: I.x, y: I.y + I.h, rot: -Math.PI / 2 });
+        const b = titleFit(m, upperOf(stringOf(title)), T.display, I.h, I.w, c.cap, pitch, min);
+        if (b) { text(title, 'line0', T.display, b.size, b.lines.map((s, j) => ({ s, x: b.metrics[j].left, y: b.asc + j * pitch * b.size })), { x: I.x, y: I.y + I.h, rot: -Math.PI / 2 }); capSub(b.size); }
         return;
       }
       // the small text first, as large as the design's sizes where the field holds it; the title takes what is left
       const least = title ? Math.min(I.h * 0.4, 60 * k) + 1.6 * ds.text : 0, room = I.h - least, x = I.x;
       let sets: Set[] = [];
-      for (let s = 1; ; s = Math.max(min / ds.text, s * 0.95)) {
-        sets = small.map((L) => setting(L, s));
-        if ((sets.every((q) => q.ok) && depth() <= room) || s <= min / ds.text) break;
-      }
+      const largest = () => { for (let s = 1; ; s = Math.max(min / ds.text, s * 0.95)) { sets = small.map((L) => setting(L, s)); if ((sets.every((q) => q.ok) && depth() <= room) || s <= min / ds.text) return; } };
+      largest();
+      // the title's size is known now: where it makes the subhead smaller, the small text is set again
+      const was = sub, b0 = title ? lines() : null;
+      if (b0) capSub(b0.size);
+      if (sub !== was) largest();
+      function lines() { return titleFit(m, upperOf(stringOf(title!)), T.display, I.w, I.h - (sets.length ? depth() + 1.6 * ds.text : 0), c.cap, pitch, min); }
       function depth() { return sets.reduce((h, q) => h + q.h, 0) + Math.max(0, sets.length - 1) * gap; }
       // still too much: the layers from the last are shortened to the room that the ones before them leave
       if (sets.some((q) => !q.ok) || depth() > room) {
@@ -63,17 +72,17 @@ export const destijlType: TypePart = {
       }
       let y = I.y;
       if (title) {
-        const b = titleFit(m, upperOf(stringOf(title)), T.display, I.w, I.h - (sets.length ? depth() + 1.6 * ds.text : 0), c.cap, ds.lead, min);
-        if (b) { text(title, 'line0', T.display, b.size, b.lines.map((s, j) => ({ s, x: x + b.metrics[j].left, y: y + b.asc + j * ds.lead * b.size }))); y += b.height + 1.6 * ds.text; }
+        const b = lines();
+        if (b) { text(title, 'line0', T.display, b.size, b.lines.map((s, j) => ({ s, x: x + b.metrics[j].left, y: y + b.asc + j * pitch * b.size }))); y += b.height + 1.6 * ds.text; }
       }
       for (const q of sets) { q.draw(y); y += q.h + gap; }
 
       /** A layer at the share `s` of the design's sizes; with `to`, shortened to that depth. */
       function setting(L: TextLayer, s: number, to?: number): Set {
         if (L.level === 'data') return rows(L, Math.max(min, ds.text * s), to);
-        const head = L.level === 'headline', font = head ? T.display : L.level === 'subhead' ? bold : T.text, lh = head ? ds.lead : 1.28;
-        const px = Math.max(min, (head || L.level === 'subhead' ? Math.max(ds.sub * s, 1.4 * min) : ds.text * s)), words = head ? upperOf(stringOf(L)) : stringOf(L).trim();
-        const floor = head || L.level === 'subhead' ? Math.ceil(1.4 * min) : min, size = to === undefined ? px : floor, lines = wrap(m, words, font, size, 0, I.w), mt = lines.map((l) => m(l, font, size));
+        const head = L.level === 'headline', font = head ? T.display : L.level === 'subhead' ? bold : T.text, lh = head ? pitch : 1.28;
+        const px = Math.max(min, (head || L.level === 'subhead' ? Math.max(sub * s, Math.min(sub, 1.4 * min)) : ds.text * s)), words = head ? upperOf(stringOf(L)) : stringOf(L).trim();
+        const floor = head || L.level === 'subhead' ? Math.ceil(Math.min(sub, 1.4 * min)) : min, size = to === undefined ? px : floor, lines = wrap(m, words, font, size, 0, I.w), mt = lines.map((l) => m(l, font, size));
         const h = (mt[0]?.ascent ?? 0) + (lines.length - 1) * lh * size + (mt[mt.length - 1]?.descent ?? 0), ok = mt.every((q) => inkW(q) <= I.w);
         if (to === undefined || (ok && h <= to)) return { h, ok, draw: (y) => text(L, 'line0', font, size, lines.map((l, j) => ({ s: l, x: x + mt[j].left, y: y + mt[0].ascent + j * lh * size }))) };
         const at = (z: number) => fit(m, { text: words, font, maxW: I.w, maxH: to, start: z, min: z, lh, maxLines: 99, force: true }), b = to > 0 ? at(floor) ?? at(min) : null;
@@ -101,12 +110,13 @@ export const destijlType: TypePart = {
         } };
       }
     });
+    function capSub(px: number) { sub = Math.max(min, Math.min(sub, Math.max(ds.text, 0.7 * px))); }
     return [...rules, ...out];
   },
 };
 
 /** The largest size at which a title fits a room in one to four lines; at the least size, shortened. */
 function titleFit(m: Measure, s: string, font: FontRef, w: number, h: number, cap: number, lh: number, min: number) {
-  const word = Math.max(1, ...s.split(/\s+/).map((q) => inkW(m(q, font, 100)))), start = Math.max(min, Math.min((w / word) * 100, h) * cap);
+  const word = Math.max(1, ...s.split(/\s+/).map((q) => inkW(m(q, font, 100)))), start = Math.max(min, Math.min((w / word) * 100, h / Math.max(0.3, m(s, font, 100).ascent / 100)) * cap);
   return h > 0 && s ? fit(m, { text: s, font, maxW: w, maxH: h, start, min, lh, maxLines: 4, force: true }) : null;
 }

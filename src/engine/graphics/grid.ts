@@ -15,7 +15,7 @@ export const grid: Graphic = {
     const rays = val(g, G, 'rays'), rows = val(g, G, 'rows'), curve = val(g, G, 'curve');
     // `level` (the placing part's own, De Stijl, spec 8.14): no perspective and no glow, level and upright lines inside the box
     if (g.params.level) {
-      const R = g.box, w = Math.max(2, Number(g.params.W) * 0.0032), n = Math.round(rays), m = Math.round(rows);
+      const R = g.box, w = Math.max(2, Number(g.params.line) || Number(g.params.W) * 0.0032), n = Math.round(rays), m = Math.round(rows);
       ctx.fillStyle = C.line;
       for (let i = 0; i <= n; i++) ctx.fillRect(R.x + ((R.w - w) * i) / n, R.y, w, R.h * T.rev(i * 0.05));
       for (let k = 0; k <= m; k++) ctx.fillRect(R.x, R.y + (R.h - w) * Math.pow(k / m, curve / 2), R.w * T.rev(k * 0.05), w);

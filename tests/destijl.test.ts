@@ -24,10 +24,11 @@ import { choosePalette, solve } from '../src/engine/layout';
 import { firstMap, registerLogo } from '../src/engine/logo';
 import { stubMeasure } from '../src/engine/measure';
 import { editionOf, moodLayout, paletteOffers } from '../src/engine/mood';
-import { DS_GRAPHICS, DS_LAYOUTS } from '../src/engine/parts/shared/destijl';
+import { DS_GRAPHICS, DS_LAYOUTS, greyOf } from '../src/engine/parts/shared/destijl';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { fieldFailures, runEightLayers, runFields, runIndependence, runVariety, seedSet, specs, type Opts } from '../src/engine/proof';
 import { rng } from '../src/engine/rng';
+import { inkW, wrap } from '../src/engine/text';
 import type { GraphicItem, RectItem, Scene, TextItem } from '../src/engine/scene';
 import { defaultSpec, type Spec } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
@@ -61,9 +62,14 @@ describe('R34: the rules of 8.14 are read, and read rightly', () => {
     find('ground on', (S) => { S.fields!.find((f) => f.lead)!.kind = 'tint'; });
     find('3 grey fields', (S) => { S.fields!.filter((f) => f.kind === 'ground').slice(0, 3).forEach((f) => { f.kind = 'tint'; }); }, (S) => S.frame === 'corner' && S.fields!.every((f) => f.kind !== 'tint') && S.fields!.filter((f) => f.kind === 'ground').length > 2);
     find('two fields overlap', (S) => { S.fields![0].r.w += 200; S.fields![0].r.h += 200; });
-    find('two fields on one bar have one accent', (S) => { for (const f of colour(S)) f.accent = 0; }, (S) => S.frame === 'cross' && colour(S).length >= 3);
+    find('two fields on one bar have one accent', (S) => { const one = colour(S)[0].fill; for (const f of colour(S)) f.fill = one; }, (S) => S.frame === 'cross' && colour(S).length >= 3);
+    find('a field is not drawn as it is', (S) => { (S.items.find((i) => i.kind === 'rect' && i.part === 'field') as RectItem).fill = '#123456'; });
+    find('not the grey of the palette', (S) => { const f = S.fields!.find((x) => x.kind === 'tint')!; f.fill = '#888888'; }, (S) => S.fields!.some((x) => x.kind === 'tint'));
+    find('of the page or of the bars', (S) => { colour(S)[0].fill = S.ground; });
+    find('more than two fields are grey', (S) => { for (const f of colour(S)) f.fill = '#8f9092'; }, (S) => S.frame === 'corner' && colour(S).length >= 3);
+    find('no field has a colour', (S) => { for (const f of colour(S)) f.fill = '#8f9092'; });
     find('outside every field', (S) => { const t = text(S); t.quad = t.quad.map(([x, y]) => [x + S.w / 2, y + S.h / 2]); });
-    find('over a bar', (S) => { const b = bars(S)[0]; text(S).quad = b.quad; S.fields!.push({ r: b.r, kind: 'ground', hold: 'none', lids: [], accent: -1 }); });
+    find('over a bar', (S) => { const b = bars(S)[0]; text(S).quad = b.quad; S.fields!.push({ r: b.r, kind: 'ground', hold: 'none', lids: [], accent: -1, fill: '' }); });
     find('a field holds', (S) => { const t = text(S), q = G(S), f = S.fields!.find((x) => contains(rectQuad(x.r), t.quad, 0.5))!; q.quad = rectQuad(f.r); }, (S) => S.frame === 'corner' && S.graphics.length > 0);
     find('on a colour field', (S) => { const t = text(S); S.fields!.find((x) => contains(rectQuad(x.r), t.quad, 0.5))!.kind = 'colour'; });
     find('at 20.0 px', (S) => { text(S).px = 20; });
@@ -78,7 +84,7 @@ describe('R34: the rules of 8.14 are read, and read rightly', () => {
 
 describe('R34: De Stijl passes 9.2 and its own rules (spec 8.14)', () => {
   // each run reads: 9.2; right angles; 2 to 7 bars, 4 to 12 fields; no mirror image; the shares; the accents; no overlap; each text in its place
-  test('every slot on and each alone, 1, 3 and 8 title words, every format and mode', () => { clean({ n: seeds(200) }); });
+  test('every slot on and each alone, 1, 3 and 8 title words, every format and mode; 300 seeds a format', () => { clean({ n: seeds(200) }); clean({ n: seeds(300, 30), variants: 'cycle' }); });
   test('with a photo, which fills its field', () => { clean({ n: seeds(200), variants: 'cycle', photo }); });
   test('1 to 8 layers of every level; the share of flagged layers', () => {
     const r = clean({ n: seeds(200, 48), layers: true, variants: 'cycle' });
@@ -132,6 +138,27 @@ describe('R34: how it sets its text (spec 8.14)', () => {
     expect(up).toBeGreaterThan(4); expect(on).toBeGreaterThan(2);
     if (process.env.DS_PRINT) console.error('up', up, 'on', on);
   });
+  test('the title is the largest that its room holds, and larger than every other text, a long word too', () => {
+    const words = ['Signal and noise', 'Donaudampfschifffahrtsgesellschaft', 'Thirty words of a title that nobody would set on a poster but that somebody will type one day into this field of the app because the app lets them and does not stop', '東京の夜の長い散歩です', 'I'], least = [40, 30, 22, 36, 60];
+    for (const [k, v] of words.entries()) for (let i = 0; i < seeds(40, 8); i++) {
+      const s = ds(i); s.text = s.text.map((l) => (l.level === 'headline' ? { ...l, v } : l)); const S = sc(s), T = S.items.find((x): x is TextItem => x.kind === 'text' && x.slot === 'title')!, at = `${v.slice(0, 12)} ${i}`;
+      expect(fieldFailures(s, S)).toEqual([]); expect(T.px, at).toBeGreaterThanOrEqual(least[k]);
+      for (const x of S.items) if (x.kind === 'text' && x !== T) expect(x.px, `${at} ${x.slot}`).toBeLessThanOrEqual(Math.max(T.px, 33));
+      // alone in its field, 6% larger does not fit
+      const f = S.fields!.find((q) => q.lead)!; if (f.lids.length > 1 || T.runs.length === 4 || /[^\x00-\x7f]/.test(v) || S.flagged?.includes(T.lid!)) continue;
+      const pad = S.lattice!.pad, story = s.format === '9:16', y0 = Math.max(f.r.y + pad, story ? 260 : 0), y1 = Math.min(f.r.y + f.r.h - pad, story ? 1600 : S.h), room = T.xf ? [y1 - y0, f.r.w - 2 * pad] : [f.r.w - 2 * pad, y1 - y0], z = T.size * 1.06;
+      const rows = wrap(stubMeasure, T.runs.map((q) => q.s).join(' '), T.font, z, 0, room[0]), wide = Math.max(...rows.map((q) => { return inkW(stubMeasure(q, T.font, z)); }));
+      expect(wide > room[0] || rows.length > 4 || (0.72 + (rows.length - 1) * 1.24 * 0.72) * z > room[1] * 0.96, at).toBe(true);
+    }
+  });
+  test('frame: of two opposite margins one is plainly the larger', () => {
+    for (let i = 0; i < seeds(150, 24); i++) { const S = sc(ds(i, {}, { layout: 'frame' })), f = S.fields!.find((q) => q.lead)!, b = S.items.filter((q): q is RectItem => q.kind === 'rect' && q.part === 'bar').slice(0, 4).map((q) => q.r), x = b.filter((q) => q.h === S.h).map((q) => q.x).sort((p, q) => p - q), y = b.filter((q) => q.w === S.w).map((q) => q.y).sort((p, q) => p - q);
+      expect(f).toBeDefined(); expect(x.length).toBeGreaterThanOrEqual(2); expect(y.length).toBeGreaterThanOrEqual(2);
+      const w = Math.min(b[0].w, b[0].h); expect(Math.abs(x[0] - (S.w - x[x.length - 1] - w)) / S.w).toBeGreaterThan(0.045); expect(Math.abs(y[0] - (S.h - y[y.length - 1] - w)) / S.h).toBeGreaterThan(0.045); }
+  });
+  test('open: the planes of a page have one scale: at most about sixteen pieces, none a speck', () => {
+    for (let i = 0; i < seeds(100, 16); i++) { const S = sc(ds(i, {}, { layout: 'open' })), gs = S.items.filter((q): q is GraphicItem => q.kind === 'graphic' && q.name === 'planes'); expect(gs.length).toBeGreaterThanOrEqual(2); expect(new Set(gs.map((g) => g.params.unit)).size).toBe(1); expect(gs.reduce((s, g) => s + Number(g.params.count), 0)).toBeLessThanOrEqual(18); }
+  });
   test('two layers of one field stay in the order of the list, the title first', () => {
     for (let i = 0; i < seeds(100, 20); i++) { const s = ds(i), S = sc(s), order = s.text.map((l) => l.id); for (const f of S.fields!) { const at = f.lids.map((id) => order.indexOf(id)); expect(at).toEqual([...at].sort((a, b) => a - b)); const ys = f.lids.map((id) => Math.min(...S.items.filter((x) => x.kind === 'text' && x.lid === id).flatMap((x) => x.quad.map((p) => p[1])))); expect(ys).toEqual([...ys].sort((a, b) => a - b)); } }
   });
@@ -140,7 +167,7 @@ describe('R34: how it sets its text (spec 8.14)', () => {
 describe('R34: the streams apart (spec 9.3)', () => {
   const lattice = (S: Scene) => JSON.stringify([S.items.filter((i) => i.kind === 'rect' && i.part === 'bar').map((i) => i.quad), S.fields!.map((f) => [f.r, f.kind, f.hold])]);
   test('the colour seed changes the palette and the accents alone; the type seed moves no bar and no graphic', () => {
-    for (const o of [{}, { photo }, { logo }]) { const r = runIndependence(stubMeasure, { styles: ['destijl'], n: seeds(40), variants: 'cycle', ...o }); expect(r.failures.slice(0, 3).map((f) => [f.facet, f.spec.seeds])).toEqual([]); }
+    for (const o of [{}, { photo }, { logo }]) { const r = runIndependence(stubMeasure, { styles: ['destijl'], n: seeds(40), variants: 'cycle', ...o }); expect(r.failures.slice(0, 3).map((f) => [f.facet, f.spec.seeds])).toEqual([]); expect(r.typeMoved).toBeGreaterThan(0); }
     let moved = 0;
     for (let i = 0; i < seeds(100, 20); i++) {
       const s = ds(i, {}, { palette: 'destijl-primary' }), S = sc(s), c = sc({ ...s, seeds: { ...s.seeds, colour: s.seeds.colour + 9 } }), t = sc({ ...s, seeds: { ...s.seeds, type: s.seeds.type + 9 } });
@@ -194,7 +221,7 @@ describe('R34: palettes and pairings (spec 5, 6, 8.14)', () => {
     expect(DESTIJL.length).toBeGreaterThanOrEqual(8);
     for (const p of DESTIJL) for (const mode of ['light', 'dark'] as const) {
       const P = formOf(p, mode), at = `${p.id} ${mode}`, grey = mixHex(P.ground, P.ink, 0.22);
-      expect(contrast(P.ink, P.ground), at).toBeGreaterThanOrEqual(4.5); expect(contrast(P.ink, grey), at).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(P.ink, P.ground), at).toBeGreaterThanOrEqual(4.5); expect(contrast(P.ink, grey), at).toBeGreaterThanOrEqual(4.5); expect(greyOf(P).hex).toBe(grey);
       const a = [P.accent, P.accent2!, P.accent3!]; expect(new Set(a).size, at).toBe(3); for (const c of a) expect(Math.max(contrast(P.ink, c), contrast(P.ground, c)), `${at} ${c}`).toBeGreaterThanOrEqual(3);
       // a colour field shows on the page, and is not taken for a bar
       const far = (x: string, y: string) => Math.max(...parseHex(x).map((v, i) => Math.abs(v - parseHex(y)[i])));
@@ -207,7 +234,7 @@ describe('R34: palettes and pairings (spec 5, 6, 8.14)', () => {
     const r = clean({ n: seeds(6, 1), pairings: true, variants: 'cycle' }); expect(r.pairings.sort()).toEqual(PAIRINGS.destijl.map((p) => p.id).sort());
   });
   test('any palette of the library: the text is repaired from its own colours', () => {
-    const list = LIBRARY.filter((p) => p.style !== 'destijl').filter((_, i) => i % (FULL ? 2 : 40) === 0); for (const [i, p] of list.entries()) { const s = ds(i, { mode: i % 2 ? 'dark' : 'light' }, { palette: p.id }), S = sc(s); expect(S.palette).toBe(p.id); expect(fieldFailures(s, S).filter((x) => !/plate/.test(x)), p.id).toEqual([]); }
+    const list = LIBRARY.filter((p) => p.style !== 'destijl').filter((_, i) => FULL || i % 20 === 0); for (const [i, p] of list.entries()) for (const mode of ['light', 'dark'] as const) { const s = ds(i, { mode }, { palette: p.id }), S = sc(s); expect(S.palette).toBe(p.id); expect(fieldFailures(s, S), `${p.id} ${mode} ${i}`).toEqual([]); }
   });
 });
 

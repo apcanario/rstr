@@ -43,7 +43,7 @@ import { clearTints, tintCount } from './engine/logodraw';
 import { logoNeed } from './engine/export';
 import { exportDims, type Size } from './engine/formats';
 import { exportName, forgetFailures, makeExport, photoNeed, photoNeeds, workingSizes, type FileKind, type Limits } from './engine/export';
-import { exportBench, exportPaths, scaleProof, stripsSame, tilePhotoLeak, zoomProof } from './engine/pixels';
+import { exportBench, exportPaths, scaleProof, shares, stripsSame, tilePhotoLeak, zoomProof } from './engine/pixels';
 import { seedCode } from './engine/spec';
 import { finishStats } from './engine/finishstats';
 import { swissBefore22 } from './engine/parts/graphics/swiss';
@@ -109,6 +109,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     graphicLeak: (raw: unknown) => { const s = migrate(raw); return graphicLeak(s, useOf(s)); },
     /** R38 (spec 8.12): Tiles' photo read on pixels: whatever it paints lies inside its tile. */
     tilePhotoLeak: (raw: unknown) => { const s = migrate(raw); return tilePhotoLeak(s, useOf(s)); },
+    /** R34 (spec 8.14): how much of the page is ground and how much is colour, as drawn. */
+    shares: (raw: unknown) => { const s = migrate(raw); return shares(s, useOf(s)); },
     ghostShows: (raw: unknown) => { const s = migrate(raw); return ghostShows(s, useOf(s)); },
     /** R26: Brutalist's outlined lines against what is drawn under them, read on pixels (spec 8.3). */
     outline: (raw: unknown) => { const s = migrate(raw); return outlineProof(s, useOf(s)); },

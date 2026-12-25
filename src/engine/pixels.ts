@@ -7,9 +7,10 @@ import type { Ctx } from './graphics/types';
 import { behind, haloOf, inkOf } from './invariants';
 import { clearTreated, knockText, paint, paintText, treatedBox } from './paint';
 import { CELL, CELL_MIN, CELL_PX, RING, chromeCells, innerFor, INNER_TARGET, paintFinished, textContrast, tooLow } from './finish';
-import { contrast, needRatio, toHex } from './colour';
+import { contrast, needRatio, parseHex, toHex } from './colour';
 import { browserMeasure, scene as sceneOf } from './index';
-import type { Use } from './layout';
+import { choosePalette, type Use } from './layout';
+import { accentsIn, greyOf } from './parts/shared/destijl';
 import type { Scene, TextItem } from './scene';
 import type { Spec } from './spec';
 import { makeExport, renderSingle, renderStrips, type FileKind } from './export';
@@ -833,4 +834,23 @@ export function tilePhotoLeak(spec: Spec, use: Use = {}): { photos: number; outs
     inside = Math.min(inside, n);
   }
   return { photos: ats.length, outside, inside };
+}
+
+/**
+ * R34 (spec 8.14, review S2): the shares of the page as drawn: each pixel given to the nearest of the design's ground, ink,
+ * grey and accents; every graphic counts, not the fields alone.
+ */
+export function shares(spec: Spec, use: Use = {}): { ground: number; colour: number } {
+  const sc = sceneOf(spec, browserMeasure(), use), P = choosePalette(spec), a = canvas(sc.w, sc.h), all = [P.ground, P.ink, greyOf(P).hex, ...accentsIn(P).map((x) => x.hex)].map(parseHex);
+  paint(a, sc, null);
+  const d = a.getImageData(0, 0, sc.w, sc.h).data, n = all.map(() => 0);
+  // every fourth pixel each way
+  for (let y = 0; y < sc.h; y += 4) for (let x = 0; x < sc.w; x += 4) {
+    const i = (y * sc.w + x) * 4;
+    let best = 0, least = Infinity;
+    all.forEach((c, k) => { const e = (c[0] - d[i]) ** 2 + (c[1] - d[i + 1]) ** 2 + (c[2] - d[i + 2]) ** 2; if (e < least) { least = e; best = k; } });
+    n[best]++;
+  }
+  const sum = n.reduce((p, q) => p + q, 0);
+  return { ground: n[0] / sum, colour: (n[3] + n[4] + n[5]) / sum };
 }

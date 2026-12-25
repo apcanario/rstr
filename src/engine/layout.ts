@@ -22,7 +22,7 @@ import { applyColourEdits, repairForm } from './recolour';
 import { editedForm, typeCap } from './controls';
 import { addLogo } from './logo';
 import { tileColours } from './parts/shared/tiles';
-import { accentsOf } from './parts/shared/destijl';
+import { fieldFills } from './parts/shared/destijl';
 
 /** A style's palettes: its palette part's list. */
 const palettesOf = (style: Spec['style']) => STYLES[style].parts.palette.list;
@@ -174,8 +174,8 @@ function sceneOf(spec: Spec, items: Item[], P: Form, T: Pairing, layoutName: str
   if (fl.length) sc.flagged = fl;
   Object.assign(sc, tilesOf(plan, items, P, spec.seeds.colour));
   if (plan?.ds) {
-    const acc = accentsOf(plan.ds, spec.seeds.colour);
-    sc.fields = plan.ds.fields.map((f, i) => ({ r: f.r, kind: f.kind, hold: f.hold, lids: f.lids, ...(f.lead ? { lead: true } : {}), accent: acc[i] }));
+    const acc = fieldFills(plan.ds, P, spec.seeds.colour);
+    sc.fields = plan.ds.fields.map((f, i) => ({ r: f.r, kind: f.kind, hold: f.hold, lids: f.lids, ...(f.lead ? { lead: true } : {}), accent: acc[i].accent, fill: acc[i].fill }));
     sc.lattice = { r: plan.ds.grid, pad: plan.ds.pad };
   }
   return sc;

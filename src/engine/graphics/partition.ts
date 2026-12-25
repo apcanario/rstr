@@ -10,16 +10,36 @@ import { paintPrims, paramsOf, turn, type Constructed, type Prim } from './const
 
 const ROLES = ['a', 'b', 'c'];
 
+/** The share of box R that the rectangle c shows, turned by `deg` about the box's middle and cut by its edges. */
+function shown(R: Rect, c: Rect, deg: number): number {
+  const q = turn([c.x, c.y, c.x + c.w, c.y, c.x + c.w, c.y + c.h, c.x, c.y + c.h], deg, R.x + R.w / 2, R.y + R.h / 2);
+  let pts = Array.from({ length: 4 }, (_, i) => [q[2 * i], q[2 * i + 1]]);
+  for (const [ax, lim, up] of [[0, R.x, 1], [0, R.x + R.w, -1], [1, R.y, 1], [1, R.y + R.h, -1]]) {
+    const inside = (v: number[]) => up * (v[ax] - lim) >= 0, out: number[][] = [];
+    pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if (inside(a)) out.push(a); if (inside(a) !== inside(b)) { const t = (lim - a[ax]) / (b[ax] - a[ax]); out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); } });
+    pts = out;
+  }
+  return Math.abs(pts.reduce((s, a, i) => { const b = pts[(i + 1) % pts.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2 / (R.w * R.h);
+}
+
+/** Turned, a lattice can leave crumbs at the edges of its box: it is cut again until no rectangle shows as less than 1.5% of the box, some times at most. */
 export function partitionGeom(R: Rect, p: Record<string, number>, r: () => number) {
+  let g = cutOnce(R, p, r);
+  const crumbs = () => g.cells.some((c) => { const s = shown(R, c, p.turn); return s > 0.0005 && s < 0.015; }) || g.cells.filter((c) => shown(R, c, p.turn) > 0.015).length < 3 || !g.filled.some((f) => shown(R, f.r, p.turn) > 0.04);
+  for (let k = 0; p.turn && k < 40 && crumbs(); k++) g = cutOnce(R, p, r);
+  return g;
+}
+function cutOnce(R: Rect, p: Record<string, number>, r: () => number) {
   const n = Math.round(p.bars), fills = Math.round(p.fills), roles = Math.max(1, Math.min(3, Math.round(p.roles))), deg = p.turn ?? 0;
   const cx = R.x + R.w / 2, cy = R.y + R.h / 2, side = Math.hypot(R.w, R.h);
   const B: Rect = deg ? { x: cx - side / 2, y: cy - side / 2, w: side, h: side } : R;
-  const b = Math.max(1, p.weight * Math.min(R.w, R.h));
+  // the panel of `counter` has the design's own bars (`bar`, px)
+  const b = Math.max(1, p.bar || p.weight * Math.min(R.w, R.h));
   let cells: Rect[] = [B];
   const bars: Rect[] = [];
   for (let i = 0; i < n; i++) {
-    // the largest rectangle, or the one after it, across its longer side, off its middle
-    cells.sort((x, y) => y.w * y.h - x.w * x.h || x.y - y.y || x.x - y.x);
+    // the longest rectangle, or the one after it, across its longer side, off its middle: no bar comes near the edge of the box
+    cells.sort((x, y) => Math.max(y.w, y.h) - Math.max(x.w, x.h) || y.w * y.h - x.w * x.h || x.y - y.y || x.x - y.x);
     const u = r(), v = r(), k = cells.length > 1 && u > 0.7 ? 1 : 0, c = cells[k], down = c.w > c.h;
     const s = v < 0.5 ? 0.24 + 0.36 * v : 0.58 + 0.36 * (v - 0.5), long = down ? c.w : c.h, at = Math.max(0, Math.min(long - b, long * s - b / 2)), left = Math.max(0, long - at - b);
     const near: Rect = down ? { ...c, w: at } : { ...c, h: at }, far: Rect = down ? { ...c, x: c.x + at + b, w: left } : { ...c, y: c.y + at + b, h: left };
@@ -37,6 +57,7 @@ export function partitionGeom(R: Rect, p: Record<string, number>, r: () => numbe
 
 export const partition: Constructed = {
   name: 'partition',
+  inert: (p) => (p.bar ? ['weight'] : []),
   series: ['bars', 'weight', 'fills'],
   params: {
     bars: { min: 2, max: 6, def: 4, int: true },

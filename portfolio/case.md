@@ -11,4 +11,4 @@ The spec doesn't say text should fit. It says no text leaves the canvas unless a
 
 Only I judge whether a poster looks good, so no agent may call one good.
 
-The app now has six styles, six moods, five finishes, photos, a logo, Japanese text and A3 export.
+The app now has seven styles, six moods, five finishes, photos, a logo, Japanese text and A3 export.

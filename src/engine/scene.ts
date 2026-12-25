@@ -160,7 +160,7 @@ export interface GraphicItem {
 export interface SceneTile { r: import('./geom').Rect; kind: string; lid?: string; lead?: boolean; field: string; text: string; }
 
 /** De Stijl (spec 8.14): one field of the design, as drawn: where, ground, grey or colour, what it holds, and its accent (0, 1, 2; -1 none). */
-export interface SceneField { r: import('./geom').Rect; kind: 'ground' | 'tint' | 'colour'; hold: string; lids: string[]; lead?: boolean; accent: number; }
+export interface SceneField { r: import('./geom').Rect; kind: 'ground' | 'tint' | 'colour'; hold: string; lids: string[]; lead?: boolean; accent: number; /** Its colour, before any edit. */ fill: string; }
 
 export type Item = TextItem | RectItem | GraphicItem;
 
