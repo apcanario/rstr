@@ -49,11 +49,12 @@ function begin(): void {
   try {
     const was = sessionStorage.getItem(NAMED);
     sessionStorage.setItem(NAMED, name);
-    // the page that is reloaded ends after the reload has begun; one that was left before, and copied, ended earlier
+    // the page that is reloaded ends after the reload has begun; one that was left before, and copied, ended earlier. The wall clock on both sides:
+    // `timeOrigin` can lag behind it by the time that the phone slept
     const [who, at] = (sessionStorage.getItem(LEFT) ?? '').split(' ');
     sessionStorage.removeItem(LEFT);
     const how = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
-    if (how === 'reload' && who === was && Number(at) > performance.timeOrigin - 500) last = was;
+    if (how === 'reload' && who === was && Number(at) > Date.now() - performance.now() - 500) last = was;
     addEventListener('pagehide', () => { try { sessionStorage.setItem(LEFT, `${name} ${Date.now()}`); } catch { /* full: the row goes with its time */ } });
   } catch { /* blocked: the rows go with their time */ }
 }

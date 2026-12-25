@@ -105,8 +105,8 @@ const swap = (from, to) => t => t.replace(from, to), PLANTS = [
 ['a copy of a tab has the same name', { 'src/app/needs.ts': t => t.replace('name = crypto.randomUUID', "name = sessionStorage.getItem(NAMED) ?? crypto.randomUUID") }, 'a copy of a tab has'],
   ['the photos from before the names are not kept', { 'src/app/needs.ts': swap('ids: await stored()', 'ids: []') }, 'from before the names'],
   ['only what this tab does not name is kept from before', { 'src/app/App.tsx': swap('[...await storedIds(), ...await storedLogos()]', '[...await storedIds()].filter((x) => !JSON.stringify(localStorage).includes(x))') }, 'the other tab had too'],
-  ['a copy takes the row of a tab that is put away', { 'src/app/needs.ts': swap("if (how === 'reload' && who === was && Number(at) > performance.timeOrigin - 500)", 'if (was)') }, 'after its copy dropped it'],
-  ['a reload is taken for the same tab', { 'src/app/needs.ts': swap(' && Number(at) > performance.timeOrigin - 500', '') }, 'began with a reload'],
+  ['a copy takes the row of a tab that is put away', { 'src/app/needs.ts': swap("if (how === 'reload' && who === was && Number(at) > Date.now() - performance.now() - 500)", 'if (was)') }, 'after its copy dropped it'],
+  ['a reload is taken for the same tab', { 'src/app/needs.ts': swap(' && Number(at) > Date.now() - performance.now() - 500', '') }, 'began with a reload'],
   ['a reload leaves the row of the start before', { 'src/app/needs.ts': swap('if (old &&', 'if (false &&') }, 'reloads, drops it'],
   ['a tab that reloads takes the row of its copy', { 'src/app/needs.ts': t => t.replace('name = crypto.randomUUID', "name = sessionStorage.getItem(NAMED) ?? crypto.randomUUID") }, 'the photo of a copy'],
 ];
