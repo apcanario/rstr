@@ -21,7 +21,11 @@ export function isJpCode(c: number): boolean {
 }
 export const isJpChar = (ch: string) => isJpCode(ch.codePointAt(0) ?? 0);
 /** Holds at least one Japanese character. */
-export const hasJp = (s: string): boolean => { for (const ch of s) if (isJpChar(ch)) return true; return false; };
+export const hasJp = (s: string): boolean => {
+  // no code of Japanese text lies under U+3000: Latin text is told by its char codes alone
+  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) >= 0x3000) { for (const ch of s) if (isJpChar(ch)) return true; return false; }
+  return false;
+};
 /** Every character that is not a space is Japanese (spec 8.11: a title that may be set vertically); false if empty. */
 export function allJp(s: string): boolean {
   let any = false;
@@ -61,6 +65,7 @@ export const bare = (w: string) => (w.startsWith(GLUE) ? w.slice(1) : w);
  * before it and a NO_END character the unit after it; a Latin word written against Japanese is a unit of its own.
  */
 export function wordsOf(s: string): string[] {
+  if (!hasJp(String(s))) return String(s).split(/\s+/).filter(Boolean);
   const out: string[] = [];
   // a NO_END character left at the end of a word (an opening bracket before a typed space) goes with the next word, the
   // space kept inside the unit, so no line ends with it (review R32 M3)

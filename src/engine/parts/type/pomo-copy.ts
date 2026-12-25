@@ -41,24 +41,28 @@ export const OVER = 0.3;
 
 /** A word's ink box: x, y its baseline origin on the page, rot about it, l, r, a, d its ink extents. */
 export interface Ink { x: number; y: number; rot: number; l: number; r: number; a: number; d: number; }
-const inInk = (k: Ink, px: number, py: number) => {
-  const dx = px - k.x, dy = py - k.y, cs = Math.cos(k.rot), sn = Math.sin(k.rot);
+const inInk = (k: Ink, px: number, py: number, cs = Math.cos(k.rot), sn = Math.sin(k.rot)) => {
+  const dx = px - k.x, dy = py - k.y;
   const u = dx * cs + dy * sn, v = -dx * sn + dy * cs;
   return u >= -k.l && u <= k.r && v >= -k.a && v <= k.d;
 };
 /** The corners of an ink box on the page, its extents grown by g. */
 const cornersOf = (k: Ink, g = 0): [number, number][] => {
-  const cs = Math.cos(k.rot), sn = Math.sin(k.rot);
-  return [[-k.l - g, -k.a - g], [k.r + g, -k.a - g], [k.r + g, k.d + g], [-k.l - g, k.d + g]].map(([u, v]) => [k.x + u * cs - v * sn, k.y + u * sn + v * cs]);
+  const cs = Math.cos(k.rot), sn = Math.sin(k.rot), at = (u: number, v: number): [number, number] => [k.x + u * cs - v * sn, k.y + u * sn + v * cs];
+  return [at(-k.l - g, -k.a - g), at(k.r + g, -k.a - g), at(k.r + g, k.d + g), at(-k.l - g, k.d + g)];
 };
 /** Whether two ink boxes (each grown by its own g) meet: separating axes of two rotated rectangles. */
 export function inksMeet(a: Ink, ga: number, b: Ink, gb: number): boolean {
-  const A = cornersOf(a, ga), B = cornersOf(b, gb);
-  for (const rot of [a.rot, b.rot]) for (const [ax, ay] of [[Math.cos(rot), Math.sin(rot)], [-Math.sin(rot), Math.cos(rot)]]) {
-    const pa = A.map(([x, y]) => x * ax + y * ay), pb = B.map(([x, y]) => x * ax + y * ay);
-    if (Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa)) return false;
-  }
-  return true;
+  const A = cornersOf(a, ga), B = cornersOf(b, gb), parted = (ax: number, ay: number) => {
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      const p = A[i][0] * ax + A[i][1] * ay, q = B[i][0] * ax + B[i][1] * ay;
+      a0 = Math.min(a0, p); a1 = Math.max(a1, p); b0 = Math.min(b0, q); b1 = Math.max(b1, q);
+    }
+    return a1 <= b0 || b1 <= a0;
+  };
+  const ca = Math.cos(a.rot), sa = Math.sin(a.rot), cb = Math.cos(b.rot), sb = Math.sin(b.rot);
+  return !(parted(ca, sa) || parted(-sa, ca) || parted(cb, sb) || parted(-sb, cb));
 }
 /** The toner box round the boxed word, in em past its ink. */
 export const BOX_PAD = 0.08;
@@ -68,11 +72,12 @@ export const BOX_CLEAR = 5;
 /** The share of ink box k under any of the boxes over it, sampled on a 24 x 12 grid. */
 export function coverOf(k: Ink, over: Ink[]): number {
   const cs = Math.cos(k.rot), sn = Math.sin(k.rot);
+  const cos = over.map((o) => Math.cos(o.rot)), sin = over.map((o) => Math.sin(o.rot));
   let hit = 0;
   for (let a = 0; a < 24; a++) for (let c = 0; c < 12; c++) {
     const u = -k.l + ((a + 0.5) / 24) * (k.l + k.r), v = -k.a + ((c + 0.5) / 12) * (k.a + k.d);
     const px = k.x + u * cs - v * sn, py = k.y + u * sn + v * cs;
-    if (over.some((o) => inInk(o, px, py))) hit++;
+    for (let i = 0; i < over.length; i++) if (inInk(over[i], px, py, cos[i], sin[i])) { hit++; break; }
   }
   return hit / 288;
 }
