@@ -32,6 +32,20 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 25 Dec 2026 · Restructure run, row RSTR-5 (a photo of a tab that was put away, the check in 5 minutes) · chat 1 of 1
+- Started from: a message of the conductor, not typed by Pedro. It quotes him: "Set the 5 minute limit after the library update"; for the night: "just keep going, of changes are trivial, non destructive, and improve times and performance, just do it".
+- Main chat model: in the commit trailer. Started 02:27 UTC by the container's clock.
+- Rows: no product row. R34 not started. Item 154 closed, item 153 worked.
+- Agents: a first fresh reader (12 minutes): two proved faults in the repair of the photo, one in the shared sections, seven smaller. A second one on the repairs (5 minutes): one proved error and three more, all from one cause, a name that two tabs could share; the names were built again, and it read that too.
+- Failures: (1) The first form of the list was in `localStorage` and broke the rule of one key; the part `app` found it. (2) A name from the app's random numbers moved the seeds; `npm run front` found it. (3) Two repairs of the photo, one after the other, each lost a photo in another order of events. (4) A case of `tabs.mjs` looked once at a clean-up that was still at work, and was red two times of seven under load; it waits for the state now. (5) A plant was not found because another row kept the photo.
+- Not reached: the guide `docs/plans/gate-5/apps.md` in apcanario/toolkit; this session has no access to that repository.
+- Choices taken without asking: `docs/plans/rstr-5/README.md`.
+- Human input during the chat: none.
+- Stopped: finished the row.
+- Commits: on branch `restructure/RSTR-5`.
+- Usage: not visible.
+- Carried out of this chat: what is left of item 153.
+
 ### 24 Dec 2026 · Restructure run, row RSTR-4 (the memory of Export, file-out, old faults) · chat 1 of 1, the chat of RSTR-2 and RSTR-3
 - Started from: a message of the conductor, 21:12 UTC, not typed by Pedro. The row and its order: `docs/plans/rstr-4/README.md`.
 - Main chat model: in the commit trailer.

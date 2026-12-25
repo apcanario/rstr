@@ -2,7 +2,7 @@
 id: 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea
 type: code
 size: S
-state: ready
+state: done
 blocked_by: []
 touches: src/app/App.tsx
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model: any
 done_when: a design that a put-away tab still has keeps its photo, or a line says why not
 claim:
+closed: 2026-12-25
 ---
 
 # A photo of a tab that the phone put away is cleared by another tab (from RSTR-4)

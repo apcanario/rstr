@@ -998,10 +998,6 @@ The limit is Pedro's, as the conductor gives it on 25 Dec 2026, for every app; t
 - Without a new machine: by the sum, 2138 s of work on six machines is 356 s each, over the limit before anything is installed. So more machines, or less work: `app` and `front` first.
 - Tried in RSTR-4 and no gain: a cache of Scenes in `advanced.test.ts` (one in ten is asked for again), a larger young heap, one page that is loaded again in place of a new one (650 ms, not 730).
 
-### 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S)
-
-The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it. A reload that takes longer than those 3 s is enough: the tab says that it is open only when the bundle runs (src/main.tsx, sayOpen).
-
 ## Inbox
 
 ### 030-r20-from-r26-the-app-part-of-the-smoke-is-flaky · R20 (from R26): the app part of the smoke is flaky (S)
@@ -1013,6 +1009,10 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S · closed 2026-12-25)
+
+The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it. A reload that takes longer than those 3 s is enough: the tab says that it is open only when the bundle runs (src/main.tsx, sayOpen).
 
 ### 152-no-test-has-a-limit-in-real-time-that-a-slow-mac · No test has a limit in real time that a slow machine can pass (from RSTR-3) (S · closed 2026-12-25)
 
