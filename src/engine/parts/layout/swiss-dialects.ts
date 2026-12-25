@@ -23,6 +23,7 @@ import type { Rect } from '../../geom';
 import { SLOTS, type Dialect, type Slot } from '../../spec';
 import { formShare, grown, rectClearOf, rectInForm, type FormGeom, type FormKind } from '../../graphics/form';
 import type { Seg } from '../../graphics/rulings';
+import { drawsNew } from '../../draws';
 import { colsOf, SWISS_MARGIN, SWISS_POS, textNeed } from './swiss';
 
 import { BASEL_LAYOUTS, NOW_LAYOUTS, PROGRAMME_LAYOUTS } from './swiss-lists';
@@ -533,8 +534,10 @@ function now(c: PartCtx): Plan {
       fs.forEach((f, i) => {
         const lw = Math.min(f.w - 4, (ks[i]?.k.trim().length ?? 0) * 0.55 * labS);
         const sx0 = qx && qy ? f.x + Math.max(2, lw) : f.x + 2, sy0 = qy ? f.y - 8 : f.y + f.h + 2;
-        const dx = sx0 - cx, dy = sy0 - cy, dd = Math.hypot(dx, dy) || 1, r = S * 0.3;
-        lines.push([sx0, sy0, cx + (dx / dd) * r, cy + (dy / dd) * r, 0]);
+        const dx = sx0 - cx, dy = sy0 - cy, dd = Math.hypot(dx, dy) || 1, r = S * 0.3, ex = cx + (dx / dd) * r, ey = cy + (dy / dd) * r;
+        // a new design: no hairline that would run through another pair (a turned page has them in one row towards the construction)
+        const through = drawsNew(spec, 'layout') && fs.some((q, j) => j !== i && ks[j] && meets([sx0, sy0, ex, ey], { x: q.x, y: qy ? q.y - 10 : q.y, w: Math.max(ks[j].k.trim().length * 0.8 * labS, ks[j].v.trim().length * 0.62 * W * 0.026), h: q.h + 10 }));
+        if (!through) lines.push([sx0, sy0, ex, ey, 0]);
       });
     }
     plan.rulings = lines;
@@ -542,6 +545,7 @@ function now(c: PartCtx): Plan {
   }
   // ticket: a framed grid of fields like a form: the title in the largest field, a graded grid in another, one info
   // pair a field with its label and an arrow, the caption in a field of its own
+  if (drawsNew(spec, 'layout')) return ticket(c, plan, g, { gLeft: k[1] < 0.5, titleTop: k[2] < 0.7, pairs, room, fieldsIn });
   const gcols = Math.max(1, Math.round(cols / 3)), tcols = cols - gcols, gLeft = k[1] < 0.5, titleTop = k[2] < 0.7;
   const hasInfo = pairs > 0, hasCap = c.tx.caption.on && !!c.tx.caption.v.trim();
   const capH = hasCap ? snapUp(W * 0.0185 * 1.3 + G * 2.4, g.ru * 0.5) : 0;
@@ -571,6 +575,48 @@ function now(c: PartCtx): Plan {
   }
   plan.graphics = ['gradgrid'];
   plan.rulings = lines;
+  return finish(plan, g, ge.w > 0 && ge.h > 0 ? ge : null);
+}
+
+/** Whether a line passes a box, read at steps of about 1 in 100 of it. */
+const meets = ([x0, y0, x1, y1]: number[], b: Rect): boolean => { for (let i = 0; i <= 100; i++) { const x = x0 + ((x1 - x0) * i) / 100, y = y0 + ((y1 - y0) * i) / 100; if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return true; } return false; };
+
+/**
+ * The ticket of a new design (Pedro, 25 Dec 2026: "Keep, fix small faults"). The row of the fields is as deep as its words
+ * (their sizes are the setter's, their lines judged from the words, never a face, 9.3), so the pairs stand under the line
+ * over them, each between its own field lines, and no line runs behind them; the frame lies a gutter off the text area,
+ * and every line meets the one that it ends at.
+ */
+function ticket(c: PartCtx, plan: Plan, g: Grid, o: { gLeft: boolean; titleTop: boolean; pairs: number; room: number; fieldsIn: (B: Rect, n: number) => Rect[] }): Plan {
+  const { W } = c, { M, G, mod, cols, top, bot, innerW, innerH } = g, { gLeft, titleTop, pairs } = o;
+  const x0 = M - G, x1 = M + innerW + G, y0 = top - G, y1 = bot + c.keep + G;
+  const lines: Seg[] = [[x0, y0, x1, y0, 0], [x1, y0, x1, y1, 0], [x1, y1, x0, y1, 0], [x0, y1, x0, y0, 0]];
+  const gcols = Math.max(1, Math.round(cols / 3)), tcols = cols - gcols, bx = M + (gLeft ? gcols : tcols) * mod - G / 2;
+  const hasCap = c.tx.caption.on && !!c.tx.caption.v.trim(), kS = g.story && g.transform === 'none' ? 1.12 : 1, rule = G * 0.55 + Math.max(2, W * 0.003);
+  const fs = pairs ? o.fieldsIn({ x: M, y: 0, w: innerW, h: 0 }, pairs) : [];
+  const vals = c.tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim());
+  // a value takes one line where it fits its field at the least size; a late candidate gives each two
+  const one = c.k < 4 && vals.every((p) => p.v.trim().length * 0.62 * MIN_INFO <= (fs.length ? fs[0].w - o.room : innerW / Math.max(1, pairs) - G));
+  const infoH = pairs ? W * kS * (0.017 * 1.25 + 0.026 * (one ? 1.15 : 2.4)) : 0, capH = hasCap ? W * kS * 0.0185 * 1.05 + rule : 0;
+  const depth = pairs ? infoH + (hasCap ? G + capH : rule) : capH, rest = depth ? innerH - depth - 2 * G : innerH;
+  const ty = depth && !titleTop ? top + depth + 2 * G : top, by = titleTop ? top + rest + G : top + depth + G, yI = titleTop ? by + G : top;
+  plan.boxes.title = { x: gLeft ? M + gcols * mod : M, y: ty, w: (gLeft ? tcols * mod : tcols * mod - G), h: rest };
+  // (the setter keeps a gutter after its last row too)
+  plan.boxes.text = depth ? { x: M, y: yI, w: innerW, h: depth + G } : plan.boxes.title;
+  if (depth) {
+    lines.push([x0, by, x1, by, 0]);
+    plan.pos = { ...plan.pos, info: 'head', caption: 'head' };
+    plan.inert = [...(plan.inert ?? []), 'pos.info', 'pos.caption'];
+  }
+  lines.push([bx, depth && !titleTop ? by : y0, bx, depth && titleTop ? by : y1, 0]);
+  if (fs.length) {
+    plan.infoCols = fs.map((f) => ({ ...f, y: yI, h: infoH, w: f.w - o.room }));
+    plan.labelArrow = 'right';
+    fs.forEach((f, i) => { if (i) lines.push([f.x - G / 2, titleTop ? by : y0, f.x - G / 2, yI + infoH, 0]); });
+  }
+  plan.graphics = ['gradgrid'];
+  plan.rulings = lines;
+  const ge: Rect = gLeft ? { x: M, y: ty, w: gcols * mod - G, h: rest } : { x: M + tcols * mod, y: ty, w: gcols * mod, h: rest };
   return finish(plan, g, ge.w > 0 && ge.h > 0 ? ge : null);
 }
 
