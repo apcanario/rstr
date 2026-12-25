@@ -21,7 +21,7 @@ import { mix, rng, type Rng } from '../../rng';
 import type { FontRef, Item } from '../../scene';
 import { fitLine, inkW } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
-import { fitLines, upper } from '../shared/text';
+import { casedTitle, fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan } from '../types';
 import { bare, joinWords, phrasesOf, wordsOf } from '../../japanese';
 
@@ -253,18 +253,20 @@ function copyTitle(c: PartCtx, plan: Plan, title: string, zone: Rect, availH: nu
   const faces: FontRef[] = [T.display, T.serif ?? T.display, T.heavy ?? T.display];
   const raw = unitsOf(title);
   let fi = Math.floor(rw() * 3);
+  const picked = ['typed', 'upper', 'lower'].includes(String(c.spec.params['type.case']));
   const units: Unit[] = raw.map((s) => {
     fi = (fi + 1 + Math.floor(rw() * 2)) % 3;
     const face = force ? T.display : faces[fi];
     const serif = face === T.serif && face !== T.display;
     const cased = serif ? s : force || rw() < 0.72 ? upper(s) : s.toLocaleLowerCase('en');
-    return { s: cased, face, rel: force ? 1 : RELS[Math.floor(rw() * RELS.length)], size: 0 };
+    // a case picked in Advanced is every word's (item 013); the draws are the same, so nothing else moves
+    return { s: picked ? casedTitle(s, c.spec) : cased, face, rel: force ? 1 : RELS[Math.floor(rw() * RELS.length)], size: 0 };
   });
   // every title word its own case (review R6 S6): if the draws left every word in one case, the last word that
   // is not set in the serif takes the other one
   const caseOf = (t: string) => (t === t.toLocaleUpperCase('en') ? (t === t.toLocaleLowerCase('en') ? '' : 'U') : t === t.toLocaleLowerCase('en') ? 'L' : 'M');
   const cases = new Set(units.map((u) => caseOf(u.s)).filter(Boolean));
-  if (!force && units.length > 1 && cases.size === 1 && !cases.has('M')) {
+  if (!picked && !force && units.length > 1 && cases.size === 1 && !cases.has('M')) {
     const k = units.map((u, i) => (u.face === T.serif && u.face !== T.display ? -1 : i)).filter((i) => i >= 0).pop();
     if (k !== undefined) units[k].s = cases.has('U') ? units[k].s.toLocaleLowerCase('en') : upper(units[k].s);
   }

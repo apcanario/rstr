@@ -16,7 +16,7 @@ import { mkRect, mkText } from '../../items';
 import type { Item } from '../../scene';
 import { fit, fitLine, fitShort, inkW, SOFTER_DOWN } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
-import { fitLines, upper } from '../shared/text';
+import { caseControl, casedTitle, fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan, TypePart } from '../types';
 import { copyType } from './pomo-copy';
 import { bothPlaces, lv, soloPlan } from '../shared/layers';
@@ -139,8 +139,8 @@ function iceType(c: PartCtx, plan: Plan): Item[] | null {
     // a tall page (9:16) gives the title more to start from
     const maxH = gh - subH, start = Math.round(W * { small: 0.1, normal: 0.15, oversize: 0.2 }[plan.size] * c.cap * (c.story ? 1.25 : 1));
     const tiles = !force && plan.emphasis === 2 && frame !== 'stairs';
-    title = tiles ? tileTitle(c, upper(titleText), gw - W * 0.04, maxH, start, d, A) : null;
-    if (!title) title = stripTitle(c, ang, upper(titleText), gw, maxH, start, d, A, frame === 'stairs');
+    title = tiles ? tileTitle(c, casedTitle(titleText, c.spec), gw - W * 0.04, maxH, start, d, A) : null;
+    if (!title) title = stripTitle(c, ang, casedTitle(titleText, c.spec), gw, maxH, start, d, A, frame === 'stairs');
     if (!title) return null;
   }
   if (!title && !sub) { if (info) out.push(...at(info, plan.side === 'left' ? area.x : area.x + area.w - info.b.w, infoAtTop ? area.y : area.y + area.h - info.b.h)); return out; }
@@ -302,7 +302,8 @@ export const pomoType: TypePart = {
   // tracking where the title is set as strips (not on letter tiles, not in photocopy)
   controls: ({ scene }) => {
     const strip = !scene.frame.startsWith('copy-') && scene.items.some((i) => i.kind === 'text' && i.slot === 'title' && i.part.startsWith('line'));
-    return [capControl(), ...(scene.frame.startsWith('copy-') ? [paperEdge()] : []), ...(strip ? [trackControl(POMO_TRACK)] : [])];
+    const titled = scene.items.some((i) => i.kind === 'text' && i.slot === 'title');
+    return [...(titled ? [caseControl(scene.frame.startsWith('copy-') ? null : 'upper')] : []), capControl(), ...(scene.frame.startsWith('copy-') ? [paperEdge()] : []), ...(strip ? [trackControl(POMO_TRACK)] : [])];
   },
   set(c, plan) {
     return plan.dialect === 'photocopy' ? copyType(c, plan) : iceType(c, plan);
