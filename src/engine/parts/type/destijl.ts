@@ -81,8 +81,16 @@ export const destijlType: TypePart = {
       function setting(L: TextLayer, s: number, to?: number): Set {
         if (L.level === 'data') return rows(L, Math.max(min, ds.text * s), to);
         const head = L.level === 'headline', font = head ? T.display : L.level === 'subhead' ? bold : T.text, lh = head ? pitch : 1.28;
+        // a subhead that stands one word to a line reads as a list: down to the text size it is set smaller until two words meet
+        const oneWord = (z0: number) => {
+          const n = words.split(/\s+/).length, low = Math.max(min, ds.text * Math.min(1, s));
+          if (!ds.second || L.level !== 'subhead' || n < 3) return z0;
+          let z = z0;
+          while (z > low && wrap(m, words, font, z, 0, I.w).length >= n) z = Math.max(low, z * 0.94);
+          return wrap(m, words, font, z, 0, I.w).length < n ? z : z0;
+        };
         const px = Math.max(min, (head || L.level === 'subhead' ? Math.max(sub * s, Math.min(sub, 1.4 * min)) : ds.text * s)), words = head ? upperOf(stringOf(L)) : stringOf(L).trim();
-        const floor = head || L.level === 'subhead' ? Math.ceil(Math.min(sub, 1.4 * min)) : min, size = to === undefined ? px : floor, lines = wrap(m, words, font, size, 0, I.w), mt = lines.map((l) => m(l, font, size));
+        const floor = head || L.level === 'subhead' ? Math.ceil(Math.min(sub, 1.4 * min)) : min, size = to === undefined ? oneWord(px) : floor, lines = wrap(m, words, font, size, 0, I.w), mt = lines.map((l) => m(l, font, size));
         const h = (mt[0]?.ascent ?? 0) + (lines.length - 1) * lh * size + (mt[mt.length - 1]?.descent ?? 0), ok = mt.every((q) => inkW(q) <= I.w);
         if (to === undefined || (ok && h <= to)) return { h, ok, draw: (y) => text(L, 'line0', font, size, lines.map((l, j) => ({ s: l, x: x + mt[j].left, y: y + mt[0].ascent + j * lh * size }))) };
         const at = (z: number) => fit(m, { text: words, font, maxW: I.w, maxH: to, start: z, min: z, lh, maxLines: 99, force: true }), b = to > 0 ? at(floor) ?? at(min) : null;

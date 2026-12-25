@@ -20,7 +20,7 @@ import { mix, rng, shuffle, type Rng } from '../../rng';
 import type { FontRef } from '../../scene';
 import { hasContent, pairsOf, stringOf, type Spec, type TextLayer } from '../../spec';
 import { inkW, wrap } from '../../text';
-import { DS_BAR, DS_COLOURS, DS_GRAPHICS, DS_LAYOUTS, type DsLayout } from './destijl-lists';
+import { DS_BAR, DS_COLOURS, DS_GRAPHICS, DS_LAYOUTS, secondDraw, type DsLayout } from './destijl-lists';
 export { DS_BAR, DS_COLOURS, DS_GRAPHICS, DS_LAYOUTS, type DsLayout } from './destijl-lists';
 
 /** The strip the marks need round the lattice where marks are on (spec 7.2, as Tiles: 8.12), px at 1080. */
@@ -31,6 +31,11 @@ export const DS_MIN = 22;
 export const DS_TITLE_NEED = [74, 60, 48, 36, 26];
 /** What a graphic colours of its field, about: it counts with the colour fields in the shares of 8.14. */
 const INKED = { graphic: 0.5, planes: 0.25, panel: 0.35 };
+/** The empty paper under the text of the title's field that the second draw puts up with, as a share of the page. */
+const DS_BARE = 0.13;
+const DS_SELDOM = 0.6;
+/** What letters of a title cover of the lines they stand in, about, in a heavy face. */
+const DS_INK = 0.3;
 /** The shares of 8.14: the largest colour field, all colour fields, the least ground; and the most grey fields. */
 export const DS_SHARE = { field: 0.2, colour: 0.35, ground: 0.4, grey: 2 };
 /** The ink in the grey field (spec 8.14: ground mixed with ink, 78 to 22). */
@@ -52,6 +57,7 @@ export interface DsPlan {
   /** The room a field keeps inside its edges. */ pad: number;
   /** Text size and the subhead's, px. */ text: number; sub: number; /** The title's line pitch, ems. */ lead: number;
   /** Text layers that did not get the room their words need. */ misses: string[];
+  /** Made by the second draw (`DS_SECOND`). */ second?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -226,7 +232,14 @@ function lines(m: Measure, s: string, px: number, w: number): number | null {
 }
 export const upperOf = (s: string) => s.toLocaleUpperCase('en').trim();
 /** The depth a title takes at `px`: four lines at most, or null. */
-const titleDepth = (L: TextLayer, px: number, w: number, most = 4): number | null => { const n = lines(M_TITLE, upperOf(stringOf(L)), px, w); return n === null || n > most ? null : n * px * 1.02; };
+export const titleDepth = (L: TextLayer, px: number, w: number, most = 4, quick = true): number | null => {
+  const s = upperOf(stringOf(L));
+  // more ink than so many lines hold, the spaces at their ends left out: no need to wrap it (a long title is asked thousands of times)
+  // (wrapping joins the spaces that a person typed in a row, so they are joined before the ink is read)
+  if (quick && M_TITLE(s.replace(/\s+/g, ' '), STUB, px).width > most * w + (most + 1) * px) return null;
+  const n = lines(M_TITLE, s, px, w);
+  return n === null || n > most ? null : n * px * 1.02;
+};
 /** The depth of any other layer at the text size `t` (a further headline and a subhead at `sub`), or null where a word is too wide. */
 function depth(L: TextLayer, w: number, t: number, sub: number, wideSub = false): number | null {
   if (L.level === 'headline') return titleDepth(L, sub, w, 6);
@@ -277,7 +290,7 @@ export function gridOf(spec: Spec, W: number, H: number): Rect {
  * holds the shares; where none does, another layout, by the stream; where none can, the one that misses least.
  */
 export function dsPlan(spec: Spec, W: number, H: number, k: number): DsPlan {
-  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.layout, spec.pick.motif, spec.pick.elements, barOf(spec), coloursOf(spec), !!photoOf(spec.photo?.id), !!logoOf(spec.logo?.id)]);
+  const key = JSON.stringify([spec.seeds.layout, k, spec.format, spec.marks !== 'off', spec.text, spec.pick.layout, spec.pick.motif, spec.pick.elements, barOf(spec), coloursOf(spec), secondDraw(spec, 'layout'), !!photoOf(spec.photo?.id), !!logoOf(spec.logo?.id)]);
   let p = memo.get(key);
   if (!p) { p = make(spec, W, H, k); if (memo.size > 4000) memo.clear(); memo.set(key, p); }
   return p;
@@ -293,11 +306,11 @@ function make(spec: Spec, W: number, H: number, k: number): DsPlan {
   const start = picked ?? list[Math.floor(u * list.length)], bar = Math.round(((barOf(spec) ?? DS_BAR.roll[Math.floor(ub * DS_BAR.roll.length)]) * W) / 1080);
   const text = Math.round(W * (0.024 + 0.006 * ut)), set = { bar, text, sub: Math.round(text * (1.4 + 0.6 * us)), lead: 0.94 + 0.08 * ue, n: coloursOf(spec) ?? (un < 0.12 ? 1 : un < 0.5 ? 2 : un < 0.85 ? 3 : 4) };
   const run = (l: DsLayout): { p: DsPlan; w: number } | null => {
-    let best: { p: DsPlan; w: number } | null = null, last = 0;
+    let best: { p: DsPlan; w: number; soft: number } | null = null, last = 0;
     // where the best has not become better for a while, more attempts seldom help
-    for (let a = 0; a < ATTEMPTS && !(best && (best.w === 0 || a - last > 24)); a++) {
+    for (let a = 0; a < ATTEMPTS && !(best && (best.w + best.soft === 0 || a - last > 24)); a++) {
       const got = attempt(spec, W, H, l, set, a, rng(mix(mix(spec.seeds.layout, 0xde30 + Math.max(-1, k) * 131), a * 17 + DS_LAYOUTS.indexOf(l))), !!motif, can.length);
-      if (got && (!best || got.w < best.w)) { best = got; last = a; }
+      if (got && (!best || got.w < best.w || (got.w === best.w && got.soft < best.soft))) { best = got; last = a; }
     }
     return best;
   };
@@ -310,10 +323,10 @@ function make(spec: Spec, W: number, H: number, k: number): DsPlan {
 
 interface Set0 { bar: number; text: number; sub: number; lead: number; n: number; }
 
-function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, a: number, r: Rng, motif: boolean, graphics: number): { p: DsPlan; w: number } | null {
+function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, a: number, r: Rng, motif: boolean, graphics: number): { p: DsPlan; w: number; soft: number } | null {
   const G = gridOf(spec, W, H), story = spec.format === '9:16', open = layout === 'open', b = open ? Math.round(span(r, 0.045, 0.065) * W) : set.bar, pad = Math.round(Math.max(1.5 * set.bar, (24 * W) / 1080));
   const layers = spec.text.filter(hasContent), title = layers.find((l) => l.level === 'headline'), rest = layers.filter((l) => l !== title);
-  const photo = !!photoOf(spec.photo?.id), logo = !!logoOf(spec.logo?.id), k = W / 1080;
+  const photo = !!photoOf(spec.photo?.id), logo = !!logoOf(spec.logo?.id), k = W / 1080, second = secondDraw(spec, 'layout');
   // how many fields hold the other layers: each its own, or a few under each other (spec 8.14, levels)
   const nGroup = rest.length ? Math.max(1, Math.min(rest.length, Math.round(1 + r() * Math.min(3, rest.length - 1) + (rest.length > 5 ? 1 : 0)))) : 0;
   // (the planes of `open` and the panel of `counter` are the graphic of the page, picked by hand or not)
@@ -326,7 +339,8 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
   if (L.cells.length < 4 || L.cells.length > DS_MAX.fields || (!open && (L.bars.length < 2 || mirrored(L.bars.map((x) => x.r), G)))) return null;
   const fields: DsField[] = L.cells.map((c) => ({ r: c.r, kind: 'ground', hold: 'none', lids: [] })), tag = L.cells.map((c) => c.tag), page = W * H;
   const inner = (f: DsField) => innerOf(f.r, pad, story), free = () => fields.filter((f) => f.hold === 'none' && f.kind === 'ground');
-  let w = 0;
+  // w: what it lacks; soft: what only the second draw minds, so it chooses between lattices of one layout and never the layout
+  let w = 0, soft = 0;
   const misses: string[] = [], miss = (l: TextLayer, lead = false) => { misses.push(l.id); w += missWeight(l, lead); };
   if (layout === 'counter') fields[tag.indexOf('panel')].hold = 'panel';
 
@@ -435,22 +449,36 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
   // the grey fields, among those with nothing, with text or with a graphic, while enough of the page stays ground
   const lattice = open ? 0 : area(G) - L.cells.reduce((s, c) => s + area(c.r), 0);
   const ground = () => (den - lattice - fields.reduce((s, f) => s + (f.kind === 'ground' || f.hold === 'photo' ? 0 : area(f.r)), 0) - inked()) / den;
+  // what the title's ink takes of the ground, about (the second draw: most of its faces are heavy)
+  const widest = title ? Math.max(1, ...upperOf(stringOf(title)).split(/\s+/).map((s) => inkW(M_TITLE(s, STUB, 100)))) : 1;
+  const inkOf = () => { if (!second || !title || !lead || lead.kind === 'colour') return 0; const I = inner(lead), [x, y] = lead.up ? [I.h, I.w] : [I.w, I.h], h = Math.min(y, titleDepth(title, Math.min((x / widest) * 98, y), x) ?? y); return (DS_INK * x * h) / den; };
   // (three of the style's palettes have a grey for an accent: where the bars leave a colour field no other accent, it is one of the two)
   const forced = Math.min(...colourings(colour.map((x) => x.r), open ? [] : L.bars).map((c) => Math.min(...[0, 1, 2].map((v) => c.filter((x) => x === v).length))));
-  if (!open) for (const f of shuffle(r, fields.filter((x) => x.kind === 'ground' && ['none', 'text', 'graphic'].includes(x.hold) && !(x.lead && r() < 0.8))).sort((p, q) => Number(zone(q) && q.hold === 'none') - Number(zone(p) && p.hold === 'none')).slice(0, Math.min(nGrey, DS_SHARE.grey - forced))) { f.kind = 'tint'; if (ground() < DS_SHARE.ground + 0.02) f.kind = 'ground'; }
+  if (!open) for (const f of shuffle(r, fields.filter((x) => x.kind === 'ground' && ['none', 'text', 'graphic'].includes(x.hold) && !(x.lead && r() < 0.8))).sort((p, q) => Number(zone(q) && q.hold === 'none') - Number(zone(p) && p.hold === 'none')).slice(0, Math.min(nGrey, DS_SHARE.grey - forced))) { f.kind = 'tint'; if (ground() - inkOf() < DS_SHARE.ground + 0.02) f.kind = 'ground'; }
   if (ground() < DS_SHARE.ground) return null;
   // white leads, but an empty field of a third of the page beside a small title reads as a hole
   if (!open && fields.some((f) => f.kind === 'ground' && f.hold === 'none' && area(f.r) > 0.28 * page)) w += 0.3;
   // so does the white under some small lines, or under the text in the title's field
   if (!open) for (const [f, ls] of used) if (f !== lead && (inner(f).h - (stack(ls, inner(f).w) ?? 0)) * f.r.w > 0.2 * page) w += 0.25;
+  // the same paper under small lines in a field of their own, and in a field with nothing
+  if (second && !open) for (const f of fields) if (f !== lead && f.kind === 'ground' && (f.hold === 'none' || f.hold === 'text')) {
+    const bare = f.hold === 'none' ? area(f.r) / page - 0.06 : ((inner(f).h - (stack(used.get(f) ?? [], inner(f).w) ?? 0)) * f.r.w) / page;
+    if (bare > DS_BARE) soft += 0.4 + 2 * (bare - DS_BARE);
+  }
   if (lead && !lead.up && lead.kind !== 'colour') {
-    const I = inner(lead), widest = Math.max(...upperOf(stringOf(title!)).split(/\s+/).map((s) => inkW(M_TITLE(s, STUB, 100)))), px = Math.min((I.w / widest) * 100, I.h), used0 = (titleDepth(title!, px * 0.98, I.w) ?? 0) + (stack(used.get(lead) ?? [], I.w) ?? 0);
-    if ((I.h - used0) * lead.r.w > 0.24 * page) w += 0.2;
+    const I = inner(lead), px = Math.min((I.w / widest) * 100, I.h), used0 = (titleDepth(title!, px * 0.98, I.w) ?? 0) + (stack(used.get(lead) ?? [], I.w) ?? 0);
+    // (the second draw asks for less of it, and prefers another lattice more)
+    const bare = ((I.h - used0) * lead.r.w) / page;
+    if (!second) { if (bare > 0.24) w += 0.2; } else if (bare > DS_BARE) soft += 0.4 + 2 * (bare - DS_BARE);
+    // not at the title's cost: a small field has less empty paper, and a long word is small in it
+    if (second) soft += Math.max(0, 64 * k - (I.w / widest) * 100) / (16 * k);
   }
   // `open` has no lattice, so its boxes are what must not mirror; its empty boxes are the page, not fields
   const kept = open ? fields.filter((f) => f.hold !== 'none' || f.kind !== 'ground') : fields;
   if (open && mirrored(kept.map((f) => f.r), G)) return null;
-  return { w, p: { layout, bar: set.bar, bars: open ? [] : L.bars, fields: kept, grid: G, pad, text: set.text, sub: set.sub, lead: set.lead, misses } };
+  // a title on a colour is seldom drawn as it is: its page may have more white
+  if (lead && lead.kind === 'colour') soft = Math.max(0, soft - DS_SELDOM);
+  return { w, soft, p: { layout, bar: set.bar, bars: open ? [] : L.bars, fields: kept, grid: G, pad, text: set.text, sub: set.sub, lead: set.lead, misses, ...(second ? { second } : {}) } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

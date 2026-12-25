@@ -14,16 +14,18 @@ claim:
 
 # Does De Stijl look right (from R34)
 
-Built on 25 Dec 2026. No reference image exists (spec 8), so only Pedro can say if it reads as De Stijl and not as Tiles with lines. What a fresh reviewer still names on this sheet: 8 has an empty black band, 3 has much empty paper under the caption. Left from the review as minor: a title of thirty words takes about 0.4 s to solve; empty space under some titles; a subhead that stands one word to a line (docs/reviews/R34.md, N5 to N7).
+Built on 25 Dec 2026. No reference image exists (spec 8), so only Pedro can say if it reads as De Stijl and not as Tiles with lines.
 
-Also to answer, if wanted: under a mood this style is seldom in red, yellow and blue, for the palette comes from the whole library (docs/plans/rstr-7/README.md, 3). The names "De Stijl", "Bars and right angles" and "Colours" are proposals.
+**First answer** (25 Dec 2026, as the conductor of the restructure run gives it): merge it, and two changes follow, a rarer pixel typeface and the style's own palettes under a mood. Both are built (RSTR-8), with three small repairs of the layout.
+
+**Now:** the same twelve seeds, old beside new, in `docs/reviews/RSTR-8-destijl.jpg`, and the same twelve as Simple draws them in `docs/reviews/RSTR-8-simple.jpg`. The names "De Stijl", "Bars and right angles" and "Colours" are still proposals.
 
 Section: Carried
 
 ## For Pedro
 Device: phone
 App: GitHub
-Button: Open the pull request of R34, tab Files changed, docs/reviews/R34-destijl.jpg. Zoom in.
+Button: Open the pull request of RSTR-8, tab Files changed, docs/reviews/RSTR-8-destijl.jpg, then RSTR-8-simple.jpg. Zoom in.
 Paste: De Stijl: go, or: change <number and what> (send it in a chat on apcanario/rstr)
-You see: Twelve numbered designs, each as a poster and as a phone screen.
+You see: Twelve numbered designs, the old one and the NEW one side by side.
 Minutes: 5

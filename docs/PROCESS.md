@@ -32,6 +32,21 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 25 Dec 2026 · Restructure run, row RSTR-8 (De Stijl after the first look; the font versions) · chat 1 of 1, the chat of RSTR-7
+- Started from: a message of the conductor, not typed by Pedro. It quotes him on the first sheet: "Merge and do what you need. Approval confirmed", after two changes that the conductor had told him: a rarer pixel typeface, and De Stijl's own palettes under a mood.
+- Main chat model: in the commit trailer.
+- Rows: no product row. Item 157 opened and closed; item 156 has the new sheets.
+- Agents: one fresh reader, same model, once.
+- Reviews: fix; 1 error, 4 should-fix, 7 minor. What was applied: the end of `docs/reviews/RSTR-8.md`.
+- Scripts: `docs/CHANGELOG.md`, the two lines of RSTR-8 and item 157.
+- Failures: (1) The deploy of pull request 32 was red: the build took the newest font packages, and Fontsource 6.0.0 came out that day. RSTR-8 waited for the repair. (2) A shortcut for speed moved kept designs with some spaces in a row in the title; 2720 equal hashes had not shown it, for no title in them had two spaces. The reader found it. (3) The smoke part found a page with 36% ground: the heavier faces have more ink. (4) The repair of the empty fields made titles on a colour rare; a test of R34 found it.
+- Choices taken without asking: spec 8.14, "The second draw".
+- Human input during the chat: none typed here.
+- Stopped: finished; the sheets wait for Pedro.
+- Commits: on branches `restructure/RSTR-7` and `restructure/RSTR-7-STIJL` (the fonts).
+- Usage: not visible.
+- Carried out of this chat: what Energy should do in De Stijl; the guarded lines of `docs/plans/rstr-7/README.md`.
+
 ### 25 Dec 2026 · Restructure run, row RSTR-7 (a planted fault, the minutes, R34 De Stijl) · chat 1 of 1
 - Started from: a message of the conductor, not typed by Pedro: items 155 and 153 in one pull request, then R34 on a branch on top of it, "It is a new look: it ends in a pull request that waits for Pedro's eye".
 - Main chat model: in the commit trailer. It built R34 itself, with no builder agent. The chat's context was summarised once.

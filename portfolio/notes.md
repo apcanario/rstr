@@ -81,3 +81,5 @@ Dated lines from the record: who said what, what was cut, what went wrong and wh
 - 2026-12-25 went wrong: with some palettes two fields beside one bar had the same colour, and the check did not see it, because it compared numbers and not colours. An agent that had not built the style found it. (docs/reviews/R34.md, E1)
 - 2026-12-25: eight new palettes would have changed the colours of every kept poster of a mood. Now an old poster keeps its own. (src/engine/mood.ts; tests/snapshot.test.ts)
 - 2026-12-25 went wrong: a deploy stopped because the build took the newest version of 120 font packages, and a new major version came out that day. Each package now has a fixed version and a checksum. (tools/fontsource.py, PINS)
+- 2026-12-25: Pedro looked at the first De Stijl sheet and asked for two changes: the pixel typeface much rarer, and red, yellow and blue in Simple too. Pixel face: 321 of 1000 designs, now 100. (docs/reviews/RSTR-8-destijl.jpg; docs/SPEC.md 8.14)
+- 2026-12-25: the style changed some hours after people could keep designs of it, and no kept design moves: each says by which draw it was made. (src/engine/mood.ts, markDraws)

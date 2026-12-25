@@ -15,7 +15,7 @@ import { addFonts, brotliWords, holdOwnFonts, onOwnChange, removeFont } from '..
 import { missingOf, missingWords } from '../own/missing';
 import { paletteName, pickerList, plainName, SHELF_LABEL, shelvesIn, type Shelf } from '../data/palettes/library';
 import { ENERGY_LIST, RECIPES } from '../data/moods';
-import { chipsFor } from '../engine/mood';
+import { chipsFor, markDraws } from '../engine/mood';
 import { available, coreFailures, ensure, isLoaded, onFontsChange } from '../fonts';
 import { exportDims, FORMAT_LIST, FORMATS, SIZE_LABEL, type Format, type Size } from '../engine/formats';
 import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeeds, photoShort, probeQueued, workingSizes, type FileKind, type Limits } from '../engine/export';
@@ -159,8 +159,8 @@ async function fontsFor(ready: Promise<void>, spec: Spec): Promise<{ use: Use; d
  */
 function preferAvailable(s: Spec, typeLocked = false): Spec {
   if (typeLocked || navigator.onLine || s.pick.pairing || available(choosePairing(s))) return s;
-  const next = { ...s, seeds: { ...s.seeds } };
-  for (let i = 0; i < 1000 && !available(choosePairing(next)); i++) next.seeds.type = newSeed();
+  let next = s;
+  for (let i = 0; i < 1000 && !available(choosePairing(next)); i++) next = markDraws(s, { ...s, seeds: { ...s.seeds, type: newSeed() } });
   return next;
 }
 

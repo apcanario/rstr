@@ -13,6 +13,7 @@ import { contrast, parseHex } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
 import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
+import { DS_NOW } from './parts/shared/destijl-lists';
 import { photoIdsOf, photoOf } from './photo';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
@@ -107,6 +108,9 @@ function pairingPicks(style: StyleId, o: Opts, picks: Pick[]): Pick[] {
   return ids.flatMap((pairing) => picks.map((pk) => ({ ...pk, pairing })));
 }
 
+/** The params of a design that is made now: De Stijl's says that it is drawn the second way (spec 8.14). */
+const drawsNow = (style: StyleId): Spec['params'] => (style === 'destijl' ? { ...DS_NOW } : {});
+
 export function* specs(o: Opts = {}): Generator<Spec> {
   const variants = textVariants();
   const start = o.start ?? 0, n = o.n ?? 200;
@@ -119,7 +123,7 @@ export function* specs(o: Opts = {}): Generator<Spec> {
               const s = defaultSpec(seedSet(i));
               s.style = style; s.format = format; s.mode = mode; s.text = o.layers ? layerMix(i) : structuredClone(v.text);
               s.pick = { ...s.pick, ...o.pick, ...pk };
-              if (o.params) s.params = { ...o.params };
+              s.params = { ...drawsNow(style), ...o.params };
               if (o.marks) s.marks = o.marks;
               if (o.finish) s.finish = o.finish;
               if (o.photo) s.photo = structuredClone(o.photo);
@@ -169,6 +173,7 @@ export function runLibrary(m: Measure, o: { style: StyleId; shelf: Shelf; n?: nu
   const r: Report & { palettes: number } = { count: 0, fallbacks: 0, fallbackSpecs: [], failures: [], pairings: [], fonts: [], faces: [], palettes: 0 };
   for (let i = start; i < start + n && list.length; i++) {
     const s = defaultSpec(seedSet(i));
+    s.params = drawsNow(o.style);
     s.style = o.style; s.format = FORMAT_LIST[i % 4]; s.mode = Math.floor(i / 4) % 2 ? 'dark' : 'light';
     s.text = structuredClone(variants[i % variants.length].text);
     s.marks = i % 3 === 0 ? 'full' : 'off';
@@ -333,6 +338,7 @@ export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, 
   let recent: string[] = [], c = 0;
   const draw = (): VarietyRow => {
     const s = defaultSpec(shuffleSeeds(c++, base));
+    s.params = drawsNow(style);
     s.style = style; s.format = format; s.pick = { ...s.pick, ...pick };
     const sc = solve(s, m, resolve?.(s)).scene;
     return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}) };
@@ -464,6 +470,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
   let bh: { dialects: Record<string, number>; bars: number; turned: number; turnedTitles: number; neueBare: number } | undefined;
   for (let i = 0; i < n; i++) {
     const s = defaultSpec(shuffleSeeds(1000 + i));
+    s.params = drawsNow(style);
     s.style = style; s.format = FORMAT_LIST[i % 3]; s.mode = i % 2 ? 'dark' : 'light';
     const sc = solve(s, m, resolve?.(s)).scene, why = clumsyOf(sc, s);
     for (const w of why) { const k = w.split(/ \d/)[0]; byRule[k] = (byRule[k] ?? 0) + 1; }
@@ -691,6 +698,7 @@ export function runLayers(m: Measure, o: { styles?: StyleId[]; n?: number; start
   for (const style of o.styles ?? STYLE_IDS) for (let i = o.start ?? 0; i < (o.start ?? 0) + (o.n ?? 200); i++) {
     const s = defaultSpec(seedSet(i));
     const lc = layerCase(i, formats);
+    s.params = drawsNow(style);
     s.style = style; s.format = lc.format; s.mode = lc.mode;
     if (o.marks) s.marks = o.marks;
     if (o.finish) s.finish = o.finish;
@@ -1073,6 +1081,7 @@ export function runEightLayers(m: Measure, o: { format: Format; n?: number; star
   const n = o.n ?? 25, start = o.start ?? 0;
   for (const level of LEVELS) for (let i = start; i < start + n; i++) {
     const s = defaultSpec(seedSet(i));
+    s.params = drawsNow(o.style ?? 'tiles');
     s.style = o.style ?? 'tiles'; s.format = o.format; s.mode = i % 2 ? 'dark' : 'light';
     s.text = Array.from({ length: 8 }, (_, j) => ({ id: 't' + (j + 1), level, v: level === 'data' ? structuredClone(PAIRS[(i + j) % 3]) : WORDS[level][(i + j) % 3], on: true, pos: null }));
     const sc = solve(s, m, resolve?.(s)).scene;
@@ -1109,6 +1118,7 @@ const JP_ALONE: Record<number, 'title' | 'subtitle' | 'caption' | 'info'> = { 12
  */
 export function jpSpec(style: StyleId, format: Format, i: number, o: { kind?: 'all' | 'mixed'; vertical?: boolean | null; start?: number } = {}): Spec {
   const k = i + (o.start ?? 0), s = defaultSpec(seedSet(7000 + k));
+  s.params = drawsNow(style);
   s.style = style; s.format = format; s.mode = k % 2 ? 'dark' : 'light';
   const kind = o.kind ?? (k % 2 ? 'mixed' : 'all'), list = JP_TITLES[kind];
   const t = structuredClone(DEFAULT_SLOTS);

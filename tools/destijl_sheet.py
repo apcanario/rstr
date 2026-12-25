@@ -5,8 +5,10 @@
 writes sheet-destijl-light.jpg and sheet-destijl-dark.jpg (12 designs across the formats per mode), palettes-destijl.jpg
 (every palette, light above dark, with its colours as swatches), pairings-destijl.jpg, text-destijl.jpg (1, 3 and 8 title
 words in each format; 1 to 8 layers), variety-destijl.jpg (24 shuffles at 3:4) and layouts-destijl.jpg (each layout in
-three formats). `look`, by name alone, writes the sheet that Pedro judges on the phone: docs/reviews/R34-destijl.jpg, 12
-seeds in a row (the first row of twelve that holds all eight layouts as posters; nothing else was chosen), each as a poster (3:4) and as a phone screen (9:16). No reference image exists: whether it reads as De Stijl, and not as Tiles with lines, is Pedro's call (H16).
+three formats). `look`, by name alone, writes the two sheets of RSTR-8 for the phone: docs/reviews/RSTR-8-destijl.jpg, the
+twelve seeds of R34's sheet as poster (3:4) and phone screen (9:16), the first draw beside the second, and
+docs/reviews/RSTR-8-simple.jpg, the same twelve under the mood Geometric. No reference image exists: whether it reads as
+De Stijl is Pedro's call (H16).
 """
 import os
 import sys
@@ -14,7 +16,7 @@ from bauhaus_sheet import label, swatched
 from sheet_lib import img, strip
 
 FORMATS = ['1:1', '3:4', '9:16', 'A']
-BASE = 'x.style = "destijl"; x.params = {}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.logo = undefined; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};'
+BASE = 'x.style = "destijl"; x.params = {"destijl.layout": 2, "destijl.colour": 2, "destijl.type": 2}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.logo = undefined; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};'
 LAYOUTS = ['lattice', 'cross', 'corner', 'column', 'band', 'frame', 'open', 'counter']
 
 
@@ -45,24 +47,39 @@ def destijl_sheets(pg, out, only=None):
             rows.append([(img(pg, s), label(pg, s)) for s in specs])
         save('layouts-destijl', rows, h=460, wrap=True)
     if only and 'look' in only:
+        # the twelve seeds of R34's sheet (from base 13000), each as it was kept from the first draw and as the second draws it
         from PIL import Image, ImageDraw, ImageFont
         from common import ROOT
         font = ImageFont.load_default(34)
-        h, gap, band = 620, 20, 52
+        base, h, gap, band = 13000, 620, 20, 52
+        OLD = 'x.params = {library: 2};'
+        def paste(sh, d, x, y, w, text, spec):
+            sh.paste(img(pg, spec).resize((w, h), Image.LANCZOS), (x, y + band))
+            d.text((x, y + 6), text, font=font, fill=(235, 235, 235))
+        def mk(f, n, more):
+            return make(pg, 'const [f, n] = a; x.format = f; x.mode = n % 4 === 3 ? "dark" : "light";' + seeds(base) + more, [f, n])
         w = [round(h * 3 / 4), round(h * 9 / 16)]
-        sh = Image.new('RGB', (gap + 2 * (sum(w) + gap // 2 + 2 * gap), gap + 6 * (h + band + gap)), (34, 34, 38))
+        cols = [('3:4', OLD, 'old'), ('3:4', '', 'NEW'), ('9:16', OLD, 'old'), ('9:16', '', 'NEW')]
+        sh = Image.new('RGB', (2 * sum(w) + 5 * gap, gap + 12 * (h + band + gap)), (34, 34, 38))
         d = ImageDraw.Draw(sh)
-        frames = lambda b: {pg.evaluate('(s) => window.__rstr.scene(s).frame', make(pg, 'const [n] = a; x.format = "3:4";' + seeds(b), [n])) for n in range(12)}
-        base = next(b for b in range(12000, 400000, 1000) if len(frames(b)) == 8)
-        print('seeds from', base)
         for n in range(12):
-            x, y = gap + (n % 2) * (sum(w) + gap // 2 + 2 * gap), gap + (n // 2) * (h + band + gap)
-            for k, f in enumerate(['3:4', '9:16']):
-                s = make(pg, 'const [f, n] = a; x.format = f; x.mode = n % 4 === 3 ? "dark" : "light";' + seeds(base), [f, n])
-                sh.paste(img(pg, s).resize((w[k], h), Image.LANCZOS), (x + k * (w[0] + gap // 2), y + band))
-                d.text((x + k * (w[0] + gap // 2), y + 6), f'{n + 1}  {label(pg, s).split(" ")[0]}' if not k else label(pg, s).split(' ')[0], font=font, fill=(235, 235, 235))
-        at = os.path.join(ROOT, 'docs/reviews/R34-destijl.jpg')
-        sh.save(at, quality=86)
+            x, y = gap, gap + n * (h + band + gap)
+            for k, (f, more, word) in enumerate(cols):
+                paste(sh, d, x, y, w[k // 2], f'{n + 1}  {word}' if k == 0 else word, mk(f, n, more))
+                x += w[k // 2] + gap
+        at = os.path.join(ROOT, 'docs/reviews/RSTR-8-destijl.jpg')
+        sh.save(at, quality=84)
+        print('wrote', at, sh.size)
+        # the same twelve in Simple (Geometric): the palette is the draw of a mood; the energies in turn
+        sh = Image.new('RGB', (4 * w[0] + 5 * gap, gap + 6 * (h + band + gap)), (34, 34, 38))
+        d = ImageDraw.Draw(sh)
+        for n in range(12):
+            e = ['bold', 'soft', 'wild'][n % 3]
+            for k, more in enumerate([OLD, '']):
+                x, y = gap + (2 * (n % 2) + k) * (w[0] + gap), gap + (n // 2) * (h + band + gap)
+                paste(sh, d, x, y, w[0], f'{n + 1}  old, {e}' if not k else 'NEW', mk('3:4', n, more + f'x.pick.mood = "geometric"; x.pick.energy = "{e}";'))
+        at = os.path.join(ROOT, 'docs/reviews/RSTR-8-simple.jpg')
+        sh.save(at, quality=84)
         print('wrote', at, sh.size)
     if on('palettes'):
         rows = []
