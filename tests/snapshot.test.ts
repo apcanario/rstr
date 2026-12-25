@@ -47,7 +47,11 @@ const SNAPSHOT: Partial<Record<StyleId, string>> = {
   tiles: '17b9448f',
   // R34: Bauhaus' Scenes as the build before R34 drew them (recorded on d184f36)
   bauhaus: '2b66e0e1',
+  // RSTR-8: De Stijl's Scenes as a design kept before its second draw has them (recorded on 7b3057c): no mark, the old faces
+  destijl: '4387fd50',
 };
+/** The same designs under a mood: a kept one has its palette of the library (recorded on 7b3057c). */
+const SNAPSHOT_DESTIJL_MOOD = 'e4b1bcb9';
 /** R34: designs of each mood and energy that name no palette, as the build before R34 drew them (recorded on d184f36): the palettes of De Stijl join the library, and a design that is kept draws none of them (`editionOf`). */
 const SNAPSHOT_MOODS = '872db93e';
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
@@ -58,6 +62,8 @@ const round = (k: string, v: unknown) => (k === 'lid' ? undefined : typeof v ===
 export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}): string {
   let h = 2166136261;
   for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16'], n: 40, variants: 'cycle', pick })) {
+    // (a De Stijl design as it was kept: with no mark of the second draw)
+    if (style === 'destijl') s.params = {};
     const sc = solve(s, stubMeasure).scene;
     const str = JSON.stringify([sc.layout, sc.frame, sc.transform, sc.palette, sc.pairing, sc.items], round);
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -89,9 +95,10 @@ describe('unchanged styles (snapshot on the stub measure)', () => {
   // Heavy design reads its layout stream as it did), so no later row moves Heavy quietly
   test('brutal pinned to Heavy', () => {
     expect(sceneHash('brutal', { dialect: 'heavy' }), 'Heavy-pinned Brutalist Scenes changed: if on purpose, update the hash and say so in the changelog').toBe(SNAPSHOT_HEAVY);
+    expect(sceneHash('destijl', { mood: 'geometric', energy: 'bold' }), 'a kept De Stijl design under a mood changed').toBe(SNAPSHOT_DESTIJL_MOOD);
   }, 240000);
   test.skipIf(!process.env.RSTR_SNAPSHOT_ALL)('print every style\'s hash', () => {
-    for (const s of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
+    for (const s of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
     console.log('snapshot moods', moodHash());
   }, 120000);
 });

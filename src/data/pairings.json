@@ -3153,6 +3153,7 @@
   "destijl": [
    {
     "id": "ds-silkscreen",
+    "share": 2.5,
     "name": "Silkscreen + Inter Tight",
     "display": {
      "family": "Silkscreen",
@@ -3176,6 +3177,7 @@
    },
    {
     "id": "ds-tiny5",
+    "share": 2.5,
     "name": "Tiny5 + Work Sans",
     "display": {
      "family": "Tiny5",
@@ -3199,6 +3201,7 @@
    },
    {
     "id": "ds-jersey",
+    "share": 2.5,
     "name": "Jersey 10 + Public Sans",
     "display": {
      "family": "Jersey 10",
@@ -3222,6 +3225,7 @@
    },
    {
     "id": "ds-pixelify",
+    "share": 2.5,
     "name": "Pixelify Sans + Inter",
     "display": {
      "family": "Pixelify Sans",
@@ -3245,6 +3249,7 @@
    },
    {
     "id": "ds-tektur",
+    "share": 4,
     "name": "Tektur",
     "display": {
      "family": "Tektur",
@@ -3268,6 +3273,7 @@
    },
    {
     "id": "ds-oxanium",
+    "share": 6,
     "name": "Oxanium",
     "display": {
      "family": "Oxanium",
@@ -3291,6 +3297,7 @@
    },
    {
     "id": "ds-chakra",
+    "share": 4,
     "name": "Chakra Petch",
     "display": {
      "family": "Chakra Petch",
@@ -3314,6 +3321,7 @@
    },
    {
     "id": "ds-rajdhani",
+    "share": 12,
     "name": "Rajdhani",
     "display": {
      "family": "Rajdhani",
@@ -3337,6 +3345,7 @@
    },
    {
     "id": "ds-teko",
+    "share": 18,
     "name": "Teko",
     "display": {
      "family": "Teko",
@@ -3360,6 +3369,7 @@
    },
    {
     "id": "ds-squada",
+    "share": 16,
     "name": "Squada One + Archivo",
     "display": {
      "family": "Squada One",
@@ -3383,6 +3393,7 @@
    },
    {
     "id": "ds-unica",
+    "share": 8,
     "name": "Unica One + Work Sans",
     "display": {
      "family": "Unica One",
@@ -3406,6 +3417,7 @@
    },
    {
     "id": "ds-big-shoulders",
+    "share": 22,
     "name": "Big Shoulders Display + Archivo",
     "display": {
      "family": "Big Shoulders Display",

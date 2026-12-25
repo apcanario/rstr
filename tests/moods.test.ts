@@ -319,8 +319,8 @@ describe('proposed palettes (spec 10.2)', () => {
   test('five offers, the first drawn; New palettes changes the palette and no box, graphic or pairing', () => {
     for (let i = 0; i < 40; i++) {
       const s = { ...moodSpec(MOODS[i % 6], i, ENERGIES[i % 3]), format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4] };
-      // (Tiles draws from the pool's palettes that serve it, R39)
-      const offers = paletteOffers(s.seeds.colour, s.pick.energy, 5, s.style, editionOf(s));
+      // (Tiles draws from the pool's palettes that serve it, R39; De Stijl from its own eight, RSTR-8)
+      const own = s.style === 'destijl', offers = own ? offersFor(s) : paletteOffers(s.seeds.colour, s.pick.energy, 5, s.style, editionOf(s));
       expect(offers).toHaveLength(5);
       expect(new Set(offers.map((p) => p.id)).size).toBe(5);
       const a = solve(s, stubMeasure).scene;
@@ -329,7 +329,7 @@ describe('proposed palettes (spec 10.2)', () => {
       expect(n.seeds.colour).not.toBe(s.seeds.colour);
       for (const f of FACETS) if (f !== 'colour') expect(n.seeds[f]).toBe(s.seeds[f]);
       const b = solve(n, stubMeasure).scene;
-      expect(b.palette).toBe(paletteOffers(n.seeds.colour, n.pick.energy, 1, n.style, editionOf(n))[0].id);
+      expect(b.palette).toBe(own ? offersFor(n)[0].id : paletteOffers(n.seeds.colour, n.pick.energy, 1, n.style, editionOf(n))[0].id);
       const box = (sc: Scene) => JSON.stringify(sc.items.filter((x) => !(x.kind === 'rect' && x.repair)).map((x) => [x.kind, x.kind === 'graphic' ? [x.name, x.box, x.params.seed] : 0, x.quad.map((p) => p.map((v) => Math.round(v)))]));
       expect(box(b), `seed set ${i}`).toBe(box(a));
       expect(b.graphics).toEqual(a.graphics);

@@ -8,7 +8,8 @@ import { PHOTO_MAX, PHOTO_ROLES, photoIdsOf, photosOf, type PhotoEntry, type Pho
 import type { LogoSpec } from '../engine/logospec';
 import type { Scene } from '../engine/scene';
 import { defaultSpec, FACETS, MAX_LAYERS, MODULE_MAX, type Modules, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
-import { moodLayout, newColours, pinPalette } from '../engine/mood';
+import { secondDraw } from '../engine/parts/shared/destijl-lists';
+import { markDraws, moodLayout, newColours, pinPalette } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
 import { keepOwn, ownFamilies } from '../data/own';
@@ -82,7 +83,7 @@ export function shuffle(s0: Spec, locks: Locks, seed: () => number = newSeed): S
     out = dropFacet(out, f);
   }
   const drawn = { ...out, seeds, pick: { ...pick, colours: out.pick.colours } }, next = locks.colour ? drawn : newColours(drawn), laid = locks.layout ? next : moodLayout(next);
-  return locks.type ? laid : drawOwn(laid);
+  return markDraws(s0, locks.type ? laid : drawOwn(laid));
 }
 
 /**
@@ -93,7 +94,7 @@ export function shuffle(s0: Spec, locks: Locks, seed: () => number = newSeed): S
 export function withMood(s: Spec, mood: Mood): Spec {
   const next = { ...s, pick: { ...s.pick, mood, energy: s.pick.energy ?? FIRST_ENERGY } };
   // the first mood of a design brings it to the library: its palette is a new one, from the library as it is now
-  return moodLayout(s.pick.mood ? next : newColours(next));
+  return markDraws(s, moodLayout(s.pick.mood ? next : newColours(next)));
 }
 
 /**
@@ -104,6 +105,8 @@ export function withMood(s: Spec, mood: Mood): Spec {
 export function withEnergy(s: Spec, energy: Energy): Spec {
   if (s.pick.energy === energy) return s;
   if (!s.pick.mood) return { ...s, pick: { ...s.pick, energy } };
+  // De Stijl has its own eight at each energy (8.14, the second draw): the tap brings no other palette, so it takes none away
+  if (secondDraw(s, 'colour')) return { ...s, pick: { ...s.pick, energy } };
   return { ...s, pick: { ...s.pick, energy, palette: null, colours: null } };
 }
 
@@ -146,7 +149,7 @@ export function reroll(s: Spec, f: Facet, seed: () => number = newSeed): Spec {
   const d = dropFacet(s, f);
   const out = { ...d, seeds: { ...s.seeds, [f]: seed() }, pick: { ...d.pick, [PICK_OF[f]]: null } };
   // New layout under a mood holds the palette (review R39 S3): pinned before the style is drawn again
-  return f === 'layout' ? moodLayout(pinPalette(out)) : f === 'type' ? drawOwn(out) : f === 'colour' ? newColours(out) : out;
+  return markDraws(s, f === 'layout' ? moodLayout(pinPalette(out)) : f === 'type' ? drawOwn(out) : f === 'colour' ? newColours(out) : out);
 }
 
 /**
@@ -158,7 +161,7 @@ export function withStyle(s: Spec, style: Spec['style']): Spec {
   const params = Object.fromEntries(Object.entries(s.params).filter(([k]) => facetOfParam(k) === null));
   // a treatment picked by hand is the Graphic facet's, like the rest (R15)
   // choosing a style clears the mood (spec 10.2); the energy stays, read only with a mood
-  return { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: keepOwn(s.pick.pairing), motif: null, layout: null, dialect: null, elements: null, mood: null, energy: s.pick.energy } };
+  return markDraws(s, { ...s, style, params, photo: s.photo && s.photo.treatment ? { ...s.photo, treatment: null } : s.photo, pick: { palette: null, colours: null, pairing: keepOwn(s.pick.pairing), motif: null, layout: null, dialect: null, elements: null, mood: null, energy: s.pick.energy } });
 }
 
 /**

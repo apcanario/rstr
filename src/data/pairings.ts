@@ -10,6 +10,8 @@ import { isOwnCss, nearest, ownByCss, ownFamilies, ownFamily, ownId, ownName, ow
 
 export interface Pairing {
   id: string;
+  /** How often the type seed draws it, in 100 (De Stijl, spec 8.14); absent: as often as each other one. */
+  share?: number;
   name: string;
   display: FontRef;     // the title
   text: FontRef;        // subtitle and body
@@ -114,6 +116,13 @@ export function jpFacesOf(p: Pairing): JpRef[] {
  */
 export const jpKey = (j: JpRef) => `jp:${j.family}|${j.weight}|n`;
 export const isJpKey = (k: string) => k.startsWith('jp:');
+
+/** The pairing a draw u in [0, 1) falls on, by the shares of the list. */
+export function byShare(list: readonly Pairing[], u: number): Pairing {
+  let x = u * list.reduce((a, p) => a + (p.share ?? 1), 0);
+  for (const p of list) { if (x < (p.share ?? 1)) return p; x -= p.share ?? 1; }
+  return list[list.length - 1];
+}
 
 /** The style's default pairing: the first of its list. */
 export const defaultPairing = (style: StyleId): Pairing => PAIRINGS[style][0];

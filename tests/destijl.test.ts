@@ -25,8 +25,13 @@ import { choosePalette, solve } from '../src/engine/layout';
 import { firstMap, registerLogo } from '../src/engine/logo';
 import { stubMeasure } from '../src/engine/measure';
 import { editionOf, moodLayout, paletteOffers } from '../src/engine/mood';
-import { DS_GRAPHICS, DS_LAYOUTS, greyOf } from '../src/engine/parts/shared/destijl';
+import { DS_GRAPHICS, DS_LAYOUTS, greyOf, titleDepth } from '../src/engine/parts/shared/destijl';
 import { strokePitch } from '../src/engine/parts/graphics/destijl';
+import { byShare } from '../src/data/pairings';
+import { DS_NOW, DS_SECOND, secondDraw } from '../src/engine/parts/shared/destijl-lists';
+import { chipsFor, markDraws, pinPalette } from '../src/engine/mood';
+import { withEnergy, withMood, withStyle } from '../src/app/state';
+import { choosePairing } from '../src/engine/layout';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { fieldFailures, runEightLayers, runFields, runIndependence, runVariety, seedSet, specs, type Opts } from '../src/engine/proof';
 import { rng } from '../src/engine/rng';
@@ -43,7 +48,7 @@ beforeAll(() => {
   registerLogo({ id: LOGO, kind: 'png', w: 340, h: 100, colours: ['#E4002B', '#1F3FBF'], all: ['#E4002B', '#1F3FBF'], map: true, held: true });
 });
 const sc = (s: Spec): Scene => solve(s, stubMeasure).scene;
-const ds = (i: number, more: Partial<Spec> = {}, pick: Partial<Spec['pick']> = {}): Spec => { const d = defaultSpec(seedSet(i)); return { ...d, style: 'destijl', format: FORMAT_LIST[i % 4], ...more, pick: { ...d.pick, ...pick } }; };
+const ds = (i: number, more: Partial<Spec> = {}, pick: Partial<Spec['pick']> = {}): Spec => { const d = defaultSpec(seedSet(i)); return { ...d, style: 'destijl', format: FORMAT_LIST[i % 4], ...more, params: { ...DS_NOW, ...more.params }, pick: { ...d.pick, ...pick } }; };
 const clean = (o: Opts) => { const r = runFields(stubMeasure, o); expect(r.failures.slice(0, 3).map((f) => [JSON.stringify([f.spec.seeds, f.spec.format, f.spec.pick]), ...f.failures])).toEqual([]); expect(r.fallbacks).toBe(0); expect(r.count).toBeGreaterThan(0); return r; };
 
 describe('R34: the rules of 8.14 are read, and read rightly', () => {
@@ -134,7 +139,7 @@ describe('R34: how it sets its text (spec 8.14)', () => {
     for (let i = 0; i < 200; i++) {
       const S = sc(ds(i)), T = S.items.find((x): x is TextItem => x.kind === 'text' && x.slot === 'title')!, sub = S.items.find((x) => x.kind === 'text' && x.slot === 'subtitle') as TextItem, cap = S.items.find((x) => x.kind === 'text' && x.slot === 'caption') as TextItem, f = S.fields!.find((x) => x.lead)!;
       expect(T.runs.map((r) => r.s).join(' ')).toBe('SIGNAL AND NOISE'); expect(T.runs.length).toBeLessThanOrEqual(4);
-      expect(T.px).toBeGreaterThan(sub.px); expect(sub.font.weight).toBe(700); expect(sub.px).toBeGreaterThanOrEqual(30); expect(cap.px).toBeLessThanOrEqual(33); expect(cap.runs.map((r) => r.s).join(' ')).toContain('generated');
+      expect(T.px).toBeGreaterThan(sub.px); expect(sub.font.weight).toBe(700); /* (RSTR-8: down to the text size where it would stand one word to a line) */ expect(sub.px).toBeGreaterThanOrEqual(25.9); expect(cap.px).toBeLessThanOrEqual(33); expect(cap.runs.map((r) => r.s).join(' ')).toContain('generated');
       if (T.xf) { up++; expect(T.xf.rot).toBeCloseTo(-Math.PI / 2); expect(f.r.h).toBeGreaterThan(2 * f.r.w); }
       if (f.kind === 'colour') { on++; expect(['cross', 'counter']).toContain(S.frame); }
     }
@@ -292,5 +297,74 @@ describe('R34: moods, the library and the controls', () => {
     for (let i = 0; i < 120; i++) { const g = sc(ds(i, { photo })).items.find((x) => x.kind === 'graphic' && x.name === 'photo') as GraphicItem, p = g.params as Record<string, number>; by[String(g.params.treat)] = (by[String(g.params.treat)] ?? 0) + 1; expect(p.x <= g.box.x + 0.5 && p.y <= g.box.y + 0.5 && p.x + p.w >= g.box.x + g.box.w - 0.5 && p.y + p.h >= g.box.y + g.box.h - 0.5).toBe(true); }
     expect(Object.keys(by).sort()).toEqual([...STYLES.destijl.parts.graphics.treatments.allow].sort()); expect(Math.max(...Object.values(by))).toBe(by.mono);
     const s = ds(4, { photo }), a = advancedOf(s, sc(s)).tabs.photo.map((c) => c.id); expect(a).toContain('photo.scale'); expect(a).not.toContain('photo.role');
+  });
+});
+
+describe('RSTR-8: the second draw (spec 8.14)', () => {
+  const PIXEL = ['Silkscreen', 'Tiny5', 'Jersey 10', 'Pixelify Sans'], keys = Object.values(DS_SECOND), marks = (s: Spec) => keys.filter((k) => s.params[k] === 2), MOOD = { mood: 'geometric', energy: 'bold' } as const;
+  const kept = (i: number, pick: Partial<Spec['pick']> = {}): Spec => ({ ...ds(i, {}, pick), params: {} });
+  test('a pixel face in about one design of ten, the condensed and square grotesques first; the shares make 100', () => {
+    expect(PAIRINGS.destijl.reduce((a, p) => a + p.share!, 0)).toBeCloseTo(100, 9);
+    const n: Record<string, number> = {}; for (let i = 0; i < 1000; i++) { const f = choosePairing(ds(i)).display.family; n[f] = (n[f] ?? 0) + 1; }
+    const pixel = PIXEL.reduce((a, f) => a + (n[f] ?? 0), 0); expect(pixel).toBeGreaterThanOrEqual(70); expect(pixel).toBeLessThanOrEqual(130);
+    expect(Object.keys(n).length).toBe(12); expect(Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([f]) => f).sort()).toEqual(['Big Shoulders Display', 'Rajdhani', 'Squada One', 'Teko', 'Unica One']);
+    expect(n['Big Shoulders Display']).toBeGreaterThan(n['Unica One']);
+    expect(byShare(PAIRINGS.destijl, 0).id).toBe('ds-silkscreen'); expect(byShare(PAIRINGS.destijl, 1 - 1e-12).id).toBe('ds-big-shoulders');
+  });
+  test('under a mood it draws from its own eight, at each energy; the five offered are its own, the first the one drawn; no mood moves no colour', () => {
+    const own = DESTIJL.map((p) => p.id), seen = new Set<string>();
+    for (const energy of ['soft', 'bold', 'wild'] as const) for (let i = 0; i < 300; i++) { const s = ds(i, {}, { ...MOOD, energy }), id = choosePalette(s).id, chips = chipsFor(s).map((c) => c.id); seen.add(id); expect(own).toContain(id); expect(chips[0]).toBe(id); expect(new Set(chips).size).toBe(5); expect(chips.every((c) => own.includes(c))).toBe(true); expect(choosePalette(ds(i)).id).toBe(id); }
+    expect(seen.size).toBe(8);
+    const s = ds(3, {}, MOOD); expect(pinPalette(s).pick.palette).toBe(choosePalette(s).id); expect(choosePalette({ ...pinPalette(s), style: 'swiss' }).id).toBe(choosePalette(s).id);
+  });
+  test('a design kept from before stays as it is; each facet that gets a new seed draws the new way, and no other', () => {
+    const old = kept(5, MOOD), same = (a: Spec, b: Spec) => { expect(choosePalette(b).id).toBe(choosePalette(a).id); expect(choosePairing(b).id).toBe(choosePairing(a).id); };
+    expect(markDraws(old, old)).toEqual(old); same(old, reroll(old, 'graphic')); expect(marks(reroll(old, 'graphic'))).toEqual([]);
+    expect(marks(reroll(old, 'type'))).toEqual([DS_SECOND.type]); expect(choosePalette(reroll(old, 'type')).id).toBe(choosePalette(old).id);
+    expect(marks(reroll(old, 'colour'))).toEqual([DS_SECOND.colour]); expect(choosePairing(reroll(old, 'colour')).id).toBe(choosePairing(old).id);
+    for (const f of ['type', 'colour'] as const) { const s = shuffle({ ...old, pick: { ...old.pick, mood: null } }, { ...NO_LOCKS, [f]: true }); expect(marks(s)).not.toContain(DS_SECOND[f]); expect(marks(s).length).toBe(2); }
+    // what a design has it keeps (review RSTR-8 S4): New graphic, a new energy or a logo take no mark away
+    const now = ds(5, {}, MOOD); for (const s of [reroll(now, 'graphic'), reroll(now, 'type'), withEnergy(now, 'wild'), withMood(now, 'geometric')]) if (s.style === 'destijl') expect(marks(s)).toEqual(keys);
+    for (const f of ['layout', 'type', 'colour'] as const) { const one: Spec = { ...now, params: { [DS_SECOND[f]]: 2 } }; expect(marks(reroll(one, 'graphic'))).toEqual([DS_SECOND[f]]); }
+    // the first mood of a kept design gives it new colours, and only them
+    const plain = kept(5), first = markDraws(plain, { ...plain, pick: { ...plain.pick, ...MOOD } }); expect(marks(first)).toEqual([DS_SECOND.colour]);
+    // an energy brings no other palette to the new draw, so it takes away none that is picked (S1)
+    const held = { ...now, pick: { ...now.pick, palette: 'destijl-leck' } }; expect(withEnergy(held, 'soft').pick).toEqual({ ...held.pick, energy: 'soft' });
+    const locked = shuffle(old, { layout: false, colour: true, graphic: false, type: true }); expect(choosePalette(locked).id).toBe(choosePalette(old).id);
+  });
+  test('a design that becomes De Stijl has all three marks, by its tile, a mood or a shuffle; one of another style has none', () => {
+    const swiss = defaultSpec(seedSet(2)); expect(marks(withStyle(swiss, 'destijl'))).toEqual(keys); expect(Object.keys(withStyle(withStyle(swiss, 'destijl'), 'swiss').params)).toEqual([]);
+    let s = withMood(newDesign(seedSet(1)), 'geometric'), k = 1, hits = 0;
+    for (let i = 0; i < 400; i++) { s = shuffle(s, NO_LOCKS, () => ++k * 7919); if (s.style === 'destijl') { hits++; expect(marks(s)).toEqual(keys); } else expect(marks(s)).toEqual([]); }
+    // and by the tile of a mood alone
+    let tiles = 0; for (let i = 0; i < 200; i++) { const t = withMood(defaultSpec(seedSet(i)), 'geometric'); if (t.style === 'destijl') { tiles++; expect(marks(t)).toEqual(keys); } } expect(tiles).toBeGreaterThan(5);
+    expect(hits).toBeGreaterThan(10); expect(secondDraw({ style: 'swiss', params: DS_NOW }, 'type')).toBe(false);
+  });
+  test('no subhead of three words or more stands one word to a line', () => {
+    let ones = 0, was = 0;
+    const count = (s: Spec) => sc(s).items.some((q) => q.kind === 'text' && q.slot === 'subtitle' && q.runs.length >= 3 && q.runs.every((x) => !/\s/.test(x.s.trim())));
+    for (let i = 0; i < 160; i++) { if (count(ds(i))) ones++; if (count(kept(i))) was++; }
+    expect(was).toBeGreaterThan(0); expect(ones).toBe(0);
+  });
+  test('the quick look at a long title says what the wrapping says, whatever a person types', () => {
+    const r = rng(77), one = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)], bits = ['SIGNAL', 'and', 'I', 'noise', 'Donaudampfschiff', '東京', '夜', 'の', '—', 'x', 'é', '1/2'], gaps = [' ', ' ', ' ', '   ', '\u00a0', '\n', '\t', '\u3000', '-', ' '.repeat(30)];
+    const L = (v: string) => ({ id: 't', level: 'headline', v, on: true, pos: null }) as unknown as Parameters<typeof titleDepth>[0]; let no = 0, yes = 0;
+    for (let i = 0; i < seeds(60000, 12000); i++) { const n = 1 + Math.floor(r() * 14); let v = ''; for (let j = 0; j < n; j++) v += one(bits) + one(gaps); const px = 22 + r() * 90, w = 60 + r() * 900, most = one([4, 4, 6]), slow = titleDepth(L(v), px, w, most, false); if (titleDepth(L(v), px, w, most) !== slow) expect([v, px, w, most, 'quick']).toEqual([v, px, w, most, 'slow']); if (slow === null) no++; else yes++; }
+    expect(Math.min(no, yes)).toBeGreaterThan(1000);
+    // just at the edge: four lines that are full, with their spaces
+    for (let k = 1; k < 40; k++) { const v = Array(4).fill('I'.repeat(k)).join(' '); for (let w = 20; w < 900; w += 7) expect(titleDepth(L(v), 40, w)).toBe(titleDepth(L(v), 40, w, 4, false)); }
+  });
+  test('the title is not made small to fill its field; every layout comes as often as in the first draw, for a long Japanese title too', () => {
+    const jp = (s: Spec): Spec => ({ ...s, text: s.text.map((l) => (l.level === 'headline' ? { ...l, v: '東京の夜の長い散歩です' } : l)) }), px = (s: Spec) => (sc(s).items.find((x): x is TextItem => x.kind === 'text' && x.slot === 'title')!).px;
+    const mid = (a: number[]) => a.sort((x, y) => x - y)[a.length >> 1], n = seeds(240, 80), a: number[] = [], b: number[] = []; let same = 0;
+    for (let i = 0; i < n; i++) { const s = jp(ds(i)), k = jp(kept(i)); a.push(px(s)); b.push(px(k)); if (sc(s).frame === sc(k).frame) same++; expect(sc(ds(i)).frame).toBe(sc(kept(i)).frame); }
+    expect(mid(a)).toBeGreaterThan(mid(b)); expect(same / n).toBeGreaterThan(0.8);
+  });
+  test('less empty paper than the first draw left, under the title and in any field', () => {
+    const bare = (s: Spec) => { const S = sc(s), f = S.fields!.find((q) => q.lead)!; return S.items.some((q) => q.kind === 'text' && q.slot === 'title' && q.xf) ? 0 : ((f.r.y + f.r.h - Math.max(...S.items.filter((q): q is TextItem => q.kind === 'text' && f.lids.includes(q.lid!)).flatMap((q) => q.quad.map((p) => p[1])))) * f.r.w) / (S.w * S.h); };
+    let now = 0, was = 0; const n = seeds(400, 160); for (let i = 0; i < n; i++) { if (bare(ds(i)) > 0.2) now++; if (bare(kept(i)) > 0.2) was++; }
+    expect(now).toBeLessThan(was); expect(now / n).toBeLessThanOrEqual(0.05);
+    const hole = (s: Spec) => { const S = sc(s); return S.fields!.some((f) => { if (f.kind !== 'ground' || f.lead || (f.hold !== 'text' && f.hold !== 'none')) return false; const foot = Math.max(f.r.y, ...S.items.filter((q): q is TextItem => q.kind === 'text' && f.lids.includes(q.lid!)).flatMap((q) => q.quad.map((p) => p[1]))); return ((f.r.y + f.r.h - foot) * f.r.w) / (S.w * S.h) > 0.2; }); };
+    let h1 = 0, h0 = 0; for (let i = 0; i < n; i++) { if (hole(ds(i))) h1++; if (hole(kept(i))) h0++; } if (process.env.DS_PRINT) console.error('bare', now, was, 'other fields', h1, h0, 'of', n); expect(h1).toBeLessThan(h0);
   });
 });

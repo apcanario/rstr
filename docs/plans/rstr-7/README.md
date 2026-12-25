@@ -46,6 +46,6 @@ The nightly walks the same list of parts, so it runs the part from then on. `tes
 
 **New words in the app** (proposals, not approved): the tile "De Stijl" with "Bars and right angles"; the control "Colours", 1 to 4. "Bar" is Bauhaus' word.
 
-**A question for Pedro.** Under a mood the palette comes from the whole library, so in Simple this style is seldom in red, yellow and blue: of 1000 colour seeds 0 (Soft), 23 (Bold) and 17 (Wild) gave one of its own palettes. The specification wants it so ("mix and match"). The other way is small: under a mood De Stijl draws from its own eight.
+(Answered on 25 Dec 2026: from its own eight, RSTR-8.) **A question for Pedro.** Under a mood the palette comes from the whole library, so in Simple this style is seldom in red, yellow and blue: of 1000 colour seeds 0 (Soft), 23 (Bold) and 17 (Wild) gave one of its own palettes. The specification wants it so ("mix and match"). The other way is small: under a mood De Stijl draws from its own eight.
 
 **The text on the portfolio.** The numbers follow (7 styles, 108 pairings). Pedro's own line "then four more: De Stijl, Constructivist, Art Deco and Punk / Zine" (`portfolio/case.toml`, `next`) is his and stands as it is; three are left.

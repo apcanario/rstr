@@ -184,6 +184,8 @@ R33 measures every pairing as R21 measured Brutalist's: 9.2 with its real files,
 
 ## De Stijl (row R34)
 
+How often each is drawn: `share` in `pairings.json`, spec 8.14, "The second draw" (RSTR-8).
+
 Spec 8.14: a square-built display face in capitals and a grotesque for the rest; subheads and the values of data in the bold of the text face. Default Silkscreen with Inter Tight, all core, so the default draws offline. All twelve candidates of 8.14 are kept: each is `type: google` and OFL-1.1 on npm (25 Dec 2026), and each passes 9.2 with its real files in every format, light and dark, with every text variant (the smoke run, part `destijl`, "each pairing, real fonts"). "Advance" is the mean width of a capital in ems, read from the files: the layout keeps room for the widest. None is van Doesburg's alphabet (`destijl.md` 4). Which ones read wrong is Pedro's call (H16).
 
 | Id | Display | Text | Bold | Advance | From |
