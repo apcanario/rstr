@@ -139,7 +139,7 @@ function setRest(c: PartCtx, plan: Plan, bh: BhPlan, F: Faces, o: RestOpts): Set
   const R = bh.rest, items: Item[] = [];
   const gap = Math.round(S * 0.9);
   const line = (slot: Slot, part: string, font: FontRef, size: number, v: string, maxW: number, lines: number, track = 0, lh = 1.18): Fit | null =>
-    fit(m, { text: v, font, maxW, maxH: Infinity, start: size, min: size, lh, maxLines: lines, track, step: 1, force, pair: slot === 'subtitle' && drawsNew(c.spec, 'layout') });
+    fit(m, { text: v, font, maxW, maxH: Infinity, start: size, min: size, lh, maxLines: lines, track, step: 1, force, pair: slot === 'subtitle' && !!plan.solo && drawsNew(c.spec, 'layout') });
   // the turned item, in its strip, reading upward
   if (bh.turn && bh.turnBox && !bh.axis) {
     const B = bh.turnBox, slot = bh.turn, v = rc(slot === 'subtitle' ? tx.subtitle.v : tx.caption.v);

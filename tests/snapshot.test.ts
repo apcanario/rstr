@@ -55,7 +55,7 @@ const SNAPSHOT_DESTIJL_MOOD = 'e4b1bcb9';
 /** R34: designs of each mood and energy that name no palette, as the build before R34 drew them (recorded on d184f36): the palettes of De Stijl join the library, and a design that is kept draws none of them (`editionOf`). */
 const SNAPSHOT_MOODS = '872db93e';
 /** RSTR-9: the same designs as a new one draws them (`DRAW`): a style whose hash is the one above draws them as before. */
-const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: '1bae591f', vapor: 'cabbe2a2', tiles: '854049d1', bauhaus: '63d303db', destijl: '74329ae0' };
+const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: 'de4a7c9d', vapor: 'cabbe2a2', tiles: '854049d1', bauhaus: '2b66e0e1', destijl: '74329ae0' };
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
 const SNAPSHOT_HEAVY = '8725efde';
 

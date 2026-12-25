@@ -141,13 +141,13 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
       if (tsz < MIN.subtitle && !force) return null;
       tsz = Math.max(MIN.subtitle, tsz);
       if (rest) {
-        const f = fit(m, { text: rest, font: titleF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.15, maxLines: 4, force, whole: drawsNew(c.spec, 'layout'), pair: drawsNew(c.spec, 'layout') });
+        const f = fit(m, { text: rest, font: titleF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.15, maxLines: 4, force, whole: drawsNew(c.spec, 'layout') });
         if (!f) { if (!force) return null; }
         else { f.lines.forEach((l, i) => at(l, titleF, f.size, R.x, y + f.asc + i * 1.15 * f.size, 'title', 'line' + (i + 1), P.ground, MIN.subtitle)); y += f.height + butt; }
       }
     }
     if (w.subtitle) {
-      const f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') });
+      const f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: R.w, maxH: R.h, start: tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') && !!plan.solo });
       if (!f) { if (!force) return null; }
       else { f.lines.forEach((l, i) => at(l, plainF, f.size, R.x, y + f.asc + i * 1.25 * f.size, 'subtitle', 'line' + i, P.ground, MIN.subtitle)); y += f.height + butt + bw / 2; }
     }
@@ -203,7 +203,7 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
   if (tpx) tsz = Math.min(ts, Math.floor(tpx / 4));
   if (tsz < MIN.subtitle) { if (!force && !plan.solo) return null; tsz = MIN.subtitle; }
   if (w.subtitle && B.subtitle) {
-    const b = B.subtitle, f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: b.w, maxH: b.h, start: plan.solo ? ts : tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') });
+    const b = B.subtitle, f = fit(m, { text: c.tx.subtitle.v.trim(), font: plainF, maxW: b.w, maxH: b.h, start: plan.solo ? ts : tsz, min: MIN.subtitle, lh: 1.25, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') && !!plan.solo });
     if (!f) { if (!force) return null; }
     else f.lines.forEach((l, i) => at(l, plainF, f.size, b.x, b.y + f.asc + i * 1.25 * f.size, 'subtitle', 'line' + i, P.ground, MIN.subtitle));
   }
@@ -328,7 +328,7 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
     const r = cardOf('subtitle'), fill = fillOf('subtitle');
     card(r, fill);
     const room = inset(r, n.o / 2 + pad);
-    const f = fit(m, { text: c.tx.subtitle.v.trim(), font: T.text, maxW: room.w, maxH: room.h, start: sts, min: MIN.subtitle, lh: 1.2, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') });
+    const f = fit(m, { text: c.tx.subtitle.v.trim(), font: T.text, maxW: room.w, maxH: room.h, start: sts, min: MIN.subtitle, lh: 1.2, maxLines: 3, force, pair: drawsNew(c.spec, 'layout') && !!plan.solo });
     if (!f) { if (!force) return null; }
     else f.lines.forEach((l, i) => put(l, T.text, f.size, room.x, room.y + (room.h - f.height) / 2 + f.asc + i * 1.2 * f.size, 'subtitle', 'line' + i, fill, MIN.subtitle));
   }
