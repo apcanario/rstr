@@ -608,7 +608,10 @@ function ticket(c: PartCtx, plan: Plan, g: Grid, o: { gLeft: boolean; titleTop: 
     plan.pos = { ...plan.pos, info: 'head', caption: 'head' };
     plan.inert = [...(plan.inert ?? []), 'pos.info', 'pos.caption'];
   }
-  lines.push([bx, depth && !titleTop ? by : y0, bx, depth && titleTop ? by : y1, 0]);
+  // further layers have the room under the text area for themselves: a cell of its own at the foot
+  const yf = c.keep ? bot + G : y1;
+  if (c.keep) lines.push([x0, yf, x1, yf, 0]);
+  lines.push([bx, depth && !titleTop ? by : y0, bx, depth && titleTop ? by : yf, 0]);
   if (fs.length) {
     plan.infoCols = fs.map((f) => ({ ...f, y: yI, h: infoH, w: f.w - o.room }));
     plan.labelArrow = 'right';

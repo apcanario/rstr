@@ -192,12 +192,17 @@ export const VERTICAL_FORMS: Record<string, string> = {
 export const verticalForm = (ch: string) => VERTICAL_FORMS[ch] ?? ch;
 
 /**
- * `whole` (a new design): its phrases uncut.
+ * `whole` (a new design): with Japanese, its first phrases as one word and the others uncut.
  * The words of a Brutalist Raw `clash` title (spec 8.3: the longest word alone, huge): a Latin word, or a run of
  * Japanese as one word (cut into units it would give the huge size to one character). Without Japanese, the words.
  */
 export function clashWords(s: string, whole = false): string[] {
-  if (whole) return wholeOf(s);
+  if (whole && hasJp(s)) {
+    // the title reads in its order: its first words, three letters at least, are the huge one, and the rest stands under it
+    const ws = wholeOf(s); let n = 1;
+    while (n < ws.length && ws[n].startsWith(GLUE) && [...joinWords(ws.slice(0, n))].length < 3) n++;
+    return n < ws.length ? [joinWords(ws.slice(0, n)), ...ws.slice(n)] : [joinWords(ws)];
+  }
   const out: string[] = [];
   for (const word of String(s).split(/\s+/).filter(Boolean)) {
     if (!hasJp(word)) { out.push(word); continue; }
@@ -212,6 +217,9 @@ export function clashWords(s: string, whole = false): string[] {
   }
   return out;
 }
+
+/** The huge word of `clash`: the longest, the first of equals; in a new design with Japanese the first (`clashWords`), so the title reads in its order. */
+export const clashLead = (words: string[], title: string, whole: boolean): string => (whole && hasJp(title) ? words[0] ?? '' : words.reduce((a, x) => (bare(x).length > bare(a).length ? x : a), ''));
 
 /** Units in at most k groups, in order, of about as many characters each (none empty). */
 export function chunksOf(ws: readonly string[], k: number): string[][] {

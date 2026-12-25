@@ -159,11 +159,15 @@ function soloText(slot: Slot, L: TextLayer, tx: SlotText, words = stringOf(L)): 
 }
 
 export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[], type: TypePart, layers: TextLayer[]): Placed {
-  const plan = type.layerPlan?.(plan0, text) ?? plan0;
+  const plan = type.layerPlan?.(plan0, text) ?? plan0, now = drawsNew(c.spec, 'layout');
   const { W, H, story } = c;
   const sets = setsOf(type, plan);
   const G = Math.max(plan.gutter, W * 0.018), pad = Math.round(W * 0.012);
-  const R = regionOf(c, plan);
+  const R0 = regionOf(c, plan), lim = now && plan.dialect === 'now' ? plan.inner : undefined;
+  // inside Now's frame, a gutter off it, in a new design (the region is the style's, and reached the frame's line)
+  const inset = (a: number, w: number, side: number): [number, number] => { const s = Math.max(a, lim!); return [s, Math.max(0, Math.min(a + w, side - lim!) - s)]; };
+  const [rx, rw] = lim ? inset(R0.x, R0.w, plan.page.w) : [R0.x, R0.w], [ry, rh] = lim ? inset(R0.y, R0.h, plan.page.h) : [R0.y, R0.h];
+  const R: Rect = { x: rx, y: ry, w: rw, h: rh };
   const toLocal = (q: Quad) => bounds(plan.xf ? q.map((p) => unapply(plan.xf!, p)) : q);
   // what the layers keep off, in the local page: every text item and plate the type part set and the graphics the style
   // names (hard); the other graphics (soft). A plate as large as a panel is the ground the text sits on, not in the way.
@@ -174,6 +178,11 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
     hard.push(it.kind === 'text' ? { x: b.x - G, y: b.y - G, w: b.w + 2 * G, h: b.h + 2 * G } : { x: b.x - G * 0.5, y: b.y - G * 0.5, w: b.w + G, h: b.h + G });
   };
   for (const it of text) keep(it);
+  // the hairlines of Now (new designs): a further layer stands clear of them where there is a place (review RSTR-9 S1)
+  const ruled: Rect[] = now && plan.dialect === 'now' ? (plan.rulings ?? []).flatMap(([x0, y0, x1, y1]) => {
+    const n = x0 === x1 || y0 === y1 ? 1 : 24, at = (i: number) => [x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n];
+    return Array.from({ length: n }, (_, i) => { const [a, b] = at(i), [p, q] = at(i + 1); return { x: Math.min(a, p) - 6, y: Math.min(b, q) - 6, w: Math.abs(p - a) + 12, h: Math.abs(q - b) + 12 }; });
+  }) : [];
   const leadQ = text.filter((i) => i.kind === 'text').map((i) => xfQuad(plan.xf, i.quad));
   for (const it of below) {
     // a Neo graphic card (spec 8.3, R27), its shadow with it, is in the way as a graphic is
@@ -208,7 +217,6 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   };
   // the slot setter sees the lead's plates under it, so it reads its ink on what is really there
   const soloBelow = [...below, ...text.filter((i): i is RectItem => i.kind === 'rect').map((i) => ({ ...i, quad: xfQuad(plan.xf, i.quad), shadowQuad: i.shadowQuad && xfQuad(plan.xf, i.shadowQuad) }))] as Item[];
-  const now = drawsNew(c.spec, 'layout');
   const soloSet = (slot: Slot, L: TextLayer, room: Rect, words?: string) => {
     const c2: PartCtx = { ...c, tx: soloText(slot, L, c.tx, words), fallback: false };
     return type.set(c2, type.solo({ ...plan, solo: true, inert: undefined }, slot, room, R, c2), soloBelow);
@@ -295,7 +303,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
       return null;
     };
 
-    const find = (b: Block, s: LevelSet, fromTop: boolean, clear: boolean): { x: number; y: number; plate: Rect } | null => {
+    const find = (b: Block, s: LevelSet, fromTop: boolean, clear: boolean, off: Rect[] = []): { x: number; y: number; plate: Rect } | null => {
       // a block on its plate reads against the plate alone, wherever it sits: a ban holds for its size
       if (bans.has(`${pre}|${curId}#${b.size}`)) return null;
       const pw = b.w + 2 * pad, ph = b.h + 2 * pad;
@@ -307,7 +315,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
       for (let i = 0; i <= n; i++) {
         const y = fromTop ? R.y + i * step : R.y + R.h - ph - i * step;
         const plate = { x, y, w: pw, h: ph };
-        if (hard.some((o) => overlapR(o, plate))) continue;
+        if (hard.some((o) => overlapR(o, plate)) || off.some((o) => overlapR(o, plate))) continue;
         if (clear && !onPanel(plate) && soft.some((o) => overlapR(o, plate))) continue;
         if (!worldOk({ x: x + pad, y: y + pad, w: b.w, h: b.h })) continue;
         return { x: x + pad, y: y + pad, plate };
@@ -330,7 +338,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
         // a new design (item 021): a further headline a clear gap from the others, where there is a room so far off; a long
         // one that comes out on one line is set on two, where there is a room for them
         const head = now && L.level === 'headline', far = head ? heads.map(({ b, px }) => ({ x: R.x, y: b.y - HEAD_GAP * px, w: R.w, h: b.h + 2 * HEAD_GAP * px })) : [];
-        const seek = (w?: string) => (far.length ? solo(L, s, w, far) : null) ?? solo(L, s, w);
+        const seek = (w?: string) => (far.length || ruled.length ? solo(L, s, w, [...far, ...ruled]) : null) ?? (far.length && ruled.length ? solo(L, s, w, far) ?? solo(L, s, w, ruled) : null) ?? solo(L, s, w);
         let room = seek(), words: string | undefined;
         const text0 = stringOf(L).trim(), one = (its: Item[]) => its.filter((i): i is TextItem => i.kind === 'text').reduce((n, i) => n + i.runs.length, 0) === 1;
         if (head && !text0.includes('\n') && !hasJp(text0) && text0.split(/\s+/).length >= LONG_HEAD && (!room || one(soloSet('title', L, room)!))) {
@@ -357,11 +365,12 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
       let hit: { x: number; y: number; plate: Rect; b: Block } | null = null;
       // clear of the graphics down to the level's minimum; then over them, on its plate, where the style sets text
       // over graphics itself (review R17 S3); else flagged
-      for (const clear of overOk(s) ? [true, false] : [true]) {
+      for (const off of ruled.length ? [ruled, []] : [[]]) for (const clear of overOk(s) ? [true, false] : [true]) {
+        if (hit) break;
         for (let i = 0; i < sizes.length && !hit; i++) {
           const b = blocks[i];
           if (!b) continue;
-          const p = find(b, s, fromTop, clear);
+          const p = find(b, s, fromTop, clear, off);
           if (p) hit = { ...p, b };
         }
         if (hit) break;

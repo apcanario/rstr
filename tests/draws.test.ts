@@ -69,6 +69,24 @@ describe('Swiss: no text on a line (items 009, 024, 025, 034)', () => {
   test('Now: no hairline of the ticket, the orbit or the frame runs through a text', () => {
     for (const layout of ['ticket', 'orbit', 'edge']) each((i) => { const s = at(i, 'swiss', {}, { dialect: 'now', layout }); expect(crossed(sceneOf(s)), JSON.stringify(s)).toEqual([]); });
   });
+  test('Now with further layers: fewer lines run into a text than before, and none of the ticket\'s into its pairs', () => {
+    const more = (s: Spec): Spec => ({ ...s, text: [...s.text, { id: 'a', level: 'headline', v: 'A longer line of words', on: true, pos: null }, { id: 'b', level: 'body', v: 'Rules and seeded randomness on a phone', on: true, pos: null }] });
+    let was = 0, is = 0;
+    for (const layout of ['ticket', 'orbit', 'edge']) for (let i = 0; i < 24; i++) {
+      const c = crossed(sceneOf(more(at(i, 'swiss', {}, { dialect: 'now', layout })))), b = crossed(sceneOf(more(at(i, 'swiss', {}, { dialect: 'now', layout }, false))));
+      if (c.length) is++; if (b.length) was++;
+      if (layout === 'ticket') expect(c.filter((x) => x.startsWith('info')), `${i}`).toEqual([]);
+    }
+    expect(is, `${was} before`).toBeLessThan(was * 0.6);
+  });
+  test('the ticket holds with long values, a wide and a narrow margin, few columns, and slots left out', () => {
+    each((i) => {
+      const s = at(i, 'swiss', { params: { 'layout.margin': [0.5, 1, 1.5][i % 3], 'layout.cols': [4, 6, 12][i % 3] } }, { dialect: 'now', layout: 'ticket' });
+      const v = i % 2 ? 'Supercalifragilisticexpialidocious hall, second floor' : 'Lisboa', off = ['caption', 'data', 'subhead', 'headline'][i % 4];
+      s.text = s.text.map((l) => (Array.isArray(l.v) ? { ...l, v: l.v.map((p) => ({ ...p, v })) } : l)).map((l) => (l.level === off ? { ...l, on: false } : l));
+      expect(crossed(sceneOf(s)), JSON.stringify(s)).toEqual([]);
+    });
+  });
   test('the check finds the fault: some tickets drawn as before have it', () => {
     let n = 0;
     for (let i = 0; i < 48; i++) n += crossed(sceneOf(at(i, 'swiss', {}, { dialect: 'now', layout: 'ticket' }, false))).length;
@@ -155,6 +173,21 @@ describe('Japanese titles (items 042, 043)', () => {
       expect(is, `${style}: ${was} before`).toBeLessThan(Math.max(1, was)); expect(is).toBeLessThanOrEqual(2);
     }
   });
+  test('Postmodern strips: a typed line break and a title of two or three letters keep the size they had (review E1, E2)', () => {
+    const px = (sc: Scene) => Math.max(...titles(sc).map((t) => t.px));
+    for (const v of ['東京\n大阪', '東京\n大阪 2026', '写真展', '東京']) each((i) => {
+      const [was, is] = [false, true].map((now) => sceneOf(titled(at(i, 'pomo', { format: '3:4' }, { dialect: 'icecream', layout: ['title-top', 'title-middle', 'stairs', 'big-shape'][i % 4] }, now), v)));
+      expect(px(is), `${v} ${i}: ${px(was)} before`).toBeGreaterThanOrEqual(px(was) * 0.7);
+      if (i % 4 === 2 && !/\n/.test(v)) expect(titles(is).flatMap((t) => t.runs.map((r) => r.s))).toEqual([v]);
+    });
+  });
+  test('Raw `clash` reads in order: the huge word is the start of a Japanese title, the rest follows (review E3)', () => {
+    for (const v of ['夜の音楽会', '小さな展示会のお知らせです、ぜひ来てください。', 'RSTR ポスター展', '展示会のお知らせ', '東京 大阪']) each((i) => {
+      const t = titles(sceneOf(titled(at(i, 'brutal', {}, { dialect: 'raw', layout: 'clash' }), v)));
+      expect(t.flatMap((x) => x.runs.map((r) => r.s)).join('').replace(/\s/g, ''), `${i}`).toBe(v.replace(/\s/g, ''));
+      expect(t[0].px).toBe(Math.max(...t.map((x) => x.px)));
+    });
+  });
   test('Raw with one huge word shows no Vertical control; its other layouts do', () => {
     const has = (layout: string) => { const s = titled(at(2, 'brutal', {}, { dialect: 'raw', layout }), JP[1]); return controlsOf(s, sceneOf(s)).some((c) => c.id === 'layout.vertical'); };
     expect(has('clash')).toBe(false); expect(has('document')).toBe(true);
@@ -172,7 +205,10 @@ describe('further layers (item 021)', () => {
   test('two headlines stand clear of each other more often than before', () => {
     let was = 0, is = 0;
     for (const style of ['swiss', 'vapor', 'bauhaus'] as StyleId[]) each((i) => { if (gap(sceneOf(two(i, style, 'Signal', false))) < 0.35) was++; if (gap(sceneOf(two(i, style, 'Signal'))) < 0.35) is++; });
-    expect(is, `${was} before`).toBeLessThan(was);
+    expect(is, `${was} before`).toBeLessThan(was * 0.7);
+  });
+  test('photocopy: no word alone on the last strip of a subtitle', () => {
+    each((i) => { const s = at(i, 'pomo', {}, { dialect: 'photocopy' }); s.text = s.text.map((l) => (l.level === 'subhead' ? { ...l, v: 'Rules and seeded randomness on a phone' } : l)); const t = texts(sceneOf(s)).filter((x) => x.slot === 'subtitle'); expect(t[t.length - 1].runs[0].s.split(' ').length).toBeGreaterThan(1); });
   });
   test('a second headline of five words or more stands on two lines or more in Brutalist', () => {
     each((i) => { const t = titles(sceneOf(two(i, 'brutal', 'Eight plain words make a long poster title'))).filter((x) => x.lid === 'x'); if (t.length) expect(t.reduce((n, x) => n + x.runs.length, 0), `${i}`).toBeGreaterThan(1); });

@@ -15,7 +15,7 @@ import { firstInk, needRatio } from '../../colour';
 import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Item } from '../../scene';
-import { cutsWord, fit, fitLine, fitShort, inkW, SOFTER_DOWN } from '../../text';
+import { fit, fitLine, fitShort, inkW, SOFTER_DOWN, wrapWhole } from '../../text';
 import { boxOf, moveItems } from '../shared/block';
 import { caseControl, casedTitle, fitLines, upper } from '../shared/text';
 import type { PartCtx, Plan, TypePart } from '../types';
@@ -190,18 +190,21 @@ function stripTitle(c: PartCtx, slant: number, text: string, maxW: number, maxH:
   // a new design cuts no Japanese word (item 043)
   const whole = drawsNew(c.spec, 'layout');
   if (stairs) {
-    const w = wordsOf(text);
+    const w = whole && hasJp(text) ? wholeOf(text) : wordsOf(text);
     if (w.length > 1 && w.length <= 3) text = w.map(bare).join('\n');
     // a title with Japanese (spec 8.11) in three steps of about as many characters each, broken by the rule of 8.11
-    else if (hasJp(text)) text = chunksOf(whole ? wholeOf(text) : w, 3).map(joinWords).join('\n');
+    else if (hasJp(text)) text = chunksOf(w, 3).map(joinWords).join('\n');
     else if (w.length > 3) { const k = Math.ceil(w.length / 3); text = [0, 1, 2].map((i) => joinWords(w.slice(i * k, i * k + k))).filter(Boolean).join('\n'); }
   }
   // three strips at most; a fourth only where three cannot hold the title at the minimum size (R21: a wide display
   // face, Syne 800, with an eight-word title in a 3:4, 9:16 or A zone), so every design three strips held is unchanged
   const track = trackOf(c.spec, POMO_TRACK), uncut = whole && hasJp(text);
-  for (const most of stairs ? [3] : [3, 4]) for (let px = Math.max(MIN.title, start); px >= MIN.title; px -= 2) {
-    const tt = fit(m, { text, font: T.display, track, maxW: maxW - px * (0.32 + step * 2) - W * 0.02, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: most, whole });
-    if (!tt || (most === 3 && uncut && px > MIN.title && cutsWord(tt.lines))) continue;
+  // a new design looks for a size that cuts no Japanese word first; where none does, the title is set as before
+  for (const strict of uncut ? [true, false] : [false]) for (const most of stairs ? [3] : [3, 4]) for (let px = Math.max(MIN.title, start); px >= MIN.title; px -= 2) {
+    const w = maxW - px * (0.32 + step * 2) - W * 0.02;
+    if (strict) { const ls = wrapWhole(m, text, T.display, px, track * px, w); if (!ls || ls.length > most) continue; }
+    const tt = fit(m, { text, font: T.display, track, maxW: w, maxH: Infinity, start: px, min: px, lh: 1.18, maxLines: most, whole: strict });
+    if (!tt) continue;
     const b = strips(c, slant, tt.lines, tt.size, d, A, stairs ? Math.max(1.2, Math.min(2.4, (maxH - tt.size) / Math.max(1, tt.lines.length - 1) / tt.size)) : 1.2, step);
     if (b.b.w <= maxW + 0.5 && b.b.h <= maxH + 0.5) return b;
   }

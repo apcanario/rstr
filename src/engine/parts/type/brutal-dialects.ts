@@ -18,10 +18,10 @@ import { contrast, firstInk, needRatio } from '../../colour';
 import type { Rect } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { Item, TextItem } from '../../scene';
-import { allJp, bare, clashWords, hasJp, joinWords } from '../../japanese';
+import { allJp, bare, clashLead, clashWords, hasJp, joinWords } from '../../japanese';
 import { fitVertical } from '../../vertical';
 import { holdVertical, wholeColumns } from '../shared/vertical';
-import { fit, fitLine, cutsWord, inkW } from '../../text';
+import { fit, fitLine, inkW, wrapWhole } from '../../text';
 import { mix, rng } from '../../rng';
 import type { Spec } from '../../spec';
 import type { LevelSets, PartCtx, Plan } from '../types';
@@ -125,7 +125,7 @@ export function rawSet(c: PartCtx, plan: Plan): Item[] | null {
     // the longest word alone at the largest size the width takes; the rest of the title and every other layer at text
     // size, butted under it (2 px apart: no gap, no overlap)
     const R = B.title ?? B.subtitle ?? B.info ?? B.caption ?? B.text, room = plan.titleRoom ?? R, butt = 2;
-    const words = clashWords(title, drawsNew(c.spec, 'layout')), longest0 = words.reduce((a, x) => (bare(x).length > bare(a).length ? x : a), ''), longest = bare(longest0);
+    const words = clashWords(title, drawsNew(c.spec, 'layout')), longest0 = clashLead(words, title, drawsNew(c.spec, 'layout')), longest = bare(longest0);
     const rest = joinWords(words.filter((x, i) => i !== words.indexOf(longest0)));
     const n0 = rects.length, t0 = texts.length;
     let y = R.y;
@@ -265,7 +265,7 @@ export function neoSet(c: PartCtx, plan: Plan): Item[] | null {
       const lhAt = (px: number) => 0.92 + n.dy / px;
       const o = { text: t, font: T.display, maxW: box.w - ax, maxH: box.h - n.dy, maxLines: 3 };
       let f: ReturnType<typeof fit> = null;
-      if (drawsNew(c.spec, 'layout') && hasJp(t)) for (let px = Math.round(Math.min(box.h, W * 0.5) * c.cap); px >= MIN.title && !f; px -= 2) { const g = fit(m, { ...o, start: px, min: px, lh: lhAt(px), force: false, whole: true }); if (g && !cutsWord(g.lines)) f = g; }
+      if (drawsNew(c.spec, 'layout') && hasJp(t)) for (let px = Math.round(Math.min(box.h, W * 0.5) * c.cap); px >= MIN.title && !f; px -= 2) { const g = fit(m, { ...o, start: px, min: px, lh: lhAt(px), force: false, whole: true }); const ls = g && wrapWhole(m, t, T.display, px, 0, o.maxW); if (g && ls && ls.length <= o.maxLines) f = g; }
       for (let px = Math.round(Math.min(box.h, W * 0.5) * c.cap); px >= MIN.title && !f; px -= 2) f = fit(m, { ...o, start: px, min: px, lh: lhAt(px), force: false });
       if (!f && force) f = fit(m, { ...o, start: MIN.title, min: MIN.title, lh: lhAt(MIN.title), force });
       // an all-Japanese title set vertically (spec 8.11): columns centred on the field, in the ink that reads on the accent

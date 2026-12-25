@@ -198,6 +198,8 @@ export function copyType(c: PartCtx, plan: Plan): Item[] | null {
   if (tx.subtitle.on && tx.subtitle.v.trim()) {
     const words = subtitleWords(upper(tx.subtitle.v)), chunks: string[] = [];
     for (let i = 0; i < words.length; i += 2) chunks.push(joinWords(words.slice(i, i + 2)));
+    // a new design leaves no word alone on the last strip (item 021)
+    if (drawsNew(spec, 'layout') && chunks.length > 1 && words.length % 2) { const last = words.slice(-3); chunks.splice(-2, 2, joinWords(last)); }
     const shown = chunks.slice(0, 4);
     if (chunks.length > 4) shown[3] = shown[3] + ' …';
     const f = fitLines(m, shown, T.mono, Math.round(W * 0.034), MIN.subtitle, Math.min(zone.w, area.w) - W * 0.06, 0.06, force);
