@@ -997,10 +997,8 @@ The limit is Pedro's, as the conductor gives it on 25 Dec 2026, for every app; t
 - **The machines differ**: the same steps took 1.9 times as long on the night of 25 Dec.
 - Without a new machine: by the sum, 2138 s of work on six machines is 356 s each, over the limit before anything is installed. So more machines, or less work: `app` and `front` first.
 - Tried in RSTR-4 and no gain: a cache of Scenes in `advanced.test.ts` (one in ten is asked for again), a larger young heap, one page that is loaded again in place of a new one (650 ms, not 730).
-
-### 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S)
-
-The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it. A reload that takes longer than those 3 s is enough: the tab says that it is open only when the bundle runs (src/main.tsx, sayOpen).
+- **The first green deploy on several machines** (run 51707401862, 25 Dec, 2e69023, five test machines): 14 min 5 s from start to site; the one before it on one machine took 33. The longest machine took 11 min 47 s, and most of that was not tests: `playwright install --with-deps chromium` 343 s (16 to 33 s on the other four), the fonts 89 s (50 to 70 s on the others), its steps 257 s. The longest steps: 432 s (unit-2-of-3, e3, typecheck). So the installs count for the 5 minutes too: Chromium and the fonts from a cache.
+- **RSTR-5** (pull request 28, 25 Dec): 7 min 1 s for every test on six machines, from 9 min 36 s. What is left are lines in guarded files: new `[split.seconds]` give eight machines and about 4 min 47 s by the times of that run. The exact lines and what is not tried: `docs/plans/rstr-5/README.md`, last part.
 
 ## Inbox
 
@@ -1013,6 +1011,10 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S · closed 2026-12-25)
+
+The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it. A reload that takes longer than those 3 s is enough: the tab says that it is open only when the bundle runs (src/main.tsx, sayOpen).
 
 ### 152-no-test-has-a-limit-in-real-time-that-a-slow-mac · No test has a limit in real time that a slow machine can pass (from RSTR-3) (S · closed 2026-12-25)
 

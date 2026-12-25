@@ -2,7 +2,7 @@
 taps the controls at both phone sizes, and checks exports. Any failure prints the spec that caused it."""
 import base64, io, json, os, sys, time
 from PIL import Image
-from common import ROOT, SMALL, browser, few, few_of, few_step, open_app, over, served
+from common import ROOT, SMALL, browser, copies, done, few, few_of, few_step, mine, open_app, over, served
 from finishcases import FINISHES, r7_cases, r19_specs
 import appcheck, exportcheck, fontcheck, jpcheck, keptpixels, renderers, tilescheck
 
@@ -38,6 +38,19 @@ fails = []
 PARTS = [x for x in os.environ.get('RSTR_SMOKE_PARTS', '').split(',') if x]
 def part_on(part):
     return not PARTS or part in PARTS
+
+
+# These parts have sections that need nothing of one another (tools/common.py), so a run of one of them alone goes over the cores.
+# The others run on one page, as the whole run does: e4, bench and fonts measure times or the memory, e5 picks its cases by a running
+# count, and the rest are short.
+WIDE = {'app', 'e1', 'e2', 'e3', 'export', 'logo', 'strips', 'tiles'}
+CORES = min(4, os.cpu_count() or 1)
+if __name__ == '__main__' and PARTS and set(PARTS) <= WIDE and CORES > 1 and not os.environ.get('RSTR_SMOKE_CLAIMS'):
+    wrong = copies(CORES, [os.path.abspath(__file__), *sys.argv[1:]])
+    for w in wrong:
+        print('FAIL', w)
+    print(f'smoke: FAILED, {len(wrong)} problems' if wrong else f'smoke: passed (parts {",".join(PARTS)} only)')
+    sys.exit(1 if wrong else 0)
 # Fallbacks allowed when a layout or motif is picked, at N = 200 (review R2 S1). Until R9 a picked Vaporwave sky
 # title could not always fit (196 at 1:1, 6 at 3:4 and 9:16); R9 keeps it above the sun, so none now. The runs
 # draw seeds 0..N-1, so for N <= 200 these counts are a ceiling; above, scaled.
@@ -133,6 +146,8 @@ with served() as url, browser() as b:
         # 9.2, rules 1 to 5, over N seed sets per style x format x mode, each with every text variant
         for style in STYLES:
             for fmt in FORMATS:
+                if not mine(f'9.2 {style} {fmt}'):
+                    continue
                 r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N})
                 print(f'9.2 {style:6} {fmt:4}  {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
                 fallback_check(f'9.2 {style} {fmt}', r, 0)
@@ -141,6 +156,8 @@ with served() as url, browser() as b:
         # 9.2 with every value of pick.layout and pick.motif: a picked spec is tested like a seeded one
         for style in STYLES:
             for fmt in FORMATS:
+                if not mine(f'9.2 picked {style} {fmt}'):
+                    continue
                 r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': few(N, 3), 'picks': 'each', 'variants': 'cycle'})
                 print(f'9.2 {style:6} {fmt:4}  picked: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
                 rec = PICKED_FALLBACKS.get((style, fmt), 0)
@@ -150,6 +167,8 @@ with served() as url, browser() as b:
         # 9.2 with every palette picked, in light and dark (row R2)
         for style in STYLES:
             for fmt in FORMATS:
+                if not mine(f'9.2 palettes {style} {fmt}'):
+                    continue
                 r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': few(max(18, N // 8), 2), 'palettes': True, 'variants': 'cycle'})
                 print(f'9.2 {style:6} {fmt:4}  each palette, light and dark: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
                 fallback_check(f'9.2 palette {style} {fmt}', r, 0)
@@ -161,6 +180,8 @@ with served() as url, browser() as b:
         t1 = time.time()
         for style in STYLES:
             for fmt in FORMATS:
+                if not mine(f'9.2 layers {style} {fmt}'):
+                    continue
                 r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'start': LISTS})
                 print(f'9.2 {style:6} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
                 for f in r['failures'][:5]:
@@ -177,6 +198,8 @@ with served() as url, browser() as b:
         # R25: the layer lists in each Swiss dialect alone, the flagged share under Swiss's ceiling (spec 8.1, 8.6)
         for d in ['zurich', 'basel', 'programme', 'now']:
             for fmt in FORMATS:
+                if not mine(f'9.2 layers swiss {d} {fmt}'):
+                    continue
                 r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': N, 'start': LISTS, 'dialect': d})
                 print(f'9.2 swiss {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
                 for f in r['failures'][:5]:
@@ -189,11 +212,15 @@ with served() as url, browser() as b:
                     fail(f'9.2 layers swiss {d} {fmt}: {r["flagged"]} of {r["layers"]} layers flagged ({100 * r["flagged"] / r["layers"]:.1f}%), over Swiss\'s real-font ceiling of {100 * FLAG_CEILING["swiss"]:.0f}%')
         # review R27 S2: Neo titles on four lines with the real fonts (spec 8.3: four only in the widest faces), counted
         for fmt in FORMATS:
+            if not mine(f'neo title lines {fmt}'):
+                continue
             r = pg.evaluate('(o) => window.__rstr.proof.neoLines(o)', {'formats': [fmt], 'n': few(max(8, N // 25), 1), 'variants': 'cycle', 'pairings': True})
             print(f'neo title lines {fmt:4}: {r["count"]} designs, {r["titled"]} titled, {r["four"]} on four lines ({100 * r["four"] / max(1, r["titled"]):.1f}%) {r["pairings"]}')
         # R27: the layer lists in each Brutalist dialect alone, the flagged share under Brutalist's ceiling (spec 8.3, 8.6)
         for d in ['heavy', 'raw', 'neo']:
             for fmt in FORMATS:
+                if not mine(f'9.2 layers brutal {d} {fmt}'):
+                    continue
                 r = pg.evaluate('(o) => window.__rstr.proof.layers(o)', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'start': LISTS, 'dialect': d})
                 print(f'9.2 brutal {d:9} {fmt:4}  layers: {r["count"]} designs, {r["layers"]} layers, {r["flagged"]} flagged, {r["fallbacks"]} fallbacks ({len(r["layerFallbacks"])} from the layers), {len(r["failures"])} failing, {len(r["drawnOrFlagged"])} neither drawn nor flagged')
                 for f in r['failures'][:5]:
@@ -210,6 +237,8 @@ with served() as url, browser() as b:
         for style in STYLES:
             for fmt in FORMATS:
                 for label, o in [('marks light', {'marks': 'light'}), ('marks full', {'marks': 'full'}), ('photo', {'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}})]:
+                    if not mine(f'9.2 layers {label} {style} {fmt}'):
+                        continue
                     if label == 'photo':
                         pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
                     r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': LN, 'start': 400, 'variants': 'cycle', 'layers': True, **o})
@@ -220,6 +249,8 @@ with served() as url, browser() as b:
         # 9.2 with each transform forced on Swiss (spec 8.0): a tilted or turned page keeps every text item legal
         for fmt in FORMATS:
             for tr in ['tilt', 'quarter']:
+                if not mine(f'9.2 swiss {fmt} {tr}'):
+                    continue
                 r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['swiss'], 'formats': [fmt], 'n': few(max(20, N // 4), 7), 'variants': 'cycle', 'params': {'layout.transform': tr}})
                 print(f'9.2 swiss  {fmt:4}  {tr} forced: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
                 fallback_check(f'9.2 swiss {fmt} {tr}', r, 0)
@@ -230,6 +261,8 @@ with served() as url, browser() as b:
         # limits, one side, 9:16 at a side only), at least 60% of every glyph on the canvas, rules 2 to 5, no fallback
         t2 = time.time()
         for fmt in FORMATS:
+            if not mine(f'cropped {fmt}'):
+                continue
             r = pg.evaluate('(o) => window.__rstr.proof.cropped(o)', {'n': N, 'formats': [fmt], 'variants': 'cycle'})
             print(f'cropped brutal {fmt:4}: {r["count"]} designs, {r["titled"]} with a title, {r["cropped"]} cropped {r["sides"]}, {r["glyphs"]} glyphs, {len(r["lowGlyph"])} under 60%, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
             if r['fallbacks']:
@@ -240,51 +273,55 @@ with served() as url, browser() as b:
                 fail(f'cropped brutal {fmt}: {x["line"]} keeps {100 * x["share"]:.0f}% of its width on the canvas', x['spec'])
             if fmt == '9:16' and any(k in r['sides'] for k in ('top', 'bottom')):
                 fail(f'cropped brutal 9:16: cropped at the top or bottom {r["sides"]}')
-        # R26 (spec 8.3): an outlined line reaches 3:1 as drawn, read on pixels: every pixel its stroke covers against the
-        # same pixel painted without it; the 10th percentile of every line at 3:1 or more, and (review R26 S4) no more
-        # than LOW_SHARE of a line's covered pixels under 3:1. Review R26 E2: an outlined line or repeat paints nothing
-        # more than SPILL_TOL px outside its box. With a photo too, one in four designs per format (review R26 S4).
-        LOW_SHARE = 0.01
-        no = nl = npx = nlow = nspill = nphoto = 0
-        worst = 99
-        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
-        for fmt in FORMATS:
-            for i in range(few(max(8, N // 10), 4)):
-                photo = i % 4 == 3
-                spec = pg.evaluate('([f, i, ph]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 2600 + i * 7919, colour: 2610 + i * 104729, graphic: 2620 + i, type: 2630 + i * 31}; x.params = {"type.fill": "outline"}; x.pick.dialect = "heavy"; x.pick.layout = ["wall", "repeat", "cells", null][i % 4]; if (ph) x.photo = {id: "test-portrait", treatment: null, place: null}; return x; }', [fmt, i, photo])
-                r = pg.evaluate('(s) => window.__rstr.outline(s)', spec)
-                nspill += r['spill']
-                for p in r['parts']:
-                    if p['spill']:
-                        fail(f'outline brutal {fmt}: {p["part"]} paints {p["spill"]} px more than 1.5 px outside its box', spec)
-                if not r['items']:
-                    continue
-                no += 1
-                nl += r['items']
-                npx += r['px']
-                nlow += r['low']
-                nphoto += 1 if photo else 0
-                worst = min(worst, r['worst'])
-                for p in r['parts']:
-                    if p['p10'] < 3:
-                        fail(f'outline brutal {fmt}: {p["part"]} reads {p["p10"]:.2f}:1 at its 10th percentile on pixels, under 3:1', spec)
-                    if p['px'] and p['low'] / p['px'] > LOW_SHARE:
-                        fail(f'outline brutal {fmt}: {p["part"]} has {p["low"]} of {p["px"]} covered pixels under 3:1, over {100 * LOW_SHARE:.0f}%', spec)
-        print(f'outlined lines on pixels: {nl} lines in {no} designs ({nphoto} with a photo), lowest 10th percentile {worst:.2f}:1, {nlow} of {npx} covered pixels under 3:1, {nspill} px outside a box ({time.time() - t2:.0f} s with the cropped run)')
-        # the floors that show the run tested something: counted at the full tier; at small, more than none
-        if nphoto < few(4, 1):
-            fail(f'outline brutal: only {nphoto} designs with a photo drew an outlined line')
-        if no < few(8, 1):
-            fail(f'outline brutal: only {no} designs drew an outlined line')
+        if mine('outlined lines'):
+            # R26 (spec 8.3): an outlined line reaches 3:1 as drawn, read on pixels: every pixel its stroke covers against the
+            # same pixel painted without it; the 10th percentile of every line at 3:1 or more, and (review R26 S4) no more
+            # than LOW_SHARE of a line's covered pixels under 3:1. Review R26 E2: an outlined line or repeat paints nothing
+            # more than SPILL_TOL px outside its box. With a photo too, one in four designs per format (review R26 S4).
+            LOW_SHARE = 0.01
+            no = nl = npx = nlow = nspill = nphoto = 0
+            worst = 99
+            pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+            for fmt in FORMATS:
+                for i in range(few(max(8, N // 10), 4)):
+                    photo = i % 4 == 3
+                    spec = pg.evaluate('([f, i, ph]) => { const x = window.__rstr.spec(); x.style = "brutal"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 2600 + i * 7919, colour: 2610 + i * 104729, graphic: 2620 + i, type: 2630 + i * 31}; x.params = {"type.fill": "outline"}; x.pick.dialect = "heavy"; x.pick.layout = ["wall", "repeat", "cells", null][i % 4]; if (ph) x.photo = {id: "test-portrait", treatment: null, place: null}; return x; }', [fmt, i, photo])
+                    r = pg.evaluate('(s) => window.__rstr.outline(s)', spec)
+                    nspill += r['spill']
+                    for p in r['parts']:
+                        if p['spill']:
+                            fail(f'outline brutal {fmt}: {p["part"]} paints {p["spill"]} px more than 1.5 px outside its box', spec)
+                    if not r['items']:
+                        continue
+                    no += 1
+                    nl += r['items']
+                    npx += r['px']
+                    nlow += r['low']
+                    nphoto += 1 if photo else 0
+                    worst = min(worst, r['worst'])
+                    for p in r['parts']:
+                        if p['p10'] < 3:
+                            fail(f'outline brutal {fmt}: {p["part"]} reads {p["p10"]:.2f}:1 at its 10th percentile on pixels, under 3:1', spec)
+                        if p['px'] and p['low'] / p['px'] > LOW_SHARE:
+                            fail(f'outline brutal {fmt}: {p["part"]} has {p["low"]} of {p["px"]} covered pixels under 3:1, over {100 * LOW_SHARE:.0f}%', spec)
+            print(f'outlined lines on pixels: {nl} lines in {no} designs ({nphoto} with a photo), lowest 10th percentile {worst:.2f}:1, {nlow} of {npx} covered pixels under 3:1, {nspill} px outside a box ({time.time() - t2:.0f} s with the cropped run)')
+            # the floors that show the run tested something: counted at the full tier; at small, more than none
+            if nphoto < few(4, 1):
+                fail(f'outline brutal: only {nphoto} designs with a photo drew an outlined line')
+            if no < few(8, 1):
+                fail(f'outline brutal: only {no} designs drew an outlined line')
         # 9.2 with every graphic parameter at both ends of its range (row R13), every text variant, no fallback; and
         # at the pixel level (review R13 S2): inside every text item's mask, a graphic shows only where the Scene
         # puts one behind it, and only in colours it declared. Each end is also painted once at 9:16 for time.
-        nends = npix = 0
+        nends = ndone = npix = 0
         for style in STYLES:
             for g in pg.evaluate('(s) => window.__rstr.proof.graphics(s)', style):
                 for k, R in g['params'].items():
                     for v in [R['min'], R['max']]:
                         nends += 1
+                        if not mine(f'end {style} {g["name"]} {k} {v}'):
+                            continue
+                        ndone += 1
                         o = {'styles': [style], 'n': 2, 'start': 60, 'params': {f'g.{g["name"]}.{k}': v, 'graphics.cut': 2}, 'pick': g['pick']}
                         if SMALL:   # one design in each mode: the next format, and a title of one, three or eight words, for the next end
                             o |= {'n': 1, 'start': 63 + nends % 3, 'variants': 'cycle', 'formats': few_of(FORMATS, nends)}
@@ -309,11 +346,13 @@ with served() as url, browser() as b:
                                     fail(f'pixels {style} {fmt} {g["name"]}.{k}={v}: {px["leaks"]} graphic pixels inside text where the Scene has none, {px["stray"]} of an undeclared colour', spec)
                                 if fmt == '9:16' and i == 0 and over(took, 6, again):
                                     fail(f'paint {style} {g["name"]}.{k}={v}: {took:.1f} s for two 9:16 renders', spec)
-        print(f'graphic parameter ends: {nends} ends, each checked for 9.2 over 2 seed sets x 3 formats x 2 modes x every text variant, no fallback; {npix} pixel checks (graphics inside text masks), all passed' if not fails else f'graphic parameter ends: {nends} ends, {npix} pixel checks')
+        print(f'graphic parameter ends: {ndone} of {nends} ends, each checked for 9.2 over 2 seed sets x 3 formats x 2 modes x every text variant, no fallback; {npix} pixel checks (graphics inside text masks), none failed' if not fails else f'graphic parameter ends: {nends} ends, {npix} pixel checks')
         # knock-outs: stars and grid in a marker colour never show inside any text item's mask, with and without the layer
         nk = 0
         for fmt in FORMATS:
             for lay in ['title-sky', 'title-floor', 'tunnel', 'windows', None]:
+                if not mine(f'knock {fmt} {lay}'):
+                    continue
                 for i in range(few(4, 1)):
                     spec = pg.evaluate('([f, l, i]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = f; x.pick.layout = l; x.seeds = {layout: 500 + i, colour: 600 + i, graphic: 700 + i, type: 800 + i}; return x; }', [fmt, lay, i])
                     r = pg.evaluate('(s) => window.__rstr.knock(s)', spec)
@@ -324,22 +363,25 @@ with served() as url, browser() as b:
                         elif k['leaks']:
                             fail(f'knock vapor {fmt} {path}: {k["leaks"]} marker pixels inside text', spec)
         print(f'knock-outs: {nk} Vaporwave renders, marker never inside text checked')
-        # spec 8.2 (review R6 E1): the photocopy ghost shows, paper edge on: at least 2% of the hot word's ink box in
-        # the spot colour outside the word's fill and halo
-        ng, low = 0, []
-        for fmt in FORMATS:
-            for i in range(few(8, 2)):
-                spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.pick.dialect = "photocopy"; x.seeds = {layout: 900 + i, colour: 910 + i, graphic: 920 + i, type: 930 + i}; return x; }', [fmt, i])
-                r = pg.evaluate('(s) => window.__rstr.ghostShows(s)', spec)
-                if r is None:
-                    continue
-                ng += 1
-                if r['share'] < 0.02:
-                    low.append(r['share'])
-                    fail(f'ghost pomo {fmt}: shows on {r["share"] * 100:.1f}% of the word\'s ink box, under 2%', spec)
-        print(f'photocopy ghost: {ng} designs, the ghost shows on at least 2% of its word in {ng - len(low)}')
+        if mine('ghost'):
+            # spec 8.2 (review R6 E1): the photocopy ghost shows, paper edge on: at least 2% of the hot word's ink box in
+            # the spot colour outside the word's fill and halo
+            ng, low = 0, []
+            for fmt in FORMATS:
+                for i in range(few(8, 2)):
+                    spec = pg.evaluate('([f, i]) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.pick.dialect = "photocopy"; x.seeds = {layout: 900 + i, colour: 910 + i, graphic: 920 + i, type: 930 + i}; return x; }', [fmt, i])
+                    r = pg.evaluate('(s) => window.__rstr.ghostShows(s)', spec)
+                    if r is None:
+                        continue
+                    ng += 1
+                    if r['share'] < 0.02:
+                        low.append(r['share'])
+                        fail(f'ghost pomo {fmt}: shows on {r["share"] * 100:.1f}% of the word\'s ink box, under 2%', spec)
+            print(f'photocopy ghost: {ng} designs, the ghost shows on at least 2% of its word in {ng - len(low)}')
         # 9.2 for photocopy with the paper edge off (review R6 M6): rule 4 waived for the title words only, the rest held
         for fmt in FORMATS:
+            if not mine(f'paper edge off {fmt}'):
+                continue
             r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': few(max(20, N // 4), 7), 'variants': 'cycle', 'pick': {'dialect': 'photocopy'}, 'params': {'pomo.paperEdge': False}})
             print(f'9.2 pomo   {fmt:4}  photocopy, paper edge off: {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
             fallback_check(f'9.2 pomo {fmt} paper edge off', r, 0)
@@ -354,6 +396,8 @@ with served() as url, browser() as b:
         # designs at one text variant each, for time). A paper wash over the Clean render must fail it.
         t1 = time.time()
         for fmt in FORMATS:
+            if not mine(f'copier {fmt}'):
+                continue
             nw = ncell = nd = nbefore = nboxed = 0
             for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['pomo'], 'formats': [fmt], 'n': few(N, 7), 'variants': 'cycle', 'pick': {'dialect': 'photocopy'}}):
                 r = pg.evaluate('(s) => window.__rstr.copierProof(s)', spec)
@@ -395,29 +439,35 @@ with served() as url, browser() as b:
                 elif r['before']:
                     fail(f'copier layers {fmt}: text under its ratio before the pass: {r["before"][:3]}', spec)
             print(f'copier pass {fmt:4}  layers: {nd} photocopy designs, {nw} text items, {ncell} cells; {nbefore} cells under their ratio before the pass (must be 0), {nboxed} of them a boxed word\'s')
-        nwash = 0
-        for i in range(3):
-            spec = pg.evaluate('(i) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = "1:1"; x.pick.dialect = "photocopy"; x.seeds = {layout: 70 + i, colour: 71 + i, graphic: 72 + i, type: 73 + i}; return x; }', i)
-            r = pg.evaluate('(s) => window.__rstr.copierProof(s, 0.85)', spec)
-            nwash += bool(r and r['low'])
-            if not (r and r['low']):
-                fail('copier check: a paper wash over the render did not fail it', spec)
-        print(f'copier check, the test of the test: a paper wash at 0.85 fails {nwash} of 3; {time.time() - t1:.0f} s')
+        if mine('copier, the test of the test'):
+            nwash = 0
+            for i in range(3):
+                spec = pg.evaluate('(i) => { const x = window.__rstr.spec(); x.style = "pomo"; x.format = "1:1"; x.pick.dialect = "photocopy"; x.seeds = {layout: 70 + i, colour: 71 + i, graphic: 72 + i, type: 73 + i}; return x; }', i)
+                r = pg.evaluate('(s) => window.__rstr.copierProof(s, 0.85)', spec)
+                nwash += bool(r and r['low'])
+                if not (r and r['low']):
+                    fail('copier check: a paper wash over the render did not fail it', spec)
+            print(f'copier check, the test of the test: a paper wash at 0.85 fails {nwash} of 3; {time.time() - t1:.0f} s')
         # the fallback: text far too long for any candidate still draws a legal design
         long = ' '.join(['Antidisestablishmentarianism'] * 14)
-        nfb = 0
+        nfb = nlong = 0
         for style in STYLES:
             for fmt in FORMATS:
+                if not mine(f'fallback {style} {fmt}'):
+                    continue
                 for i in range(few(6, 2)):
                     spec = pg.evaluate('([s, f, i, L]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.seeds = {layout: 100 + i, colour: 200 + i, graphic: 300 + i, type: 400 + i}; const by = (lv) => x.text.find((l) => l.level === lv); by("headline").v = L; by("subhead").v = L; by("caption").v = L; by("data").v = [{k: L, v: L}, {k: "When", v: L}, {k: "X", v: "Y"}]; return x; }', [style, fmt, i, long])
                     r = pg.evaluate('(s) => window.__rstr.solve(s)', spec)
+                    nlong += 1
                     nfb += r['layout'] == 'fallback'
                     f = pg.evaluate('(s) => window.__rstr.check(s)', spec)
                     if f:
                         fail(f'fallback {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f[:4]), spec)
-        print(f'fallback: {len(STYLES) * len(FORMATS) * few(6, 2)} over-long designs, {nfb} fell back, all checked')
+        print(f'fallback: {nlong} of {len(STYLES) * len(FORMATS) * few(6, 2)} over-long designs, {nfb} fell back, all checked')
         # 9.3: independence of the four streams, in light and dark; switching the mode moves no box either
         for style in STYLES:
+            if not mine(f'9.3 {style}'):
+                continue
             r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': [style], 'n': few(max(20, N // 4), 7), 'variants': 'cycle'})
             print(f'9.3 {style:6} streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed changed the pairing and moved text in {r["typeMoved"]}')
             for f in r['failures'][:5]:
@@ -429,6 +479,8 @@ with served() as url, browser() as b:
         # reads and writes canvas pixels) is always drawn (review R6 M7)
         for style in STYLES:
             for fmt in FORMATS:
+                if not mine(f'9.3 pixels {style} {fmt}'):
+                    continue
                 for i, d in [(i, d) for i in range(few(4, 2)) for d in (['icecream', 'photocopy'] if style == 'pomo' else [None])]:
                     spec = pg.evaluate('([s, f, i, d]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = i % 2 ? "dark" : "light"; x.seeds = {layout: 11 + i, colour: 23 + i, graphic: 37 + i, type: 41 + i}; if (d) x.pick.dialect = d; return x; }', [style, fmt, i, d])
                     a = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
@@ -441,6 +493,8 @@ with served() as url, browser() as b:
         for level in ['light', 'full']:
             for style in STYLES:
                 for fmt in FORMATS:
+                    if not mine(f'marks {level} {style} {fmt}'):
+                        continue
                     r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', {'styles': [style], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'marks': level})
                     print(f'marks {level:5} {style:6} {fmt:4}  {r["count"]} designs, {r["fallbacks"]} fallbacks, {len(r["failures"])} failing')
                     fallback_check(f'marks {level} {style} {fmt}', r, 0)
@@ -452,6 +506,8 @@ with served() as url, browser() as b:
         # Review R20 M3: at full too (the same rounds place the free marks; the containers are not counted)
         for level, pick in [(lv, p) for lv in ['light', 'full'] for p in [{}, {'dialect': 'heavy'}]]:
             for fmt in FORMATS:
+                if not mine(f'free marks {level} {pick} {fmt}'):
+                    continue
                 r = pg.evaluate('''(o) => { const out = []; let n = 0; for (const s of window.__rstr.specs(o)) { if (n++ % 2) s.mode = 'dark';
                   const sc = window.__rstr.scene(s), k = new Set(sc.items.filter((i) => i.kind === 'graphic' && i.layer === 'mark' && !['bar', 'card', 'label'].includes(String(i.params.kind))).map((g) => g.params.mark));
                   if (k.size < 3) out.push({ spec: s, frame: sc.frame, transform: sc.transform, kinds: [...k] }); } return { n, few: out }; }''', {'styles': ['brutal'], 'formats': [fmt], 'n': N, 'variants': 'cycle', 'marks': level, 'modes': ['light'], 'pick': pick})
@@ -475,41 +531,45 @@ with served() as url, browser() as b:
                     for f in r['failures'][:5]:
                         fail(f'track {style} {v} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f['failures'][:4]), f['spec'])
     if part_on('e3'):
-        # row R7, finishes (spec 7.1), every style x format x finish, light and dark, Postmodern in both dialects, marks
-        # on for half, and the designs review R7 found broken (E1: Glitch slid the info window from under its text;
-        # E2: Grain and Grunge greyed the photocopy title words): the same spec gives the same pixels; with VHS and
-        # Glitch every pixel of every text item's fill and of the ring round its ink is Clean's, and no item is taken
-        # too low even before the guard (so the guard is a net, not the fix); after the guard no finish takes any cell
-        # of a text item under 3:1 that Clean has at 3:1 or more, nor an item Clean reads under 3:1 lower by over 5%
-        # row R19: the same seeds through all five finishes (Clean included), from tools/finishcases.py
-        cases = few_step(r7_cases(pg, ['clean'] + FINISHES), 7)
-        nf, nrest, worst = 0, 0, 0
-        put_back = {f: [0, 0] for f in ['clean'] + FINISHES}
-        for spec in cases:
-            fin, style, fmt = spec['finish'], spec['style'], spec['format']
-            a = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
-            c = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
-            if a != c:
-                fail(f'finish {fin} {style} {fmt}: the same spec drew different pixels', spec)
-            r = pg.evaluate('(s) => window.__rstr.finishProof(s)', spec)
-            nf += 1
-            nrest += r['restored']
-            put_back[fin][0] += r['restored']; put_back[fin][1] += r['items']
-            if fin in ['vhs', 'glitch']:
-                worst = max(worst, r['maxDelta'])
-                if r['inkDiff']:
-                    fail(f'finish {fin} {style} {fmt}: {r["inkDiff"]} pixels of text fill differ from Clean ({r["byPart"]})', spec)
-                if r['ringDiff']:
-                    fail(f'finish {fin} {style} {fmt}: {r["ringDiff"]} pixels of the ring round text differ from Clean', spec)
-                if r['rawLow']:
-                    fail(f'finish {fin} {style} {fmt}: the effect took text too low before the guard: {r["rawLow"][:3]}', spec)
-            if r['low']:
-                fail(f'finish {fin} {style} {fmt}: too low after the finish: {r["low"][:3]}', spec)
-        for fin, (n, items) in put_back.items():
-            if not SMALL and items and n >= 0.05 * items:
-                fail(f'finish {fin}: the guard put back {n} of {items} text items on R7\'s seeds (5% or more)')
-        print('finishes, R7 seeds: the guard put back ' + ', '.join(f'{f} {n}/{i} ({100 * n / max(1, i):.1f}%)' for f, (n, i) in put_back.items()))
-        print(f'finishes: {nf} designs, same pixels twice; VHS and Glitch leave every text fill pixel and every ring pixel as Clean (largest channel difference over the whole ink {worst}/255, none allowed on the fill) and take no item too low before the guard; no text taken too low (read in cells); the guard put back {nrest} items')
+        # (the full tier holds a share over all of them: one section there; the row gate takes them one by one)
+        if SMALL or mine('finishes on R7 seeds'):
+            # row R7, finishes (spec 7.1), every style x format x finish, light and dark, Postmodern in both dialects, marks
+            # on for half, and the designs review R7 found broken (E1: Glitch slid the info window from under its text;
+            # E2: Grain and Grunge greyed the photocopy title words): the same spec gives the same pixels; with VHS and
+            # Glitch every pixel of every text item's fill and of the ring round its ink is Clean's, and no item is taken
+            # too low even before the guard (so the guard is a net, not the fix); after the guard no finish takes any cell
+            # of a text item under 3:1 that Clean has at 3:1 or more, nor an item Clean reads under 3:1 lower by over 5%
+            # row R19: the same seeds through all five finishes (Clean included), from tools/finishcases.py
+            cases = few_step(r7_cases(pg, ['clean'] + FINISHES), 7)
+            nf, nrest, worst = 0, 0, 0
+            put_back = {f: [0, 0] for f in ['clean'] + FINISHES}
+            for i, spec in enumerate(cases):
+                if SMALL and not mine(f'finish on R7 seed {i}'):
+                    continue
+                fin, style, fmt = spec['finish'], spec['style'], spec['format']
+                a = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
+                c = pg.evaluate('(s) => window.__rstr.pixels(s)', spec)
+                if a != c:
+                    fail(f'finish {fin} {style} {fmt}: the same spec drew different pixels', spec)
+                r = pg.evaluate('(s) => window.__rstr.finishProof(s)', spec)
+                nf += 1
+                nrest += r['restored']
+                put_back[fin][0] += r['restored']; put_back[fin][1] += r['items']
+                if fin in ['vhs', 'glitch']:
+                    worst = max(worst, r['maxDelta'])
+                    if r['inkDiff']:
+                        fail(f'finish {fin} {style} {fmt}: {r["inkDiff"]} pixels of text fill differ from Clean ({r["byPart"]})', spec)
+                    if r['ringDiff']:
+                        fail(f'finish {fin} {style} {fmt}: {r["ringDiff"]} pixels of the ring round text differ from Clean', spec)
+                    if r['rawLow']:
+                        fail(f'finish {fin} {style} {fmt}: the effect took text too low before the guard: {r["rawLow"][:3]}', spec)
+                if r['low']:
+                    fail(f'finish {fin} {style} {fmt}: too low after the finish: {r["low"][:3]}', spec)
+            for fin, (n, items) in put_back.items():
+                if not SMALL and items and n >= 0.05 * items:
+                    fail(f'finish {fin}: the guard put back {n} of {items} text items on R7\'s seeds (5% or more)')
+            print('finishes, R7 seeds: the guard put back ' + ', '.join(f'{f} {n}/{i} ({100 * n / max(1, i):.1f}%)' for f, (n, i) in put_back.items()))
+            print(f'finishes: {nf} designs, same pixels twice; VHS and Glitch leave every text fill pixel and every ring pixel as Clean (largest channel difference over the whole ink {worst}/255, none allowed on the fill) and take no item too low before the guard; no text taken too low (read in cells); the guard put back {nrest} items')
         # row R19 (spec 9.4): Grain, Grunge and VHS at strength 1 over 100 seeds per style against Clean on the same
         # design (finishstats.ts); thresholds R19_MIN, each the spec's figure or 1.5 times the R7 build's, whichever is
         # higher (R7_BASE, measured on commit e41f8ef: tests/fixtures/finish-r7.json). Every finish: the guard puts back
@@ -517,6 +577,8 @@ with served() as url, browser() as b:
         # build's, hash for hash.
         t19 = time.time()
         for style in STYLES:
+            if not mine(f'R19 {style}'):
+                continue
             b7 = base7['styles'][style]
             mean = lambda a: sum(a) / len(a)
             r7 = {'grain': mean(b7['grain']), 'grunge': mean(b7['grunge']), 'vhs': mean(b7['vhs'])}
@@ -554,95 +616,97 @@ with served() as url, browser() as b:
                 print(f'R19 {style:6} {f:6} the guard put back {back[f]}/{items} ({100 * back[f] / max(1, items):.1f}%; R7 {r7n}/{items}, {100 * r7n / max(1, items):.1f}%)')
                 if not back[f] < 0.05 * items:
                     fail(f'R19 {style}: the guard put back {back[f]} of {items} text items under {f} (5% or more)')
-        # R21: the R7 build drew with the core fonts only (no bundle, Google out of reach), so the comparison runs in a page
-        # that has only those. The longer pairing lists of R21 send the type seed of some cases to another pairing, so each
-        # case is pinned to the pairing the R7 build drew (fixture glitchPairings, read by tools/r7pairings.py from a build
-        # of 336ad3e; review R21 S7) and all of R7's cases are compared, none exempt.
-        gctx = b.new_context(viewport={'width': 412, 'height': 915})
-        fontcheck.hide_bundle(gctx)
-        for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
-            gctx.route(h + '/**', lambda r: r.abort())
-        gpg, _ = open_app(b, url, ctx=gctx)
-        # R22: the ten constructed graphics joined the Swiss and Brutalist lists, so the graphic stream of most of R7's
-        # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
-        other = renderers.changes(gpg, fail)['glitch']   # the cases that this browser build draws otherwise (item 106)
-        gpg.evaluate('() => window.__rstr.graphic.before22(true)')
-        gcases = r7_cases(gpg, ['glitch'])
-        gpairs = base7.get('glitchPairings', [])
-        if len(gpairs) != len(gcases):
-            fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
-        for spec, pid in zip(gcases, gpairs):
-            spec['pick']['pairing'] = pid
-            # R25: the Swiss cases in Zurich, the dialect the baseline was drawn in (a Zurich design reads its layout
-            # stream as before R25; unpinned, the layout seed now draws Basel, Programme or Now for some of them)
-            if spec['style'] == 'swiss':
-                spec['pick']['dialect'] = 'zurich'
-            # R27: the Brutalist cases in Heavy, the dialect the R26 baseline was drawn in (unpinned, the layout seed now
-            # draws Raw or Neo for some of them)
-            if spec['style'] == 'brutal':
-                spec['pick']['dialect'] = 'heavy'
-        # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
-        # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
-        # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
-        # R26 changes every Brutalist Scene the same way (eleven layouts rolled, 14 palettes, the line fills): its cases
-        # are compared with the baseline tools/glitchbase.py brutal recorded on the R26 build, as Swiss's are since R24
-        keep = few_step([i for i, spec in enumerate(gcases) if spec['style'] not in ('swiss', 'brutal')], 5)
-        hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in keep]
-        bw = base7.get('glitchBrutalR26')
-        bidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'brutal']
-        bhashes = few_step([(j, gcases[i]) for j, i in enumerate(bidx)], 5)
-        bhashes = [(j, gpg.evaluate('(s) => window.__rstr.pixels(s)', x)) for j, x in bhashes]
-        if not bw or bw['cases'] != bidx:
-            fail(f'R26: no Brutalist Glitch baseline for these {len(bidx)} cases in finish-r7.json (run tools/glitchbase.py brutal)')
-        else:
-            bmoved = [bidx[j] for j, a in bhashes if a != other.get(bidx[j], bw['hashes'][j])]
-            if bmoved:
-                fail(f'R26: Glitch drew other pixels than the R26 baseline on {len(bmoved)} of {len(bhashes)} Brutalist cases (cases {bmoved[:8]})')
+        if mine('glitch against its baselines'):
+            # R21: the R7 build drew with the core fonts only (no bundle, Google out of reach), so the comparison runs in a page
+            # that has only those. The longer pairing lists of R21 send the type seed of some cases to another pairing, so each
+            # case is pinned to the pairing the R7 build drew (fixture glitchPairings, read by tools/r7pairings.py from a build
+            # of 336ad3e; review R21 S7) and all of R7's cases are compared, none exempt.
+            gctx = b.new_context(viewport={'width': 412, 'height': 915})
+            fontcheck.hide_bundle(gctx)
+            for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
+                gctx.route(h + '/**', lambda r: r.abort())
+            gpg, _ = open_app(b, url, ctx=gctx)
+            # R22: the ten constructed graphics joined the Swiss and Brutalist lists, so the graphic stream of most of R7's
+            # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
+            other = renderers.changes(gpg, fail)['glitch']   # the cases that this browser build draws otherwise (item 106)
+            gpg.evaluate('() => window.__rstr.graphic.before22(true)')
+            gcases = r7_cases(gpg, ['glitch'])
+            gpairs = base7.get('glitchPairings', [])
+            if len(gpairs) != len(gcases):
+                fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
+            for spec, pid in zip(gcases, gpairs):
+                spec['pick']['pairing'] = pid
+                # R25: the Swiss cases in Zurich, the dialect the baseline was drawn in (a Zurich design reads its layout
+                # stream as before R25; unpinned, the layout seed now draws Basel, Programme or Now for some of them)
+                if spec['style'] == 'swiss':
+                    spec['pick']['dialect'] = 'zurich'
+                # R27: the Brutalist cases in Heavy, the dialect the R26 baseline was drawn in (unpinned, the layout seed now
+                # draws Raw or Neo for some of them)
+                if spec['style'] == 'brutal':
+                    spec['pick']['dialect'] = 'heavy'
+            # R24 changes every Swiss Scene (twelve layouts, the grid of 4 to 12 columns, text set by its ink on column lines,
+            # the lower-case roll, six more palettes): the R7 build's Swiss pixels cannot be drawn again, so the comparison runs
+            # on the other three styles' cases, whose Scenes R24 does not change (the finish code is the same for every style)
+            # R26 changes every Brutalist Scene the same way (eleven layouts rolled, 14 palettes, the line fills): its cases
+            # are compared with the baseline tools/glitchbase.py brutal recorded on the R26 build, as Swiss's are since R24
+            keep = few_step([i for i, spec in enumerate(gcases) if spec['style'] not in ('swiss', 'brutal')], 5)
+            hashes = [gpg.evaluate('(s) => window.__rstr.pixels(s)', gcases[i]) for i in keep]
+            bw = base7.get('glitchBrutalR26')
+            bidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'brutal']
+            bhashes = few_step([(j, gcases[i]) for j, i in enumerate(bidx)], 5)
+            bhashes = [(j, gpg.evaluate('(s) => window.__rstr.pixels(s)', x)) for j, x in bhashes]
+            if not bw or bw['cases'] != bidx:
+                fail(f'R26: no Brutalist Glitch baseline for these {len(bidx)} cases in finish-r7.json (run tools/glitchbase.py brutal)')
             else:
-                print(f'R26: Glitch drew the R26 baseline\'s pixels on all {len(bhashes)} Brutalist cases')
-        # review R24 M5: the Swiss cases against the baseline tools/glitchbase.py recorded on the R24 review build (the
-        # Glitch code is unchanged since R7), so Glitch is checked on all of R7's cases again
-        sw = base7.get('glitchSwissR24')
-        sidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'swiss']
-        shashes = few_step([(j, gcases[i]) for j, i in enumerate(sidx)], 5)
-        shashes = [(j, gpg.evaluate('(s) => window.__rstr.pixels(s)', x)) for j, x in shashes]
-        gctx.close()
-        if not sw or sw['cases'] != sidx:
-            fail(f'R24 M5: no Swiss Glitch baseline for these {len(sidx)} cases in finish-r7.json (run tools/glitchbase.py)')
-        else:
-            smoved = [sidx[j] for j, a in shashes if a != other.get(sidx[j], sw['hashes'][j])]
-            if smoved:
-                fail(f'R24 M5: Glitch drew other pixels than the R24 review baseline on {len(smoved)} of {len(shashes)} Swiss cases (cases {smoved[:8]})')
+                bmoved = [bidx[j] for j, a in bhashes if a != other.get(bidx[j], bw['hashes'][j])]
+                if bmoved:
+                    fail(f'R26: Glitch drew other pixels than the R26 baseline on {len(bmoved)} of {len(bhashes)} Brutalist cases (cases {bmoved[:8]})')
+                else:
+                    print(f'R26: Glitch drew the R26 baseline\'s pixels on all {len(bhashes)} Brutalist cases')
+            # review R24 M5: the Swiss cases against the baseline tools/glitchbase.py recorded on the R24 review build (the
+            # Glitch code is unchanged since R7), so Glitch is checked on all of R7's cases again
+            sw = base7.get('glitchSwissR24')
+            sidx = [i for i, spec in enumerate(gcases) if spec['style'] == 'swiss']
+            shashes = few_step([(j, gcases[i]) for j, i in enumerate(sidx)], 5)
+            shashes = [(j, gpg.evaluate('(s) => window.__rstr.pixels(s)', x)) for j, x in shashes]
+            gctx.close()
+            if not sw or sw['cases'] != sidx:
+                fail(f'R24 M5: no Swiss Glitch baseline for these {len(sidx)} cases in finish-r7.json (run tools/glitchbase.py)')
             else:
-                print(f'R24 M5: Glitch drew the R24 review baseline\'s pixels on all {len(shashes)} Swiss cases')
-        want = [other.get(i, base7['glitch'][i]) for i in keep if i < len(base7['glitch'])]
-        moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
-        if len(gcases) != len(base7['glitch']) or moved:
-            fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} Postmodern and Vaporwave test seeds (cases {moved[:8]})')
-        else:
-            print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s Postmodern and Vaporwave test seeds ({len(gcases) - len(keep)} Swiss and Brutalist cases against their own baselines, since R24 and R26), each with the pairing R7 drew')
-        # review R20 E1: Vaporwave's chrome title keeps its fill under Grain and Grunge. Its inner outline is drawn only in
-        # the cells Clean reads under INNER_TARGET, at the narrowest width that reaches it while leaving INNER_KEEP of the
-        # cell's fill as Clean drew it (finish.ts chromeCells). Read at 1x per cell (window.__rstr.chromeProof): over the
-        # R19 seeds and over every pairing (title-sky, 3:4, light and dark), every cell drawn keeps at least CHROME_KEEP of
-        # its fill and every title at least CHROME_KEEP of its whole fill; the cells raised and the lowest ratio are printed
-        tc = time.time()
-        cases = [dict(x, finish=f) for x in r19_specs(pg, 'vapor', few(100, 8)) for f in ['grain', 'grunge']]
-        cases += [pg.evaluate('([p, m, f]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = "3:4"; x.mode = m; x.finish = f; x.marks = "off"; x.seeds = {layout: 7, colour: 7, graphic: 7, type: 7}; x.pick = {palette: null, pairing: p, motif: null, layout: "title-sky", dialect: null}; x.params = {}; return x; }', [pid, m, f])
-                  for k, pid in enumerate(pg.evaluate('() => window.__rstr.fonts.pairings("vapor")')) for m in few_of(['light', 'dark'], k) for f in few_of(['grain', 'grunge'], k // 2)]
-        agg = {'titles': 0, 'cells': 0, 'low': 0, 'raised': 0, 'drawn': 0}
-        kmin, cmin, dmin = 1, 1, 99
-        for spec in cases:
-            c = pg.evaluate('(s) => window.__rstr.chromeProof(s)', spec)
-            if not c:
-                continue
-            agg['titles'] += 1
-            for k in ['cells', 'low', 'raised', 'drawn']:
-                agg[k] += c[k]
-            kmin, cmin, dmin = min(kmin, c['kept']), min(cmin, c['keptMin']), min(dmin, c['minDrawn'])
-            if c['kept'] < CHROME_KEEP or (c['drawn'] and c['keptMin'] < CHROME_KEEP - 0.005):
-                fail(f'R20 chrome title: keeps {100 * c["kept"]:.0f}% of its fill ({100 * c["keptMin"]:.0f}% in its worst cell) under {spec["finish"]}, under {100 * CHROME_KEEP:.0f}%', spec)
-        print(f'R20 chrome title under Grain and Grunge: {agg["titles"]} titles, {agg["cells"]} cells read, {agg["low"]} under the target on Clean, {agg["raised"]} of them raised to it, inner outline in {agg["drawn"]} cells; least fill kept {100 * kmin:.0f}% of a title, {100 * cmin:.0f}% of a cell drawn; lowest cell as drawn {dmin:.2f}:1 ({time.time() - tc:.0f} s)')
+                smoved = [sidx[j] for j, a in shashes if a != other.get(sidx[j], sw['hashes'][j])]
+                if smoved:
+                    fail(f'R24 M5: Glitch drew other pixels than the R24 review baseline on {len(smoved)} of {len(shashes)} Swiss cases (cases {smoved[:8]})')
+                else:
+                    print(f'R24 M5: Glitch drew the R24 review baseline\'s pixels on all {len(shashes)} Swiss cases')
+            want = [other.get(i, base7['glitch'][i]) for i in keep if i < len(base7['glitch'])]
+            moved = [keep[j] for j, (a, b2) in enumerate(zip(hashes, want)) if a != b2]
+            if len(gcases) != len(base7['glitch']) or moved:
+                fail(f'R19: Glitch drew other pixels than the R7 build on {len(moved)} of R7\'s {len(hashes)} Postmodern and Vaporwave test seeds (cases {moved[:8]})')
+            else:
+                print(f'R19: Glitch drew the R7 build\'s pixels on all {len(hashes)} of R7\'s Postmodern and Vaporwave test seeds ({len(gcases) - len(keep)} Swiss and Brutalist cases against their own baselines, since R24 and R26), each with the pairing R7 drew')
+        if mine('chrome title'):
+            # review R20 E1: Vaporwave's chrome title keeps its fill under Grain and Grunge. Its inner outline is drawn only in
+            # the cells Clean reads under INNER_TARGET, at the narrowest width that reaches it while leaving INNER_KEEP of the
+            # cell's fill as Clean drew it (finish.ts chromeCells). Read at 1x per cell (window.__rstr.chromeProof): over the
+            # R19 seeds and over every pairing (title-sky, 3:4, light and dark), every cell drawn keeps at least CHROME_KEEP of
+            # its fill and every title at least CHROME_KEEP of its whole fill; the cells raised and the lowest ratio are printed
+            tc = time.time()
+            cases = [dict(x, finish=f) for x in r19_specs(pg, 'vapor', few(100, 8)) for f in ['grain', 'grunge']]
+            cases += [pg.evaluate('([p, m, f]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = "3:4"; x.mode = m; x.finish = f; x.marks = "off"; x.seeds = {layout: 7, colour: 7, graphic: 7, type: 7}; x.pick = {palette: null, pairing: p, motif: null, layout: "title-sky", dialect: null}; x.params = {}; return x; }', [pid, m, f])
+                      for k, pid in enumerate(pg.evaluate('() => window.__rstr.fonts.pairings("vapor")')) for m in few_of(['light', 'dark'], k) for f in few_of(['grain', 'grunge'], k // 2)]
+            agg = {'titles': 0, 'cells': 0, 'low': 0, 'raised': 0, 'drawn': 0}
+            kmin, cmin, dmin = 1, 1, 99
+            for spec in cases:
+                c = pg.evaluate('(s) => window.__rstr.chromeProof(s)', spec)
+                if not c:
+                    continue
+                agg['titles'] += 1
+                for k in ['cells', 'low', 'raised', 'drawn']:
+                    agg[k] += c[k]
+                kmin, cmin, dmin = min(kmin, c['kept']), min(cmin, c['keptMin']), min(dmin, c['minDrawn'])
+                if c['kept'] < CHROME_KEEP or (c['drawn'] and c['keptMin'] < CHROME_KEEP - 0.005):
+                    fail(f'R20 chrome title: keeps {100 * c["kept"]:.0f}% of its fill ({100 * c["keptMin"]:.0f}% in its worst cell) under {spec["finish"]}, under {100 * CHROME_KEEP:.0f}%', spec)
+            print(f'R20 chrome title under Grain and Grunge: {agg["titles"]} titles, {agg["cells"]} cells read, {agg["low"]} under the target on Clean, {agg["raised"]} of them raised to it, inner outline in {agg["drawn"]} cells; least fill kept {100 * kmin:.0f}% of a title, {100 * cmin:.0f}% of a cell drawn; lowest cell as drawn {dmin:.2f}:1 ({time.time() - tc:.0f} s)')
     if part_on('e4'):
         # row R7: export time for the largest format (9:16, 1080 x 1920) by stage, every finish (R19 added Grain and VHS)
         # and style, and Postmodern photocopy with the copier pass timed on its own (Carried R7 from R6), against the R7
@@ -976,6 +1040,8 @@ with served() as url, browser() as b:
         tm = time.time()
         pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
         for mood in [r['id'] for r in pg.evaluate('() => window.__rstr.moods.recipes()')]:
+            if not mine(f'moods {mood}'):
+                continue
             for photo in [None, {'id': 'test-portrait', 'treatment': None, 'place': None}]:
                 r = pg.evaluate('(o) => window.__rstr.proof.moods(o)', {'moods': [mood], 'n': max(2, N // 8), **({'photo': photo} if photo else {})})
                 for f in r['failures'][:5]:
@@ -998,11 +1064,16 @@ with served() as url, browser() as b:
         # row R31 (spec 8.10, 9.4): with a test SVG and a test PNG, 9.2 and the logo rules (inside the margins, over no
         # text box, 3:1 or a plate) in every style and format over 300 seeds, both modes, real fonts
         tl = time.time()
+        # the Logo page, a logo chosen from the phone, Simple draws it (first: the longest)
+        if mine('logo in the app'):
+            appcheck.run_logo(b, url, fail)
         reg = {k: pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [k, 'test-logo-' + k]) for k in ['svg', 'png', 'dirty', 'gradient']}
         nl = dict(drawn=0, moved=0, plated=0, none=0, count=0)
         for kind, size in [('svg', 'm'), ('png', 'l')]:
             for style in STYLES:
                 for fmt in FORMATS:
+                    if not mine(f'9.2 logo {kind} {style} {fmt}'):
+                        continue
                     o = {'styles': [style], 'formats': [fmt], 'n': LOGO_N, 'start': 1000, 'variants': 'cycle', 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': size}}
                     r = pg.evaluate('(o) => window.__rstr.proof.invariants(o)', o)
                     L = r['logos']
@@ -1023,6 +1094,8 @@ with served() as url, browser() as b:
         for kind in ['svg', 'png']:
             for k, (place, colour, size) in enumerate([('corner', {'one': 'white'}, 's'), ('footer', {'map': {reg[kind]['colours'][0]: 'ink', reg[kind]['colours'][1]: 'accent'}}, 'm'), ('corner', {'one': 'accent'}, 'l'), ('footer', None, 'l')]):
                 for style in STYLES:
+                    if not mine(f'9.2 logo pinned {kind} {k} {style}'):
+                        continue
                     o = {'styles': [style], 'n': max(7, N // 20), 'start': 1500 + k * 50, 'variants': 'cycle', 'marks': 'full' if k % 2 else None, 'logo': {'id': 'test-logo-' + kind, 'colour': colour, 'place': place, 'size': size}}
                     if k == 3:
                         o['photo'] = {'id': 'test-portrait', 'treatment': None, 'place': None}
@@ -1037,6 +1110,8 @@ with served() as url, browser() as b:
         pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
         nps, over, low = 0, 0, 0
         for style in STYLES:
+            if not mine(f'logo over photo {style}'):
+                continue
             for i in range(few(24, 6)):
                 x = pg.evaluate(LS0, [style, FORMATS[i % 4], 'light' if i % 2 else 'dark', 40 + i, 'test-logo-' + ('svg' if i % 2 else 'png'), None, [None, 'corner', 'footer'][i % 3], ['m', 'l'][i % 2]])
                 x['photo'] = {'id': 'test-portrait', 'treatment': None, 'place': None}
@@ -1067,6 +1142,8 @@ with served() as url, browser() as b:
         for kind in ['svg', 'png']:
             a, b2 = reg[kind]['colours'][:2]
             for st_i, style in enumerate(STYLES):
+                if not mine(f'logo pixels {kind} {style}'):
+                    continue
                 for i in range(LOGO_PX):
                     fmt, md = FORMATS[(st_i + i) % 4], 'dark' if i % 2 else 'light'
                     for colour in [{'one': 'white'}, {'map': {a: 'ink', b2: 'accent'}}, None, {'one': 'accent'}]:
@@ -1102,26 +1179,29 @@ with served() as url, browser() as b:
         if reg['gradient']['map'] or not reg['svg']['map'] or not reg['png']['map'] or len(reg['svg']['colours']) != 2 or len(reg['png']['colours']) != 2:
             fail(f'logo: By colour offered wrongly (svg {reg["svg"]["map"]} {reg["svg"]["colours"]}, png {reg["png"]["map"]} {reg["png"]["colours"]}, gradient {reg["gradient"]["map"]})')
         print(f'logo pixels: {stats["designs"]} designs, {stats["opaque"]} opaque logo pixels: One colour {stats["one"]} designs, every opaque pixel the one colour; By colour {stats["map_svg"]} SVG exact, {stats["map_png"]} PNG with {stats["png_unmapped"]} of {stats["png_opaque"]} opaque pixels unmapped ({stats["png_blend"]} more a blend of two mapped colours where they meet); transparency off by at most {stats["alpha"]} level; {stats["plated"]} on a plate, {stats["low"]} opaque pixels under 3:1 elsewhere; a gradient SVG offers no By colour')
-        # the A3 edge: the SVG drawn at the print size is as sharp as the title; a scaled bitmap would not be (test of the test)
-        nsh = 0
-        for i, (style, colour) in enumerate([('swiss', {'one': 'ink'}), ('brutal', {'one': 'white'}), ('pomo', None), ('vapor', {'one': 'white'})]):
-            sp = pg.evaluate(LS, [style, 'A', 'light', 20 + i, 'test-logo-svg', colour, None, 'l'])
-            r = pg.evaluate('(s) => window.__rstr.logo.sharp(s)', sp)
-            if not r:
-                continue
-            nsh += 1
-            if r['logoEdges'] < 8 or r['titleEdges'] < 8 or r['logo'] > r['title'] + 0.5:
-                fail(f'logo A3 {style}: the logo\'s edges are {r["logo"]:.2f} px wide ({r["logoEdges"]} edges), the title\'s {r["title"]:.2f} ({r["titleEdges"]})', sp)
-            if i == 0:
-                wr = pg.evaluate('(s) => window.__rstr.logo.sharp(s, true)', sp)
-                if not wr or wr['logo'] <= r['title'] + 0.8:
-                    fail(f'logo A3: a logo scaled up from 1x reads as sharp ({wr and wr["logo"]:.2f} px against the title\'s {r["title"]:.2f}): the test cannot fail')
-                print(f'logo A3 ({r["w"]} x {r["h"]}): logo edges {r["logo"]:.2f} px, title {r["title"]:.2f} px; scaled from 1x the logo would be {wr["logo"]:.2f} px')
-        if nsh < 3:
-            fail(f'logo A3: only {nsh} designs drew a logo and a title')
+        if mine('logo A3'):
+            # the A3 edge: the SVG drawn at the print size is as sharp as the title; a scaled bitmap would not be (test of the test)
+            nsh = 0
+            for i, (style, colour) in enumerate([('swiss', {'one': 'ink'}), ('brutal', {'one': 'white'}), ('pomo', None), ('vapor', {'one': 'white'})]):
+                sp = pg.evaluate(LS, [style, 'A', 'light', 20 + i, 'test-logo-svg', colour, None, 'l'])
+                r = pg.evaluate('(s) => window.__rstr.logo.sharp(s)', sp)
+                if not r:
+                    continue
+                nsh += 1
+                if r['logoEdges'] < 8 or r['titleEdges'] < 8 or r['logo'] > r['title'] + 0.5:
+                    fail(f'logo A3 {style}: the logo\'s edges are {r["logo"]:.2f} px wide ({r["logoEdges"]} edges), the title\'s {r["title"]:.2f} ({r["titleEdges"]})', sp)
+                if i == 0:
+                    wr = pg.evaluate('(s) => window.__rstr.logo.sharp(s, true)', sp)
+                    if not wr or wr['logo'] <= r['title'] + 0.8:
+                        fail(f'logo A3: a logo scaled up from 1x reads as sharp ({wr and wr["logo"]:.2f} px against the title\'s {r["title"]:.2f}): the test cannot fail')
+                    print(f'logo A3 ({r["w"]} x {r["h"]}): logo edges {r["logo"]:.2f} px, title {r["title"]:.2f} px; scaled from 1x the logo would be {wr["logo"]:.2f} px')
+            if nsh < 3:
+                fail(f'logo A3: only {nsh} designs drew a logo and a title')
         # the same spec and logo give the same pixels, SVG and PNG; the second draw is made with no tinted copy kept, so a
         # recoloured PNG is tinted again and the read can fail (review R31 M6)
         for kind in ['svg', 'png']:
+            if not mine(f'logo determinism {kind}'):
+                continue
             sp = pg.evaluate(LS, ['brutal', '9:16', 'dark', 3, 'test-logo-' + kind, {'one': 'white'}, 'corner', 'm'])
             pg.evaluate('() => window.__rstr.logo.clearTints()')
             first = pg.evaluate('(s) => window.__rstr.pixels(s)', sp)
@@ -1149,7 +1229,13 @@ with served() as url, browser() as b:
             for f in r['failures'][:5]:
                 fail(f'tiles {label}: ' + '; '.join(f['failures'][:4]), f['spec'])
             return r
+        # (the app first: the longest)
+        for f in (tilescheck.run, tilescheck.kept_memory):
+            if mine(f'tiles {f.__name__}'):
+                f(b, url, fail)
         for fmt in FORMATS:
+            if not mine(f'tiles {fmt}'):
+                continue
             # 9.2 and every tile rule over N seed sets, light and dark, every text variant (1, 3, 8 title words; every
             # slot on and each alone); with each test photo; each layout and graphic picked; each palette; marks
             tiles_run(f'{fmt}', {'formats': [fmt], 'n': N})
@@ -1218,20 +1304,22 @@ with served() as url, browser() as b:
             print(f'tiles {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
             if not variety_ok(v):
                 fail(f'tiles {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
-        # 9.3: the streams apart, light and dark (the type seed moves no tile edge: tile rects are boxes of the Scene)
-        r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['tiles'], 'n': few(max(20, N // 4), 7), 'variants': 'cycle'})
-        print(f'9.3 tiles  streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed moved text in {r["typeMoved"]}')
-        for f in r['failures'][:5]:
-            fail(f'9.3 tiles: {f["facet"]}', f['spec'])
+        if mine('9.3 tiles'):
+            # 9.3: the streams apart, light and dark (the type seed moves no tile edge: tile rects are boxes of the Scene)
+            r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['tiles'], 'n': few(max(20, N // 4), 7), 'variants': 'cycle'})
+            print(f'9.3 tiles  streams, light and dark: {r["count"]} designs, {len(r["failures"])} failing; the type seed moved text in {r["typeMoved"]}')
+            for f in r['failures'][:5]:
+                fail(f'9.3 tiles: {f["facet"]}', f['spec'])
         # text far too long for any tiling still draws a legal design
         long = ' '.join(['Antidisestablishmentarianism'] * 14)
         for fmt in FORMATS:
+            if not mine(f'tiles over-long {fmt}'):
+                continue
             for i in range(6):
                 spec = pg.evaluate('([f, i, L]) => { const x = window.__rstr.spec(); x.style = "tiles"; x.format = f; x.seeds = {layout: 100 + i, colour: 200 + i, graphic: 300 + i, type: 400 + i}; const by = (lv) => x.text.find((l) => l.level === lv); by("headline").v = L; by("subhead").v = L; by("caption").v = L; by("data").v = [{k: L, v: L}, {k: "When", v: L}, {k: "X", v: "Y"}]; return x; }', [fmt, i, long])
                 f = pg.evaluate('(s) => window.__rstr.check(s)', spec)
                 if f:
                     fail(f'tiles over-long {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f[:4]), spec)
-        tilescheck.run(b, url, fail)
         print(f'tiles: {time.time() - t9:.0f} s')
     if part_on('bauhaus'):
         # row R33 (spec 8.13, 9.2 to 9.4): Bauhaus with the real fonts
@@ -1318,26 +1406,30 @@ with served() as url, browser() as b:
 
     # the frame and Simple mode at both phone sizes (spec 10, row R4)
     if part_on('app'):
-        appcheck.run(b, url, fail)
-        appcheck.run_photo(b, url, fail)
-        appcheck.run_limits(b, url, fail)
-        appcheck.run_fullest(b, url, fail)
+        # the longest first, so that no copy begins one when the others are done. Rows R30 and R33: moods and Bauhaus, below too
+        for f in (appcheck.run, appcheck.run_moods):
+            if mine(f.__name__):
+                f(b, url, fail)
         # row R28: the full-size preview
         appcheck.run_preview(b, url, fail)
+        # the parts of `run` that need nothing of the rest: each on a page of its own
+        appcheck.run_apart(b, url, fail)
+        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_limits):
+            if mine(f.__name__):
+                f(b, url, fail)
         # bundle 11 E1: widths measured before a face loaded are not kept
-        appcheck.run_fresh_measure(b, url, fail)
+        if mine('fresh measure'):
+            appcheck.run_fresh_measure(b, url, fail)
     if part_on('library'):
         appcheck.run_library(b, url, fail)
-    # row R31: the Logo page, a logo chosen from the phone, Simple draws it
-    if part_on('logo'):
-        appcheck.run_logo(b, url, fail)
     # row R30: Simple's Mood and Colour tabs, the names Simple never shows, an icon on every tab, action and option
-    if part_on('app') or part_on('moods'):
+    if part_on('moods') and mine('moods in the app') and not part_on('app'):
         appcheck.run_moods(b, url, fail)
     # row R33: the Bauhaus tile, its Dialect control and its three controls; no name of it in Simple
-    if part_on('app') or part_on('bauhaus'):
+    if part_on('bauhaus') and mine('bauhaus in the app') and not part_on('app'):
         appcheck.run_bauhaus(b, url, fail)
 
+done()
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)
 if fails:
     print(f'smoke: FAILED, {len(fails)} problems' + (f'; {skipped} online checks SKIPPED (not verified)' if skipped else ''))

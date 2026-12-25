@@ -9,7 +9,10 @@ const DB = 'rstr-photos', STORE = 'photos';
 /** The logos (spec 8.10, R31) are kept beside the photos, in a store of their own in the same database (version 2). */
 export const LOGO_STORE = 'logos';
 let db: Promise<IDBDatabase> | null = null;
+/** A request that a tab of an older build holds up: a second one would wait behind it and never be told, so each says at once that it is blocked. */
+let held = false;
 export function open(): Promise<IDBDatabase> {
+  if (held) return Promise.reject(new Error('blocked by an open tab of an older build'));
   db ??= new Promise((ok, no) => {
     const r = indexedDB.open(DB, 2);
     r.onupgradeneeded = () => {
@@ -17,14 +20,16 @@ export function open(): Promise<IDBDatabase> {
       if (!r.result.objectStoreNames.contains(LOGO_STORE)) r.result.createObjectStore(LOGO_STORE, { keyPath: 'id' });
     };
     r.onsuccess = () => {
+      // the older tab is gone: this request was held up, and its answer serves from now on
+      if (held) { held = false; db = Promise.resolve(r.result); }
       // a newer build opening the database asks this one to let go: close, so it is not blocked (review R31 M5)
       r.result.onversionchange = () => { r.result.close(); db = null; };
       ok(r.result);
     };
-    r.onerror = () => { db = null; no(r.error); };
+    r.onerror = () => { held = false; db = null; no(r.error); };
     // an older tab holds version 1 open: the photo and the logo read as not on this phone (the hint says so) rather
     // than every draw waiting for ever; the next read tries again (review R31 M5)
-    r.onblocked = () => { db = null; no(new Error('blocked by an open tab of an older build')); };
+    r.onblocked = () => { held = true; db = null; no(new Error('blocked by an open tab of an older build')); };
   });
   return db;
 }
@@ -72,8 +77,8 @@ export function ensurePhoto(id: string | null | undefined): Promise<boolean> {
   return p;
 }
 
-/** Ids of every stored photo. */
-export const storedIds = (): Promise<string[]> => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String)).catch(() => []);
+/** Ids of every stored photo. An error is an error, not an empty list: the clean-up (./app/needs) must not take the one for the other. */
+export const storedIds = (): Promise<string[]> => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String));
 
 /** Delete stored photos no design refers to (`used`), except those added in this session. */
 export async function prune(used: Set<string>): Promise<void> {

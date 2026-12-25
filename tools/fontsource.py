@@ -126,6 +126,16 @@ def needs_instancer():
     return None
 
 
+def ahead(fams, sources, weights, cache, slug):
+    """Every package that fetch_all reads, some at a time: one after another they are most of the minute that the check takes
+    before its first test. What fails here says nothing: fetch_all asks for it again and reports it."""
+    from concurrent.futures import ThreadPoolExecutor
+    names = {f'@fontsource-variable/{slug(sources[f]["family"])}' if f in sources and (f in weights or sources[f].get('wdth') is not None)
+             else f'@fontsource/{slug(sources[f]["family"] if f in sources else f)}' for f in {*fams, *weights}}
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda n: pack(n, cache), sorted(names)))
+
+
 def fetch_all(fams, sources, core, out, cache, slug, weights=None, jp=(), latin=None):
     """Every face of `fams` ({family: {(weight, italic)}}) from npm into `out`. Exit status: 1 on any problem.
     `weights` ({display family: [weights]}, pairings.json) is checked against each family's package metadata (review
@@ -143,6 +153,7 @@ def fetch_all(fams, sources, core, out, cache, slug, weights=None, jp=(), latin=
     os.makedirs(out, exist_ok=True)
     bad, manifest, licences, seen, versions = [], [], {}, {}, {}
     try:
+        ahead(fams, sources, weights or {}, cache, slug)
         for fam, faces in sorted(fams.items()):
             src = sources.get(fam)
             real, wdth = (src['family'], src.get('wdth')) if src else (fam, None)

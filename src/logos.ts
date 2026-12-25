@@ -51,7 +51,7 @@ export function ensureLogo(id: string | null | undefined): Promise<boolean> {
   return p;
 }
 
-export const storedLogos = (): Promise<string[]> => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String)).catch(() => []);
+export const storedLogos = (): Promise<string[]> => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String));
 
 /** Delete stored logos no design refers to (`used`), except those added in this session. */
 export async function pruneLogos(used: Set<string>): Promise<void> {

@@ -6,7 +6,7 @@ full-size test photo read on pixels at 3x (Carried R16 from R14); and the A3 pri
 import base64, io, time
 from PIL import Image
 import psutil
-from common import few, few_of, few_step, over
+from common import at_least, few, few_of, few_step, mine, over
 
 MAKE = '([s, z, b, k, lim, force]) => window.__rstr.export.make(s, z, b, k, lim || {}, force || undefined)'
 SPEC = '''([style, fmt, fin, marks, i, photo]) => { const x = window.__rstr.spec(); x.style = style; x.format = fmt; x.finish = fin;
@@ -52,14 +52,18 @@ def spec(pg, style, fmt, fin='clean', marks='off', i=0, photo=None):
 
 
 def renderers():
-    """The headless Chrome processes that draw: renderers and the GPU process (pid, kind)."""
+    """The Chrome processes of this run that draw: renderers and the GPU process (pid, kind). Its own only: other copies of the part
+    (common.copies) have theirs."""
     out = []
-    for p in psutil.process_iter(['pid', 'cmdline']):
-        cl = ' '.join(p.info['cmdline'] or [])
+    for p in psutil.Process().children(recursive=True):
+        try:
+            cl = ' '.join(p.cmdline())
+        except psutil.Error:   # it ended meanwhile
+            continue
         if ('chrom' in cl or 'headless_shell' in cl) and '--type=renderer' in cl:
-            out.append((p.info['pid'], 'renderer'))
+            out.append((p.pid, 'renderer'))
         elif ('chrom' in cl or 'headless_shell' in cl) and '--type=gpu-process' in cl:
-            out.append((p.info['pid'], 'gpu'))
+            out.append((p.pid, 'gpu'))
     return out
 
 
@@ -85,6 +89,9 @@ def reset_hwm(pid):
 
 def run(pg, fail):
     t0 = time.time()
+    # the test photos that the cases name: without them a run of this part alone draws the pages with no photo (RSTR-5)
+    for i, w, h, sd in [('test-portrait', 3000, 4000, 7), ('test-landscape', 4000, 2600, 11)]:
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [i, w, h, sd])
     # every format x size x file type (and Print with and without its bleed): a file of exactly the stated pixels,
     # of the stated type, read by the browser and by PIL
     ncomb = ntag = 0
@@ -93,6 +100,8 @@ def run(pg, fail):
         for zi, z in enumerate(sizes):
             for bleed in ([False, True] if z == 'print' else [False]):
                 for ki, k in few_of(enumerate(KINDS), fi + zi):
+                    if not mine(f'export {fmt} {z} {bleed} {k}'):
+                        continue
                     j = fi * 7 + zi * 3 + ki
                     photo = {'id': 'test-portrait', 'treatment': None, 'place': None} if j % 3 == 0 else None
                     s = spec(pg, STYLES[j % 4], fmt, FINISHES[j % 5], ['off', 'light', 'full'][j % 3], j, photo)
@@ -126,6 +135,8 @@ def run(pg, fail):
     s = spec(pg, 'brutal', 'A', 'grain', 'light', 15)
     seen = []
     for k, force in few_step([('png', None), ('png', 'strips'), ('png', 'strips-png'), ('jpeg', None), ('jpeg', 'strips')], 2):
+        if not mine(f'print density {k} {force}'):
+            continue
         r = pg.evaluate(MAKE, [s, 'print', True, k, None, force])
         if not r['ok']:
             fail(f'print dpi {k} {force}: {r["error"]}', s)
@@ -140,6 +151,8 @@ def run(pg, fail):
     t1 = time.time()
     for s, z, b in [(spec(pg, 'vapor', 'A', 'grunge', 'full', 12, {'id': 'test-landscape', 'treatment': 'colour', 'place': {'role': 'ground'}}), 'print', True),
                     (spec(pg, 'brutal', '1:1', 'glitch', 'light', 13), '3x', False)]:
+        if not mine(f'paths {s["style"]} {z}'):
+            continue
         r = pg.evaluate('([s, z, b]) => window.__rstr.export.paths(s, z, b)', [s, z, b])
         print(f'paths {s["style"]} {s["format"]} {z}{" bleed" if b else ""}: {r["w"]} x {r["h"]} via {r["hows"]}; strips joined differ in {r["strips"]["diff"]}, strips into PNG in {r["png"]["diff"]}')
         if r['strips']['diff'] or r['png']['diff'] or (r['strips']['w'], r['strips']['h'], r['png']['w'], r['png']['h']) != (r['w'], r['h'], r['w'], r['h']):
@@ -148,79 +161,81 @@ def run(pg, fail):
             fail(f'paths: took {r["hows"]}')
     print(f'export paths checked; {time.time() - t1:.0f} s')
 
-    # the honest failure (spec 10.1): a phone that makes no canvas over 6 M pixels cannot make a 3x JPEG of 9:16
-    # (18.7 M) and says so; 2x (8.3 M) neither; a PNG at that size is written in strips; one that cannot make even a strip says so
-    s = spec(pg, 'swiss', '9:16', 'grain', 'light', 14)
-    r = pg.evaluate(MAKE, [s, '3x', False, 'jpeg', {'maxArea': 6_000_000}, None])
-    if r['ok']:
-        fail(f'failure: a 3x JPEG was made under a 4 M pixel limit ({r["w"]} x {r["h"]}, {r["how"]})', s)
-    w = pg.evaluate('([s, k, l]) => window.__rstr.export.working(s, k, ["1x", "2x", "3x"], false, l)', [s, 'jpeg', {'maxArea': 6_000_000}])
-    if w != ['1x']:
-        fail(f'failure: working JPEG sizes under 6 M pixels {w}, want ["1x"] (2x is 8.3 M)')
-    r2 = pg.evaluate(MAKE, [s, '3x', False, 'png', {'maxArea': 6_000_000}, None])
-    if not r2['ok'] or r2['how'] != 'strips-png' or tuple(r2['decoded']) != (3240, 5760):
-        fail(f'failure: a 3x PNG under 6 M pixels should be written in strips: {r2}', s)
-    r3 = pg.evaluate(MAKE, [s, '3x', False, 'png', {'maxArea': 1_000_000}, None])
-    if r3['ok']:
-        fail('failure: a PNG was made where no strip canvas can be', s)
-    # review R16 S2: a canvas that can be made but not encoded (over 10 M px): the 3x JPEG of 3:4 (14 M) fails, the
-    # error offers 2x (6.2 M), and 3x is no longer among the sizes that work
-    fl = {'failEncodeAbove': 10_000_000}
-    s4 = spec(pg, 'vapor', '3:4', 'clean', 'off', 16)
-    r4 = pg.evaluate(MAKE, [s4, '3x', False, 'jpeg', fl, None])
-    w4 = pg.evaluate('([s, k, l]) => window.__rstr.export.working(s, k, ["1x", "2x", "3x"], false, l)', [s4, 'jpeg', fl])
-    if r4['ok'] or r4.get('largest') != '2x' or w4 != ['1x', '2x']:
-        fail(f'failure: a 3x JPEG whose encode fails gave {r4.get("error") or r4.get("how")}, offered {r4.get("largest")}, sizes that work after {w4} (want an error, 2x, ["1x", "2x"])', s4)
-    pg.evaluate('() => window.__rstr.export.forget()')
-    print(f'honest failure on encode: "{r4.get("error")}", offers {r4.get("largest")}, sizes that work after {w4}')
-    # review R16 M2: the messages name sizes as the sheet does
-    for e in (r.get('error') or '', r3.get('error') or '', r4.get('error') or ''):
-        if any(x in e for x in (' print ', ' WEBP', '; PNG can')):
-            fail(f'failure message uses an internal name or says PNG can: {e!r}')
-    print(f'honest failure: under 6 M px a 3x JPEG says "{r.get("error")}", JPEG sizes that work {w}, a 3x PNG is written in strips ({r2.get("how")}, {r2.get("ms", 0):.0f} ms); under 1 M px: "{r3.get("error")}"')
+    if mine('honest failure'):
+        # the honest failure (spec 10.1): a phone that makes no canvas over 6 M pixels cannot make a 3x JPEG of 9:16
+        # (18.7 M) and says so; 2x (8.3 M) neither; a PNG at that size is written in strips; one that cannot make even a strip says so
+        s = spec(pg, 'swiss', '9:16', 'grain', 'light', 14)
+        r = pg.evaluate(MAKE, [s, '3x', False, 'jpeg', {'maxArea': 6_000_000}, None])
+        if r['ok']:
+            fail(f'failure: a 3x JPEG was made under a 4 M pixel limit ({r["w"]} x {r["h"]}, {r["how"]})', s)
+        w = pg.evaluate('([s, k, l]) => window.__rstr.export.working(s, k, ["1x", "2x", "3x"], false, l)', [s, 'jpeg', {'maxArea': 6_000_000}])
+        if w != ['1x']:
+            fail(f'failure: working JPEG sizes under 6 M pixels {w}, want ["1x"] (2x is 8.3 M)')
+        r2 = pg.evaluate(MAKE, [s, '3x', False, 'png', {'maxArea': 6_000_000}, None])
+        if not r2['ok'] or r2['how'] != 'strips-png' or tuple(r2['decoded']) != (3240, 5760):
+            fail(f'failure: a 3x PNG under 6 M pixels should be written in strips: {r2}', s)
+        r3 = pg.evaluate(MAKE, [s, '3x', False, 'png', {'maxArea': 1_000_000}, None])
+        if r3['ok']:
+            fail('failure: a PNG was made where no strip canvas can be', s)
+        # review R16 S2: a canvas that can be made but not encoded (over 10 M px): the 3x JPEG of 3:4 (14 M) fails, the
+        # error offers 2x (6.2 M), and 3x is no longer among the sizes that work
+        fl = {'failEncodeAbove': 10_000_000}
+        s4 = spec(pg, 'vapor', '3:4', 'clean', 'off', 16)
+        r4 = pg.evaluate(MAKE, [s4, '3x', False, 'jpeg', fl, None])
+        w4 = pg.evaluate('([s, k, l]) => window.__rstr.export.working(s, k, ["1x", "2x", "3x"], false, l)', [s4, 'jpeg', fl])
+        if r4['ok'] or r4.get('largest') != '2x' or w4 != ['1x', '2x']:
+            fail(f'failure: a 3x JPEG whose encode fails gave {r4.get("error") or r4.get("how")}, offered {r4.get("largest")}, sizes that work after {w4} (want an error, 2x, ["1x", "2x"])', s4)
+        pg.evaluate('() => window.__rstr.export.forget()')
+        print(f'honest failure on encode: "{r4.get("error")}", offers {r4.get("largest")}, sizes that work after {w4}')
+        # review R16 M2: the messages name sizes as the sheet does
+        for e in (r.get('error') or '', r3.get('error') or '', r4.get('error') or ''):
+            if any(x in e for x in (' print ', ' WEBP', '; PNG can')):
+                fail(f'failure message uses an internal name or says PNG can: {e!r}')
+        print(f'honest failure: under 6 M px a 3x JPEG says "{r.get("error")}", JPEG sizes that work {w}, a 3x PNG is written in strips ({r2.get("how")}, {r2.get("ms", 0):.0f} ms); under 1 M px: "{r3.get("error")}"')
 
-    # Carried R16 (from R14): text over a full-size test photo (decoded at its full 3000 x 4000, not the grid) read on
-    # pixels at 3x, every style, every role, measured and plated
-    t1 = time.time()
-    info = pg.evaluate('() => window.__rstr.photo.full("full-portrait", 3000, 4000, 7)')
-    pg.evaluate('() => window.__rstr.photo.full("full-landscape", 4000, 2600, 11)')
-    nfp = meas = 0
-    for k, style in enumerate(STYLES):
-        for j, role in few_of(enumerate(['ground', 'box', 'disc', 'column', 'band']), k, 2):
-            for t in few_of(['colour', 'mono'] if j % 2 == 0 else ['colour'], k):
-                s = spec(pg, style, FORMATS[(k + j) % 4], 'clean', 'off', 30 + k * 5 + j, {'id': 'full-portrait' if (k + j) % 2 else 'full-landscape', 'treatment': t, 'place': {'role': role, 'scale': 2.5, 'x': 0.5, 'y': (k + j) % 3 / 2}})
-                r = pg.evaluate('(s) => window.__rstr.photo.pixels(s, "3x")', s)
-                nfp += r['items']
-                meas += r['measured']
-                if r['low']:
-                    fail(f'photo 3x {style} {role} {t}: {r["low"]} of {r["masked"]} text pixels over the full-size photo under spec 5 {r["lows"]}', s)
-    # and the calm sky and the hills close in (as review R14 S7), so text is measured on the photo, not plated, often
-    for k, style in enumerate(STYLES):
-        for i in range(few(3, 1)):
-            for y in (0, 0.7):
-                s = spec(pg, style, FORMATS[(k + i) % 4], 'clean', 'off', 60 + k * 3 + i, {'id': 'full-landscape' if i % 2 else 'full-portrait', 'treatment': 'colour', 'place': {'role': 'ground', 'scale': 2.5, 'x': 0.5, 'y': y}})
-                r = pg.evaluate('(s) => window.__rstr.photo.pixels(s, "3x")', s)
-                nfp += r['items']
-                meas += r['measured']
-                if r['low']:
-                    fail(f'photo 3x calm {style}: {r["low"]} of {r["masked"]} text pixels over the full-size photo under spec 5 {r["lows"]}', s)
-    if meas < few(10, 1):
-        fail(f'photo 3x: only {meas} text items measured over the full-size photo, want at least 10')
-    # review R16 S3: the photo line at Print, the full 3000 x 4000 photo as ground at scale 2.5 in A: what the size
-    # wants is the photo's cover rect at Print scale, and the photo has fewer pixels on both axes
-    s = spec(pg, 'swiss', 'A', 'clean', 'off', 70, {'id': 'full-portrait', 'treatment': None, 'place': {'role': 'ground', 'scale': 2.5, 'x': 0.5, 'y': 0.5}})
-    g = [i for i in pg.evaluate('(s) => window.__rstr.scene(s)', s)['items'] if i['kind'] == 'graphic' and i['name'] == 'photo']
-    n = pg.evaluate('(s) => window.__rstr.export.photoNeed(s, "print")', s)
-    if not g or not n:
-        fail(f'photo need: no photo drawn ({bool(g)}) or no need ({n})', s)
-    else:
-        P = g[0]['params']
-        # the cover rect at Print scale, to the pixel (JS rounds half up, Python half to even: 1 px of slack)
-        want = [P['w'] * 3508 / 1080, P['h'] * 4961 / 1527]
-        if n['has'] != [3000, 4000] or any(abs(g_ - w_) > 1 for g_, w_ in zip(n['wants'], want)) or not (n['has'][0] < n['wants'][0] and n['has'][1] < n['wants'][1]):
-            fail(f'photo need at Print: {n}, want has [3000, 4000], wants {want}, both short', s)
-        print(f'photo need at Print: has {n["has"]}, wants {n["wants"]} (cover rect {P["w"]:.0f} x {P["h"]:.0f} at Print scale)')
-    print(f'photo at 3x over the full-size picture ({info["w"]} x {info["h"]}): {nfp} text items read on pixels ({meas} measured, not plated), none under spec 5; {time.time() - t1:.0f} s')
+    if mine('photo at 3x'):
+        # Carried R16 (from R14): text over a full-size test photo (decoded at its full 3000 x 4000, not the grid) read on
+        # pixels at 3x, every style, every role, measured and plated
+        t1 = time.time()
+        info = pg.evaluate('() => window.__rstr.photo.full("full-portrait", 3000, 4000, 7)')
+        pg.evaluate('() => window.__rstr.photo.full("full-landscape", 4000, 2600, 11)')
+        nfp = meas = 0
+        for k, style in enumerate(STYLES):
+            for j, role in few_of(enumerate(['ground', 'box', 'disc', 'column', 'band']), k, 2):
+                for t in few_of(['colour', 'mono'] if j % 2 == 0 else ['colour'], k):
+                    s = spec(pg, style, FORMATS[(k + j) % 4], 'clean', 'off', 30 + k * 5 + j, {'id': 'full-portrait' if (k + j) % 2 else 'full-landscape', 'treatment': t, 'place': {'role': role, 'scale': 2.5, 'x': 0.5, 'y': (k + j) % 3 / 2}})
+                    r = pg.evaluate('(s) => window.__rstr.photo.pixels(s, "3x")', s)
+                    nfp += r['items']
+                    meas += r['measured']
+                    if r['low']:
+                        fail(f'photo 3x {style} {role} {t}: {r["low"]} of {r["masked"]} text pixels over the full-size photo under spec 5 {r["lows"]}', s)
+        # and the calm sky and the hills close in (as review R14 S7), so text is measured on the photo, not plated, often
+        for k, style in enumerate(STYLES):
+            for i in range(few(3, 1)):
+                for y in (0, 0.7):
+                    s = spec(pg, style, FORMATS[(k + i) % 4], 'clean', 'off', 60 + k * 3 + i, {'id': 'full-landscape' if i % 2 else 'full-portrait', 'treatment': 'colour', 'place': {'role': 'ground', 'scale': 2.5, 'x': 0.5, 'y': y}})
+                    r = pg.evaluate('(s) => window.__rstr.photo.pixels(s, "3x")', s)
+                    nfp += r['items']
+                    meas += r['measured']
+                    if r['low']:
+                        fail(f'photo 3x calm {style}: {r["low"]} of {r["masked"]} text pixels over the full-size photo under spec 5 {r["lows"]}', s)
+        if meas < few(10, 1):
+            fail(f'photo 3x: only {meas} text items measured over the full-size photo, want at least 10')
+        # review R16 S3: the photo line at Print, the full 3000 x 4000 photo as ground at scale 2.5 in A: what the size
+        # wants is the photo's cover rect at Print scale, and the photo has fewer pixels on both axes
+        s = spec(pg, 'swiss', 'A', 'clean', 'off', 70, {'id': 'full-portrait', 'treatment': None, 'place': {'role': 'ground', 'scale': 2.5, 'x': 0.5, 'y': 0.5}})
+        g = [i for i in pg.evaluate('(s) => window.__rstr.scene(s)', s)['items'] if i['kind'] == 'graphic' and i['name'] == 'photo']
+        n = pg.evaluate('(s) => window.__rstr.export.photoNeed(s, "print")', s)
+        if not g or not n:
+            fail(f'photo need: no photo drawn ({bool(g)}) or no need ({n})', s)
+        else:
+            P = g[0]['params']
+            # the cover rect at Print scale, to the pixel (JS rounds half up, Python half to even: 1 px of slack)
+            want = [P['w'] * 3508 / 1080, P['h'] * 4961 / 1527]
+            if n['has'] != [3000, 4000] or any(abs(g_ - w_) > 1 for g_, w_ in zip(n['wants'], want)) or not (n['has'][0] < n['wants'][0] and n['has'][1] < n['wants'][1]):
+                fail(f'photo need at Print: {n}, want has [3000, 4000], wants {want}, both short', s)
+            print(f'photo need at Print: has {n["has"]}, wants {n["wants"]} (cover rect {P["w"]:.0f} x {P["h"]:.0f} at Print scale)')
+        print(f'photo at 3x over the full-size picture ({info["w"]} x {info["h"]}): {nfp} text items read on pixels ({meas} measured, not plated), none under spec 5; {time.time() - t1:.0f} s')
     print(f'export checks took {time.time() - t0:.0f} s')
 
 
@@ -228,6 +243,9 @@ def strips(pg, fail):
     """The export's view (src/engine/view.ts): a strip against the whole canvas, marks and finishes at the export size.
     A part of its own since B4, so a change of the renderer runs these without the files, the paths and the photo."""
     t0 = time.time()
+    # the test photos that the cases name: without them a run of this part alone draws the pages with no photo (RSTR-5)
+    for i, w, h, sd in [('test-portrait', 3000, 4000, 7), ('test-landscape', 4000, 2600, 11)]:
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [i, w, h, sd])
     # a strip-rendered export is pixel-identical to a single-canvas one, at 3x: every finish, every style, marks,
     # the photocopy copier pass, a treated photo (ground, box, turned), a guard that puts an item back
     t1 = time.time()
@@ -252,21 +270,24 @@ def strips(pg, fail):
     specs.append(turned)
     nstr = restored = 0
     # (in the row gate every second one: the guard case at 2 and the turned photo, the last, among them)
-    for s in few_step(specs, 2):
+    for i, s in enumerate(few_step(specs, 2)):
+        if not mine(f'strips {i}'):
+            continue
         r = pg.evaluate('([s]) => window.__rstr.export.stripsSame(s, "3x", 512)', [s])
         nstr += 1
         restored += r['restored']
         print(f'strips 3x {s["style"]:6} {s["format"]:4} {s["finish"]:6} marks {s["marks"]:5} {(s["photo"] or {}).get("treatment") or "":9}: {r["w"]} x {r["h"]}, {r["strips"]} strips ({r["drawn"]} drawn), {r["diff"]} channel values differ (max {r["max"]}); one canvas {r["single"]:.0f} ms, strips {r["striped"]:.0f} ms; guard put back {r["restored"]}')
         if r['diff'] != 0:
             fail(f'strips 3x {s["style"]} {s["format"]} {s["finish"]}: {r["diff"]} channel values differ from the single canvas (max {r["max"]}), first rows {r["where"][:4]}', s)
-    if restored == 0:
-        fail('strips: no case had the guard put an item back, so its rounds over the strips were not tested')
+    at_least('strips restored', restored, 1, 'strips: no case had the guard put an item back, so its rounds over the strips were not tested', fail)
     print(f'strips: {nstr} designs at 3x drawn on one canvas and in strips, pixel-identical; {time.time() - t1:.0f} s')
 
     # Carried R16 (from R7): marks and finishes drawn at the export size
     nsc = 0
     for i, (st, fmt, fin) in enumerate([('swiss', '3:4', 'grain'), ('brutal', '9:16', 'grunge'), ('vapor', 'A', 'grain'), ('pomo', '1:1', 'grunge')]):
         for z in few_of(['2x', '3x'], i):
+            if not mine(f'scale {st} {z}'):
+                continue
             s = spec(pg, st, fmt, fin, 'full', 20 + i)
             r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z)', [s, z])
             nsc += 1
@@ -274,12 +295,13 @@ def strips(pg, fail):
                 fail(f'scale {st} {fmt} {fin} {z}: {r["marks"]} marks, their coverage against 1x {r["iou"]:.3f} (want 0.9), side-by-side pixel pairs that differ {r["pairs"]:.3f} (want 0.9)', s)
             else:
                 print(f'scale {st:6} {fmt:4} {fin:6} {z}: {r["marks"]} marks cover what they cover at 1x ({r["iou"]:.3f}); {r["pairs"] * 100:.0f}% of side-by-side pixels differ (a finish scaled up from 1x would leave at most {100 // int(z[0]) + 1}%)')
-    # the test of the test: marks drawn at their 1x size into a 3x file, and a finish made at 1x and scaled up, fail it
-    s = spec(pg, 'swiss', '3:4', 'grain', 'full', 20)
-    r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z, true)', [s, '3x'])
-    if r['iou'] >= 0.9 or r['pairs'] >= 0.9:
-        fail(f'scale check: marks at 1x size and a finish scaled up from 1x passed it ({r})', s)
-    print(f'marks and finishes at the export size: {nsc} renders checked; marks at 1x size in a 3x file score {r["iou"]:.3f} and a finish scaled up from 1x {r["pairs"]:.3f}, both failing as they should')
+    if mine('scale, the test of the test'):
+        # the test of the test: marks drawn at their 1x size into a 3x file, and a finish made at 1x and scaled up, fail it
+        s = spec(pg, 'swiss', '3:4', 'grain', 'full', 20)
+        r = pg.evaluate('([s, z]) => window.__rstr.export.scale(s, z, true)', [s, '3x'])
+        if r['iou'] >= 0.9 or r['pairs'] >= 0.9:
+            fail(f'scale check: marks at 1x size and a finish scaled up from 1x passed it ({r})', s)
+        print(f'marks and finishes at the export size: {nsc} renders checked; marks at 1x size in a 3x file score {r["iou"]:.3f} and a finish scaled up from 1x {r["pairs"]:.3f}, both failing as they should')
     print(f'strip checks took {time.time() - t0:.0f} s')
 
 

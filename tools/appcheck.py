@@ -8,7 +8,7 @@ steps and Kept.
 """
 import json, os, time, urllib.parse
 from PIL import Image
-from common import HANG, SAVED_JS, SMALL, comes, few, few_of, few_step, idle, later, open_app
+from common import HANG, SAVED_JS, SMALL, comes, few, few_of, few_step, idle, later, mine, open_app
 
 SIZES = {'1:1': (1080, 1080), '3:4': (1080, 1440), '9:16': (1080, 1920), 'A': (1080, 1527)}
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -317,6 +317,8 @@ def run_advanced(pg, at, fail):
     n = 0
     designs = [('swiss', {}), ('pomo', {'dialect': 'icecream'}), ('pomo', {'dialect': 'photocopy'}), ('brutal', {}), ('brutal', {'dialect': 'heavy'}), ('vapor', {'layout': 'title-sky'}), ('vapor', {'layout': 'windows'})]
     for k, (style, pk) in enumerate(designs):
+        if not mine(f'{at} Advanced {k}'):
+            continue
         pal, par = longest(pg, style)
         for mode in few_of(['light', 'dark'], k):
             pg.evaluate('([st, md, pk, pa, pr]) => { const x = window.__rstr.spec(); x.style = st; x.mode = md; x.marks = "light"; x.finish = "grain"; x.pick = { ...x.pick, palette: pa, pairing: pr, motif: null, layout: null, dialect: null, colours: null, ...pk }; window.__rstr.app.load(x); }', [style, mode, pk, pal['id'], par['id']])
@@ -345,6 +347,13 @@ def run_advanced(pg, at, fail):
                 fail(f'{where}: the Colour tab lists {len(adv["colours"])} colours')
     print(f'{at}: Advanced: {n} screens of seven tabs checked in every style and both modes (no scroll, no wrap, controls at least 48 px); every generated control is drawn')
 
+    if not mine(f'{at} Advanced controls'):
+        # as the controls leave it: what comes next begins on the design that was here before
+        pg.evaluate('(x) => window.__rstr.app.load(x)', s0)
+        idle(pg)
+        home(pg)
+        pg.click('[data-testid="advanced"]')
+        return n
     # each kind of control, tapped as a thumb would: it reaches the spec, and the stage draws it
     pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "swiss", mode: "light", marks: "light", finish: "grain", params: {}, pick: { ...x.pick, layout: "graphic-above", colours: null, motif: null } })', s0)
     idle(pg)
@@ -835,44 +844,6 @@ def run(b, url, fail):
             fail(f'{at}: typing the headline did not reach the design')
         home(pg)
 
-        # a locked facet survives 50 shuffles: its seed, its pick and what it draws; the other facets change
-        for f in FACETS:
-            s = spec(pg)
-            names = pg.evaluate('(st) => window.__rstr.names(st)', s['style'])
-            if f == 'colour':
-                s['pick']['palette'] = names['palettes'][-1]['id']
-            if f == 'type':
-                s['pick']['pairing'] = names['pairings'][0]['id']
-            pg.evaluate('(x) => window.__rstr.app.load(x)', s)
-            idle(pg)
-            pg.click(f'button[data-lock="{f}"]')
-            if pg.get_attribute(f'button[data-lock="{f}"]', 'aria-pressed') != 'true':
-                fail(f'{at}: the {f} lock does not show as locked')
-            first = spec(pg)
-            sc0 = pg.evaluate('(x) => window.__rstr.scene(x)', first)
-            moved = set()
-            for i in range(few(50, 10)):
-                prev = spec(pg)
-                tap(pg, '[data-testid="shuffle"]')
-                now = spec(pg)
-                if now['seeds'][f] != first['seeds'][f] or now['pick'][PICK_OF[f]] != first['pick'][PICK_OF[f]]:
-                    fail(f'{at}: {f} locked, shuffle {i + 1} changed it', now)
-                    break
-                sc = pg.evaluate('(x) => window.__rstr.scene(x)', now)
-                if f == 'colour' and sc['palette'] != sc0['palette']:
-                    fail(f'{at}: colour locked, shuffle {i + 1} drew palette {sc["palette"]} not {sc0["palette"]}', now)
-                    break
-                if f == 'type' and pg.evaluate('(x) => window.__rstr.fonts.wanted(x)', now) != pg.evaluate('(x) => window.__rstr.fonts.wanted(x)', first):
-                    fail(f'{at}: type locked, shuffle {i + 1} asked for another pairing', now)
-                    break
-                moved |= {g for g in FACETS if now['seeds'][g] != prev['seeds'][g]}
-            if moved != set(FACETS) - {f}:
-                fail(f'{at}: with {f} locked, {few(50, 10)} shuffles changed only {sorted(moved)}')
-            pg.click(f'button[data-lock="{f}"]')
-        print(f'{at}: each facet locked survived {few(50, 10)} shuffles')
-        run_advanced(pg, at, fail)
-        run_layers(pg, at, fail)
-
         # Back restores the previous design exactly: the spec and the stage's pixels, step by step
         steps = [
             # R30: a mood tile in place of a style tile; Light/Dark and New palettes on the Colour tab
@@ -1143,6 +1114,54 @@ def run(b, url, fail):
         pg.click('[data-testid="close"]')
         print(f'{at}: Kept: tap opened a design, hold deleted one')
 
+        if errors:
+            fail(f'{at}: page errors {errors[:3]}')
+        pg.close()
+
+
+def run_apart(b, url, fail):
+    """The locks, Advanced and the text layers: what of `run` begins from any design, each on a page that nothing else has touched."""
+    for (w, h) in few_of(PHONES, 0):
+        at = f'app {w}x{h}'
+        pg, errors = open_app(b, url, w, h)
+        # a locked facet survives 50 shuffles: its seed, its pick and what it draws; the other facets change
+        for f in [f for f in FACETS if mine(f'{at} lock {f}')]:
+            s = spec(pg)
+            names = pg.evaluate('(st) => window.__rstr.names(st)', s['style'])
+            if f == 'colour':
+                s['pick']['palette'] = names['palettes'][-1]['id']
+            if f == 'type':
+                s['pick']['pairing'] = names['pairings'][0]['id']
+            pg.evaluate('(x) => window.__rstr.app.load(x)', s)
+            idle(pg)
+            pg.click(f'button[data-lock="{f}"]')
+            if pg.get_attribute(f'button[data-lock="{f}"]', 'aria-pressed') != 'true':
+                fail(f'{at}: the {f} lock does not show as locked')
+            first = spec(pg)
+            sc0 = pg.evaluate('(x) => window.__rstr.scene(x)', first)
+            moved = set()
+            for i in range(few(50, 10)):
+                prev = spec(pg)
+                tap(pg, '[data-testid="shuffle"]')
+                now = spec(pg)
+                if now['seeds'][f] != first['seeds'][f] or now['pick'][PICK_OF[f]] != first['pick'][PICK_OF[f]]:
+                    fail(f'{at}: {f} locked, shuffle {i + 1} changed it', now)
+                    break
+                sc = pg.evaluate('(x) => window.__rstr.scene(x)', now)
+                if f == 'colour' and sc['palette'] != sc0['palette']:
+                    fail(f'{at}: colour locked, shuffle {i + 1} drew palette {sc["palette"]} not {sc0["palette"]}', now)
+                    break
+                if f == 'type' and pg.evaluate('(x) => window.__rstr.fonts.wanted(x)', now) != pg.evaluate('(x) => window.__rstr.fonts.wanted(x)', first):
+                    fail(f'{at}: type locked, shuffle {i + 1} asked for another pairing', now)
+                    break
+                moved |= {g for g in FACETS if now['seeds'][g] != prev['seeds'][g]}
+            if moved != set(FACETS) - {f}:
+                fail(f'{at}: with {f} locked, {few(50, 10)} shuffles changed only {sorted(moved)}')
+            pg.click(f'button[data-lock="{f}"]')
+            print(f'{at}: {f} locked survived {few(50, 10)} shuffles')
+        run_advanced(pg, at, fail)
+        if mine(f'{at} layers'):
+            run_layers(pg, at, fail)
         if errors:
             fail(f'{at}: page errors {errors[:3]}')
         pg.close()
@@ -1621,7 +1640,9 @@ def run_preview(b, url, fail, shots=None):
             if pg.query_selector('[data-testid=expand]') is None:
                 fail(f'{at}: no expand button in {"Advanced" if advanced else "Simple"}')
         pg.click('[data-testid="advanced"]')
-        for k, (name, d, zz) in enumerate(looks):
+        for k, (name, d, zz) in [(k, looks[k]) for k in (2, 3, 1, 0)]:   # the longest first
+            if not mine(f'{at} {name}'):
+                continue
             pg.evaluate('(s) => window.__rstr.app.load(s)', {**base, **d, 'pick': {**base['pick'], 'palette': None, 'pairing': None, 'motif': None, 'layout': None, 'dialect': None}})
             idle(pg)
             # the expand button opens it the first time, a tap on the design the second
@@ -1705,6 +1726,14 @@ def run_preview(b, url, fail, shots=None):
             stay = pg.evaluate('() => window.__stay === 1 && !!window.__rstr')
             if not stay or pg.url != home_url or spec(pg) != before:
                 fail(f'{at} {name}: back left the app or changed the design ({pg.url})')
+        if not mine(f'{at} swipes'):
+            if errors:
+                fail(f'{at}: page errors ' + '; '.join(errors[:3]))
+            pg.close()
+            continue
+        # on the last look, whichever this copy had before
+        pg.evaluate('(s) => window.__rstr.app.load(s)', {**base, **looks[3][1], 'pick': {**base['pick'], 'palette': None, 'pairing': None, 'motif': None, 'layout': None, 'dialect': None}})
+        idle(pg)
         # swipes, not zoomed: left is Shuffle with the locks as set, right is Back
         for f in ['colour', 'type']:
             if pg.get_attribute(f'[data-lock="{f}"]', 'aria-pressed') != 'true':
