@@ -9,12 +9,15 @@ import { mkGraphic } from './items';
 import { rng, skip } from './rng';
 import type { GraphicItem } from './scene';
 
-export interface Roles3 { ground: string; ink: string; accent: string; }
+/** Three colours do for most graphics; `more` names the rest where a sheet wants a graphic in its style's own (Vaporwave's bodies). */
+export interface Roles3 { ground: string; ink: string; accent: string; more?: Record<string, string>; }
 
 function item(name: string, params: Record<string, number>, P: Roles3, w: number, h: number, margin: number, seed: number): GraphicItem {
   const box = { x: margin, y: margin, w: w - 2 * margin, h: h - 2 * margin };
   // the extra keys let the other styles' graphics (sun, gradbars, stars) draw for the timing
-  const C = { a: P.accent, accent: P.accent, ink: P.ink, bg: P.ground, ground: P.ground, b: P.ink, accent2: P.ink, accent3: P.ink, sky1: P.ground };
+  const C = { a: P.accent, accent: P.accent, ink: P.ink, bg: P.ground, ground: P.ground, b: P.ink, accent2: P.ink, accent3: P.ink, sky1: P.ground,
+    // Vaporwave's second draw (spec 8.4)
+    c: P.ink, chrome: P.ground, dark: P.ink, colour: P.accent, line: P.accent, tile: P.ink, core: P.ground, fill: P.ink, light: P.accent, deep: P.ink, window: P.ground, bar: P.accent, shade: P.ink, shadow: P.accent, ...P.more };
   return prepare(mkGraphic(name, box, seed, 0, C, Object.values(C), { W: w, mod: (w - 2 * margin) / 6, ...params }), GRAPHICS[name]);
 }
 

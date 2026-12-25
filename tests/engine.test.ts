@@ -1,3 +1,5 @@
+import type { StyleId } from '../src/engine/spec';
+import { VP_NOW } from '../src/engine/parts/shared/vapor-lists';
 import { describe, expect, test } from 'vitest';
 import { contrast, firstInk, needRatio } from '../src/engine/colour';
 import { contains, overlaps, rectQuad } from '../src/engine/geom';
@@ -10,6 +12,7 @@ import type { Scene } from '../src/engine/scene';
 import { lead, slotsOf, defaultSpec, migrate, validate } from '../src/engine/spec';
 import { fit } from '../src/engine/text';
 import { FULL, seeds } from './tier';
+import { VAPOR_LAYOUTS } from '../src/engine/parts/layout/vapor';
 
 // from the generator before RSTR-1, the first three numbers of seeds 0, 42, 4294967295 and -1
 const TOP = [0.8964226141106337, 0.189478256739676, 0.7156526781618595];
@@ -147,21 +150,22 @@ describe('layout', () => {
     }
   });  test('the Scene names the layout it drew, and a picked layout is the one drawn (the Layout lock shows it)', async () => {
     const { STYLES } = await import('../src/engine/styles');
-    for (const style of ['swiss', 'pomo', 'brutal', 'vapor'] as const) {
+    // (Vaporwave twice: as a new design draws it, and as one kept from before its second draw, spec 8.4)
+    for (const [style, params, layouts] of [['swiss', {}], ['pomo', {}], ['brutal', {}], ['vapor', VP_NOW], ['vapor', {}, VAPOR_LAYOUTS]].map(([a, b, c]) => [a, b, c ?? STYLES[a as StyleId].layouts] as [StyleId, Record<string, number>, string[]])) {
       const seen = new Set<string>();
       // 120 seeds: Postmodern's eleven layouts sit in two dialects (R6)
       for (let i = 0; i < seeds(120, 24); i++) {
         const s = defaultSpec({ layout: 1000 + i, colour: 8, graphic: 7, type: 6 });
-        s.style = style;
+        s.style = style; s.params = { ...params };
         const sc = layout(s, stubMeasure);
-        expect(STYLES[style].layouts).toContain(sc.frame);
+        expect(layouts).toContain(sc.frame);
         seen.add(sc.frame);
       }
       // a layout offered only in Advanced (Brutalist `cropped`, R26) is never rolled
-      if (FULL) expect(seen.size, style).toBe(STYLES[style].layouts.filter((l) => !STYLES[style].parts.layout.advanced?.includes(l)).length);
-      for (const id of STYLES[style].layouts) {
+      if (FULL) expect(seen.size, style).toBe(layouts.filter((l) => !STYLES[style].parts.layout.advanced?.includes(l)).length);
+      for (const id of layouts) {
         const s = defaultSpec({ layout: 5, colour: 8, graphic: 7, type: 6 });
-        s.style = style; s.pick.layout = id;
+        s.style = style; s.params = { ...params }; s.pick.layout = id;
         const sc = layout(s, stubMeasure);
         if (sc.layout !== 'fallback') expect(sc.frame).toBe(id);
       }

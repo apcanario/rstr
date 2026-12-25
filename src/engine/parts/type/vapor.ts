@@ -22,6 +22,7 @@ import { caseControl, casedTitle, fitLines, upper } from '../shared/text';
 import type { TypePart } from '../types';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
+import { setNow } from './vapor-now';
 import { drawsNew } from '../../draws';
 import { hasJp, joinWords, softBreak, wordsOf } from '../../japanese';
 import { trackControl, trackOf, VAPOR_DRAWN, VAPOR_TRACK } from '../shared/track';
@@ -56,12 +57,14 @@ export const vaporType: TypePart = {
   solo: (plan, slot, room) => soloPlan(plan, slot, room, { boxes: { text: room, title: room, [slot]: room }, pos: { ...plan.pos, title: 'top' } }),
   // every graphic but the sun knocks out round the glyphs (8.4), so the style's own text may cross them; the sun it may not
   soloOver: () => true,
-  keepOff: (g) => g.name === 'sun',
+  keepOff: (g) => g.name === 'sun' && !g.knock,
   id: 'vapor', min: MIN,
   // Tracking on any design with a title (review R20 M5): Vaporwave has no vertical title today, so every title is set in
   // lines across; ice cream and Heavy check that, and a vertical chrome title would have to too
   controls: ({ scene }) => (scene.items.some((i) => i.kind === 'text' && i.slot === 'title') ? [caseControl(), capControl(), trackControl(VAPOR_TRACK)] : [capControl()]),
   set(c, plan, below) {
+    // the second draw (spec 8.4): with its script, where the type seed is a new one
+    if (plan.vp) return setNow(c, plan, below, (text, font, px, n, maxW, tr) => balanced(c.m, text, font, px, n, maxW, tr));
     const { W, m, P, T } = c;
     const tx = c.tx, force = c.fallback, B = plan.boxes, xf = plan.xf;
     const sky = P.gradient ?? [P.ground, P.ground];

@@ -143,6 +143,8 @@ A wide or retro display, a clean tracked sans for the subtitle, a pixel face for
 | vp-playfair | Playfair Display 900 italic | Cormorant Garamond 500 | DotGothic16 400 | Plan (the serif vapor look) |
 | vp-cormorant-proza | Cormorant Garamond 700 italic | Proza Libre 400 | VT323 400 | Typewolf |
 
+**The script** (25 Dec 2026, the second draw of spec 8.4): each pairing has a brush script for the second line. Mr Dafoe 400: vp-audiowide, vp-orbitron, vp-playfair. Kaushan Script 400: vp-krona, vp-cormorant-proza. Damion 400: vp-syncopate, vp-monoton. All three are on Google Fonts under the OFL, taken from `@fontsource` 5.3.1. vp-unbounded, the default, takes Instrument Serif 400 italic, a core face. Shares in 100, for new type seeds only: krona 16, audiowide 16, orbitron 16, syncopate 14, monoton 14, playfair 11, cormorant-proza 9, unbounded 4.
+
 ## Tiles (row R38)
 
 Spec 8.12: a condensed heavy grotesque for the display (the title, upper case, scaled one way only, to fit its tile) with a text serif for the text (statements, lists, figures). Default Anton with Instrument Serif, both core, so the default draws offline. The candidates of 8.12 (from memory of Google Fonts) were each taken from npm as `@fontsource/<family>` (metadata type `google`, 14 Dec 2026) by `tools/fetch_fonts.py --from npm`: every one resolved, with the weights below. Archivo at its narrowest is the alias `Archivo ExtraCondensed` (width 62) the Swiss pairings already use. The mono is DM Mono 400 (core), a role every pairing has; Tiles sets nothing in it.

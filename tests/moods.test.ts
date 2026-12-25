@@ -2,6 +2,7 @@
  * Row R30: Simple on moods and energy (spec 3 v4, 9.4, 10.2, 10.4), on the stub measure. The smoke run repeats the 9.2
  * and 9.3 runs with the real fonts (`moods` part); the DOM lines (names, icons) are tested in the smoke's app part.
  */
+import { secondDraw } from '../src/engine/parts/shared/second';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
@@ -319,8 +320,8 @@ describe('proposed palettes (spec 10.2)', () => {
   test('five offers, the first drawn; New palettes changes the palette and no box, graphic or pairing', () => {
     for (let i = 0; i < 40; i++) {
       const s = { ...moodSpec(MOODS[i % 6], i, ENERGIES[i % 3]), format: (['1:1', '3:4', '9:16', 'A'] as const)[i % 4] };
-      // (Tiles draws from the pool's palettes that serve it, R39; De Stijl from its own eight, RSTR-8)
-      const own = s.style === 'destijl', offers = own ? offersFor(s) : paletteOffers(s.seeds.colour, s.pick.energy, 5, s.style, editionOf(s));
+      // (Tiles draws from the pool's palettes that serve it, R39; De Stijl from its own eight, RSTR-8; Vaporwave's second draw from its own eight too, RSTR-VAPOR)
+      const own = s.style === 'destijl' || (s.style === 'vapor' && secondDraw(s, 'colour')), offers = own ? offersFor(s) : paletteOffers(s.seeds.colour, s.pick.energy, 5, s.style, editionOf(s));
       expect(offers).toHaveLength(5);
       expect(new Set(offers.map((p) => p.id)).size).toBe(5);
       const a = solve(s, stubMeasure).scene;

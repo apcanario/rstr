@@ -10,7 +10,7 @@ import { isOwnCss, nearest, ownByCss, ownFamilies, ownFamily, ownId, ownName, ow
 
 export interface Pairing {
   id: string;
-  /** How often the type seed draws it, in 100 (De Stijl, spec 8.14); absent: as often as each other one. */
+  /** How often the type seed draws it, in 100 (the second draws of De Stijl and Vaporwave, spec 8.14, 8.4); absent: as often as each other one. */
   share?: number;
   name: string;
   display: FontRef;     // the title
@@ -26,13 +26,14 @@ export interface Pairing {
   wide?: FontRef;       // Swiss: a second, wider width (Now, R25)
   plain?: FontRef;      // Brutalist: the Raw dialect's face (R27)
   plainBold?: FontRef;  // Brutalist: its bold, where it has one
+  script?: FontRef;     // Vaporwave: the brush script of the second line (spec 8.4, the second draw)
   from: string;
   notes: string;
   /**
    * The roles beyond ROLES the design drawn with this pairing sets text in (spec 6, R25: the Swiss dialect's `labels`,
    * `narrow`, `wide`), set by the engine on the pairing it chooses; their faces are fetched and loaded with the rest.
    */
-  draws?: ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold')[];
+  draws?: ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold' | 'script')[];
   /** The Japanese voice it takes (spec 8.11, R32): a Swiss grotesque the gothic, a Brutalist display the heavy one. */
   jp: Voice;
   /**
@@ -160,7 +161,7 @@ export function pairingOf(style: StyleId, id: string | null | undefined, axes = 
 /** The roles a style draws with today: only these are fetched and loaded for a pairing (spec 6). */
 export const ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'heavy'] as const;
 /** Roles that are data until R25 and R27 (spec 6): the app fetches a role's faces only when a dialect draws with them. */
-export const DATA_ROLES = ['labels', 'narrow', 'wide', 'plain', 'plainBold'] as const;
+export const DATA_ROLES = ['labels', 'narrow', 'wide', 'plain', 'plainBold', 'script'] as const;
 
 /** Every face a pairing draws with, once each: its ROLES, and the data roles its `draws` names (a dialect's). */
 export function facesOf(p: Pairing): FontRef[] {

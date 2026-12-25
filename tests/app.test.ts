@@ -1,3 +1,4 @@
+import { VP_NOW } from '../src/engine/parts/shared/vapor-lists';
 import { DRAW_NOW } from '../src/engine/draws';
 import { describe, expect, test } from 'vitest';
 import { addKept, BACK_STEPS, infoText, KEPT_MAX, NO_LOCKS, openLink, parseInfo, pushBack, reroll, restore, serialize, shuffle, shuffleFresh, withStyle, type Locks, drop, joinKept, threePairs, undrop } from '../src/app/state';
@@ -81,8 +82,9 @@ describe('Shuffle and locks (spec 10.1)', () => {
   test('the graphic facet\'s Advanced keys (vapor.first, vapor.second, vapor.extras, graphics.cut): Shuffle clears them unless Graphic is locked (review R9 M5)', () => {
     const p = { ...DRAW_NOW, 'vapor.first': 'sun', 'vapor.second': 'grid', 'vapor.extras': 0, 'graphics.cut': 0, 'g.sun.slits': 4, 'marks.no.grid': true };
     const s: Spec = { ...defaultSpec(), style: 'vapor', params: p };
-    expect(shuffle(s, NO_LOCKS, counter()).params).toEqual({ ...DRAW_NOW, 'marks.no.grid': true });
-    expect(shuffle(s, { ...NO_LOCKS, graphic: true }, counter()).params).toEqual(p);
+    // (the new layout, colour and type seeds draw Vaporwave's second way, and say so: spec 8.4)
+    expect(shuffle(s, NO_LOCKS, counter()).params).toEqual({ ...DRAW_NOW, 'marks.no.grid': true, ...VP_NOW });
+    expect(shuffle(s, { ...NO_LOCKS, graphic: true }, counter()).params).toEqual({ ...p, ...VP_NOW });
     expect(reroll(s, 'graphic', counter()).params).toEqual({ ...DRAW_NOW, 'marks.no.grid': true });
   });
   test('Shuffle holds spec 8.0 in a session: 200 shuffles of each style, no repeat of the variety key in any 60 in a row (review R9 S1)', () => {

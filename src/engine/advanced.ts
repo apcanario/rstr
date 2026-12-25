@@ -81,7 +81,7 @@ export function advancedOf(spec: Spec, scene: Scene, trial?: Trial, view: Colour
     tabs: {
       style: [...finishControls(spec), ...(spec.marks === 'off' ? [] : marksControls(spec))],
       layout: (P.layout.controls?.(q) ?? []).filter(live).map(mark),
-      graphic: [...(P.graphics.controls?.(q) ?? []), ...(P.ground.controls?.(q) ?? [])].filter(live).map(mark).concat(elementControls(filterable(P.graphics))),
+      graphic: [...(P.graphics.controls?.(q) ?? []), ...(P.ground.controls?.(q) ?? [])].filter(live).map(mark).concat(elementControls(filterable({ vocab: P.graphics.switches?.(spec) ?? P.graphics.vocab, fixed: P.graphics.fixed }))),
       type: [pairingPicker(spec), ...(weight ? [weight] : []), ...(P.type.controls?.(q) ?? [])].filter(live).map(mark),
       colour: [colourPicker(spec, view)].map(mark),
       text: [...Object.values(positions), ...Object.values(layerPlaces)] as Control[],

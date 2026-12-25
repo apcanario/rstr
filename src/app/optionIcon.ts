@@ -33,6 +33,8 @@ export function optionIcon(id: string, v: unknown, label?: string): IconName {
   if (id === 'graphics.cutShape' && typeof v === 'string' && CUT_ICON[v]) return CUT_ICON[v];
   if (id === 'type.fill' && typeof v === 'string' && FILL_ICON[v]) return FILL_ICON[v];
   if ((id === 'graphics.cut' || id === 'vapor.extras') && typeof v === 'number' && COUNT_ICON[v]) return COUNT_ICON[v];
+  // Vaporwave's floor (spec 8.4, the second draw): lit lines, or water
+  if (id === 'vapor.second' && (v === 'deck' || v === 'water')) return v === 'deck' ? 'famLines' : 'famTopo';
   if (id === 'layout.axis' && typeof v === 'number' && COLUMN_ICON[v]) return COLUMN_ICON[v];
   if (id === 'layout.flag' && label && FLAG_ICON[label]) return FLAG_ICON[label];
   // the Setting of an all-Japanese title (spec 8.11, 10.3): bundle 14 S2

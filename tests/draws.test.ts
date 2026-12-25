@@ -162,7 +162,8 @@ describe('Japanese titles (items 042, 043)', () => {
       for (let i = 0; i < 48; i++) { const sc = sceneOf(titled(at(i, style, {}, {}, false), JP[1])); if (sc.transform === 'quarter' || sc.frame === 'title-side') turned++; }
       expect(turned, style).toBeGreaterThan(0);
     }
-    const s = titled(at(1, 'vapor', { format: '3:4', params: { 'layout.transform': 'quarter' } }, { layout: 'orb' }), JP[1]);
+    // (Orb is a layout of Vaporwave's first draw, spec 8.4: the scenes of the second have no turn)
+    const s = titled(at(1, 'vapor', { format: '3:4', params: { ...DRAW_NOW, 'layout.transform': 'quarter' } }, { layout: 'orb' }, false), JP[1]);
     expect(sceneOf(s).transform).toBe('quarter');
   });
   test('fewer titles are cut in a word than before, in each style', () => {

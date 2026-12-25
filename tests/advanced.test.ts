@@ -17,6 +17,7 @@ import { colourEdits, specs } from '../src/engine/proof';
 import type { Scene } from '../src/engine/scene';
 import { FACETS, migrate, STYLE_IDS, type Facet, type Spec, type StyleId } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
+import { VAPOR_LAYOUTS } from '../src/engine/parts/layout/vapor';
 import { floor, FULL, seeds, some } from './tier';
 
 const round = (_k: string, v: unknown) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
@@ -27,14 +28,16 @@ const show = (s: Spec, what: string) => `${what}: ${JSON.stringify(s)}`;
 
 
 /** The base designs: a few seed sets in every format, both modes, marks light and a finish on, so their controls show. */
-const base = (style: StyleId, n = 3) => [...specs({ styles: [style], n, variants: 'cycle', marks: 'light', finish: 'grain' })];
+// a Vaporwave design kept from before its second draw (spec 8.4) has the controls it had: both draws are walked
+const base = (style: StyleId, n = 3) => [...specs({ styles: [style], n, variants: 'cycle', marks: 'light', finish: 'grain' }), ...(style === 'vapor' ? specs({ first: true, styles: [style], n, variants: 'cycle', marks: 'light', finish: 'grain' }) : [])];
 /**
  * One design in each of the style's layouts (controls that only some layouts read show there), from seed set 7 (review
  * R10's probe set), the formats and modes taken in turn.
  */
 const perLayout = (style: StyleId, start = 7) => {
-  const d = [...specs({ styles: [style], start, n: 1, variants: 'cycle', marks: 'light', finish: 'grain' })];
-  return STYLES[style].layouts.map((layout, i) => ({ ...d[(i * 2 + (i % 2)) % d.length], pick: { ...d[(i * 2 + (i % 2)) % d.length].pick, layout } }));
+  const of = (first: boolean, layouts: readonly string[]) => { const d = [...specs({ first, styles: [style], start, n: 1, variants: 'cycle', marks: 'light', finish: 'grain' })];
+  return layouts.map((layout, i) => ({ ...d[(i * 2 + (i % 2)) % d.length], pick: { ...d[(i * 2 + (i % 2)) % d.length].pick, layout } })); };
+  return [...of(false, STYLES[style].layouts), ...(style === 'vapor' ? of(true, VAPOR_LAYOUTS) : [])];
 };
 /** Base designs and one design in each layout. */
 const wide = (style: StyleId) => [...base(style, 2), ...perLayout(style)];

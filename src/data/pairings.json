@@ -2581,7 +2581,7 @@
      "family": "Silkscreen",
      "weight": 400
     },
-    "from": "Spike, shown",
+    "script": {"family": "Instrument Serif", "weight": 400, "italic": true}, "share": 4, "from": "Spike, shown",
     "notes": "Default. Core fonts only.",
     "jp": "heavy"
    },
@@ -2604,7 +2604,7 @@
      "family": "VT323",
      "weight": 400
     },
-    "from": "Plan",
+    "script": {"family": "Kaushan Script", "weight": 400}, "share": 16, "from": "Plan",
     "jp": "gothic"
    },
    {
@@ -2626,7 +2626,7 @@
      "family": "Pixelify Sans",
      "weight": 500
     },
-    "from": "Plan",
+    "script": {"family": "Mr Dafoe", "weight": 400}, "share": 16, "from": "Plan",
     "jp": "rounded"
    },
    {
@@ -2648,7 +2648,7 @@
      "family": "Press Start 2P",
      "weight": 400
     },
-    "from": "Plan",
+    "script": {"family": "Damion", "weight": 400}, "share": 14, "from": "Plan",
     "jp": "gothic"
    },
    {
@@ -2670,7 +2670,7 @@
      "family": "VT323",
      "weight": 400
     },
-    "from": "Plan",
+    "script": {"family": "Mr Dafoe", "weight": 400}, "share": 16, "from": "Plan",
     "jp": "gothic"
    },
    {
@@ -2692,7 +2692,7 @@
      "family": "Silkscreen",
      "weight": 400
     },
-    "from": "Plan",
+    "script": {"family": "Damion", "weight": 400}, "share": 14, "from": "Plan",
     "jp": "rounded"
    },
    {
@@ -2715,7 +2715,7 @@
      "family": "DotGothic16",
      "weight": 400
     },
-    "from": "Plan",
+    "script": {"family": "Mr Dafoe", "weight": 400}, "share": 11, "from": "Plan",
     "notes": "The serif vapor look.",
     "jp": "mincho"
    },
@@ -2739,7 +2739,7 @@
      "family": "VT323",
      "weight": 400
     },
-    "from": "Typewolf",
+    "script": {"family": "Kaushan Script", "weight": 400}, "share": 9, "from": "Typewolf",
     "jp": "mincho"
    }
   ],
