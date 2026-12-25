@@ -368,5 +368,4 @@ def run(b, url, fail):
         if errors:
             fail(f'{at}: page errors {errors[:3]}')
         pg.close()
-    kept_memory(b, url, fail)
     print(f'tiles app: {n} Advanced screens of a Tiles design checked (no scroll, nothing cut, controls at least 48 px); Modules, the layout picker and Focus write pick.modules, pick.layout and photo.focus; Shuffle keeps pick.modules and the focus; a style change clears pick.modules')

@@ -72,8 +72,8 @@ export function ensurePhoto(id: string | null | undefined): Promise<boolean> {
   return p;
 }
 
-/** Ids of every stored photo. */
-export const storedIds = (): Promise<string[]> => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String)).catch(() => []);
+/** Ids of every stored photo. An error is an error, not an empty list: the clean-up (./app/needs) must not take the one for the other. */
+export const storedIds = (): Promise<string[]> => tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).then((k) => k.map(String));
 
 /** Delete stored photos no design refers to (`used`), except those added in this session. */
 export async function prune(used: Set<string>): Promise<void> {

@@ -348,6 +348,11 @@ def run_advanced(pg, at, fail):
     print(f'{at}: Advanced: {n} screens of seven tabs checked in every style and both modes (no scroll, no wrap, controls at least 48 px); every generated control is drawn')
 
     if not mine(f'{at} Advanced controls'):
+        # as the controls leave it: what comes next begins on the design that was here before
+        pg.evaluate('(x) => window.__rstr.app.load(x)', s0)
+        idle(pg)
+        home(pg)
+        pg.click('[data-testid="advanced"]')
         return n
     # each kind of control, tapped as a thumb would: it reaches the spec, and the stage draws it
     pg.evaluate('(x) => window.__rstr.app.load({ ...x, style: "swiss", mode: "light", marks: "light", finish: "grain", params: {}, pick: { ...x.pick, layout: "graphic-above", colours: null, motif: null } })', s0)

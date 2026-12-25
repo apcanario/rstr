@@ -85,6 +85,9 @@ def reset_hwm(pid):
 
 def run(pg, fail):
     t0 = time.time()
+    # the test photos that the cases name: without them a run of this part alone draws the pages with no photo (RSTR-5)
+    for i, w, h, sd in [('test-portrait', 3000, 4000, 7), ('test-landscape', 4000, 2600, 11)]:
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [i, w, h, sd])
     # every format x size x file type (and Print with and without its bleed): a file of exactly the stated pixels,
     # of the stated type, read by the browser and by PIL
     ncomb = ntag = 0
@@ -236,6 +239,9 @@ def strips(pg, fail):
     """The export's view (src/engine/view.ts): a strip against the whole canvas, marks and finishes at the export size.
     A part of its own since B4, so a change of the renderer runs these without the files, the paths and the photo."""
     t0 = time.time()
+    # the test photos that the cases name: without them a run of this part alone draws the pages with no photo (RSTR-5)
+    for i, w, h, sd in [('test-portrait', 3000, 4000, 7), ('test-landscape', 4000, 2600, 11)]:
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', [i, w, h, sd])
     # a strip-rendered export is pixel-identical to a single-canvas one, at 3x: every finish, every style, marks,
     # the photocopy copier pass, a treated photo (ground, box, turned), a guard that puts an item back
     t1 = time.time()

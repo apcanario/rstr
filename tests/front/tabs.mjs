@@ -75,6 +75,14 @@ const alone = () => [
   two(async (one, other) => { await other.close(); await takePhoto(one); await until(one, () => !!sessionStorage.getItem('rstr.tab.name')); const [copy] = await Promise.all([one.context().waitForEvent('page'), one.evaluate(u => { window.open(u); }, s.url)]); await ready(copy); await until(copy, () => !!window.__rstr.app.state().spec.photo); await later(copy, 1200); const n = p => p.evaluate(() => sessionStorage.getItem('rstr.tab.name')); is('a copy of a tab has a name of its own, and what it needs of its own', [await n(one) === await n(copy), await needs(one)], [false, 2]); }),
   // an app that comes for the first time with these names, over the storage of the one before: a photo that no design here names can be of a tab that was put away
   two(async (one, other) => { await takePhoto(one); await until(one, () => !!sessionStorage.getItem('rstr.tab.name')); await away(one); await rows(other, 'l => []'); await shuffle(other); await saves(other); await later(other, 4200); is('a photo from before the names', await photos(other), 1); }),
+  // the same, and the other tab has the photo too at first, for a new tab opens on the design that was written last
+  two(async (one, other) => { await takePhoto(one); await until(one, () => !!sessionStorage.getItem('rstr.tab.name')); await later(one, 300); await away(one); await rows(other, 'l => []'); await again(other); await until(other, () => !!window.__rstr.app.state().spec.photo); await later(other, 4200);
+    await other.tap(D('tab', 'photo')); await other.tap(T('photo-remove')); await until(other, () => !JSON.parse(localStorage.getItem('rstr.app.v1')).spec.photo); await other.evaluate(() => { const x = JSON.parse(localStorage.getItem('rstr.app.v1')); localStorage.setItem('rstr.app.v1', JSON.stringify({ ...x, back: [] })); sessionStorage.removeItem('rstr.tab.v1'); });
+    await again(other); await shuffle(other); await saves(other); await later(other, 4200); is('a photo from before the names that the other tab had too', await photos(other), 1); }),
+  // a copy of a tab that is put away finds its name free: it drops the photo, and the first tab still has it
+  two(async (one, other) => { await other.close(); await rows(one, "l => [...l, { name: 'before', at: Date.now(), ids: [] }]"); await takePhoto(one); await until(one, () => !!sessionStorage.getItem('rstr.tab.name')); await later(one, 300); await one.goto(`${s.url}sw.js`);
+    const [copy] = await Promise.all([one.context().waitForEvent('page'), one.evaluate(u => { window.open(u); }, s.url)]); await ready(copy); await until(copy, () => !!window.__rstr.app.state().spec.photo); await later(copy, 1200);
+    await copy.evaluate(() => { const x = JSON.parse(localStorage.getItem('rstr.app.v1')); localStorage.setItem('rstr.app.v1', JSON.stringify({ ...x, back: [], spec: { ...x.spec, photo: null } })); sessionStorage.removeItem('rstr.tab.v1'); }); await again(copy); await shuffle(copy); await saves(copy); await later(copy, 4200); is('the photo of a tab that was put away, after its copy dropped it', await photos(copy), 1); }),
 ];
 /** Where each fault is planted, and the words of the line that must find it. */
 const swap = (from, to) => t => t.replace(from, to), PLANTS = [
@@ -83,7 +91,9 @@ const swap = (from, to) => t => t.replace(from, to), PLANTS = [
   ['a tab does not say what it needs', { 'src/app/needs.ts': swap('if (!name || !need) return;', 'return;') }, 'was put away'],
   ['what a closed tab needed stays for ever', { 'src/app/needs.ts': swap('now - row.at < KEEP', 'true') }, '91 days'],
   ['a copy of a tab has the same name', { 'src/app/needs.ts': swap('if (was && await take(was)) return was;', 'if (was) return was;') }, 'a copy of a tab'],
-  ['the photos from before the names are not kept', { 'src/app/needs.ts': swap('ids: await loose()', 'ids: []') }, 'from before the names'],
+  ['the photos from before the names are not kept', { 'src/app/needs.ts': swap('ids: await stored()', 'ids: []') }, 'from before the names'],
+  ['only what this tab does not name is kept from before', { 'src/app/App.tsx': swap('[...await storedIds(), ...await storedLogos()]', '[...await storedIds()].filter((x) => !JSON.stringify(localStorage).includes(x))') }, 'the other tab had too'],
+  ['a copy takes the row of a tab that is put away', { 'src/app/needs.ts': swap("if (how !== 'reload')", 'if (false)') }, 'after its copy dropped it'],
 ];
 if (planting && !process.argv[3]) { // each in a process of its own, some at a time
   let bad = 0; await pool(PLANTS.map((_, i) => i), Math.max(2, availableParallelism() - 1), i => new Promise(ok => execFile(process.execPath, [fileURLToPath(import.meta.url), 'plant', String(i)], (e, out, err) => { if (e) bad++; console.log((out + (e ? err : '')).trim()); ok(); })));

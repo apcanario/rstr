@@ -32,7 +32,7 @@ import { isTap } from './gesture';
 import { Ahead, type Want } from '../ahead';
 import { keepFocus } from './keepfocus';
 import { designId, startWith, stepUnder, sumOf, TAB_KEY } from './start';
-import { needed, sayNeeds } from './needs';
+import { before, needed, sayNeeds } from './needs';
 import { alone, designOpen, sayDesign } from './tabs';
 import { threePairs, addKept, drop, idOf, joinKept, undrop, type Gone, addLayer, holdPhoto, withLogo, setLogo, infoText, layerText, moveLayer, newDesign, removeLayer, setLayerText, setLevel, toggleLayer, newCrop, openLink, addPhotoSlot, removePhotoSlot, setPhotoAt, setPhotoOf, usedLogoIds, usedPhotoIds, parseInfo, pushBack, reroll, restore, serialize, shuffleFresh, stepBack, STORE_KEY, withEnergy, withMood, withPhoto, withStyle, type Locks, type Saved } from './state';
 import { addPhoto, ensurePhoto, prune, storedIds } from '../photos';
@@ -166,6 +166,9 @@ function preferAvailable(s: Spec, typeLocked = false): Spec {
 
 /** The files that are made before the tap (../ahead). Not while the app is developed: there it is not one bundle. */
 const AHEAD = new Ahead(import.meta.url, typeof document === 'undefined' ? '' : new URL(import.meta.env.BASE_URL, document.baseURI).href, (globalThis.navigator?.hardwareConcurrency ?? 1) >= 4 ? 2 : 1);
+
+/** The ids of every picture on the phone. */
+const stored = async (): Promise<string[]> => [...await storedIds(), ...await storedLogos()];
 
 /** The saved state as this tab last read or wrote it: another text in the storage is of another tab. */
 let lastRaw: string | null = null;
@@ -623,7 +626,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   useEffect(() => { if (loaded) draw(spec); }, [spec, loaded, ownAt]);
 
   useEffect(() => sayDesign(designId(spec)), [spec]);
-  // the pictures of this tab are named where the clean-up of another tab can read it
+  // the pictures of this tab are named where the clean-up of another tab can read it; first those that are here from before
+  useEffect(() => { void before(stored).catch(() => undefined); }, []);
   useEffect(() => { const all = [doc.spec, ...doc.back]; sayNeeds([...usedPhotoIds(all), ...usedLogoIds(all)]); }, [doc]);
   // autosave: the design, Back steps, Kept, locks and the Simple/Advanced switch (spec 10.1)
   // Read again before each write: what another tab kept meanwhile is joined, not written over (item 143)
@@ -713,7 +717,9 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       const photos = usedPhotoIds(all), logos = usedLogoIds(all);
       // and what a tab needs that the phone put away: its design is in no storage that this one can read (item 154)
       let others: Set<string>;
-      try { others = await needed(async () => [...await storedIds(), ...await storedLogos()].filter((id) => !photos.has(id) && !logos.has(id))); } catch { return; /* blocked: nothing is cleared unless it is sure */ }
+      try { others = await needed(stored); } catch { return; /* blocked: nothing is cleared unless it is sure */ }
+      // and once more: a tab can have come while this one waited for the answers
+      if (!(await alone())) return;
       prune(new Set([...photos, ...others])).catch(() => undefined);
       pruneLogos(new Set([...logos, ...others])).catch(() => undefined);
     }, 3000);
