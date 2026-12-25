@@ -1000,6 +1000,8 @@ The limit is Pedro's, as the conductor gives it on 25 Dec 2026, for every app; t
 - **The first green deploy on several machines** (run 51707401862, 25 Dec, 2e69023, five test machines): 14 min 5 s from start to site; the one before it on one machine took 33. The longest machine took 11 min 47 s, and most of that was not tests: `playwright install --with-deps chromium` 343 s (16 to 33 s on the other four), the fonts 89 s (50 to 70 s on the others), its steps 257 s. The longest steps: 432 s (unit-2-of-3, e3, typecheck). So the installs count for the 5 minutes too: Chromium and the fonts from a cache.
 - **RSTR-5** (pull request 28, 25 Dec): 7 min 1 s for every test on six machines, from 9 min 36 s. What is left are lines in guarded files: new `[split.seconds]` give eight machines and about 4 min 47 s by the times of that run. The exact lines and what is not tried: `docs/plans/rstr-5/README.md`, last part.
 
+The new `[split.seconds]` are in `.agent/gate.toml` since 25 December 2026, on Pedro's yes. The two other guarded points of `docs/plans/rstr-5/README.md` (three lines of `[unit.map]`, `--with-deps` in `pages.yml`) are not in it. A change of that file alone starts no test, so the minutes on GitHub are not measured yet: read them in the next pull request that changes the app.
+
 ## Inbox
 
 ### 030-r20-from-r26-the-app-part-of-the-smoke-is-flaky · R20 (from R26): the app part of the smoke is flaky (S)
