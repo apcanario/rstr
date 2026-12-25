@@ -990,6 +990,20 @@ The limit is Pedro's, as the conductor gives it on 25 Dec 2026, for every app; t
 
 The new `[split.seconds]` are in `.agent/gate.toml` since 25 December 2026, on Pedro's yes. The two other guarded points of `docs/plans/rstr-5/README.md` (three lines of `[unit.map]`, `--with-deps` in `pages.yml`) are not in it. A change of that file alone starts no test, so the minutes on GitHub are not measured yet: read them in the next pull request that changes the app.
 
+- **RSTR-6** (pull request 30, run 51771701180, f295252, 25 Dec 2026, 10:37 UTC), the first check after the new `[split.seconds]`: **4 min 39 s from start to end, green.** It ran every unit test, but only 4 of the 17 smoke parts, because the change reaches no others. So the item stays open: a check that starts every test is still not measured.
+
+| machine | from start to end (s) | of it, installation (s) | of it, the tests (s) |
+|---|---|---|---|
+| 2: unit-2-of-3 | 236 | 35 | 191 |
+| 5: e4, fonts, e1, typecheck | 225 | 29 | 190 |
+| 1: unit-1-of-3 | 179 | 27 | 144 |
+| 4: app | 177 | 27 | 144 |
+| 3: unit-3-of-3 | 139 | 23 | 109 |
+| the plan, before them | 5 | | |
+| the job `gate`, after them | 18 | | |
+
+The rest of the 279 s is GitHub's waiting between the jobs. The check measured: `unit = 441, app = 122, e4 = 61, fonts = 49, e1 = 48, typecheck = 2`. For a check of every test, unit-2-of-3 is on a machine of its own as here, so 21 s are left to the limit if no other machine is slower than it. To close the item: read the next pull request that starts every test (a change of `package-lock.json`, `tsconfig.json` or a vite config does).
+
 ### 155-a-planted-fault-of-the-fonts-proof-is-not-always · A planted fault of the fonts proof is not always found: a font goes while a print file is made (from RSTR-6) (S)
 
 Found on 25 Dec 2026, older than RSTR-6. The case takes a font away while a print file is made. With the planted fault it was not found in 1 run of the whole list on the branch and in 1 of 3 runs on main (c8692a9); alone on the branch it was found in 3 of 3. The case runs on the real clock, so the file can be ready before the font goes. The case without the fault is right each time.

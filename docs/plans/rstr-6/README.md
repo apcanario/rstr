@@ -30,3 +30,6 @@ The reader did not read the repairs. It compared 240 designs with no own font be
 
 ## 4. The nightly runs (item 006)
 Both are green; the longest job used 23 % of its limit. The table: `docs/PROCESS.md`, 25 Dec 2026.
+
+## 5. The minutes of the check (item 153)
+Pull request 30: 4 min 39 s, green, on five machines; every unit test and 4 of the 17 smoke parts. Not every test, so item 153 stays open. The seconds of each machine are in the item.
