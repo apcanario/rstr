@@ -59,11 +59,11 @@ jobs:
           base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=""
           if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD; then base=$(git rev-list --max-parents=0 HEAD | tail -1); fi
           echo "gate base: $base"
-          sh scripts/guard/run.sh split --base "$base" > plan.txt
-          cat plan.txt
-          cells=$(sed -n 's/^cells=//p' plan.txt)
+          sh scripts/guard/run.sh split --base "$base" > "$RUNNER_TEMP/plan.txt" # not in the checkout: the gate would plan for it
+          cat "$RUNNER_TEMP/plan.txt"
+          cells=$(sed -n 's/^cells=//p' "$RUNNER_TEMP/plan.txt")
           # one machine is enough: no names, so it runs every step of the plan
-          if grep -q '^split=false' plan.txt; then cells='[{"n":1,"name":"all","steps":[]}]'; fi
+          if grep -q '^split=false' "$RUNNER_TEMP/plan.txt"; then cells='[{"n":1,"name":"all","steps":[]}]'; fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "cells=$cells" >> "$GITHUB_OUTPUT"
   test:
@@ -95,7 +95,10 @@ jobs:
         env:
           CELL: ${{ toJSON(matrix) }}
           BASE: ${{ needs.plan.outputs.base }}
-        run: sh scripts/guard/run.sh cell --base "$BASE"
+          NAME: ${{ matrix.name }}
+        run: |
+          # one machine for all: the gate itself, which is green where no test is needed; a cell is red then
+          if [ "$NAME" = all ]; then python3 .agent/gate.py run --base "$BASE" --fresh; else sh scripts/guard/run.sh cell --base "$BASE"; fi
   build:
     needs: test # each machine
     runs-on: ubuntu-latest
