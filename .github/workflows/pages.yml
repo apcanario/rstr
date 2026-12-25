@@ -31,42 +31,90 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  # the row gate over everything since the last commit this workflow deployed, on as many machines as the check `gate` takes
+  # for it (scripts/guard/guard.py: split, cell): one change of vite.config.ts runs every test and every smoke part, which is
+  # 40 minutes on one machine and 8 on six. The full counts run nightly (full-nightly.yml).
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       actions: read # the gate's base: the last run that deployed
-    # the row gate takes about 10 minutes on 4 cores for one change; a change of the lock file runs every part
-    timeout-minutes: 120
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      cells: ${{ steps.plan.outputs.cells }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # the gate compares with the last commit deployed
           fetch-depth: 0
           persist-credentials: false
+      # No such commit in the clone (a failed call, a force push): the base is the first commit of all, so every part runs, at small
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_PRIVATE: 'false'
+        run: |
+          set -o pipefail
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=""
+          if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD; then base=$(git rev-list --max-parents=0 HEAD | tail -1); fi
+          echo "gate base: $base"
+          sh scripts/guard/run.sh split --base "$base" > plan.txt
+          cat plan.txt
+          cells=$(sed -n 's/^cells=//p' plan.txt)
+          # one machine is enough: no names, so it runs every step of the plan
+          if grep -q '^split=false' plan.txt; then cells='[{"n":1,"name":"all","steps":[]}]'; fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "cells=$cells" >> "$GITHUB_OUTPUT"
+  test:
+    name: test ${{ matrix.n }} (${{ matrix.name }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false # one look shows every step that fails
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.cells) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
+      - run: npm ci
       - run: pip install -r requirements.txt
       - run: python3 -m playwright install --with-deps chromium
       - run: python3 tools/fetch_fonts.py --from npm
-      - run: npx tsc --noEmit
-      # the row gate (GATE_TIER=small) over everything since the last commit this workflow deployed, so a push whose run
-      # failed or was cancelled is still tested by the next one; the full counts run nightly (full-nightly.yml).
-      # No such commit in the clone (a failed call, a force push): the base is the empty tree, so every part runs, at small
-      - name: Gate
+      - name: Run the steps of this machine
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=""
-          if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD; then base=$(git hash-object -t tree /dev/null); fi
-          echo "gate base: $base"
-          python3 .agent/gate.py run --base "$base"
+          CELL: ${{ toJSON(matrix) }}
+          BASE: ${{ needs.plan.outputs.base }}
+        run: sh scripts/guard/run.sh cell --base "$BASE"
+  build:
+    needs: test # each machine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install -r requirements.txt
+      - run: python3 tools/fetch_fonts.py --from npm # it is in public/, so the build copies it, as before
+      - run: npx tsc --noEmit
       - run: npx vite build
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
