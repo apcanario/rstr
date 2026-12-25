@@ -10,7 +10,7 @@ export const PLANTS = [
   { name: 'a sheet has a corner of 17 px', files: css('border-radius: 18px 18px 0 0', 'border-radius: 17px 18px 0 0'), see: ['desk kept'] },
   { name: 'a label is shortened and does not shrink', files: fit('MIN_SCALE = 0.72', 'MIN_SCALE = 0.99'), see: ['p390 adv-style'] },
   { name: 'a hover rule for a mouse', files: rule('.tabs button:hover { color: #fff; }'), see: ['desk hover-tab'] },
-  { name: 'the ring round the button that has the focus is thicker', files: rule('.shuffle.shuffle:focus-visible { outline: 3px solid #f1efe9; }'), see: ['p390 focus-shuffle'] },
+  { name: 'the ring round the button that has the focus is thicker', files: rule('.shuffle:focus-visible { outline-width: 3px !important; }'), see: ['p390 focus-shuffle'] },
   { name: 'the wrong tab is said to be chosen', files: app('aria-selected={tab === t}', "aria-selected={t === 'text'}"), see: ['p390 home'] },
   { name: 'Close of a sheet has no name', files: app('data-el="close" aria-label="Close"', 'data-el="close"'), see: ['p390 export'] },
   { name: 'a picture of Kept is of its neighbour', files: app('s = kept[keptPage * KEPT_PAGE + i]', 's = kept[keptPage * KEPT_PAGE + (i ^ 1)]'), see: ['p390 kept'] },
