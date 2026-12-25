@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { afterEach, describe, expect, test } from 'vitest';
 import { drawOwn, OWN_SHARE, reroll, shuffle, withStyle, NO_LOCKS } from '../src/app/state';
-import { cleanName, fontFiles, nearest, ownFamilies, ownFamily, ownId, ownName, ownWeights, setOwnFaces, type OwnFile } from '../src/data/own';
+import { AXES, cleanName, fontFiles, nearest, ownFamilies, ownFamily, ownId, ownName, ownWeights, setOwnFaces, type OwnFile } from '../src/data/own';
 import { ALT_FAMILY, faceKey, facesOf, ownPairing, PAIRINGS, pairingOf, pairingsOf, weightsOffered } from '../src/data/pairings';
+import { apply, stepChoice } from '../src/engine/controls';
 import { advancedOf } from '../src/engine/advanced';
 import { check } from '../src/engine/invariants';
 import { choosePairing, layout } from '../src/engine/layout';
@@ -202,7 +203,7 @@ describe('the families', () => {
     const seen = new Map<string, Set<string>>();
     for (let n = 0; n < seeds(180, 36); n++) for (const name of ['Flex', 'Foo']) {
       const style = STYLE_ORDER[n % STYLE_ORDER.length], css = ownFamily(name)!.css, ws = weightsOffered(css), w = ws[Math.floor(n / STYLE_ORDER.length) % ws.length], d = defaultSpec({ layout: n * 7919, colour: n, graphic: n * 31, type: n });
-      const s: Spec = { ...d, style, finish: Math.floor(n / STYLE_ORDER.length) % 3 === 1 ? 'grain' : 'clean', pick: { ...d.pick, pairing: `own:${name}` }, params: { 'type.weight': w } }, sc = layout(s, stubMeasure), at = `${name} ${style} ${sc.frame} ${n} ${w}`;
+      const s: Spec = { ...d, style, finish: Math.floor(n / STYLE_ORDER.length) % 3 === 1 ? 'grain' : 'clean', pick: { ...d.pick, pairing: `own:${name}` }, params: { 'type.weight': w, [AXES]: true } }, sc = layout(s, stubMeasure), at = `${name} ${style} ${sc.frame} ${n} ${w}`;
       expect([sc.pairing, check(sc)], at).toEqual([`own:${name}`, []]);
       const mine = sc.items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && i.font.family === css), want = s.finish === 'clean' || w >= 400 ? w : ws.find((x) => x > w);
       const lead = sc.frame === 'contrast' || ['edge', 'orbit', 'ticket'].includes(sc.frame);
@@ -218,22 +219,49 @@ describe('the families', () => {
     }
     expect([...seen].map(([k, v]) => [k, v.size]).sort()).toEqual(STYLE_ORDER.map((k) => [k, 2]).sort());
     // unset it shows what is drawn; one weight alone has no control, and a built-in family has none outside Swiss
-    const s = (style: Spec['style'], pairing: string | null): Spec => ({ ...defaultSpec({ layout: 5, colour: 6, graphic: 7, type: 8 }), style, pick: { ...defaultSpec().pick, pairing } });
+    const s = (style: Spec['style'], pairing: string | null): Spec => ({ ...defaultSpec({ layout: 5, colour: 6, graphic: 7, type: 8 }), style, pick: { ...defaultSpec().pick, pairing }, params: { [AXES]: true } });
     const of = (x: Spec) => advancedOf(x, layout(x, stubMeasure)).tabs.type.find((c) => c.id === 'type.weight');
     for (const style of STYLE_ORDER) {
       const c = of(s(style, 'own:Flex'));
       if (c) expect(c.kind === 'choice' && [700, 800, 900].includes(c.drawn as number), style).toBe(true);
       expect([of(s(style, 'own:Fat')), style === 'swiss' || !of(s(style, null))], style).toEqual([undefined, true]);
       const p = PAIRINGS[style][0];
-      if (style !== 'swiss') expect(choosePairing({ ...s(style, p.id), params: { 'type.weight': 400 } }).display).toEqual(p.display);
+      if (style !== 'swiss') expect(choosePairing({ ...s(style, p.id), params: { 'type.weight': 400, [AXES]: true } }).display).toEqual(p.display);
     }
+  });
+  test('a design from before the weights of an axis keeps its look, in each style; a tap on the font or on its weight changes it', () => {
+    const old = (n: number): Spec => { const d = defaultSpec({ layout: n * 7919, colour: n, graphic: n * 31, type: n }); return { ...d, style: STYLE_ORDER[n % STYLE_ORDER.length], finish: n % 4 === 3 ? 'grain' : 'clean', pick: { ...d.pick, pairing: 'own:Flex' }, params: n % 5 ? {} : { 'type.weight': 700 } }; };
+    // as that version had the files: a variable font was one weight (the stub measures by the family's name, which has a sum of the files in it)
+    for (const def of [300, 400, 800]) {
+      const list = Array.from({ length: seeds(60, 18) }, (_, n) => old(n)), drawn = () => { const css = ownFamily('Flex')!.css, m: typeof stubMeasure = (t, f, px, k) => stubMeasure(t, f.family === css ? { ...f, family: 'Flex' } : f, px, k); return list.map((s) => JSON.stringify(layout(s, m)).replaceAll(css, 'Flex')); };
+      setOwnFaces([face('Flex', def, { variable: true })]);
+      const was = drawn();
+      setOwnFaces([flex('Flex', def, 100, 900)]);
+      expect(drawn(), String(def)).toEqual(was);
+      expect(list.every((s) => !Object.keys(shuffle(s, { ...NO_LOCKS, type: true }, () => 5).params).includes(AXES))).toBe(true);
+    }
+    setOwnFaces([flex('Flex', 400, 100, 900)]);
+    for (const style of STYLE_ORDER) {
+      const s: Spec = { ...old(1), style, text: [{ id: 'a', level: 'headline', v: 'Slow water', on: true, pos: null }], params: {} }, weights = (x: Spec) => layout(x, stubMeasure).items.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && i.font.family === ownFamily('Flex')!.css).map((i) => i.font.weight);
+      if (!weights(s).length) continue;
+      const tab = (x: Spec) => advancedOf(x, layout(x, stubMeasure)).tabs.type, w = tab(s).find((c) => c.id === 'type.weight'), p = tab(s).find((c) => c.id === 'pick.pairing')!;
+      if (w?.kind !== 'choice') throw new Error(`no weight in ${style}`);
+      expect([w.drawn, new Set(weights(s))], style).toEqual([400, new Set([400])]);
+      expect(weights(apply(s, w, stepChoice(w, null, 1))), style).toContain(500);
+      // Photocopy's second face is at 900 by its own rule
+      expect(Math.min(...weights(apply({ ...s, pick: { ...s.pick, pairing: null } }, p, 'own:Flex'))), style).toBeGreaterThanOrEqual(style === 'swiss' ? 400 : 700);
+    }
+    // New type that takes the font makes a new design
+    const taken = Array.from({ length: 60 }, (_, i) => drawOwn({ ...defaultSpec(), seeds: { ...defaultSpec().seeds, type: i * 7717 } })).filter((s) => s.pick.pairing);
+    expect(taken.length).toBeGreaterThan(5);
+    for (const s of taken) expect(s.params[AXES]).toBe(true);
   });
   test('a weight at which the font is too wide does not take the control away', () => {
     setOwnFaces([flex('Flex', 400, 100, 900)]);
     const css = ownFamily('Flex')!.css, m: typeof stubMeasure = (s, f, px, t) => { const r = stubMeasure(s, f, px, t), k = f.family === css && f.weight > 300 ? 8 : 1; return { ...r, width: r.width * k, right: r.right * k }; };
     let gave = 0;
     for (let n = 0; n < 24; n++) {
-      const d = defaultSpec({ layout: n * 7919, colour: n, graphic: n * 31, type: n }), s: Spec = { ...d, style: STYLE_ORDER[n % STYLE_ORDER.length], text: [{ id: 'a', level: 'headline', v: 'Architecture and other extraordinary misunderstandings', on: true, pos: null }], pick: { ...d.pick, pairing: 'own:Flex' }, params: { 'type.weight': 900 } }, sc = layout(s, m);
+      const d = defaultSpec({ layout: n * 7919, colour: n, graphic: n * 31, type: n }), s: Spec = { ...d, style: STYLE_ORDER[n % STYLE_ORDER.length], text: [{ id: 'a', level: 'headline', v: 'Architecture and other extraordinary misunderstandings', on: true, pos: null }], pick: { ...d.pick, pairing: 'own:Flex' }, params: { 'type.weight': 900, [AXES]: true } }, sc = layout(s, m);
       if (sc.pairing === 'own:Flex') continue;
       gave++;
       const c = advancedOf(s, sc).tabs.type.find((x) => x.id === 'type.weight');

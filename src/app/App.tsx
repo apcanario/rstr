@@ -40,7 +40,7 @@ import { addLogo, ensureLogo, pruneLogos, storedLogos } from '../logos';
 import { firstMap, logoOf, type LogoPlace, type LogoSize, type LogoTarget } from '../engine/logo';
 import { drawnPhotoIdsOf, PHOTO_MAX, photoOf, photosOf, releasePhotos } from '../engine/photo';
 import { advancedOf, type Advanced } from '../engine/advanced';
-import { apply, editedForm, human, read, setColour, stepChoice, treatControls, treatmentControl, type Control, type DesignColour, type Value } from '../engine/controls';
+import { apply, editedForm, human, read, setColour, stepChoice, treatControls, treatmentControl, type Control, withOwnFont, type DesignColour, type Value } from '../engine/controls';
 import { logoThumb, releaseLogos } from '../engine/logodraw';
 import { LogoRefused } from '../engine/svg';
 import { BLACK_ID, LOGO_BLACK, LOGO_WHITE, WHITE_ID } from '../data/palettes/system';
@@ -1311,7 +1311,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     setFontSaid(no.length > 1 ? { t: `Not added: ${no.map((x) => x.file).join(', ')}`, warn: true } : no.length ? { t: files.length > 1 ? `${why[no[0].why]}: ${no[0].file}` : why[no[0].why], warn: true }
       : !r.kept ? { t: 'No room: gone when you close rstr', warn: true } : again ? { t: `${again.family} ${again.weight} replaced`, warn: false } : null);
     // the family just added is drawn at once, so the person sees it; not on another design that was opened meanwhile
-    if (r.added.length && docRef.current.spec === design) commit((s) => ({ ...s, pick: { ...s.pick, pairing: ownId(r.added[0].family) } }));
+    if (r.added.length && docRef.current.spec === design) commit((s) => withOwnFont(s, r.added[0].family));
   };
   const askFont = (name: string | null, focus: string) => { setFontEdit(name); nextFocus.current = [focus]; };
   const dropFont = async (name: string) => {
@@ -1339,7 +1339,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
         </div>
       ) : (
         <div class="slot layer" key={`own ${F.name}`} data-own={F.name}>
-          <div class="seg own"><button class={on ? 'on' : ''} aria-pressed={on} data-own-use={F.name} onClick={() => commit((s) => ({ ...s, pick: { ...s.pick, pairing: on ? null : ownId(F.name) } }))}><L t={F.name} /><L t={weightsOf(F)} c="weights" /></button></div>
+          <div class="seg own"><button class={on ? 'on' : ''} aria-pressed={on} data-own-use={F.name} onClick={() => commit((s) => (on ? { ...s, pick: { ...s.pick, pairing: null } } : withOwnFont(s, F.name)))}><L t={F.name} /><L t={weightsOf(F)} c="weights" /></button></div>
           <button class="icon" data-own-more={F.name} aria-label={`Remove ${F.name}`} onClick={() => askFont(F.name, '[data-own-done]')}><Icon n="remove" /></button>
         </div>
       );

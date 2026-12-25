@@ -71,13 +71,21 @@ export function setOwnFaces(all: readonly (OwnFile & { family: string })[]): voi
   });
 }
 
+/**
+ * The mark of a design that knows the weights of an axis: each way to set a person's font, or its title weight, writes it. A
+ * design from before (25 Dec 2026) has none, and keeps its look: of a variable font it has the default alone, and the
+ * title weight does nothing outside Swiss. It belongs to no facet, so Shuffle and a new style keep it.
+ */
+export const AXES = 'own.axes';
+export const knowsAxes = (s: { params: Record<string, unknown> }): boolean => s.params[AXES] === true;
+
 /** The face nearest a weight, upright before italic; of two as near, the heavier. */
-export const nearest = (F: OwnFamily, weight: number): OwnFace => {
+export const nearest = <T extends OwnFile>(F: { faces: readonly T[] }, weight: number): T => {
   const up = F.faces.filter((f) => !f.italic), from = up.length ? up : F.faces;
   return from.reduce((a, b) => (Math.abs(b.weight - weight) <= Math.abs(a.weight - weight) ? b : a));
 };
 /** The weights its title can take: the upright ones, or those of a family that is italic only. */
-export const ownWeights = (F: OwnFamily): number[] => {
+export const ownWeights = (F: { faces: readonly OwnFile[] }): number[] => {
   const up = F.faces.filter((f) => !f.italic);
   return (up.length ? up : F.faces).map((f) => f.weight);
 };

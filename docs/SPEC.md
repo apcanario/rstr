@@ -164,6 +164,7 @@ Pedro, about the typeface app that he is making: "ideally we should be able to u
 - **Letters that the font does not have** are drawn in Inter Tight, which is bundled, and the note names them.
 - **A font too wide** for the words gives way to the style's default for that design, where it breaks a rule or loses words that the default holds, and the note says so.
 - **Kept on the device alone:** IndexedDB, a database of its own (`rstr-fonts`). It works with no network and after a new start. A phone that refuses the storage, or does not answer, keeps the font until the app closes, and the row says so. Two tabs share the store: a tab reads the list again when it comes to the front, and before it adds. No file, name or letter leaves the device. A family with the name of a built-in one never changes a built-in design: the browser knows it by a name of its own.
+- **A design from before keeps its look.** A design set in a person's font from 25 Dec 2026 on, or whose title weight is set, carries a mark (`own.axes` in its params). A design with no mark, in Kept, in a link or on the page, draws a variable font at its default alone and leaves its small text as it was. The mark comes with a tap on the font or on Weight, with Shuffle and with New type; a new style, a new layout and Shuffle with Type locked do not write it.
 - **Not there:** the axes other than the weight. They need a control each, and the design must hold their values: a row of its own.
 
 ## 7. Finish and marks

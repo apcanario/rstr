@@ -9,7 +9,7 @@
  */
 import { leadsOf } from './spec';
 import { pairingOf, pairingsOf, weightsOffered } from '../data/pairings';
-import { ownName } from '../data/own';
+import { AXES, knowsAxes, ownId, ownName } from '../data/own';
 import type { Form } from '../data/palettes';
 import { GRAPHICS } from './graphics';
 import { paramKey } from './graphics/params';
@@ -219,10 +219,14 @@ export function weightControl(q: ControlQuery): Choice | null {
   const title = titleIn(q.scene, own ? p.display.family : undefined);
   // a font too wide at this weight gave way to the default (6.1): the weight set is shown, and none as drawn
   const drawn = own && q.scene.pairing !== own.id ? undefined : title?.font.weight ?? p.display.weight;
-  return withDrawn(paramChoice('type.weight', 'Weight', ws, (v) => String(v)), drawn);
+  const c = withDrawn(paramChoice('type.weight', 'Weight', ws, (v) => String(v)), drawn);
+  return own ? { ...c, set: (s, v) => (v === null ? write(s, c.where, v) : withAxes(write(s, c.where, v))) } : c;
 }
 /** The person's own family that the design asks for (6.1), where it is on this phone. */
-const ownPicked = (s: Spec) => (ownName(s.pick.pairing) ? pairingOf(s.style, s.pick.pairing) : undefined);
+const ownPicked = (s: Spec) => (ownName(s.pick.pairing) ? pairingOf(s.style, s.pick.pairing, knowsAxes(s)) : undefined);
+const withAxes = (s: Spec): Spec => ({ ...s, params: { ...s.params, [AXES]: true } });
+/** The design set in a family of the person (6.1). */
+export const withOwnFont = (s: Spec, name: string): Spec => withAxes({ ...s, pick: { ...s.pick, pairing: ownId(name) } });
 /**
  * The same in a style that has no weight control of its own: for a person's own family alone (6.1), where it draws a word
  * of the title, or would if it fitted: another weight can bring it back.
@@ -401,7 +405,8 @@ export function photoControls(q: ControlQuery, form?: Form): Control[] {
  * a person brought (6.1); one that is not on this phone is named.
  */
 export function pairingPicker(s: Spec): Choice {
-  const c = choice('pick.pairing', 'Pairing', { at: 'pick', key: 'pairing' }, 'type', pairingsOf(s.style).map((p) => p.id), (v) => pairingOf(s.style, v as string)?.name ?? String(v)), gone = ownName(s.pick.pairing);
+  const at = { at: 'pick', key: 'pairing' } as const, set = (x: Spec, v: Value) => { const own = ownName(v === null ? null : String(v)); return own ? withOwnFont(x, own) : write(x, at, v); };
+  const c = { ...choice('pick.pairing', 'Pairing', { at: 'pick', key: 'pairing' }, 'type', pairingsOf(s.style).map((p) => p.id), (v) => pairingOf(s.style, v as string)?.name ?? String(v)), set }, gone = ownName(s.pick.pairing);
   return gone && !pairingOf(s.style, s.pick.pairing) ? { ...c, outside: gone } : c;
 }
 

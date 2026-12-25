@@ -1,5 +1,5 @@
 /** layout(spec, measure) -> Scene. A solver: candidates from the layout stream, the first that passes 9.2 wins. */
-import { isOwnCss, ownName } from '../data/own';
+import { isOwnCss, knowsAxes, ownName } from '../data/own';
 import { defaultPairing, faceKey, facesOf, jpKey, pairingOf, PAIRINGS, ROLES, weightsOffered, withJp, withWeight, type Pairing } from '../data/pairings';
 import { allJp, hasJp, jpChars, verticalForm } from './japanese';
 import { formOf, type Form, type Mode } from '../data/palettes';
@@ -54,17 +54,17 @@ export function choosePairing(spec: Spec): Pairing {
 }
 function chooseLatin(spec: Spec): Pairing {
   const list = PAIRINGS[spec.style];
-  const p = pairingOf(spec.style, spec.pick.pairing) ?? pick(rng(spec.seeds.type), list);
+  const p = pairingOf(spec.style, spec.pick.pairing, knowsAxes(spec)) ?? pick(rng(spec.seeds.type), list);
   // the roles are read last: a weight can bring a face that the family had not (Raw's bold)
-  return withDraws(spec, STYLES[spec.style].parts.type.titleWeight || isOwnCss(p.display.family) ? atWeight(spec, p) : p);
+  return withDraws(spec, STYLES[spec.style].parts.type.titleWeight || (isOwnCss(p.display.family) && knowsAxes(spec)) ? atWeight(spec, p) : p);
 }
 function atWeight(spec: Spec, p: Pairing): Pairing {
-  const q = withWeight(p, spec.params['type.weight']);
+  const q = withWeight(p, spec.params['type.weight'], knowsAxes(spec));
   // spec 7.1: under a finish other than Clean a light title weight (under 400) steps up one weight, to the next one
   // its family offers; it is done here, so the face the app fetches for the design is the stepped one (review R21 S8)
   if (q === p || spec.finish === 'clean' || q.display.weight >= 400) return q;
-  const up = weightsOffered(q.display.family).find((w) => w > q.display.weight);
-  return up === undefined ? q : withWeight(p, up);
+  const up = weightsOffered(q.display.family, knowsAxes(spec)).find((w) => w > q.display.weight);
+  return up === undefined ? q : withWeight(p, up, knowsAxes(spec));
 }
 
 /**
@@ -320,7 +320,7 @@ function solveIn(spec: Spec, m0: Measure, use: Use): Solved {
   const T0 = drawnWith(spec, want, use);
   // a light face steps up to a weight the pairing itself draws with, so the stepped face is loaded with it
   // a title weight picked with type.weight was stepped already, in choosePairing (review R21 S8): it is kept
-  const own = pairingOf(spec.style, want.id);
+  const own = pairingOf(spec.style, want.id, knowsAxes(spec));
   const keep = T0 === want && own && own.display.weight !== want.display.weight ? ['display', 'heavy'] : [];
   const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b), keep);
   // every face layout measures with is recorded on the Scene, so a test can prove none was a fallback
@@ -382,7 +382,7 @@ function solveIn(spec: Spec, m0: Measure, use: Use): Solved {
  */
 export function candidate(spec: Spec, m0: Measure, use: Use, k: number): { frame: string | null; failures: Failure[] } {
   const P = choosePalette(spec), want = choosePairing(spec), T0 = drawnWith(spec, want, use);
-  const own = pairingOf(spec.style, want.id);
+  const own = pairingOf(spec.style, want.id, knowsAxes(spec));
   const keep = T0 === want && own && own.display.weight !== want.display.weight ? ['display', 'heavy'] : [];
   const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b), keep);
   const b = build(spec, m0, P, T, k);
