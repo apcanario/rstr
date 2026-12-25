@@ -13,6 +13,7 @@
  * Everything that shapes a graphic box comes from the layout stream in a fixed order (c.rf), the same for every
  * candidate; the emphasised line is a candidate decision read by type only.
  */
+import { drawsNew } from '../../draws';
 import { isCoreFace, PAIRINGS } from '../../../data/pairings';
 import type { Rect } from '../../geom';
 import { bleed, frameFor } from '../frame';
@@ -237,7 +238,7 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     // the split needs two lines and a table to put between them; otherwise it is set as the title at the top
     // the wall, the repeated title and the exposed grid are built round a title: with none, the rows at the top
     if (!hasT && ['wall', 'repeat', 'cells'].includes(name)) { name = 'title-top'; plan.frame = name; }
-    let split = name === 'split' && hasT && brutalLines(tx.title.v).length > 1 && (subOn || pairs > 0);
+    let split = name === 'split' && hasT && brutalLines(tx.title.v, drawsNew(spec, 'layout')).length > 1 && (subOn || pairs > 0);
     const capH = R + ms * 2.1 + R / 2, rh = Math.round(W * (tiny ? 0.052 : 0.066)), bh = Math.round(W * (tiny ? 0.054 : 0.078));
 
     // title up the edge: a strip on the left reading up; the other rows stack in the column beside it
@@ -246,7 +247,7 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
       if (capOn) { B.caption = { x: x0, y: top, w: w0, h: capH }; top += capH + gap; }
       const iw = w0, innerH = bot - top;
       const k = size === 'small' ? 0.75 : size === 'normal' ? 1.05 : 1.45;
-      const ink = REF_FACES.map((f) => blockInk(m, brutalLines(tx.title.v), f, innerH, gap));
+      const ink = REF_FACES.map((f) => blockInk(m, brutalLines(tx.title.v, drawsNew(spec, 'layout')), f, innerH, gap));
       const thick = Math.min(...ink.map((b) => b.ink * k + b.gaps));
       // the rule's own lines at the least stretch, by the thickest bundled face: the strip grows to 0.7 of the width
       // to keep them before any words join (review R8 E1), or 0.55 where the info table needs the column beside it
@@ -287,10 +288,10 @@ function planWith(c: Parameters<LayoutPart['plan']>[0], force: Force): ReturnTyp
     const iw = w0;
     const takeTop = (h: number): Rect => { const r = { x: x0, y: top, w: iw, h }; top += h; return r; };
     const takeBot = (h: number): Rect => { bot -= h; return { x: x0, y: bot, w: iw, h }; };
-    const lines = brutalLines(tx.title.v);
+    const lines = brutalLines(tx.title.v, drawsNew(spec, 'layout'));
     // the least and most height the title can take, by the bundled faces (the band never moves with the type seed)
     const typed = tx.title.v.includes('\n');
-    const minH = (ls: string[], w = iw) => Math.max(...REF_FACES.map((f) => brutalMinHeight(m, breaksFrom(ls, typed), f, w, gap)));
+    const minH = (ls: string[], w = iw) => Math.max(...REF_FACES.map((f) => brutalMinHeight(m, breaksFrom(ls, typed, drawsNew(spec, 'layout')), f, w, gap)));
     const maxH = (ls: string[], w = iw) => Math.min(...REF_FACES.map((f) => brutalHeightAt(m, ls, f, w, gap, KY_MAX)));
     // the rule's own lines at the least stretch, by the tallest bundled face: in every size class a band never takes
     // the room the title needs to keep them (spec 8.3; review R8 E1, S2)

@@ -4,6 +4,7 @@
  * cannot fit the height even at the least stretch, words join onto fewer lines (shared/brutal.ts). The title may read
  * up the edge (plan.titleUp) or be split in two parts (boxes.title2). A panel is drawn as a thick border (boxed).
  */
+import { drawsNew } from '../../draws';
 import { contrast, firstInk, needRatio } from '../../colour';
 import { mix, rng } from '../../rng';
 import type { Spec } from '../../spec';
@@ -17,7 +18,7 @@ import { upper } from '../shared/text';
 import type { PartCtx, TypePart } from '../types';
 import { allJp, joinWords, wordsOf } from '../../japanese';
 import { fitVertical, stretchVertical } from '../../vertical';
-import { holdVertical } from '../shared/vertical';
+import { holdVertical, wholeColumns } from '../shared/vertical';
 import { lv, soloPlan } from '../shared/layers';
 import type { LevelSets } from '../types';
 import { NEO_LEVELS, RAW_LEVELS, neoSet, rawSet, rawTypeOf } from './brutal-dialects';
@@ -100,7 +101,7 @@ export const evenStroke = (frac: number, h: number, sx: number, sy: number): num
  */
 function vertTitle(c: PartCtx, box: Rect, side: 'top' | 'bottom'): TextItem | null {
   const { m, T, P, W } = c;
-  const v = fitVertical(m, { text: c.tx.title.v, font: T.display, maxW: box.w, maxH: box.h, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4, short: true });
+  const v = fitVertical(m, { text: c.tx.title.v, font: T.display, maxW: box.w, maxH: box.h, start: Math.min(box.h, W * 0.5) * c.cap, min: MIN.title, maxCols: 4, short: true, whole: wholeColumns(c.spec) });
   if (!v) return null;
   // never wider than tall (a column stretched wider reads as a row): down 1 to 1.9 times across
   const f = stretchVertical(v, box.w, box.h, 1, KY_MAX);
@@ -139,7 +140,7 @@ export const brutalType: TypePart = {
     const X = plan.boxes.caption ?? plan.boxes.subtitle ?? plan.boxes.info ?? (plan.titleUp ? undefined : plan.boxes.title);
     let r = X ? { ...room, x: X.x, w: X.w } : room;
     if (slot === 'title') {
-      const lines = brutalLines(c.tx.title.v), b = blockInk(tracked(c.m, trackOf(c.spec, HEAVY_TRACK)), lines, c.T.display, r.w, plan.gutter);
+      const lines = brutalLines(c.tx.title.v, drawsNew(c.spec, 'layout')), b = blockInk(tracked(c.m, trackOf(c.spec, HEAVY_TRACK)), lines, c.T.display, r.w, plan.gutter);
       r = { ...r, h: Math.min(r.h, b.ink + b.gaps) };
     } else if (slot === 'info') {
       const n = Math.max(1, c.tx.info.v.slice(0, 3).filter((p) => p.k.trim() || p.v.trim()).length);
@@ -269,7 +270,7 @@ export const brutalType: TypePart = {
       // the title's tracking: every measure of its lines reads it, and each line item carries it at its size of 200
       const tk = trackOf(spec, HEAVY_TRACK), tm = tracked(m, tk), tr200 = tk * 200;
       const up = !!plan.titleUp, hot = plan.emphasis, crop = plan.crop, wall = plan.frame === 'wall';
-      const all = brutalLines(tx.title.v), typed = upper(tx.title.v).includes('\n');
+      const whole = drawsNew(spec, 'layout'), all = brutalLines(tx.title.v, whole), typed = upper(tx.title.v).includes('\n');
       // the line fill (spec 8.3, R26) and, in `repeat`, how the repeats are drawn: one fill other than solid at most
       const LF = lineFillOf(spec);
       // a split line is not set over a photo: the plate a photo puts under one part would carry the other (spec 8.9)
@@ -293,7 +294,7 @@ export const brutalType: TypePart = {
         // up the edge the lines run along the strip's height and stack across its width
         const len = up ? p.box.h : p.box.w, A = up ? p.box.w : p.box.h;
         if (A < MIN.title * 1.2) { if (!force) return null; continue; }
-        const breaks = breaksFrom(p.lines, typed);
+        const breaks = breaksFrom(p.lines, typed, whole);
         // a side crop sets the lines wider than the box by up to its share; a top or bottom crop sets the block taller
         const side = crop && (crop.side === 'left' || crop.side === 'right'), end = crop && !side;
         const lenF = side ? len / (1 - crop!.s) : len, AF = end ? A / (1 - crop!.s) : A;

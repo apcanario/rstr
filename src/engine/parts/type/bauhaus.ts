@@ -6,12 +6,13 @@
  * is not the title may be set a quarter turn, reading upward, in the strip the layout gives it; in `column` the title is.
  * Everything sits on the ground in ink: the layout keeps text off bars, forms and graphics.
  */
+import { drawsNew } from '../../draws';
 import { firstInk } from '../../colour';
 import { mix, rng } from '../../rng';
 import type { Rect, Xf } from '../../geom';
 import { mkRect, mkText } from '../../items';
 import type { FontRef, Item, TextItem } from '../../scene';
-import { fit, inkW, type Fit } from '../../text';
+import { fit, cutsWord, inkW, type Fit } from '../../text';
 import type { Dialect, Slot } from '../../spec';
 import { upper } from '../shared/text';
 import { BH_TRACK, trackControl, trackOf } from '../shared/track';
@@ -88,7 +89,7 @@ function setBauhaus(c: PartCtx, plan0: Plan): Item[] | null {
     const track = neue ? 0 : trackOf(c.spec, BH_TRACK);
     const lh = neue ? 1.05 : 0.95, text = tc(tx.title.v);
     if (bh.titleTurn) {
-      const o = { text, font: F.title, maxW: B.h, maxH: B.w, start: W * cls.k * c.cap, min: BH_MIN.title, lh, maxLines: 2, track };
+      const o = { text, font: F.title, maxW: B.h, maxH: B.w, start: W * cls.k * c.cap, min: BH_MIN.title, lh, maxLines: 2, track, whole: drawsNew(c.spec, 'layout'), pair: drawsNew(c.spec, 'layout') && !!plan.solo };
       // a title that will not fit on its lines at the least size takes more lines where the room has them, so the
       // pairing (the type seed) never sends the solver to another candidate (9.3)
       const f = fit(m, o) ?? (plan.solo ? (force ? fit(m, { ...o, force }) : null) : fit(m, { ...o, maxLines: 4, force }));
@@ -98,11 +99,13 @@ function setBauhaus(c: PartCtx, plan0: Plan): Item[] | null {
     } else {
       // where the subtitle follows the title in its box (Neue `list`), room for it is kept under the title
       const keepSub = bh.flow && bh.turn !== 'subtitle' && tx.subtitle.on && tx.subtitle.v.trim() ? Math.round(bh.text * 3.4) : 0;
-      const o = { text, font: F.title, maxW: B.w, maxH: Math.max(BH_MIN.title * 1.2, B.h - keepSub), start: W * cls.k * (bh.titleGrow ?? 1) * c.cap, min: BH_MIN.title, lh, maxLines: cls.lines, track };
+      const o = { text, font: F.title, maxW: B.w, maxH: Math.max(BH_MIN.title * 1.2, B.h - keepSub), start: W * cls.k * (bh.titleGrow ?? 1) * c.cap, min: BH_MIN.title, lh, maxLines: cls.lines, track, whole: drawsNew(c.spec, 'layout'), pair: drawsNew(c.spec, 'layout') && !!plan.solo };
       // Neue's second headline is set at the lead's own size, or not here (spec 8.13: two sizes; review R33 E2)
       if (bh.fixed?.title) { o.start = bh.fixed.title; o.min = bh.fixed.title; }
       // (not for a second headline set alike, spec 8.6: it is held to the lead's lines, else flagged)
-      const f = fit(m, o) ?? (plan.solo ? (force ? fit(m, { ...o, force }) : null) : fit(m, { ...o, maxLines: cls.lines + 6, force }));
+      let f = fit(m, o) ?? (plan.solo ? (force ? fit(m, { ...o, force }) : null) : fit(m, { ...o, maxLines: cls.lines + 6, force }));
+      // a Japanese word that its lines cut: more lines, where none is cut on them (item 043)
+      if (f && o.whole && !plan.solo && cutsWord(f.lines)) { const g = fit(m, { ...o, maxLines: cls.lines + 6 }); if (g && !cutsWord(g.lines)) f = g; }
       if (!f) return null;
       const y0 = bh.titleAlign === 'bottom' ? B.y + B.h - f.height + f.asc : B.y + f.asc;
       const it = mkText(m, { slot: 'title', part: 'title', font: F.title, size: f.size, tracking: f.tracking, runs: runsOf(f, B.x, y0, lh), fill: ink, ink: [ink], min: BH_MIN.title });
@@ -136,7 +139,7 @@ function setRest(c: PartCtx, plan: Plan, bh: BhPlan, F: Faces, o: RestOpts): Set
   const R = bh.rest, items: Item[] = [];
   const gap = Math.round(S * 0.9);
   const line = (slot: Slot, part: string, font: FontRef, size: number, v: string, maxW: number, lines: number, track = 0, lh = 1.18): Fit | null =>
-    fit(m, { text: v, font, maxW, maxH: Infinity, start: size, min: size, lh, maxLines: lines, track, step: 1, force });
+    fit(m, { text: v, font, maxW, maxH: Infinity, start: size, min: size, lh, maxLines: lines, track, step: 1, force, pair: slot === 'subtitle' && drawsNew(c.spec, 'layout') });
   // the turned item, in its strip, reading upward
   if (bh.turn && bh.turnBox && !bh.axis) {
     const B = bh.turnBox, slot = bh.turn, v = rc(slot === 'subtitle' ? tx.subtitle.v : tx.caption.v);

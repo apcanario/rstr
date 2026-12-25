@@ -278,6 +278,9 @@ const STUB_TEXT: FontRef = { family: 'Instrument Serif', weight: 400 };
 /** The words a module sets: a title in the case it is drawn, a statement as typed; a data layer's pairs. */
 export const titleText = (s: string, kase: unknown) => (kase === 'typed' ? s : kase === 'lower' ? s.toLocaleLowerCase('en') : s.toLocaleUpperCase('en'));
 
+/** The words of a spine, one to a line: in a new design a phrase of Japanese and not each letter (item 042). */
+export const spineWords = (s: string, whole: boolean): string[] => (whole && hasJp(s) ? wholeOf(s) : wordsOf(s)).map(bare);
+
 /** Lines of words at a size in a width, and whether every word fits on a line. */
 function lines(s: string, f: FontRef, px: number, w: number): { n: number; ok: boolean } {
   const ls = wrap(stubMeasure, s, f, px, 0, w);
@@ -290,12 +293,12 @@ function lines(s: string, f: FontRef, px: number, w: number): { n: number; ok: b
  * values at FIGURE_SIZE's least side by side. On the stub measure: the same words give the same need whatever the
  * pairing.
  */
-export function fits(mod: Mod, L: TextLayer | undefined, I: Rect, k: number, o: { spine?: boolean; kase?: unknown } = {}): boolean {
+export function fits(mod: Mod, L: TextLayer | undefined, I: Rect, k: number, o: { spine?: boolean; kase?: unknown; whole?: boolean } = {}): boolean {
   if (!L || I.w <= 0 || I.h <= 0) return false;
   if (mod.kind === 'title') {
     const px = (mod.lead ? TITLE_NEED : TITLE2_NEED) * k, s = titleText(stringOf(L), o.kase);
     if (o.spine) {
-      const ws = wordsOf(s).map(bare);
+      const ws = spineWords(s, !!o.whole);
       return ws.every((w) => inkW(stubMeasure(w, STUB_DISPLAY, px)) <= I.w) && ws.length * px * 0.95 <= I.h;
     }
     const l = lines(s, STUB_DISPLAY, px, I.w);
@@ -328,7 +331,7 @@ export const SPINE_FILL = 0.25;
 /** The share of a tile (`all`, in its padding) that a title set in room `I` fills, set as the type part sets it, on the stub measure (9.3: never a face). */
 export function titleFill(L: TextLayer | undefined, I: Rect, all: Rect, k: number, o: { spine?: boolean; kase?: unknown; lead: number }): number {
   if (!L || I.w <= 0 || I.h <= 0) return 0;
-  const s = titleText(stringOf(L), o.kase).trim(), words = o.spine ? wordsOf(s).map(bare) : null;
+  const s = titleText(stringOf(L), o.kase).trim(), words = o.spine ? spineWords(s, true) : null;
   for (let px = Math.min(I.h / 0.7, I.w * 1.2); px >= TILE_MIN * k; px *= 0.94) {
     const ls = words ?? wrap(stubMeasure, s, STUB_DISPLAY, px, 0, I.w), mt = ls.map((l) => stubMeasure(l, STUB_DISPLAY, px)), w = Math.max(0, ...mt.map(inkW));
     if (!mt.length || (!words && ls.length > 4)) continue;
@@ -409,7 +412,7 @@ function makePlan(spec: Spec, W: number, H: number, k: number): TilePlan | null 
       const r = rng(mix(mix(spec.seeds.layout, 0x7300 + Math.max(-1, k) * 131), a * 17 + TILE_LAYOUTS.indexOf(L)));
       const t = tile(L, n, R, r, L === 'columns' && a >= ATTEMPTS / 3, now);
       if (!t || !validTiling(t, n, R)) continue;
-      const got = assign(t, mods, (c) => innerOf(cellRect(c, G, R), pad, story), (m, I) => fits(m, layer(m), I, kk, { spine: L === 'spine' && !!m.lead, kase }), r);
+      const got = assign(t, mods, (c) => innerOf(cellRect(c, G, R), pad, story), (m, I) => fits(m, layer(m), I, kk, { spine: L === 'spine' && !!m.lead, kase, whole: now }), r);
       const w = got.misses.reduce((s, m) => s + missWeight(m), 0);
       const at = now ? got.at.findIndex((m) => m.lead && m.kind === 'title') : -1;
       const fill = at < 0 ? 1 : titleFill(layer(got.at[at]), innerOf(cellRect(t.cells[at], G, R), pad, story), innerOf(cellRect(t.cells[at], G, R), pad, false), kk, { spine: L === 'spine', kase, lead });
@@ -505,7 +508,7 @@ export function paletteOfForm(P: Form): Palette | undefined {
 
 export { fieldsOfForm, textOn, servesTiles } from '../../../data/palettes/fields';
 import { fieldsOfForm, textOn } from '../../../data/palettes/fields';
-import { bare, wordsOf } from '../../japanese';
+import { bare, hasJp, wholeOf, wordsOf } from '../../japanese';
 
 const fieldMemo = new Map<string, number[]>();
 /**
