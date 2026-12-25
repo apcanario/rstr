@@ -27,55 +27,49 @@ async function rows<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRe
   });
 }
 
-/** The name of this tab, the same after a new start. A tab that was made as a copy of an open one has a copy of its name too, and gets a new one: the lock tells. */
-async function claim(): Promise<string> {
-  let was: string | null = null;
-  try { was = sessionStorage.getItem(NAMED); } catch { /* blocked: a new one */ }
-  const take = (id: string) => Promise.race([
-    new Promise<boolean>((ok) => {
-      if (!navigator.locks) return ok(false);
-      navigator.locks.request(`rstr-tab ${id}`, { ifAvailable: true }, (lock) => { ok(!!lock); return lock ? new Promise(() => undefined) : undefined; }).catch(() => ok(false));
-    }),
+/** Whether no open tab has this name. False where the browser does not answer; true where it has no locks. */
+function free(tab: string): Promise<boolean> {
+  if (!navigator.locks) return Promise.resolve(true);
+  return Promise.race([
+    navigator.locks.request(`rstr-tab ${tab}`, { ifAvailable: true }, (lock) => !!lock).catch(() => false),
     new Promise<boolean>((ok) => { setTimeout(() => ok(false), 1000); }),
   ]);
-  if (was && await take(was)) {
-    // a copy of a tab that is put away finds the name free: nothing tells the two apart, so what the name stands for stays in a row
-    // of its own too. A reload is the same tab for sure
-    const how = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
-    if (how !== 'reload') await leave(was).catch(() => undefined);
-    return was;
-  }
+}
+let name = '', last: string | null = null, need: string[] | null = null;
+/**
+ * A new name at each start, so no two tabs ever have one row: a copy of a tab has a copy of its storage, and nothing tells it from
+ * the tab itself. The row of the start before stays, for it can be the row of the tab that this one is a copy of, and goes `KEEP` after
+ * it was written. A reload alone is the same tab: that takes the row of the start before with it (`write`).
+ */
+function begin(): void {
   // not from the numbers that make a design: a name moves no seed
-  const id = crypto.randomUUID?.() ?? `${performance.timeOrigin}-${performance.now()}`;
-  void take(id);
-  try { sessionStorage.setItem(NAMED, id); } catch { /* blocked: a new one at each start */ }
-  return id;
+  name = crypto.randomUUID?.() ?? `${performance.timeOrigin}-${performance.now()}`;
+  navigator.locks?.request(`rstr-tab ${name}`, { mode: 'shared' }, () => new Promise(() => undefined)).catch(() => undefined);
+  try {
+    const was = sessionStorage.getItem(NAMED);
+    sessionStorage.setItem(NAMED, name);
+    if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') last = was;
+  } catch { /* blocked: the rows go with their time */ }
 }
-/** A second row for a tab's pictures, joined with the one it left before. */
-async function leave(tab: string): Promise<void> {
-  const own = await rows<Row | undefined>('readonly', (s) => s.get(tab)), left = `${tab} left`;
-  if (!own?.ids.length) return;
-  const was = await rows<Row | undefined>('readonly', (s) => s.get(left));
-  const row: Row = { name: left, at: Date.now(), ids: [...new Set([...(was?.ids ?? []), ...own.ids])] };
-  await rows('readwrite', (s) => s.put(row));
-}
-let name = '', need: string[] | null = null, claimed: Promise<void> | null = null;
-function write(): void {
-  if (!name || !need) return;
+async function write(): Promise<void> {
+  if (!need) return;
   const row: Row = { name, at: Date.now(), ids: need };
-  const put = () => rows<unknown>('readwrite', (s) => (row.ids.length ? s.put(row) : s.delete(name)));
+  const put = () => rows('readwrite', (s) => (row.ids.length ? s.put(row) : s.delete(name)));
   // once more on a new connection: the browser can close one
-  put().catch(() => { db = null; return row.ids === need ? put() : undefined; }).catch(() => undefined);
+  await put().catch(() => { void db?.then((d) => d.close(), () => undefined); db = null; return row.ids === need ? put() : undefined; });
+  // what this tab needs is written: now the row of the start before can go
+  const old = last;
+  last = null;
+  if (old && await free(old)) await rows('readwrite', (s) => s.delete(old));
 }
 /** This tab needs these pictures now: those of its design and of its steps. */
 export function sayNeeds(ids: Iterable<string>): void {
-  const next = [...new Set(ids)];
+  const next = [...new Set(ids)], say = () => { write().catch(() => undefined); };
   // a design without a picture is most of them: then nothing is written at each change
   if (need && next.join() === need.join()) return;
-  if (!need) document.addEventListener('visibilitychange', () => { if (document.hidden) write(); });
+  if (!need) { begin(); document.addEventListener('visibilitychange', () => { if (document.hidden) say(); }); }
   need = next;
-  claimed ??= claim().then((id) => { name = id; write(); });
-  write();
+  say();
 }
 /** Once on each phone: `stored`, every picture that is there, is kept for the tabs of before. At the start, so that a new one is not among them. */
 export async function before(stored: () => Promise<string[]>): Promise<void> {
@@ -85,14 +79,24 @@ export async function before(stored: () => Promise<string[]>): Promise<void> {
 }
 /** The pictures that a tab needs, open or not. */
 export async function needed(stored: () => Promise<string[]>): Promise<Set<string>> {
-  const now = Date.now(), out = new Set<string>();
   await before(stored);
-  for (const row of await rows<Row[]>('readonly', (s) => s.getAll())) {
-    // written while the clock was ahead: its time begins now
-    if (row.at > now) await rows('readwrite', (s) => s.put({ ...row, at: now }));
-    if (now - row.at < KEEP) for (const id of row.ids) out.add(id);
-    // the row of before stays, empty, so that it is written once only
-    else await rows<unknown>('readwrite', (s) => (row.name === BEFORE ? s.put({ ...row, at: now, ids: [] }) : s.delete(row.name)));
-  }
-  return out;
+  const out = new Set<string>(), d = await (db ??= open());
+  // read and tidied in one transaction, so that no row that a tab writes meanwhile is lost
+  return new Promise((ok, no) => {
+    const t = d.transaction(STORE, 'readwrite'), q = t.objectStore(STORE).openCursor(), now = Date.now();
+    q.onsuccess = () => {
+      const c = q.result;
+      if (!c) return;
+      const row = c.value as Row;
+      // written while the clock was ahead: its time begins now
+      if (row.at > now) c.update({ ...row, at: now });
+      if (now - row.at < KEEP) for (const id of row.ids) out.add(id);
+      // the row of before stays, empty, so that it is written once only
+      else if (row.name === BEFORE) c.update({ ...row, at: now, ids: [] });
+      else c.delete();
+      c.continue();
+    };
+    t.oncomplete = () => ok(out);
+    t.onerror = t.onabort = () => no(t.error);
+  });
 }

@@ -450,7 +450,7 @@ with served() as url, browser() as b:
             print(f'copier check, the test of the test: a paper wash at 0.85 fails {nwash} of 3; {time.time() - t1:.0f} s')
         # the fallback: text far too long for any candidate still draws a legal design
         long = ' '.join(['Antidisestablishmentarianism'] * 14)
-        nfb = 0
+        nfb = nlong = 0
         for style in STYLES:
             for fmt in FORMATS:
                 if not mine(f'fallback {style} {fmt}'):
@@ -458,11 +458,12 @@ with served() as url, browser() as b:
                 for i in range(few(6, 2)):
                     spec = pg.evaluate('([s, f, i, L]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.seeds = {layout: 100 + i, colour: 200 + i, graphic: 300 + i, type: 400 + i}; const by = (lv) => x.text.find((l) => l.level === lv); by("headline").v = L; by("subhead").v = L; by("caption").v = L; by("data").v = [{k: L, v: L}, {k: "When", v: L}, {k: "X", v: "Y"}]; return x; }', [style, fmt, i, long])
                     r = pg.evaluate('(s) => window.__rstr.solve(s)', spec)
+                    nlong += 1
                     nfb += r['layout'] == 'fallback'
                     f = pg.evaluate('(s) => window.__rstr.check(s)', spec)
                     if f:
                         fail(f'fallback {style} {fmt}: ' + '; '.join(f'rule {x["rule"]} {x["part"]}: {x["msg"]}' for x in f[:4]), spec)
-        print(f'fallback: {len(STYLES) * len(FORMATS) * few(6, 2)} over-long designs, {nfb} fell back, all checked')
+        print(f'fallback: {nlong} of {len(STYLES) * len(FORMATS) * few(6, 2)} over-long designs, {nfb} fell back, all checked')
         # 9.3: independence of the four streams, in light and dark; switching the mode moves no box either
         for style in STYLES:
             if not mine(f'9.3 {style}'):

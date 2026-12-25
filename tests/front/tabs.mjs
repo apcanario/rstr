@@ -61,6 +61,8 @@ const rows = (p, f = 'l => l') => p.evaluate(f => new Promise(ok => { const r = 
 const needs = async p => (await rows(p)).filter(x => x.name !== 'before').length;
 // the clean-up works on after its timer: asked again each half second of the page, until they are gone or a minute is over
 const cleared = async p => { let n; for (let i = 0; i < 120 && (!n || n.some(x => x)); i++) { await later(p, 500); n = [await photos(p), await logos(p), await needs(p)]; } return n; };
+// no photo in the design and in no step, as after many changes
+const dropAll = async p => { await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('rstr.app.v1')); localStorage.setItem('rstr.app.v1', JSON.stringify({ ...x, back: [], spec: { ...x.spec, photo: null } })); sessionStorage.removeItem('rstr.tab.v1'); }); await again(p); await shuffle(p); await saves(p); };
 const alone = () => [
   // the row of before is there and empty, or it would keep them
   two(async (one, other) => { await rows(one, "l => [...l, { name: 'before', at: Date.now(), ids: [] }]"); await takePhoto(one);
@@ -83,17 +85,26 @@ const alone = () => [
   two(async (one, other) => { await other.close(); await rows(one, "l => [...l, { name: 'before', at: Date.now(), ids: [] }]"); await takePhoto(one); await until(one, () => !!sessionStorage.getItem('rstr.tab.name')); await later(one, 300); await one.goto(`${s.url}sw.js`);
     const [copy] = await Promise.all([one.context().waitForEvent('page'), one.evaluate(u => { window.open(u); }, s.url)]); await ready(copy); await until(copy, () => !!window.__rstr.app.state().spec.photo); await later(copy, 1200);
     await copy.evaluate(() => { const x = JSON.parse(localStorage.getItem('rstr.app.v1')); localStorage.setItem('rstr.app.v1', JSON.stringify({ ...x, back: [], spec: { ...x.spec, photo: null } })); sessionStorage.removeItem('rstr.tab.v1'); }); await again(copy); await shuffle(copy); await saves(copy); await later(copy, 4200); is('the photo of a tab that was put away, after its copy dropped it', await photos(copy), 1); }),
+  // the copy takes a photo of its own and is put away too; the first tab comes back, reloads and drops all: the photo of the copy stays
+  two(async (one, other) => { await other.close(); await rows(one, "l => [...l, { name: 'before', at: Date.now(), ids: [] }]"); await takePhoto(one); await later(one, 300); await one.goto(`${s.url}sw.js`);
+    const [copy] = await Promise.all([one.context().waitForEvent('page'), one.evaluate(u => { window.open(u); }, s.url)]); await ready(copy); await until(copy, () => !!window.__rstr.app.state().spec.photo); const was = await copy.evaluate(() => window.__rstr.app.state().spec.photo.id);
+    await copy.setInputFiles('[data-testid=photo-input]', FILES.wide).catch(() => 0); if (await copy.evaluate(k => window.__rstr.app.state().spec.photo.id === k, was)) { await copy.tap(D('tab', 'photo')); await copy.setInputFiles('[data-testid=photo-input]', FILES.wide); } await until(copy, k => window.__rstr.app.state().spec.photo?.id !== k, was); const its = await copy.evaluate(() => window.__rstr.app.state().spec.photo.id); await saves(copy); await later(copy, 300); await copy.goto('about:blank');
+    await back(one); await again(one); await dropAll(one); await later(one, 4200); is('the photo of a copy that is put away too', await one.evaluate(k => window.__rstr.photo.stored().then(l => l.includes(k)), its), true); }),
+  // one tab, as most are: a photo that is taken, and dropped after a reload, leaves the phone
+  two(async (one, other) => { await other.close(); await takePhoto(one); await later(one, 300); await again(one); await dropAll(one); is('one tab takes a photo, reloads, drops it: gone', await cleared(one), [0, 0, 0]); }),
 ];
 /** Where each fault is planted, and the words of the line that must find it. */
 const swap = (from, to) => t => t.replace(from, to), PLANTS = [
   ['the clean-up does not ask what the other tabs need', { 'src/app/App.tsx': swap('prune(new Set([...photos, ...others]))', 'prune(photos)') }, 'was put away'],
   ['the clean-up of the logos does not ask', { 'src/app/App.tsx': swap('pruneLogos(new Set([...logos, ...others]))', 'pruneLogos(logos)') }, 'was put away'],
-  ['a tab does not say what it needs', { 'src/app/needs.ts': swap('if (!name || !need) return;', 'return;') }, 'was put away'],
+  ['a tab does not say what it needs', { 'src/app/needs.ts': swap('if (!need) return;', 'return;') }, 'was put away'],
   ['what a closed tab needed stays for ever', { 'src/app/needs.ts': swap('now - row.at < KEEP', 'true') }, '91 days'],
-  ['a copy of a tab has the same name', { 'src/app/needs.ts': swap('if (was && await take(was)) return was;', 'if (was) return was;') }, 'a copy of a tab'],
+['a copy of a tab has the same name', { 'src/app/needs.ts': t => t.replace('name = crypto.randomUUID', "name = sessionStorage.getItem(NAMED) ?? crypto.randomUUID") }, 'a copy of a tab has'],
   ['the photos from before the names are not kept', { 'src/app/needs.ts': swap('ids: await stored()', 'ids: []') }, 'from before the names'],
   ['only what this tab does not name is kept from before', { 'src/app/App.tsx': swap('[...await storedIds(), ...await storedLogos()]', '[...await storedIds()].filter((x) => !JSON.stringify(localStorage).includes(x))') }, 'the other tab had too'],
-  ['a copy takes the row of a tab that is put away', { 'src/app/needs.ts': swap("if (how !== 'reload')", 'if (false)') }, 'after its copy dropped it'],
+  ['a copy takes the row of a tab that is put away', { 'src/app/needs.ts': swap("=== 'reload') last", "!== 'x') last") }, 'after its copy dropped it'],
+  ['a reload leaves the row of the start before', { 'src/app/needs.ts': swap('if (old &&', 'if (false &&') }, 'reloads, drops it'],
+  ['a tab that reloads takes the row of its copy', { 'src/app/needs.ts': t => t.replace('name = crypto.randomUUID', "name = sessionStorage.getItem(NAMED) ?? crypto.randomUUID") }, 'the photo of a copy'],
 ];
 if (planting && !process.argv[3]) { // each in a process of its own, some at a time
   let bad = 0; await pool(PLANTS.map((_, i) => i), Math.max(2, availableParallelism() - 1), i => new Promise(ok => execFile(process.execPath, [fileURLToPath(import.meta.url), 'plant', String(i)], (e, out, err) => { if (e) bad++; console.log((out + (e ? err : '')).trim()); ok(); })));

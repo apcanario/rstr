@@ -1731,6 +1731,9 @@ def run_preview(b, url, fail, shots=None):
                 fail(f'{at}: page errors ' + '; '.join(errors[:3]))
             pg.close()
             continue
+        # on the last look, whichever this copy had before
+        pg.evaluate('(s) => window.__rstr.app.load(s)', {**base, **looks[3][1], 'pick': {**base['pick'], 'palette': None, 'pairing': None, 'motif': None, 'layout': None, 'dialect': None}})
+        idle(pg)
         # swipes, not zoomed: left is Shuffle with the locks as set, right is Back
         for f in ['colour', 'type']:
             if pg.get_attribute(f'[data-lock="{f}"]', 'aria-pressed') != 'true':

@@ -14,3 +14,27 @@
 Proof: `node tests/front/tabs.mjs` (27 lines before, 32 now), `node tests/front/tabs.mjs plant` (six faults, all found). The first form of one case did not find its fault: the row of "before" kept the photo for it.
 
 ## 2. The check of a pull request (item 153)
+The same tests, on the same kind of machine; nothing is left out and no count is smaller.
+
+| step | GitHub, 25 Dec, run 51707401862 (s) | this container, now (s) | what changed |
+|---|---|---|---|
+| app | 349 | 112 | four copies of the part, each section once |
+| export | 121 | 72 | the same |
+| e3 | 106 | 50 | the same; its 70 finish cases one by one |
+| strips | 103 | 57 | the same |
+| e2 | 92 | 49 | the same |
+| logo | 66 | 37 | the same |
+| tiles | 57 | 37 | the same |
+| e1 | 40 | 26 | the same |
+| the longest of the three unit shards | 321 (of 321, 104, 86) | 149 (of 149, 108, 82), before the last cut | the shards are cut by time, not by the number of files |
+| the font bundle, on each machine | 50 to 89 | 21 | eight packages at a time |
+
+(logo and tiles on GitHub: item 153, another run. The two columns are two machines: the numbers of GitHub itself are below.)
+
+- **One part on all cores** (`mine`, `copies`, `judge` in `tools/common.py`). A part starts up to four copies of itself. Each walks the same way and does the sections that it claims first. A copy that fails or dies, a name asked for twice, copies that do not walk the same way, a section that nobody did, a floor that all together miss: red. The judge has to find each of these on made-up runs before every run. Pages that a section begins on are new ones, or are put back.
+- **Not cut:** `e4`, `bench` and `fonts` measure times or the memory; `e5` picks its cases by a running count; `moods` is one long section. The run of all parts at one time goes on one page, as before.
+- **The shards** (`vitest.config.ts`). The proof of the page fills four cores, so it has a machine for itself.
+- **The same lines before and now**, from the logs of GitHub and from here: `e2` 76 of 79, `export` 17 of 19, `strips` 15 of 17; the others are sums that each copy prints for itself, and they add up (854 ends, 40 knock-outs, 14 files, 7 strips). In `app` the numbers hang on a random design.
+- **The same planted faults**, in the tools of `main` and in these: Print with no density (`export`: 1 red line and 1), a strip one row off (`strips`: 4 and 4), VHS over the text (`e3`: 19 and 19), a button of 40 px (`app`: 644 and 620, in the same places; the design is random and has more or fewer pages).
+- **A hole that the reader found, older than this row:** run alone, `export` and `strips` had no test photo, so their photo cases drew pages without one. They have it now, and are green.
+

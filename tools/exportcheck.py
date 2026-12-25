@@ -52,14 +52,18 @@ def spec(pg, style, fmt, fin='clean', marks='off', i=0, photo=None):
 
 
 def renderers():
-    """The headless Chrome processes that draw: renderers and the GPU process (pid, kind)."""
+    """The Chrome processes of this run that draw: renderers and the GPU process (pid, kind). Its own only: other copies of the part
+    (common.copies) have theirs."""
     out = []
-    for p in psutil.process_iter(['pid', 'cmdline']):
-        cl = ' '.join(p.info['cmdline'] or [])
+    for p in psutil.Process().children(recursive=True):
+        try:
+            cl = ' '.join(p.cmdline())
+        except psutil.Error:   # it ended meanwhile
+            continue
         if ('chrom' in cl or 'headless_shell' in cl) and '--type=renderer' in cl:
-            out.append((p.info['pid'], 'renderer'))
+            out.append((p.pid, 'renderer'))
         elif ('chrom' in cl or 'headless_shell' in cl) and '--type=gpu-process' in cl:
-            out.append((p.info['pid'], 'gpu'))
+            out.append((p.pid, 'gpu'))
     return out
 
 
