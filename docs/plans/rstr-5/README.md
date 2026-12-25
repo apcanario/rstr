@@ -40,3 +40,22 @@ The same tests, on the same kind of machine; nothing is left out and no count is
 - **The same planted faults**, in the tools of `main` and in these: Print with no density (`export`: 1 red line and 1), a strip one row off (`strips`: 4 and 4), VHS over the text (`e3`: 19 and 19), a button of 40 px (`app`: 644 and 620, in the same places; the design is random and has more or fewer pages).
 - **A hole that the reader found, older than this row:** run alone, `export` and `strips` had no test photo, so their photo cases drew pages without one. They have it now, and are green.
 
+### On GitHub: the check of pull request 28 (run of 9b9f0e2, 25 Dec 2026, 04:24 UTC), every test, six machines
+**7 min 1 s from start to end.** Pull request 24, the last one that ran every test, took 9 min 36 s, also on six.
+
+| step | before (s) | now (s) | | step | before | now |
+|---|---|---|---|---|---|---|
+| app | 349 | 151 | | logo | 66 | 42 |
+| export | 121 | 86 | | tiles | 57 | 35 |
+| e3 | 106 | 53 | | e1 | 40 | 28 |
+| strips | 103 | 61 | | the font bundle | 50 to 89 | 18 to 25 |
+| e2 | 92 | 54 | | unit shards | 321, 104, 86 | 188, 162, 109 |
+
+The machine with the page proof was the last, at 6 min 41 s: the plan still counts the old seconds and gave it `e4`, `e5` and `japanese` too.
+
+### What is left for 5 minutes: lines in guarded files, not applied here
+1. `.agent/gate.toml`, `[split.seconds]`, as the check printed them. Tried in a copy: the tool then plans eight machines, and the page proof is alone on one. By the times of this run the check ends after about 4 min 47 s. Not tried on GitHub.
+   `app = 151, e2 = 54, e1 = 28, bench = 46, track = 13, export = 86, e3 = 53, moods = 48, typecheck = 1, unit = 532, strips = 61, fonts = 36, library = 16, logo = 42, tiles = 35, bauhaus = 15, e4 = 61, e5 = 50, japanese = 20`
+2. `.agent/gate.toml`, `[unit.map]`: a change of one of these files alone does not start its own test today.
+   `"tests/front/tabs.mjs" = ["tests/tabs.test.ts"]`, `"tests/front/strips.mjs" = ["tests/strips.test.ts"]`, `"tests/front/ahead.mjs" = ["tests/ahead.test.ts"]`
+3. `.github/workflows/pages.yml`: in the deploy run 51707401862 the 343 s of "Chromium" on one machine were system fonts that `apt` fetched from a slow mirror for `--with-deps`. The line without it: `- run: python3 -m playwright install chromium`. Not tried: whether each library that the browser needs is on the runner, and whether a picture changes without those fonts.
