@@ -1001,6 +1001,10 @@ Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, s
 
 ## Done
 
+### 151-the-unit-tests-in-one-piece-from-9-minutes-to-un · The unit tests in one piece: from 9 minutes to under 5 (from RSTR-3) (S · closed 2026-12-24)
+
+The Pages run of 7d2cdec was red: `tests/ahead.test.ts` had a limit of 25 s of real time and the file took 27.4 s. The step took 540 s, on one machine. What was done: docs/CHANGELOG.md, RSTR-4, second.
+
 ### 150-export-save-waits-for-ever-after-a-quick-change · Export: Save waits for ever after a quick change of the size (from RSTR-3) (S · closed 2026-12-24)
 
 RSTR-3 brought it in; it was on `main` from cace7ea. Open Export, choose another size at once, Save: the list of files in `src/ahead.ts` threw and Save had no end. Repaired with `tests/aheadlogic.test.ts` and a case in `tests/front/ahead.mjs`.

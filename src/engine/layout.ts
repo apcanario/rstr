@@ -322,7 +322,8 @@ function solveIn(spec: Spec, m0: Measure, use: Use): Solved {
   const T = stepLight(T0, spec.finish, (family, italic = false) => [...new Set(facesOf(T0).filter((f) => f.family === family && !!f.italic === italic).map((f) => f.weight))].sort((a, b) => a - b), keep);
   // every face layout measures with is recorded on the Scene, so a test can prove none was a fallback
   const measured = new Map<string, FontRef>();
-  const m: Measure = (s, f, px, tr) => { measured.set(faceKey(f), f); return m0(s, f, px, tr); };
+  const met = new Set<FontRef>();
+  const m: Measure = (s, f, px, tr) => { if (!met.has(f)) { met.add(f); measured.set(faceKey(f), f); } return m0(s, f, px, tr); };
   let last: Failure[] = [];
   // the marks layer (spec 7.2) goes on the Scene that passed, after text and graphics, in free space only;
   // its micro labels are measured like any text, so their face is recorded with the rest

@@ -293,8 +293,11 @@ const SHARE_N = 24;
  */
 export function photoShare(items: Item[], at: number, W: number, H: number): number {
   const g = items[at] as GraphicItem, b = g.box;
+  const on = bounds(rectQuad(b).map((p) => (g.frame ? apply(g.frame, p) : p)));
   const over = items.slice(at + 1).filter((it) => !(it.kind === 'graphic' && it.pass))
-    .map((it) => ({ q: it.quad, b: bounds(it.quad), open: it.kind === 'graphic' && !it.plate }));
+    .map((it) => ({ q: it.quad, b: bounds(it.quad), open: it.kind === 'graphic' && !it.plate }))
+    // what lies more than a pixel off the photo covers no point of it
+    .filter((o) => o.b.x < on.x + on.w + 1 && o.b.x + o.b.w > on.x - 1 && o.b.y < on.y + on.h + 1 && o.b.y + o.b.h > on.y - 1);
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rad = Math.min(b.w, b.h) / 2;
   let n = 0, shown = 0;
   for (let i = 0; i < SHARE_N; i++) for (let j = 0; j < SHARE_N; j++) {

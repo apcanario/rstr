@@ -51,13 +51,16 @@ export class Raster {
     const edges: [number, number, number, number][] = [];
     for (const p of this.paths) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (a[1] !== b[1]) edges.push([a[0], a[1], b[0], b[1]]); }
     if (!edges.length) return;
-    let y0 = Infinity, y1 = -Infinity;
-    for (const e of edges) { y0 = Math.min(y0, e[1], e[3]); y1 = Math.max(y1, e[1], e[3]); }
-    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(this.h, Math.ceil(y1) + 1); y++) {
-      const sy = y + 0.5, xs: [number, number][] = [];
-      for (const [ax, ay, bx, by] of edges) {
-        if ((ay <= sy && by > sy) || (by <= sy && ay > sy)) xs.push([ax + ((sy - ay) * (bx - ax)) / (by - ay), by > ay ? 1 : -1]);
-      }
+    // each edge gives its crossing to the rows that it reaches, and to no other
+    const rows = new Map<number, [number, number][]>();
+    for (const [ax, ay, bx, by] of edges) for (let y = Math.max(0, Math.floor(Math.min(ay, by))), end = Math.min(this.h, Math.ceil(Math.max(ay, by)) + 1); y < end; y++) {
+      const sy = y + 0.5;
+      if (!((ay <= sy && by > sy) || (by <= sy && ay > sy))) continue;
+      const x: [number, number] = [ax + ((sy - ay) * (bx - ax)) / (by - ay), by > ay ? 1 : -1], row = rows.get(y);
+      if (row) row.push(x); else rows.set(y, [x]);
+    }
+    for (const y of [...rows.keys()].sort((p, q) => p - q)) {
+      const xs = rows.get(y)!;
       xs.sort((p, q) => p[0] - q[0]);
       let wind = 0;
       for (let k = 0; k < xs.length - 1; k++) {
