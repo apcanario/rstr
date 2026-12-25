@@ -17,6 +17,8 @@ import { frameFor } from '../frame';
 import { basePlan, SIZE_CLASSES, TRANSFORMS, type LayoutPart, type SizeClass, type Transform } from '../types';
 import { layoutPicker, sizeControl, transformControl, type Ranged } from '../../controls';
 import { turnPick } from '../../energy';
+import { drawsNew } from '../../draws';
+import { jpTitle } from '../shared/vertical';
 
 export const VAPOR_LAYOUTS = ['title-sky', 'title-floor', 'title-window', 'title-band', 'windows', 'tunnel', 'sun-huge', 'orb'];
 /** The layouts with a horizon: the sky gradient above it, the floor below. */
@@ -51,6 +53,8 @@ export const vaporLayout: LayoutPart = {
     const horizonL = HORIZON.includes(name);
     let transform: Transform = horizonL ? 'none' : turnPick(['none', 'none', 'none', 'none', 'tilt', 'quarter'], ut, spec);
     if (!horizonL && TRANSFORMS.includes(prm['layout.transform'] as Transform)) transform = prm['layout.transform'] as Transform;
+    // an all-Japanese title of a new design does not lie on its side (item 043), but where the turn is picked by hand
+    else if (transform === 'quarter' && drawsNew(spec, 'layout') && jpTitle(spec)) transform = 'none';
     let size: SizeClass = (['small', 'normal', 'normal', 'normal', 'oversize', 'oversize'] as SizeClass[])[Math.floor(us * 6)];
     if (SIZE_CLASSES.includes(prm['layout.size'] as SizeClass)) size = prm['layout.size'] as SizeClass;
     const sideU = c.cand([0, 1]);

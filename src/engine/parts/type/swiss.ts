@@ -285,7 +285,9 @@ export function setSwiss(c: PartCtx, plan: Plan, o: SwissOpts): Item[] | null {
       const fo = { text: tx.title.v, font: T.display, maxW: tw, maxH, start: W * 0.15 * c.cap * kT, min: MIN.title, lh: 0.94, maxLines: cls.lines + (only ? 2 : 0), track: o.track, force, whole, pair };
       const fonts = o.titleFonts && new Set(o.titleFonts.map((f) => `${f.family}|${f.weight}`)).size > 1 && !vert ? o.titleFonts : null;
       // an all-Japanese title set vertically (spec 8.11): columns, flush left on the axis like the lines they replace
-      const v = vert && maxH > 0 ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: tw, maxH, start: fo.start, min: MIN.title, maxCols: fo.maxLines + 1, short: true, whole: wholeColumns(spec) }) : null;
+      const down = vert && maxH > 0 ? fitVertical(m, { text: tx.title.v, font: T.display, maxW: tw, maxH, start: fo.start, min: MIN.title, maxCols: fo.maxLines + 1, short: true, whole: wholeColumns(spec) }) : null;
+      // a new design: columns that hold a long word whole only when very small give way to the title across (item 043)
+      const v = down && wholeColumns(spec) && (fit(m, { ...fo, force: false })?.size ?? 0) > down.size * 1.4 ? null : down;
       const alt = fonts && maxH > 0 ? fitAlt(m, fo, fonts) : null;
       // a late candidate and the fallback set a title that has no room for its columns across, as any title (ACROSS_FROM)
       const t = alt || v || (vert && holdVertical(c)) ? null : maxH > 0 ? fit(m, fo) : null;
