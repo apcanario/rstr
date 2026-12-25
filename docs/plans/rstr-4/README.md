@@ -55,6 +55,7 @@ No new word on the screen and no new look: 96 states are the same as on `main`, 
 - `npm run front`: the record is of `7d2cdec`, with four new cases; `known.json` has three rules (`tools/rules.py` wrote them).
 - `node tests/front/own.mjs`: three new cases; plants: three new. `node tests/front/tabs.mjs`: five new cases; the case of the photo that only tab 2 uses is shorter, because tab 1 no longer takes that design.
 - `tests/letgo.test.ts`, `tests/aheadlogic.test.ts`.
+- All 78 planted faults of the page were found, and all of the own fonts. One had to be changed: it added the ring round the focus, which the app has since RSTR-3.
 - Not proved by a plant: "the same control where it is there again". In each case that is known, the nearest first control is that same one.
 
 ## 4. The gate on `main`: 13 minutes, then over 27
