@@ -3,9 +3,9 @@ picker and Focus are at least 48 px and write `pick.modules`, `pick.layout` and 
 many modules the design has, on the page of the Colour stepper; Shuffle keeps `pick.modules` and a style change clears it; every screen of a Tiles design
 in Advanced has no scroll, nothing cut, every control at least 48 px (appcheck's LAYOUT_JS), at both phone sizes."""
 import tempfile, time
-from common import few_of, idle, open_app
+from common import SAVED_JS, comes, few_of, idle, later, open_app
 import appcheck
-from appcheck import LAYOUT_JS, find, spec, tap, to_mode
+from appcheck import LAYOUT_JS, find, settled, spec, tap, to_mode
 
 SIZE_JS = '(sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.width, r.height]; }'
 
@@ -43,7 +43,7 @@ def four_photos(pg, at, fail):
                 pg.click('[data-testid="photo-slot-add"]')
             fc.value.set_files(files[k % 2])
             try:
-                pg.wait_for_function('(k) => ((window.__rstr.spec().photo || {}).more || []).length === k', arg=k, timeout=15000)
+                pg.wait_for_function('(k) => ((window.__rstr.spec().photo || {}).more || []).length === k', arg=k)
             except Exception:
                 fail(f'{at}: photo {k + 1} was not added')
                 return
@@ -152,7 +152,7 @@ def kept_memory(b, url, fail):
             before = (spec(pg).get('photo') or {}).get('id')
             pg.set_input_files('[data-testid="photo-input"]', f)
             try:
-                pg.wait_for_function('(id) => { const p = window.__rstr.spec().photo; return p && p.id !== id; }', arg=before, timeout=20000)
+                pg.wait_for_function('(id) => { const p = window.__rstr.spec().photo; return p && p.id !== id; }', arg=before)
             except Exception:
                 fail(f'{at}: photo {i + 1} of 24 was not added')
                 pg.close()
@@ -175,9 +175,9 @@ def kept_memory(b, url, fail):
     t = time.time()
     pg.click('[data-testid="kept"]')
     try:
-        pg.wait_for_function('() => Number((document.querySelector("[data-testid=kept-sheet]") || {dataset: {}}).dataset.drawn || 0) >= 1', timeout=120000)
+        pg.wait_for_function('() => Number((document.querySelector("[data-testid=kept-sheet]") || {dataset: {}}).dataset.drawn || 0) >= 1')
     except Exception:
-        fail(f'{at}: the Kept page was not drawn in 120 s')
+        fail(f'{at}: the Kept page was not drawn')
     wall = time.time() - t
     peak = max([hwm(p) or 0 for p, kk in procs if kk == 'renderer'] or [0])
     blank = pg.evaluate('() => [...document.querySelectorAll("[data-kept] canvas")].filter((c) => c.width < 8).length')
@@ -192,13 +192,13 @@ def kept_memory(b, url, fail):
 
     # review R39 M1: the further photos that only Kept names stay on the phone; a kept design deleted, its photos leave
     def reload_and_wait():
-        pg.wait_for_timeout(600)
+        comes(pg, SAVED_JS)
         pg.reload()
         pg.wait_for_function('window.__rstr !== undefined')
         pg.evaluate('() => window.__rstr.ready')
         idle(pg)
-        pg.wait_for_timeout(3600)
-        return pg.evaluate('() => window.__rstr.photo.stored()')
+        later(pg, 3600)
+        return settled(pg, '() => window.__rstr.photo.stored()')
     pg.evaluate('() => { const x = window.__rstr.spec(); x.photo = null; x.pick.modules = null; window.__rstr.app.load(x); }')
     idle(pg)
     for _ in range(32):
@@ -217,9 +217,9 @@ def kept_memory(b, url, fail):
     box = pg.query_selector('[data-kept="0"]').bounding_box()
     pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
     pg.mouse.down()
-    pg.wait_for_timeout(900)
+    comes(pg, '(n) => window.__rstr.app.state().kept.length < n', len(k0))
     pg.mouse.up()
-    pg.wait_for_timeout(100)
+    later(pg, 100)
     k2 = pg.evaluate('() => window.__rstr.app.state().kept')
     if len(k2) != 5 or k2 != k0[1:]:
         fail(f'{at}: holding the first kept design did not delete it ({len(k2)} kept)')
@@ -257,7 +257,7 @@ def run(b, url, fail):
             pg.click('[data-tab="photo"]')
             appcheck.goto(pg, 0)
             pg.set_input_files('[data-testid="photo-input"]', appcheck.test_jpegs(tmp)[0])
-            pg.wait_for_function('() => !!window.__rstr.spec().photo', timeout=15000)
+            pg.wait_for_function('() => !!window.__rstr.spec().photo')
             idle(pg)
         # every screen of every tab, light and dark: no scroll, nothing cut, controls at least 48 px
         for mode in ['light', 'dark']:
