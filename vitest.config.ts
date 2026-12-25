@@ -11,7 +11,7 @@ import app from './vite.config.ts';
  */
 const SECONDS: Record<string, number> = {
   front: 800, ownapp: 160, advanced: 155, proof: 140, ahead: 120, dialects: 78, moods: 78, rawneo: 61, strips: 60, marks: 58, treat: 54, graphics: 52, topo: 45,
-  tabs: 40, bauhaus: 37, pomo: 33, photo: 28, japanese: 25, construct: 24, tiles: 23, heavy: 22, logofix: 21, layers: 20, zurich: 19, logo: 15, finish: 11, vapor: 11, brutal: 10, app: 10, parts: 10,
+  tabs: 40, bauhaus: 37, destijl: 14, pomo: 33, photo: 28, japanese: 25, construct: 24, tiles: 23, heavy: 22, logofix: 21, layers: 20, zurich: 19, logo: 15, finish: 11, vapor: 11, brutal: 10, app: 10, parts: 10,
 };
 const REST = 5;
 const cost = (f: TestSpecification): number => SECONDS[basename(f.moduleId, '.test.ts')] ?? REST;

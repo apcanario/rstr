@@ -25,3 +25,27 @@ library = 18
 ```
 
 The other eleven lines stay. Tried in a copy, with a change that starts every test: eight machines, as now, and the steps lie better on them, because `e1` counted as 28 s and takes 48. The longest machine stays the same: it is the proof of the page, alone on one, 250 s. So these lines make the plan true; they do not make the check shorter, and they do nothing against the waiting.
+
+## 3. R34, De Stijl: what waits for a yes
+**The guarded file.** The gate does not know the new smoke part yet, so the check of the pull request runs `tests/destijl.test.ts` and not the part `destijl`; the part was run here, small and full. Lines for `.agent/gate.toml`:
+
+```
+# in [smoke] parts, after "bauhaus"
+"destijl"
+# in [smoke.map]
+"src/data/palettes/destijl.ts" = ["destijl"]
+"src/engine/styles/destijl.ts" = ["destijl"]
+"src/engine/parts/**/destijl*.ts" = ["destijl"]
+"src/engine/graphics/partition.ts" = ["destijl"]
+"src/engine/graphics/planes.ts" = ["destijl"]
+# in [split.seconds], measured here at the small counts (GitHub's own seconds come with its first run)
+destijl = 20
+```
+
+The nightly walks the same list of parts, so it runs the part from then on. `tests/destijl.test.ts` takes 40 to 90 s at the full counts and has its seconds in `vitest.config.ts`.
+
+**New words in the app** (proposals, not approved): the tile "De Stijl" with "Bars and right angles"; the control "Colours", 1 to 4. "Bar" is Bauhaus' word.
+
+**A question for Pedro.** Under a mood the palette comes from the whole library, so in Simple this style is seldom in red, yellow and blue: of 1000 colour seeds 0 (Soft), 23 (Bold) and 17 (Wild) gave one of its own palettes. The specification wants it so ("mix and match"). The other way is small: under a mood De Stijl draws from its own eight.
+
+**The text on the portfolio.** The numbers follow (7 styles, 108 pairings). Pedro's own line "then four more: De Stijl, Constructivist, Art Deco and Punk / Zine" (`portfolio/case.toml`, `next`) is his and stands as it is; three are left.

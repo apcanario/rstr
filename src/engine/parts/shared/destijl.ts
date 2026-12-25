@@ -316,7 +316,8 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
   const photo = !!photoOf(spec.photo?.id), logo = !!logoOf(spec.logo?.id), k = W / 1080;
   // how many fields hold the other layers: each its own, or a few under each other (spec 8.14, levels)
   const nGroup = rest.length ? Math.max(1, Math.min(rest.length, Math.round(1 + r() * Math.min(3, rest.length - 1) + (rest.length > 5 ? 1 : 0)))) : 0;
-  const nGraph = graphics ? Math.max(motif ? 1 : 0, open || layout === 'counter' ? 0 : ((g) => (g < 0.3 ? 0 : g < 0.78 ? 1 : g < 0.95 ? 2 : 3))(r())) : (r(), 0);
+  // (the planes of `open` and the panel of `counter` are the graphic of the page, picked by hand or not)
+  const nGraph = graphics ? (open || layout === 'counter' ? 0 : Math.max(motif ? 1 : 0, ((g) => (g < 0.3 ? 0 : g < 0.78 ? 1 : g < 0.95 ? 2 : 3))(r()))) : (r(), 0);
   const nGrey = ((g) => (g < 0.5 ? 0 : g < 0.85 ? 1 : 2))(r()), spare = r() < 0.5 ? 1 : 0, n = layout === 'frame' && coloursOf(spec) === null ? Math.max(2, set.n) : set.n, nPlanes = open ? whole(r, 2, 4) : 0;
   const L = first(layout, G, b, W, r);
   if (!L) return null;
@@ -422,7 +423,7 @@ function attempt(spec: Spec, W: number, H: number, layout: DsLayout, set: Set0, 
   if (open) for (const f of fields) if (f.kind === 'colour' || f.hold === 'planes') {
     const x0 = Math.max(f.r.x, G.x + pad), y0 = Math.max(f.r.y, G.y + pad), q = { x: x0, y: y0, w: Math.min(f.r.x + f.r.w, G.x + G.w - pad) - x0, h: Math.min(f.r.y + f.r.h, G.y + G.h - pad) - y0 };
     if (f.hold === 'planes') { f.r = q; continue; }
-    const wq = Math.round(Math.min(q.w * span(r, 0.5, 1), 0.36 * W)), hq = Math.round(Math.min(q.h * span(r, 0.5, 1), 0.36 * W)), x = r() < 0.5, y = r() < 0.5;
+    const side = (v: number) => Math.round(Math.min(v, Math.max(0.05 * W, Math.min(v * span(r, 0.5, 1), 0.36 * W)))), wq = side(q.w), hq = side(q.h), x = r() < 0.5, y = r() < 0.5;
     f.r = { x: x ? q.x : q.x + q.w - wq, y: y ? q.y : q.y + q.h - hq, w: wq, h: hq };
   }
 

@@ -22,11 +22,12 @@ function shown(R: Rect, c: Rect, deg: number): number {
   return Math.abs(pts.reduce((s, a, i) => { const b = pts[(i + 1) % pts.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2 / (R.w * R.h);
 }
 
-/** Turned, a lattice can leave crumbs at the edges of its box: it is cut again until no rectangle shows as less than 1.5% of the box, some times at most. */
+/** Turned, a lattice can leave crumbs at the edges of its box: it is cut again until no rectangle shows as less than 1.5% of the box, some times at most, and the cut with the fewest faults is kept. */
 export function partitionGeom(R: Rect, p: Record<string, number>, r: () => number) {
   let g = cutOnce(R, p, r);
-  const crumbs = () => g.cells.some((c) => { const s = shown(R, c, p.turn); return s > 0.0005 && s < 0.015; }) || g.cells.filter((c) => shown(R, c, p.turn) > 0.015).length < 3 || !g.filled.some((f) => shown(R, f.r, p.turn) > 0.04);
-  for (let k = 0; p.turn && k < 40 && crumbs(); k++) g = cutOnce(R, p, r);
+  if (!p.turn) return g;
+  const faults = (q: typeof g) => q.cells.filter((c) => { const s = shown(R, c, p.turn); return s > 0.0005 && s < 0.015; }).length + (q.cells.filter((c) => shown(R, c, p.turn) > 0.015).length < 3 ? 10 : 0) + (q.filled.some((f) => shown(R, f.r, p.turn) > 0.04) ? 0 : 10);
+  for (let k = 0, n = faults(g); k < 40 && n > 0; k++) { const q = cutOnce(R, p, r), m = faults(q); if (m < n) { g = q; n = m; } }
   return g;
 }
 function cutOnce(R: Rect, p: Record<string, number>, r: () => number) {

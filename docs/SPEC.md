@@ -710,12 +710,21 @@ Black bars, horizontal and vertical, divide the page into rectangles; a few are 
 
 **As built** (R34, 25 Dec 2026; readings of the rules above, for Pedro to veto).
 - `open` has no bar, so `layout.bar` is not shown there. Its colour fields are one to four free rectangles on the page; they, the boxes of `planes` (two to four, one graphic in several places) and the text never touch. The rule on mirror images reads these boxes.
+- **Three accents that differ.** A palette of the library can have fewer than three colours that are apart from each other, from the page and from the bars. The places left take greys mixed from ground and ink, as three of the style's own palettes have a grey in a role. A palette whose ink only just reads on its ground takes a lighter grey field.
+- A grey accent counts as a grey field, and where the palette allows it one colour field at least is no grey.
+- One photo has no equal, so the rule on neighbours asks nothing more of it.
 - "Share a bar" is read strictly: two fields that lie along the same bar, on either side of it and at any distance.
-- The shares are of the page without the photo's field. The bars count as neither colour nor ground.
+- The shares are of the page without the photo's field. The bars count as neither colour nor ground. What a graphic colours is counted with the fields, on an estimate in the plan, and read on pixels in the smoke run: colour on 34% of a page at most, ground on 41% at least (160 designs, 25 Dec 2026).
 - A graphic stands in a field of at most a fifth of the page, as a colour field does: a solid graphic in a larger one took the page over.
 - `grid` and `checker` are drawn level in this style, with no perspective and no glow; `blocks` has no disc, `gradgrid` is of squares or bars, `squares` are nested.
 - The accents of a graphic are the graphic stream's. Yellow is the first pick only where it shows on its field.
 - Marks: the status cells and the micro labels stand in the strip round the lattice; the underline bar is the one mark inside it, under a level title. The card with cut corners is not drawn.
+- **Titles.** The pitch of the lines follows the height of the face's capitals (1.24 to 1.3 of it), for they are 0.54 em in Jersey 10 and 0.8 in Big Shoulders. A long word that no field holds at 74 px goes to the field that holds it largest. The subhead stays under 0.7 of the title, so with a very long word it is smaller than 1.4 times the text.
+- `frame`: of two opposite margins the larger is about 1.6 times the smaller or more. A lattice is its own mirror image where every bar has a twin within 4.5% of the page.
+- `open`: the planes of one page have one scale and one grid, eight to about sixteen pieces in all, and stand off the page's edge. No rectangle is under 3% of the page's width on its short side; a piece with no room is left out.
+- Strokes in a graphic (`lines`, `bars`, `rules`, `steps`) keep a fifth of their pitch free or more, and are not all in ink. `gradgrid` has three steps, the least half of the most, so no cell is lost. A grey accent comes last in a graphic.
+- Light and Dark of a palette of the library can give a field another accent, where the two forms have other greys (6 of 385 palettes, review R34 N9). No box moves.
+- `counter`: the panel's bars have the weight of the design's.
 - With a logo in the design, one ground field is kept for it. The photo's crop is moved by hand (scale, across, down); it has no role.
 
 ### 8.15 Constructivist (row R35)

@@ -144,7 +144,9 @@ describe('roles and crop from the layout stream (spec 8.9)', () => {
       const seen = count(style, false);
       expect(seen.size, style).toBeGreaterThanOrEqual(10);
       const roles = new Set([...seen].map((x) => x.split(' ')[0]));
-      expect(roles.size, `${style} roles`).toBeGreaterThanOrEqual(3);
+      // (De Stijl's photo fills one field and has no role, spec 8.14: its variety is the crop's and the field's)
+      if (style === 'destijl') expect(roles.size, `${style} roles`).toBe(1);
+      else expect(roles.size, `${style} roles`).toBeGreaterThanOrEqual(3);
       expect(count(style, true).size, `${style}: a constant crop must fail the count`).toBeLessThan(10);
     }
   }, 240000);
@@ -267,6 +269,8 @@ describe('the spec and the controls', () => {
     const under: Record<string, number> = {};
     for (const style of STYLE_IDS) for (let i = 0; i < seeds(100, 5); i++) {
       const s: Spec = { ...defaultSpec(), seeds: seedSet(2000 + i), style, format: FORMAT_LIST[i % FORMAT_LIST.length], mode: i % 2 ? 'dark' : 'light' };
+      // De Stijl's photo fills a field of its own (spec 8.14): no role, and nothing over it, whatever role is asked
+      if (style === 'destijl') { for (const p of [null, ...PHOTO_ROLES]) { const id = i % 2 ? PORTRAIT : LANDSCAPE, sc = solve({ ...s, photo: p ? withRole(id, p) : { id, treatment: null, place: null } }, stubMeasure).scene; expect(photoShare(sc.items, sc.items.indexOf(photoOfScene(sc)!), sc.w, sc.h), `destijl ${2000 + i} ${p}`).toBe(1); } continue; }
       const share = (place: Spec['photo']) => +photoOfScene(solve({ ...s, photo: place }, stubMeasure).scene)!.params.share;
       const pinned = PHOTO_ROLES.map((r) => share(withRole(i % 2 ? PORTRAIT : LANDSCAPE, r)));
       for (const [k, v] of pinned.entries()) if (v < PHOTO_FLOOR) under[`${style} ${PHOTO_ROLES[k]}`] = (under[`${style} ${PHOTO_ROLES[k]}`] ?? 0) + 1;

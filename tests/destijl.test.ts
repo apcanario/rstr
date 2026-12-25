@@ -16,15 +16,17 @@ import { contrast, mixHex, parseHex } from '../src/engine/colour';
 import { FORMAT_LIST } from '../src/engine/formats';
 import { contains, rectQuad, type Rect } from '../src/engine/geom';
 import { GRAPHICS } from '../src/engine/graphics';
-import { paintPrims, shapeBounds, type Prim } from '../src/engine/graphics/construct';
+import { paintPrims, paramsOf, shapeBounds, type Prim } from '../src/engine/graphics/construct';
 import { partitionGeom } from '../src/engine/graphics/partition';
-import { apart, planeGap, planesGeom } from '../src/engine/graphics/planes';
+import { gradgrid, gradgridGeom } from '../src/engine/graphics/gradgrid';
+import { apart, planeGap, planes, planesGeom } from '../src/engine/graphics/planes';
 import { clock } from '../src/engine/graphics/clock';
 import { choosePalette, solve } from '../src/engine/layout';
 import { firstMap, registerLogo } from '../src/engine/logo';
 import { stubMeasure } from '../src/engine/measure';
 import { editionOf, moodLayout, paletteOffers } from '../src/engine/mood';
 import { DS_GRAPHICS, DS_LAYOUTS, greyOf } from '../src/engine/parts/shared/destijl';
+import { strokePitch } from '../src/engine/parts/graphics/destijl';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { fieldFailures, runEightLayers, runFields, runIndependence, runVariety, seedSet, specs, type Opts } from '../src/engine/proof';
 import { rng } from '../src/engine/rng';
@@ -93,6 +95,8 @@ describe('R34: De Stijl passes 9.2 and its own rules (spec 8.14)', () => {
   });
   test('each layout and each graphic picked, with and without a photo, is drawn', () => {
     clean({ n: seeds(12, 2), picks: 'each', variants: 'cycle' }); clean({ n: seeds(6, 1), picks: 'each', variants: 'cycle', photo });
+    // review R34 N1: `planes` picked by hand gave a graphic more than the boxes of `open`
+    const n1 = ds(0, { format: '9:16', seeds: { layout: 2616554800, colour: 4060653008, graphic: 3910327204, type: 2700580799 } }, { motif: 'planes' }); expect(fieldFailures(n1, sc(n1))).toEqual([]);
     for (let i = 0; i < seeds(40, 8); i++) { for (const l of DS_LAYOUTS) expect(sc(ds(i, {}, { layout: l })).frame).toBe(l); for (const g of DS_GRAPHICS) expect(sc(ds(i, {}, { motif: g })).graphics[0], g).toBe(g); }
   });
   test('marks: the lattice inside the strip, the free marks on the strip, the title\'s underline alone in a field', () => {
@@ -157,7 +161,22 @@ describe('R34: how it sets its text (spec 8.14)', () => {
       const w = Math.min(b[0].w, b[0].h); expect(Math.abs(x[0] - (S.w - x[x.length - 1] - w)) / S.w).toBeGreaterThan(0.045); expect(Math.abs(y[0] - (S.h - y[y.length - 1] - w)) / S.h).toBeGreaterThan(0.045); }
   });
   test('open: the planes of a page have one scale: at most about sixteen pieces, none a speck', () => {
-    for (let i = 0; i < seeds(100, 16); i++) { const S = sc(ds(i, {}, { layout: 'open' })), gs = S.items.filter((q): q is GraphicItem => q.kind === 'graphic' && q.name === 'planes'); expect(gs.length).toBeGreaterThanOrEqual(2); expect(new Set(gs.map((g) => g.params.unit)).size).toBe(1); expect(gs.reduce((s, g) => s + Number(g.params.count), 0)).toBeLessThanOrEqual(18); }
+    for (let i = 0; i < seeds(100, 16); i++) { const S = sc(ds(i, {}, { layout: 'open' })), gs = S.items.filter((q): q is GraphicItem => q.kind === 'graphic' && q.name === 'planes'); expect(gs.length).toBeGreaterThanOrEqual(2); expect(new Set(gs.map((g) => g.params.unit)).size).toBe(1); expect(gs.reduce((s, g) => s + Number(g.params.count), 0)).toBeLessThanOrEqual(18);
+      const all = gs.map((g) => planesGeom(g.box, paramsOf(g, planes), rng(g.seed)).pieces); expect(all.flat().length).toBeGreaterThanOrEqual(8);
+      for (const ps of all) { expect(ps.length).toBeGreaterThanOrEqual(2); for (const q of ps) { if (q.role === 'ink') expect(Math.max(q.r.w, q.r.h)).toBeGreaterThanOrEqual(0.069 * S.w); else expect(Math.min(q.r.w, q.r.h)).toBeGreaterThanOrEqual(0.029 * S.w); } }
+      for (const f of S.fields!) if (f.kind === 'colour') expect(Math.min(f.r.w, f.r.h)).toBeGreaterThanOrEqual(0.025 * S.w); }
+  });
+  test('strokes stay apart, not all in ink, and the graded grid loses no cell (review R34 N3)', () => {
+    for (let i = 0; i < seeds(100, 24); i++) {
+      for (const n of ['lines', 'bars', 'rules', 'steps']) {
+        const S = sc(ds(i, {}, { motif: n })), g = S.items.find((q): q is GraphicItem => q.kind === 'graphic' && q.name === n)!, p = g.params as Record<string, number>, bar = Math.min(...S.items.filter((q): q is RectItem => q.kind === 'rect' && q.part === 'bar').map((q) => Math.min(q.r.w, q.r.h))), pitch = strokePitch(n, g.box, p);
+        const air = n === 'steps' ? p.gap * (p.form === 1 ? 1 : pitch) : n === 'rules' ? pitch - p.weight * S.w : pitch * (1 - p.weight);
+        if (n === 'steps' && p.form === 1) expect(air).toBeGreaterThanOrEqual(0.2); else expect(air, n).toBeGreaterThanOrEqual(Math.min(0.6 * pitch, Math.max(0.4 * bar, 0.2 * pitch)) - 0.5);
+        expect(p.inkEvery).not.toBe(1);
+      }
+      const T = sc(ds(i, {}, { motif: 'gradgrid' })), q = T.items.find((x): x is GraphicItem => x.kind === 'graphic' && x.name === 'gradgrid')!, e = gradgridGeom(q.box, paramsOf(q, gradgrid), rng(q.seed));
+      expect(Math.min(...e.factors)).toBeGreaterThanOrEqual(0.5 - 1e-9); expect(e.elems.length * e.cell * e.cell).toBeCloseTo(q.box.w * q.box.h, 0);
+    }
   });
   test('two layers of one field stay in the order of the list, the title first', () => {
     for (let i = 0; i < seeds(100, 20); i++) { const s = ds(i), S = sc(s), order = s.text.map((l) => l.id); for (const f of S.fields!) { const at = f.lids.map((id) => order.indexOf(id)); expect(at).toEqual([...at].sort((a, b) => a - b)); const ys = f.lids.map((id) => Math.min(...S.items.filter((x) => x.kind === 'text' && x.lid === id).flatMap((x) => x.quad.map((p) => p[1])))); expect(ys).toEqual([...ys].sort((a, b) => a - b)); } }

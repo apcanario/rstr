@@ -110,7 +110,7 @@ export const destijlType: TypePart = {
         } };
       }
     });
-    function capSub(px: number) { sub = Math.max(min, Math.min(sub, Math.max(ds.text, 0.7 * px))); }
+    function capSub(px: number) { sub = Math.max(min, Math.min(sub, 0.7 * px)); }
     return [...rules, ...out];
   },
 };

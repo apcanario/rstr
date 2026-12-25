@@ -2,7 +2,7 @@
 id: 001-r34-de-stijl
 type: code
 size: M
-state: ready
+state: done
 blocked_by: []
 touches: src/engine/, src/data/, tests/, tools/
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: each "Done when" line of this row is true, npm run gate passes, docs/reviews/R34.md is written and its findings are applied
 claim:
+closed: 2026-12-25
 ---
 
 # R34. De Stijl
@@ -56,3 +57,5 @@ Notes:
 ```
 
 Section: Bundle 16: Bauhaus / New Typography, De Stijl. What to read first: `backlog/README.md`, the same heading.
+
+Closed on 25 Dec 2026 (RSTR-7, restructure run), one chat, with a fresh reviewer who read it twice (`docs/reviews/R34.md`). Each "Done when" line is true by its test or its smoke part; Pedro's call on the look is an item of its own.

@@ -46,6 +46,7 @@ describe('marks (spec 7.2)', () => {
       test(`${level}, ${style}: no mark on a text item over 200 seeds; 9.2 still passes; only the style's marks`, () => {
         let n = 0, total = 0, few = 0, onShape = 0;
         // 200 seed sets in each format, light and dark alternating with the seed (every text variant in turn)
+        const least = Math.min(3, MARKS_OF[style].length);
         for (const s of specs({ styles: [style], n: seeds(200), variants: 'cycle', marks: level, modes: ['light'] })) {
           if (n % 2) s.mode = 'dark';
           n++;
@@ -73,14 +74,14 @@ describe('marks (spec 7.2)', () => {
           expect(distinct.size, show(s, 'no mark at all')).toBeGreaterThan(0);
           for (const k of distinct) expect(marksOf(sc).filter((g) => g.params.mark === k && g.params.kind !== 'bar').length, show(s, `${k} twice`)).toBeLessThanOrEqual(1);
           expect(distinct.size).toBeLessThanOrEqual(4);
-          if (distinct.size < 3) few++;
+          if (distinct.size < least) few++;
         }
         expect(n).toBe(seeds(200) * FORMAT_LIST.length);
         // light is three or four marks (spec 7.2): fewer only where the page has no room, in at most 5% of designs
-        // per style (review R7 S1; Brutalist's ruled page is the tight one)
-        if (FULL) expect(few / n, `${few} of ${n} designs got fewer than three marks`).toBeLessThanOrEqual(0.05);
-        if (FULL) expect(total).toBeGreaterThan(n * 2.5);
-        console.log(`marks ${level} ${style}: ${total} mark items in ${n} designs, ${few} with fewer than three free marks, ${onShape} free marks on shape ink`);
+        // per style (review R7 S1; Brutalist's ruled page is the tight one). De Stijl has two free marks in all (spec 8.14)
+        if (FULL) expect(few / n, `${few} of ${n} designs got fewer than ${least} marks`).toBeLessThanOrEqual(0.05);
+        if (FULL) expect(total).toBeGreaterThan(n * (least - 0.5));
+        console.log(`marks ${level} ${style}: ${total} mark items in ${n} designs, ${few} with fewer than ${least} free marks, ${onShape} free marks on shape ink`);
       }, 240000);
     }
   }

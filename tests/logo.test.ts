@@ -133,6 +133,14 @@ describe('the spec field (spec 3)', () => {
 
 const logoOfScene = (sc: Scene) => logoItem(sc);
 
+/** The room that holds the logo: the page inside its margins; in De Stijl (spec 8.14) one ground or grey field inside its padding. */
+const roomOf = (s: Spec, sc: Scene, g: GraphicItem) => {
+  if (!sc.fields) return logoSafe(s, sc.w, sc.h);
+  const p = g.params as Record<string, number>, room = { x: p.sx, y: p.sy, w: p.sw, h: p.sh };
+  expect(sc.fields.filter((f) => f.kind !== 'colour' && room.x - f.r.x >= sc.lattice!.pad - 0.01 && f.r.x + f.r.w - room.x - room.w >= sc.lattice!.pad - 0.01 && room.y - f.r.y >= sc.lattice!.pad - 0.01 && f.r.y + f.r.h - room.y - room.h >= sc.lattice!.pad - 0.01).length).toBe(1);
+  return room;
+};
+
 describe('placing it (spec 8.10, 9.2)', () => {
   test('a v3 design with no logo, or with a logo not on this phone, draws the same Scene as before R31', () => {
     for (const s of specs({ n: seeds(6, 2), variants: 'cycle' })) {
@@ -156,8 +164,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       const sc = solve(s, stubMeasure).scene, g = logoOfScene(sc);
       expect(check(sc), `${style} ${format}`).toEqual([]);
       if (!g) continue;
-      const safe = logoSafe(s, sc.w, sc.h);
-      expect(contains(rectQuad(safe), g.quad)).toBe(true);
+      expect(contains(rectQuad(roomOf(s, sc, g)), g.quad), `${style} ${format}`).toBe(true);
       for (const t of sc.items) if (t.kind === 'text') expect(overlaps(t.quad, g.quad)).toBe(false);
     }
     // nearly every design finds room for the logo
@@ -200,7 +207,7 @@ describe('placing it (spec 8.10, 9.2)', () => {
       if (c.logo?.at === 'corner') corner++;
       if (f.logo?.at === 'footer') {
         footer++;
-        const g = logoOfScene(f)!, safe = logoSafe(base, f.w, f.h);
+        const g = logoOfScene(f)!, safe = roomOf(base, f, g);
         expect(Math.abs(g.box.y + g.box.h - (safe.y + safe.h))).toBeLessThan(1e-6);
       }
     }
