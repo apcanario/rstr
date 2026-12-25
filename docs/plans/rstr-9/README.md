@@ -19,6 +19,8 @@ Items 013, 017, 021, 040, 042, 043; each says in its file what was done. Closed 
 - A Japanese word is still cut where even the least size has no room (Bauhaus `axis`, a narrow column).
 - Where the page has no room for the gap, two headlines still stand close.
 - A long word in columns can come out small; in Swiss the title then goes across.
+- Swiss Now with further text layers: a layer still meets a line where the page has no other room (the review, S1).
+- "No word alone" does not reach Tiles, De Stijl, the strips of a further Postmodern headline, nor the first subtitle of Brutalist and Bauhaus (Pedro keeps both as they are).
 
 ## 5. For a guard session
 `.agent/gate.toml` could have one line in `[smoke.map]`: `"src/engine/draws.ts" = ["e1", "tiles", "japanese"]`. Without it a change of that file alone runs `e1`.

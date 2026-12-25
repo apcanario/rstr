@@ -5,7 +5,7 @@ Evidence: docs/CHANGELOG.md and docs/PROCESS.md, 22 Dec 2026.
 Since verified on GitHub: the changed pages.yml deployed (22 Dec), the first nightly run passed (23 Dec, 70 minutes), and `guard` and `gate` are required checks on main.
 Rulings: in the changelog entries D5 and P12.
 For Pedro: the pull request is merged and the ruleset is active. `python3 .agent/board.py next` gives the items that wait for you, one at a time (45 now).
-NEXT: Pedro's answer on De Stijl (item 156, on the phone); then the viewer closes bundle 16 (docs/RUN.md 4b); then R35, Constructivist.
+NEXT: the viewer closes bundle 16 (docs/RUN.md 4b); then R35, Constructivist.
 Where: C-cloud | Model: Sonnet 5.5 main chat, each agent a fresh Opus 5.5 (docs/RUN.md) | Other place: none
 Paste:
   RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of the board in full, unattended.
@@ -22,6 +22,8 @@ Since (RSTR-7, 25 Dec, restructure run): item 155 is closed; item 153 has the mi
 Since (R34, 25 Dec, restructure run): De Stijl is the seventh style, `src/engine/parts/shared/destijl.ts`; its rules are read by `fieldFailures` (`src/engine/proof.ts`), in `tests/destijl.test.ts` and in the smoke part `destijl`. It waits for Pedro's eye: `docs/reviews/R34-destijl.jpg`, 12 seeds as poster and as phone screen. A set of palettes that joins the library gets an edition (`EDITION_OF`), or every kept design under a mood changes. `docs/plans/rstr-7/README.md` 3 has the guarded lines for the new smoke part, three new words and one question. NEXT: Pedro's answer on the sheet; then the viewer closes bundle 16 (`docs/RUN.md` 4b), then R35, Constructivist.
 Since (item 157, 25 Dec, restructure run): each font package has its version and sum in `PINS`, `tools/fontsource.py`. A new font needs its line there, or the fetch refuses it.
 Since (RSTR-8, 25 Dec, restructure run): De Stijl draws a second way: faces by `share`, its own palettes under a mood, less empty paper (spec 8.14, "The second draw"). A test, tool or probe that makes a De Stijl design by hand gives it `DS_NOW` in its params, or it draws the first way, as a kept design does. A style that changes its draw later does the same with keys of its own. Item 156 has the new sheets. NEXT is as above.
+Since (RSTR-9, 25 Dec, restructure run): Pedro answered the open questions; 43 items are closed, item 156 (De Stijl) too. What a new design draws and a kept one does not is behind two keys in the params, `src/engine/draws.ts`; a new rule of the look goes there, and `drawsNow` (`src/engine/proof.ts`) gives a test's design the keys. `docs/plans/rstr-9/README.md` has the choices of the run, easy to undo. NEXT is as above.
+On the phone (RSTR-9): a Kept design from before: is it as it was? Shuffle in Tiles, and in Swiss until the framed page with fields comes; Grunge on a white poster: is the paper right? Advanced, Vaporwave, Type: Case.
 On the phone (RSTR-8): Simple, Geometric, Shuffle until De Stijl comes: red, yellow and blue? A De Stijl design kept before the update: is it as it was?
 On the phone (R34): Advanced, Style, second page, De Stijl; Shuffle ten times; Layout: Bar and Colours; then a photo, and a palette with Any style on.
 On the phone (RSTR-6): Advanced, Type, add a variable font from Files, then Weight, in two styles; then Export.
