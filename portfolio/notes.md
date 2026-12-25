@@ -72,3 +72,4 @@ Dated lines from the record: who said what, what was cut, what went wrong and wh
 - 2026-12-25 went wrong: a tab that the phone had put away lost its photo when another tab was used for 3 seconds. Now each tab says in a small database which pictures it needs. (src/app/needs.ts; docs/plans/rstr-5/README.md)
 - 2026-12-25 went wrong: the first repair of that photo had two holes of its own, both proved by an agent that had not built it: a photo that both tabs had, and a copy of a tab that was away. (docs/CHANGELOG.md, RSTR-5)
 - 2026-12-25: the longest test of the app runs in 112 seconds, not 349, with the same checks: four copies of it share the sections out. (tools/common.py; docs/plans/rstr-5/README.md)
+- 2026-12-25: the plan that shares the tests over machines uses the new, shorter times. By calculation the check takes under five minutes; on GitHub it is not measured yet. (.agent/gate.toml; backlog item 153)
