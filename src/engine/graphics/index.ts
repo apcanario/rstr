@@ -63,10 +63,12 @@ import { trio } from './trio';
 import { elbow } from './elbow';
 import { partition } from './partition';
 import { planes } from './planes';
+import { dolphin, bust, palm, column, computer, car, solid } from './bodies';
+import { deck, city, trails, blinds, water, cascade, neon, scraps } from './neon';
 import type { Graphic } from './types';
 
 export const GRAPHICS: Record<string, Graphic> = Object.fromEntries(
-  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst, network, loop, nest, plot, trio, elbow, partition, planes].map((g) => [g.name, g]),
+  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst, network, loop, nest, plot, trio, elbow, partition, planes, dolphin, bust, palm, column, computer, car, solid, deck, city, trails, blinds, water, cascade, neon, scraps].map((g) => [g.name, g]),
 );
 export type { Graphic } from './types';
 /** The ten constructed graphics of spec 8.0 (R22), in the spec's order. */
@@ -76,3 +78,5 @@ export { prepare } from './construct';
 export const BRUTAL_OWN = ['hazard', 'cells', 'placeholder', 'burst'];
 /** The four diagrams R38 adds for Tiles (spec 8.12): a network, a loop, a nest, a plot. */
 export const TILES_OWN = ['network', 'loop', 'nest', 'plot'];
+/** What Vaporwave's second draw adds (spec 8.4): seven bodies in three dimensions and eight graphics in neon. */
+export const VAPOR_OWN = ['dolphin', 'bust', 'palm', 'column', 'computer', 'car', 'solid', 'deck', 'city', 'trails', 'blinds', 'water', 'cascade', 'neon', 'scraps'];

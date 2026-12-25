@@ -1,5 +1,5 @@
 import { slotsOf } from '../src/engine/spec';
-/** Vaporwave (row R9, spec 8.4) and the Carried R9 items, on the stub measure. */
+/** Vaporwave's first draw (row R9, spec 8.4; the second: tests/vapor-now.test.ts) and the Carried R9 items, on the stub measure. */
 import { describe, expect, test } from 'vitest';
 import { bounds, overlaps, rectQuad } from '../src/engine/geom';
 import { FORMATS } from '../src/engine/formats';
@@ -21,9 +21,9 @@ const gs = (sc: Scene) => sc.items.filter((i): i is GraphicItem => i.kind === 'g
 const cutIns = (sc: Scene) => gs(sc).filter((g) => g.cut === 'disc' && !g.lead);
 const planOf = (s: Spec, sc: Scene) => vaporLayout.plan(partCtx(s, stubMeasure, choosePalette(s), choosePairing(s), Number(sc.layout.slice(1))))!;
 const vap = (o: { layouts?: string[]; params?: Spec['params']; n?: number; formats?: Spec['format'][] } = {}) =>
-  (o.layouts ?? VAPOR_LAYOUTS).flatMap((layout) => [...specs({ styles: ['vapor'], formats: o.formats ?? ['3:4'], modes: ['light'], n: o.n ?? 40, variants: 'cycle', pick: { layout }, params: o.params })]);
+  (o.layouts ?? VAPOR_LAYOUTS).flatMap((layout) => [...specs({ first: true, styles: ['vapor'], formats: o.formats ?? ['3:4'], modes: ['light'], n: o.n ?? 40, variants: 'cycle', pick: { layout }, params: o.params })]);
 
-describe('Vaporwave (spec 8.4)', () => {
+describe('Vaporwave, the first draw: every design kept from before 25 December 2026 (spec 8.4)', () => {
   test('eight layouts, four of them without a horizon; twelve graphics or more from the shared library', () => {
     expect(VAPOR_LAYOUTS.length).toBeGreaterThanOrEqual(8);
     expect(VAPOR_LAYOUTS.filter((l) => !HORIZON.includes(l)).length).toBe(4);
@@ -32,7 +32,7 @@ describe('Vaporwave (spec 8.4)', () => {
 
   test('a sky title sits above 47% of the horizon and never on the sun, for every palette form (Carried R9)', () => {
     let n = 0;
-    for (const s of specs({ styles: ['vapor'], n: seeds(12), pick: { layout: 'title-sky' }, palettes: true, variants: 'cycle' })) {
+    for (const s of specs({ first: true, styles: ['vapor'], n: seeds(12), pick: { layout: 'title-sky' }, palettes: true, variants: 'cycle' })) {
       const sc = solve(s, stubMeasure).scene;
       expect(sc.layout, show(s, 'fell back')).not.toBe('fallback');
       expect(sc.frame).toBe('title-sky');
@@ -50,7 +50,7 @@ describe('Vaporwave (spec 8.4)', () => {
 
   test('the info window never covers the sun (Carried R9, the 1:1 lagoon seeds among them)', () => {
     const lagoon = [{ layout: 48514, colour: 630374, graphic: 7801254, type: 4186 }];
-    const all = [...specs({ styles: ['vapor'], n: seeds(30), variants: 'cycle' })];
+    const all = [...specs({ first: true, styles: ['vapor'], n: seeds(30), variants: 'cycle' })];
     for (const md of ['light', 'dark'] as const) for (const lay of HORIZON) {
       const s = structuredClone(all[0]);
       s.format = '1:1'; s.mode = md; s.seeds = lagoon[0]; s.pick = { ...s.pick, palette: 'lagoon', layout: lay };
@@ -66,7 +66,7 @@ describe('Vaporwave (spec 8.4)', () => {
 
   test('a long title leaves no last word alone when it can be balanced (Carried R9: the 8-word 1:1 orphan)', () => {
     let multi = 0, orphans = 0;
-    for (const s of specs({ styles: ['vapor'], formats: ['1:1', '3:4', '9:16'], n: seeds(20), variants: 'all' })) {
+    for (const s of specs({ first: true, styles: ['vapor'], formats: ['1:1', '3:4', '9:16'], n: seeds(20), variants: 'all' })) {
       if (slotsOf(s.text).title.v !== TITLES.eight || !slotsOf(s.text).title.on) continue;
       const sc = solve(s, stubMeasure).scene, t = texts(sc).find((x) => x.slot === 'title');
       if (!t || t.runs.length < 2) continue;
@@ -80,7 +80,7 @@ describe('Vaporwave (spec 8.4)', () => {
   test('a horizon stays level; the layouts without one take a tilt or a quarter turn on about one roll in six each', () => {
     const count: Record<string, number> = {};
     let field = 0;
-    for (const s of specs({ styles: ['vapor'], formats: ['3:4'], modes: ['light'], n: seeds(400), variants: 'cycle' })) {
+    for (const s of specs({ first: true, styles: ['vapor'], formats: ['3:4'], modes: ['light'], n: seeds(400), variants: 'cycle' })) {
       const sc = solve(s, stubMeasure).scene;
       if (HORIZON.includes(sc.frame)) { expect(sc.transform).toBe('none'); continue; }
       field++;
@@ -93,7 +93,7 @@ describe('Vaporwave (spec 8.4)', () => {
   });
 
   test('the caption keeps clear of the subtitle at 1:1 (Carried R9) and every text item keeps off the sun', () => {
-    for (const s of specs({ styles: ['vapor'], formats: ['1:1'], n: seeds(30), variants: 'cycle' })) {
+    for (const s of specs({ first: true, styles: ['vapor'], formats: ['1:1'], n: seeds(30), variants: 'cycle' })) {
       const sc = solve(s, stubMeasure).scene, T = texts(sc);
       const cap = T.find((t) => t.slot === 'caption'), sub = T.find((t) => t.slot === 'subtitle'), sun = sunOf(sc);
       if (cap && sub) {

@@ -10,6 +10,7 @@ export interface TextIn {
   ink: string[]; min: number; group?: string; waive?: number[]; hollow?: true; lineFill?: 'outline' | 'split';
   /** A vertical title's columns (spec 8.11). */
   vertical?: string[];
+  glow?: TextItem['glow'];
 }
 
 /** Local ink rect of one run. */
@@ -57,7 +58,7 @@ export function mkText(m: Measure, o: TextIn): TextItem {
   return {
     kind: 'text', slot: o.slot, part: o.part, font: o.font, size: o.size, tracking, runs: o.runs, xf: o.xf, clip: o.clip,
     fill: o.fill, stroke: o.stroke, echoes: o.echoes, quad: xfQuad(o.xf, rectQuad(local)), ink: o.ink,
-    ...(o.group ? { group: o.group } : {}), ...(o.waive ? { waive: o.waive } : {}), ...(o.hollow ? { hollow: true as const } : {}), ...(o.lineFill ? { lineFill: o.lineFill } : {}), ...(o.vertical ? { vertical: o.vertical } : {}),
+    ...(o.group ? { group: o.group } : {}), ...(o.waive ? { waive: o.waive } : {}), ...(o.hollow ? { hollow: true as const } : {}), ...(o.lineFill ? { lineFill: o.lineFill } : {}), ...(o.vertical ? { vertical: o.vertical } : {}), ...(o.glow ? { glow: o.glow } : {}),
     px: o.size * (Number.isFinite(scale) ? scale : 1), min: o.min,
   };
 }

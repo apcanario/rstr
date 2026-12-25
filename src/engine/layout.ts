@@ -23,10 +23,11 @@ import { editedForm, typeCap } from './controls';
 import { addLogo } from './logo';
 import { tileColours } from './parts/shared/tiles';
 import { fieldFills } from './parts/shared/destijl';
-import { secondDraw } from './parts/shared/destijl-lists';
+import { secondDraw } from './parts/shared/second';
+import { ownList, ownPalette } from './own-palettes';
 
-/** A style's palettes: its palette part's list. */
-const palettesOf = (style: Spec['style']) => STYLES[style].parts.palette.list;
+/** The design's own palettes: its style's palette part's list, or its second draw's (`ownList`). */
+const palettesOf = (s: Spec) => ownList(s, STYLES[s.style].parts.palette.list);
 
 export const CANDIDATES = 20;
 /** Title cap per candidate: later candidates try a smaller title. */
@@ -40,12 +41,12 @@ const capFor = (k: number) => (k <= 0 ? 1 : [1, 0.85, 0.72, 0.6][Math.floor(k / 
  * own list under a mood too (8.14, RSTR-8).
  */
 export function choosePalette(spec: Spec): Form {
-  const list = palettesOf(spec.style), id = spec.pick.palette;
+  const list = palettesOf(spec), id = spec.pick.palette;
   const drawn = () => (spec.pick.mood && !secondDraw(spec, 'colour') ? paletteOffers(spec.seeds.colour, spec.pick.energy, 1, spec.style, editionOf(spec))[0] : undefined) ?? pick(rng(spec.seeds.colour), list);
   // a library palette picked that cannot serve Tiles (spec 8.12; one carried from another style under a mood, R39) reads
   // as unpicked there
   const lib = libraryPalette(id), usable = lib && (spec.style !== 'tiles' || servesTiles(lib)) ? lib : undefined;
-  return formOf(list.find((p) => p.id === id) ?? usable ?? drawn(), spec.mode);
+  return formOf(ownPalette(spec, STYLES[spec.style].parts.palette.list, id) ?? usable ?? drawn(), spec.mode);
 }
 /**
  * The pairing the spec asks for: pick.pairing, else the type seed over the style's allowed list; in a style whose
@@ -57,7 +58,7 @@ export function choosePairing(spec: Spec): Pairing {
 }
 function chooseLatin(spec: Spec): Pairing {
   const list = PAIRINGS[spec.style];
-  const p = pairingOf(spec.style, spec.pick.pairing, knowsAxes(spec)) ?? (secondDraw(spec, 'type') ? byShare(list, rng(spec.seeds.type)()) : pick(rng(spec.seeds.type), list));
+  const p = pairingOf(spec.style, spec.pick.pairing, knowsAxes(spec)) ?? (secondDraw(spec, 'type') && list.some((q) => q.share) ? byShare(list, rng(spec.seeds.type)()) : pick(rng(spec.seeds.type), list));
   // the roles are read last: a weight can bring a face that the family had not (Raw's bold)
   return withDraws(spec, STYLES[spec.style].parts.type.titleWeight || (isOwnCss(p.display.family) && knowsAxes(spec)) ? atWeight(spec, p) : p);
 }
@@ -90,6 +91,8 @@ export function specJp(spec: Spec): string {
  */
 export function withDraws(spec: Spec, p: Pairing): Pairing {
   const parts = STYLES[spec.style].parts, d = parts.layout.dialectOf?.(spec), roles = d ? parts.type.rolesOf?.[d] ?? [] : [];
+  // Vaporwave's second draw sets its second line in a script (spec 8.4)
+  if (spec.style === 'vapor' && secondDraw(spec, 'layout') && p.script) return { ...p, draws: ['script'] };
   const draws = roles.filter((r) => p[r]);
   return draws.length ? { ...p, draws } : p;
 }
@@ -246,13 +249,13 @@ export function stepLight(T: Pairing, finish: Spec['finish'], weights: (family: 
  */
 function formsFor(spec: Spec, P: Form): Form[] {
   const modes: Mode[] = spec.mode === 'dark' ? ['dark', 'light'] : ['light', 'dark'];
-  const all = modes.flatMap((md) => palettesOf(spec.style).map((p) => formOf(p, md)));
+  const all = modes.flatMap((md) => palettesOf(spec).map((p) => formOf(p, md)));
   const lib = isForeign(spec, P) ? libraryPalette(P.id) : undefined;
   const other = lib ? [formOf(lib, P.mode === 'dark' ? 'light' : 'dark')] : [];
   return [P, ...other, ...all.filter((q) => !(q.id === P.id && q.mode === P.mode))];
 }
 /** A palette the style does not list itself (spec 5.1: a library palette), whose text is repaired from its own colours. */
-const isForeign = (spec: Spec, Q: Form): boolean => !palettesOf(spec.style).some((p) => p.id === Q.id);
+const isForeign = (spec: Spec, Q: Form): boolean => !palettesOf(spec).some((p) => p.id === Q.id);
 
 /** Times a candidate is solved again after a layer's place failed in another form (Carried R12 from R17). */
 const BAN_TRIES = 24;
@@ -380,7 +383,7 @@ function solveIn(spec: Spec, m0: Measure, use: Use): Solved {
   const r = build(tries[tries.length - 1], m, P, T, -1);
   let fb = sceneOf(spec, r?.items ?? [], P, T, 'fallback', measured, r?.frame ?? '', r?.transform ?? 'none', r?.inert, r?.plan);
   // a library palette (spec 5.1) is repaired here too, as in every candidate (review R29 M6); an own palette never is
-  if (!palettesOf(spec.style).some((p) => p.id === P.id)) fb = repairForm(fb, P).scene;
+  if (!palettesOf(spec).some((p) => p.id === P.id)) fb = repairForm(fb, P).scene;
   return { scene: done(fb), tried: CANDIDATES + 1, failures: last };
 }
 

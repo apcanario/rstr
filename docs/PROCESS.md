@@ -749,3 +749,13 @@ The limit is 300 minutes (18000 s) for a part and for the unit tests. Seconds of
 - The longest job uses less than a quarter of its limit, and GitHub's own end of a job (6 hours) is further away. No limit has to change.
 - The other points of item 006: (2) what only the nightly sees goes to the issue `Full run failed`, as written in `docs/RUN.md`; no run has opened it. (3) and (4) are rules on purpose and stay. (5) `app` is shared out over four copies since RSTR-5.
 - Neither run has the code of 25 Dec in it.
+
+### 25 Dec 2026 · Restructure run, step RSTR-VAPOR (Vaporwave drawn again; no product row)
+
+Pedro's words, as the conductor gives them, 21:39 UTC: "To be honest looks shitty. It's a good start but lacks the tron meets miami vice meets weird 3d elements (dolphins, palm trees, etc) edge".
+
+- One worker session; ten fresh agents, one after the other, each a blind reader of 24 (the last: 12) posters. Their counts and what changed after each are in `docs/plans/rstr-vapor/README.md`.
+- The target, 18 of 24, was not reached in nine rounds (7, 9, 10, 8, 10, 9, 12, 9, 9). The work stopped there; after the last round three small values changed that no reader saw.
+- Failures on the way: bodies drawn inside out; 56 of 896 designs fell back (text over two grounds, a script in the story zone); the first default script was no core face; the mode moved a box; a repeat in the 60-shuffle rule; each found by a test of the repo or by eye and repaired.
+- One picture went to the branch before the code (docs/plans/rstr-vapor/first.jpg); it is the state before round 1.
+

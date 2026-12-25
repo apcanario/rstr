@@ -13,7 +13,7 @@ import { contrast, parseHex } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
 import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
-import { DS_NOW } from './parts/shared/destijl-lists';
+import { SECOND_NOW } from './parts/shared/second';
 import { photoIdsOf, photoOf } from './photo';
 import { STYLES } from './styles';
 import { labelsOf, markOverlaps } from './marks';
@@ -65,6 +65,8 @@ export interface Opts {
   pairings?: boolean | string[];
   /** Advanced values set on every spec (spec.params), and picks set on every spec. */
   params?: Spec['params'];
+  /** The designs as one kept from before a style's second draw has them (spec 8.4, 8.14): no mark. */
+  first?: boolean;
   pick?: Partial<Spec['pick']>;
   /** The marks level and finish set on every spec (spec 7; absent: off and clean). */
   marks?: Spec['marks'];
@@ -108,8 +110,8 @@ function pairingPicks(style: StyleId, o: Opts, picks: Pick[]): Pick[] {
   return ids.flatMap((pairing) => picks.map((pk) => ({ ...pk, pairing })));
 }
 
-/** The params of a design that is made now: De Stijl's says that it is drawn the second way (spec 8.14). */
-const drawsNow = (style: StyleId): Spec['params'] => (style === 'destijl' ? { ...DS_NOW } : {});
+/** The params of a design that is made now: De Stijl's and Vaporwave's say that they are drawn the second way (spec 8.14, 8.4). */
+const drawsNow = (style: StyleId, first = false): Spec['params'] => (first ? {} : { ...SECOND_NOW[style] });
 
 export function* specs(o: Opts = {}): Generator<Spec> {
   const variants = textVariants();
@@ -123,7 +125,7 @@ export function* specs(o: Opts = {}): Generator<Spec> {
               const s = defaultSpec(seedSet(i));
               s.style = style; s.format = format; s.mode = mode; s.text = o.layers ? layerMix(i) : structuredClone(v.text);
               s.pick = { ...s.pick, ...o.pick, ...pk };
-              s.params = { ...drawsNow(style), ...o.params };
+              s.params = { ...drawsNow(style, o.first), ...o.params };
               if (o.marks) s.marks = o.marks;
               if (o.finish) s.finish = o.finish;
               if (o.photo) s.photo = structuredClone(o.photo);

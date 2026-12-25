@@ -12,7 +12,7 @@
  * Everything here comes from the graphic stream and the plan, so it never moves text.
  */
 import type { Form } from '../../../data/palettes/types';
-import { bounds, pad, rectQuad, type Rect } from '../../geom';
+import { bounds, overlaps, pad, rectQuad, type Rect } from '../../geom';
 import { GRAPHICS } from '../../graphics';
 import { chooseParams, paramKey } from '../../graphics/params';
 import { mkGraphic } from '../../items';
@@ -21,6 +21,9 @@ import type { GraphicItem } from '../../scene';
 import type { GraphicsPart } from '../types';
 import { cutControl, human, libraryControls, paramChoice, withDrawn } from '../../controls';
 import { allowedOf } from '../../elements';
+import { secondDraw } from '../shared/second';
+import { FLOORED, VP_BODIES, VP_GRAPHICS } from '../shared/vapor-lists';
+import { placeNow } from './vapor-now';
 
 export const VAPOR_GRAPHICS = ['sun', 'grid', 'stars', 'horizon', 'sphere', 'checker', 'windows', 'gradbars', 'mountains', 'tunnel', 'rings', 'dots', 'waves'];
 /** The first graphic with a horizon, and the floor. */
@@ -60,16 +63,20 @@ function coloursOf(name: string, P: Form, on?: string): Record<string, string> {
 }
 
 export const vaporGraphics: GraphicsPart = {
-  id: 'vapor', uses: VAPOR_GRAPHICS, vocab: VAPOR_GRAPHICS, motifs: VAPOR_GRAPHICS,
+  id: 'vapor', uses: VP_GRAPHICS, vocab: VP_GRAPHICS, motifs: VP_GRAPHICS,
+  // a kept design has the switches that it had: the first draw draws none of the new graphics
+  switches: (spec) => (secondDraw(spec, 'layout') ? VP_GRAPHICS : VAPOR_GRAPHICS),
   // the horizon glow is drawn by every layout with a horizon, so the filter never removes it (review R24 M1)
   fixed: ['horizon'],
   // spec 8.9 (R15): the palette's pastels and neons over the picture, and the old screen's dither
   treatments: { allow: ['colour', 'duotone', 'posterise', 'dither', 'halftone'], favourite: 'duotone' },
   // a picked graphic is drawn in a layout that carries it (the tests force each graphic this way)
-  pickFor: (name) => ({ motif: name, layout: name === 'tunnel' ? 'tunnel' : name === 'windows' ? 'windows' : 'title-floor' }),
+  pickFor: (name) => ({ motif: name }),
   // spec 8.4, 10.3 Graphic: the first graphic (with a horizon: the thing in the sky), the second (the floor, or the
   // layout's second), the extras off, how many cut in, and the parameters of each graphic drawn
   controls: (q) => {
+    // the second draw (spec 8.4): the hero, and the parameters of what is drawn
+    if (secondDraw(q.spec, 'layout')) return [withDrawn(paramChoice('vapor.first', 'First', VP_BODIES, (v) => human(String(v))), q.scene.items.flatMap((g) => (g.kind === 'graphic' && g.lead && g.layer !== 'mark' ? [g.name] : [])).at(-1)), ...(FLOORED.includes(q.scene.frame) ? [withDrawn(paramChoice('vapor.second', 'Floor', ['deck', 'water'], (v) => human(String(v))), q.scene.items.find((g) => g.kind === 'graphic' && (g.name === 'deck' || g.name === 'water'))?.kind === 'graphic' ? (q.scene.items.find((g) => g.kind === 'graphic' && (g.name === 'deck' || g.name === 'water')) as GraphicItem).name : undefined)] : []), ...libraryControls(q, VP_GRAPHICS)];
     const sec = SECOND[q.scene.frame], uniq = (l: string[]) => [...new Set(l)];
     // what the design draws while unset (spec 10.3; review bundle 4 S1): the lead graphics in the order place() makes
     // them; with a horizon the sky object then the floor, else the layout's own graphic and its second
@@ -84,6 +91,7 @@ export const vaporGraphics: GraphicsPart = {
     ];
   },
   place(c, plan) {
+    if (plan.vp) return placeNow(c, plan);
     const { P, W, spec, rg } = c, pg = plan.page, f = plan.focus;
     const horizonL = !!plan.boxes.sky, hz = horizonL ? plan.horizon : pg.h;
     const motif = spec.pick.motif && VAPOR_GRAPHICS.includes(spec.pick.motif) ? spec.pick.motif : null;
@@ -208,9 +216,9 @@ export const vaporGraphics: GraphicsPart = {
     }
     return out;
   },
-  after(c, _plan, items) {
+  after(c, plan, items) {
     // every marked graphic keeps a halo off every glyph, so nothing it draws lies directly behind the type
-    const knockPad = Math.round(c.W * 0.012);
+    const knockPad = Math.round(c.W * (plan.vp ? 0.006 : 0.012));
     const holes: ReturnType<typeof rectQuad>[] = [], glyphs: number[] = [], boxes: ReturnType<typeof rectQuad>[] = [];
     items.forEach((t, i) => {
       if (t.kind !== 'text') return;
@@ -221,7 +229,9 @@ export const vaporGraphics: GraphicsPart = {
     // the holes never overlap one another: where the platform has no offscreen layer, paint cuts them with an
     // even-odd clip, and two overlapping holes would cancel where they cross (padded title and subtitle boxes)
     const merged = mergeRects(holes.map(bounds)).map(rectQuad);
-    for (const g of items) if (g.kind === 'graphic' && g.knock && g.layer !== 'mark') { (g as GraphicItem).avoid = merged; g.knock = { glyphs, boxes, pad: knockPad }; }
+    for (const g of items) if (g.kind === 'graphic' && g.knock && g.layer !== 'mark') {
+      // the second draw: what no letter meets needs no layer to be cut from
+      if (g.joined && !merged.some((q) => overlaps(q, g.quad))) continue; (g as GraphicItem).avoid = merged; g.knock = { glyphs, boxes, pad: knockPad }; }
   },
 };
 

@@ -15,7 +15,8 @@ import { mix, rng } from './rng';
 import { STYLES } from './styles';
 import type { Dialect, Energy, Mood, Spec, StyleId } from './spec';
 import { facetOfParam } from './controls';
-import { DS_NOW, DS_SECOND, secondDraw } from './parts/shared/destijl-lists';
+import { SECOND_KEYS, SECOND_NOW, secondDraw, type SecondFacet } from './parts/shared/second';
+import { ownList, ownPalette } from './own-palettes';
 
 /** The salt of the mood's stream off the layout seed. */
 const MOOD_SALT = 0x6d00d;
@@ -34,15 +35,15 @@ export function newColours(s: Spec): Spec {
   return was === undefined ? s : { ...s, params };
 }
 /**
- * The keys of De Stijl's second draw (`DS_SECOND`) written into `s`, made from `was`: a facet has its key where the design has
- * just become De Stijl, or that seed is new, or its first mood gives it a new palette; else it stays as it was. Any other
+ * The keys of a style's second draw (De Stijl, Vaporwave: `SECOND_KEYS`) written into `s`, made from `was`: a facet has its key where the design has
+ * just taken the style, or that seed is new, or its first mood gives it a new palette; else it stays as it was. Any other
  * style carries none.
  */
 export function markDraws(was: Spec, s: Spec): Spec {
-  const keys = Object.values(DS_SECOND) as string[], rest = Object.fromEntries(Object.entries(s.params).filter(([k]) => !keys.includes(k)));
-  if (s.style !== 'destijl') return Object.keys(rest).length === Object.keys(s.params).length ? s : { ...s, params: rest };
-  const now = (Object.keys(DS_SECOND) as (keyof typeof DS_SECOND)[]).filter((f) => was.style !== 'destijl' || was.seeds[f] !== s.seeds[f] || secondDraw(was, f) || (f === 'colour' && !was.pick.mood && !!s.pick.mood));
-  return { ...s, params: { ...rest, ...Object.fromEntries(now.map((f) => [DS_SECOND[f], DS_NOW[DS_SECOND[f]]])) } };
+  const own = SECOND_KEYS[s.style], keys = Object.values(SECOND_KEYS).flatMap((k) => Object.values(k!)), rest = Object.fromEntries(Object.entries(s.params).filter(([k]) => !keys.includes(k)));
+  if (!own) return Object.keys(rest).length === Object.keys(s.params).length ? s : { ...s, params: rest };
+  const now = (Object.keys(own) as SecondFacet[]).filter((f) => was.style !== s.style || was.seeds[f] !== s.seeds[f] || secondDraw(was, f) || (f === 'colour' && !was.pick.mood && !!s.pick.mood));
+  return { ...s, params: { ...rest, ...Object.fromEntries(now.map((f) => [own[f], SECOND_NOW[s.style]![own[f]]])) } };
 }
 /** How many palettes Simple proposes (spec 10.2). */
 export const OFFERS = 5;
@@ -176,7 +177,7 @@ export function carryPalette(from: StyleId, id: string | null): string | null {
 /** The palettes a design with a mood draws, the first the one drawn: the energy's pool, or De Stijl's own list. */
 function offersAt(s: Spec, n: number): LibraryPalette[] {
   if (!secondDraw(s, 'colour')) return paletteOffers(s.seeds.colour, s.pick.energy, n, s.style, editionOf(s));
-  return offersFor(s, n).map((o) => libraryPalette(o.id)).filter((p): p is LibraryPalette => !!p);
+  return offersFor(s, n).map((o) => libraryPalette(o.id) ?? libraryPalette(`${s.style}-${o.id}`)).filter((p): p is LibraryPalette => !!p);
 }
 
 /** One proposed palette as the Colour tab shows it (spec 10.2): its id, which `pick.palette` takes, and its form's colours. */
@@ -191,7 +192,7 @@ export function chipsFor(spec: Spec, n = OFFERS): Offer[] {
   const offers = offersFor(spec, n), id = spec.pick.palette;
   if (!id || offers.some((o) => o.id === id)) return offers;
   // a style's own id (a v3 design, or picked with Any style off) is its own palette; any other a library id
-  const p = STYLES[spec.style].parts.palette.list.find((q) => q.id === id) ?? libraryPalette(id);
+  const p = ownPalette(spec, STYLES[spec.style].parts.palette.list, id) ?? libraryPalette(id);
   return p ? [{ id, colours: offerColours(p[spec.mode]) }, ...offers.slice(0, n - 1)] : offers;
 }
 /**
@@ -204,7 +205,7 @@ const offerColours = (f: { ground: string; ink: string; accent: string; accent2?
 export function offersFor(spec: Spec, n = OFFERS): Offer[] {
   const colours = offerColours;
   if (spec.pick.mood && !secondDraw(spec, 'colour')) return paletteOffers(spec.seeds.colour, spec.pick.energy, n, spec.style, editionOf(spec)).map((p) => ({ id: p.id, colours: colours(p[spec.mode]) }));
-  const list = STYLES[spec.style].parts.palette.list, r = rng(spec.seeds.colour), out: Offer[] = [];
+  const list = ownList(spec, STYLES[spec.style].parts.palette.list), r = rng(spec.seeds.colour), out: Offer[] = [];
   for (let k = 0; out.length < Math.min(n, list.length) && k < 400; k++) {
     const p = list[Math.floor(r() * list.length)];
     if (!out.some((o) => o.id === p.id)) out.push({ id: p.id, colours: colours(p[spec.mode]) });

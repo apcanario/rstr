@@ -62,8 +62,8 @@ const round = (k: string, v: unknown) => (k === 'lid' ? undefined : typeof v ===
 export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}): string {
   let h = 2166136261;
   for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16'], n: 40, variants: 'cycle', pick })) {
-    // (a De Stijl design as it was kept: with no mark of the second draw)
-    if (style === 'destijl') s.params = {};
+    // (a De Stijl or a Vaporwave design as it was kept: with no mark of the second draw)
+    if (style === 'destijl' || style === 'vapor') s.params = {};
     const sc = solve(s, stubMeasure).scene;
     const str = JSON.stringify([sc.layout, sc.frame, sc.transform, sc.palette, sc.pairing, sc.items], round);
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }

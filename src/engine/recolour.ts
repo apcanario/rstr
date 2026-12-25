@@ -42,7 +42,7 @@ function mapItem(it: Item, f: (c: string) => string, ground: string): Item {
     const g = (c: string) => (re && c.toLowerCase() === fill0 ? re : f(c));
     return {
       ...it, fill: re ?? mapPaint(it.fill, f), ink: it.ink.map(g),
-      ...(it.stroke ? { stroke: { ...it.stroke, paint: mapPaint(it.stroke.paint, f) } } : {}),
+      ...(it.stroke ? { stroke: { ...it.stroke, paint: mapPaint(it.stroke.paint, f) } } : {}), ...(it.glow ? { glow: { ...it.glow, colour: f(it.glow.colour) } } : {}),
       ...(it.echoes ? { echoes: it.echoes.map((e) => ({ ...e, paint: mapPaint(e.paint, f), ...(e.halo ? { halo: mapPaint(e.halo, f) } : {}) })) } : {}),
     };
   }

@@ -8,7 +8,7 @@ import { PHOTO_MAX, PHOTO_ROLES, photoIdsOf, photosOf, type PhotoEntry, type Pho
 import type { LogoSpec } from '../engine/logospec';
 import type { Scene } from '../engine/scene';
 import { defaultSpec, FACETS, MAX_LAYERS, MODULE_MAX, type Modules, migrate, newLayerId, newSeed, newSeeds, type Energy, type Facet, type InfoPair, type Level, type Mood, type Spec, type TextLayer } from '../engine/spec';
-import { secondDraw } from '../engine/parts/shared/destijl-lists';
+import { secondDraw } from '../engine/parts/shared/second';
 import { markDraws, moodLayout, newColours, pinPalette } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';

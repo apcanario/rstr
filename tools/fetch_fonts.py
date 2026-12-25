@@ -43,7 +43,7 @@ KEEP = {'latin', 'latin-ext', ''}
 LICENCE_DIRS = [('ofl', 'OFL.txt'), ('apache', 'LICENSE.txt'), ('ufl', 'UFL.txt')]
 # the roles a style draws with today, then the roles that are data until the dialects that use them (R25, R27):
 # every face of every role is written, so the tests and the APK have them all (src/data/pairings.ts, ROLES, DATA_ROLES)
-ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'heavy', 'labels', 'narrow', 'wide', 'plain', 'plainBold']
+ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'heavy', 'labels', 'narrow', 'wide', 'plain', 'plainBold', 'script']
 # styles whose type part reads a title weight (spec 10.3, type.weight): every weight their display families offer
 WEIGHT_STYLES = ['swiss']
 

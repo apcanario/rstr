@@ -54,6 +54,8 @@ export interface TextItem {
   hollow?: true;
   /** Which of Brutalist's line fills drew it (spec 8.3, R26); absent: solid. */
   lineFill?: 'outline' | 'split';
+  /** A light round the letters, drawn under them (Vaporwave's second draw, spec 8.4): never counted as ink, nor in the item's box. */
+  glow?: { colour: string; blur: number };
   /** Text items of one group may overlap each other (the photocopy title's colliding words, spec 8.2); never another item. */
   group?: string;
   /** Rules of 9.2 waived for this item, by number: only rule 4, only for photocopy title words with the paper edge off (spec 8.2). */
@@ -152,6 +154,8 @@ export interface GraphicItem {
    */
   yields?: true;
   knock?: { glyphs: number[]; boxes: Quad[]; pad: number };  // what paint cuts out: big text by its glyphs (padded), small text by its box
+  /** Graphics in a row that say so are drawn on one layer and cut out round the letters once (Vaporwave's second draw: a dozen of them). */
+  joined?: true;
   /** Tiles (spec 8.12): the tile it is drawn in. */
   tile?: number;
 }

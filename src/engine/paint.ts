@@ -10,7 +10,7 @@ import type { Ctx } from './graphics/types';
 import type { Quad } from './geom';
 import { rng, skip } from './rng';
 import { fontCss, type GraphicItem, type Item, type Paint, type RectItem, type Scene, type TextItem } from './scene';
-import { banded, base, letGo, surfaceLike, viewOf } from './view';
+import { banded, base, letGo, scaleOf, surfaceLike, viewOf } from './view';
 
 function style(ctx: Ctx, p: Paint, size = 1): string | CanvasGradient {
   if (typeof p === 'string') return p;
@@ -68,7 +68,7 @@ function paintRect(ctx: Ctx, it: RectItem) {
  */
 export function textSpan(it: TextItem, pad: number): [number, number] {
   const ys = it.quad.map((p) => p[1]);
-  const e = Math.max(0, ...(it.echoes ?? []).map((x) => Math.abs(x.dy))), r = it.size + pad + 2 * (it.stroke?.width ?? 0) + e + 8;
+  const e = Math.max(0, ...(it.echoes ?? []).map((x) => Math.abs(x.dy))), r = it.size + pad + 2 * (it.stroke?.width ?? 0) + e + 8 + 2 * (it.glow?.blur ?? 0);
   return [Math.min(...ys) - r, Math.max(...ys) + r];
 }
 
@@ -103,6 +103,17 @@ function paintText1(ctx: Ctx, it: TextItem, spread: number) {
   for (const r of it.runs) {
     if (!r.s) continue;
     const sx = r.sx ?? 1, sy = r.sy ?? 1;
+    if (it.glow && !it.hollow) {
+      // the light first: the letters once more, with a soft shadow of the glow's colour, twice
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      ctx.scale(sx, sy);
+      ctx.fillStyle = ctx.strokeStyle = ctx.shadowColor = it.glow.colour;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = (2 * (it.stroke?.width ?? 0)) / Math.min(sx, sy);
+      for (const k of [1, 0.4]) { ctx.shadowBlur = it.glow.blur * k * scaleOf(ctx); if (it.stroke) ctx.strokeText(r.s, 0, 0); else ctx.fillText(r.s, 0, 0); }
+      ctx.restore();
+    }
     if (it.echoes?.length) {
       // the echoes first, under the run. A split line's cut (Brutalist) clips the run only, never its repeats, which lie
       // down the page past the cut (review R26 E1); any other clip (Postmodern's cut by the page's side) clips them too
@@ -289,7 +300,7 @@ function layer(w: number, h: number): Ctx | null {
   return null;
 }
 
-function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, noLayer = false) {
+function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, noLayer = false, more: GraphicItem[] = []) {
   // a mark (spec 7.2) is drawn by the marks layer, not the graphics library
   // the photo (spec 8.9) is drawn from the picture the app registered, covering its box
   // the logo (spec 8.10) is drawn from the logo the app registered: an SVG as vector, a PNG from its pixels
@@ -310,6 +321,7 @@ function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, n
     c.restore();
   };
   if (!it.avoid?.length) { run(ctx); return; }
+  const bare = (c: Ctx, g: GraphicItem) => paintGraphic(c, { ...g, avoid: undefined }, scene, t);
   // draw on a layer, cut the text holes out, then lay it down (the layer is the canvas's size and view: R16)
   const L = noLayer ? null : (() => { try { return surfaceLike(ctx); } catch { return null; } })();
   if (!L) {
@@ -320,10 +332,12 @@ function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, n
     for (const q of it.avoid) quadPath(ctx, q);
     ctx.clip('evenodd');
     run(ctx);
+    for (const g of more) bare(ctx, g);
     ctx.restore();
     return;
   }
   run(L);
+  for (const g of more) bare(L, g);
   L.save();
   L.globalCompositeOperation = 'destination-out';
   if (it.knock) {
@@ -487,10 +501,16 @@ function paint1(ctx: Ctx, scene: Scene, t: Time | null, o: PaintOpts) {
     ctx.fillStyle = scene.ground;
     ctx.fillRect(0, 0, scene.w, scene.h);
   }
-  for (const it of scene.items) {
+  for (let i = 0; i < scene.items.length; i++) {
+    const it = scene.items[i];
     if (o.only && !o.only(it)) continue;
     if (it.kind === 'rect') paintRect(ctx, it);
     else if (it.kind === 'text') { if (!o.noText) paintText(ctx, it, o.spread ?? 0); }
-    else paintGraphic(ctx, it, scene, t, o.noLayer);
+    else {
+      // the graphics after it that share its layer
+      const more: GraphicItem[] = [];
+      if (it.joined && it.avoid?.length) for (let n = scene.items[i + 1]; n?.kind === 'graphic' && n.joined && n.avoid === it.avoid && !(o.only && !o.only(n)); n = scene.items[i + 1]) { more.push(n); i++; }
+      paintGraphic(ctx, it, scene, t, o.noLayer, more);
+    }
   }
 }
