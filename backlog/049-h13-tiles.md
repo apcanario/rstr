@@ -2,7 +2,7 @@
 id: 049-h13-tiles
 type: code
 size: S
-state: waiting
+state: done
 blocked_by: []
 touches:
 needs_pedro: Is Tiles what the sketch promised, which tilings, palettes and pairings go, and do your photos read well in it?
@@ -10,6 +10,7 @@ place: phone
 model:
 done_when: Pedro's answer is written in this item, or it is a row of its own
 claim:
+closed: 2026-12-25
 ---
 
 # H13. Tiles
@@ -19,6 +20,8 @@ claim:
 Section: By hand (Pedro)
 
 Point (1) is done: `AGENTS.md` (Rules, "Plug and play") says "in Tiles, up to four photos". Read 22 Dec 2026 (step P12).
+
+**Closed** (25 Dec 2026, 21:35 to 21:42 UTC, on cards with pictures; as the conductor of the restructure run gives it): Tiles: "Yes, but bigger titles". Done (RSTR-9), in new designs only: the lead title fills its tile. The rest of these items stays as it is.
 
 ## For Pedro
 Device: phone
