@@ -4,7 +4,7 @@
  * the clean-up of another tab leaves those pictures alone. A tab that was closed looks the same as one that was put away, so a
  * row goes `KEEP` after the tab was last used. Not in the storage of the design: that has one key (review bundle 4 M6).
  */
-const DB = 'rstr-tabs', STORE = 'needs', NAMED = 'rstr.tab.name', KEEP = 90 * 86_400_000;
+const DB = 'rstr-tabs', STORE = 'needs', NAMED = 'rstr.tab.name', LEFT = 'rstr.tab.left', KEEP = 90 * 86_400_000;
 /** The pictures that were on the phone when the app first had such rows: each can be of a tab that was put away before, also one that an open tab has too. */
 const BEFORE = 'before';
 interface Row { name: string; at: number; ids: string[]; }
@@ -39,7 +39,8 @@ let name = '', last: string | null = null, need: string[] | null = null;
 /**
  * A new name at each start, so no two tabs ever have one row: a copy of a tab has a copy of its storage, and nothing tells it from
  * the tab itself. The row of the start before stays, for it can be the row of the tab that this one is a copy of, and goes `KEEP` after
- * it was written. A reload alone is the same tab: that takes the row of the start before with it (`write`).
+ * it was written. Only a reload is the same tab for sure, and only where the page said at its end, a moment ago, that it goes (LEFT): a copy
+ * can be reloaded too before the app ever ran in it. That start takes the row of the one before with it (`write`).
  */
 function begin(): void {
   // not from the numbers that make a design: a name moves no seed
@@ -48,15 +49,27 @@ function begin(): void {
   try {
     const was = sessionStorage.getItem(NAMED);
     sessionStorage.setItem(NAMED, name);
-    if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') last = was;
+    // the page that is reloaded ends after the reload has begun; one that was left before, and copied, ended earlier
+    const [who, at] = (sessionStorage.getItem(LEFT) ?? '').split(' ');
+    sessionStorage.removeItem(LEFT);
+    const how = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+    if (how === 'reload' && who === was && Number(at) > performance.timeOrigin - 500) last = was;
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(LEFT, `${name} ${Date.now()}`); } catch { /* full: the row goes with its time */ } });
   } catch { /* blocked: the rows go with their time */ }
 }
 async function write(): Promise<void> {
   if (!need) return;
   const row: Row = { name, at: Date.now(), ids: need };
   const put = () => rows('readwrite', (s) => (row.ids.length ? s.put(row) : s.delete(name)));
-  // once more on a new connection: the browser can close one
-  await put().catch(() => { void db?.then((d) => d.close(), () => undefined); db = null; return row.ids === need ? put() : undefined; });
+  const mine = db ??= open();
+  try { await put(); } catch {
+    // once more on a new connection: the browser can close one
+    void mine.then((d) => d.close(), () => undefined);
+    if (db === mine) db = null;
+    // a newer list is on its way: that write does the rest
+    if (row.ids !== need) return;
+    await put();
+  }
   // what this tab needs is written: now the row of the start before can go
   const old = last;
   last = null;

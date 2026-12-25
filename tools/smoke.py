@@ -346,7 +346,7 @@ with served() as url, browser() as b:
                                     fail(f'pixels {style} {fmt} {g["name"]}.{k}={v}: {px["leaks"]} graphic pixels inside text where the Scene has none, {px["stray"]} of an undeclared colour', spec)
                                 if fmt == '9:16' and i == 0 and over(took, 6, again):
                                     fail(f'paint {style} {g["name"]}.{k}={v}: {took:.1f} s for two 9:16 renders', spec)
-        print(f'graphic parameter ends: {ndone} of {nends} ends, each checked for 9.2 over 2 seed sets x 3 formats x 2 modes x every text variant, no fallback; {npix} pixel checks (graphics inside text masks), all passed' if not fails else f'graphic parameter ends: {nends} ends, {npix} pixel checks')
+        print(f'graphic parameter ends: {ndone} of {nends} ends, each checked for 9.2 over 2 seed sets x 3 formats x 2 modes x every text variant, no fallback; {npix} pixel checks (graphics inside text masks), none failed' if not fails else f'graphic parameter ends: {nends} ends, {npix} pixel checks')
         # knock-outs: stars and grid in a marker colour never show inside any text item's mask, with and without the layer
         nk = 0
         for fmt in FORMATS:

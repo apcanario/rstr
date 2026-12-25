@@ -89,7 +89,10 @@ const alone = () => [
   two(async (one, other) => { await other.close(); await rows(one, "l => [...l, { name: 'before', at: Date.now(), ids: [] }]"); await takePhoto(one); await later(one, 300); await one.goto(`${s.url}sw.js`);
     const [copy] = await Promise.all([one.context().waitForEvent('page'), one.evaluate(u => { window.open(u); }, s.url)]); await ready(copy); await until(copy, () => !!window.__rstr.app.state().spec.photo); const was = await copy.evaluate(() => window.__rstr.app.state().spec.photo.id);
     await copy.setInputFiles('[data-testid=photo-input]', FILES.wide).catch(() => 0); if (await copy.evaluate(k => window.__rstr.app.state().spec.photo.id === k, was)) { await copy.tap(D('tab', 'photo')); await copy.setInputFiles('[data-testid=photo-input]', FILES.wide); } await until(copy, k => window.__rstr.app.state().spec.photo?.id !== k, was); const its = await copy.evaluate(() => window.__rstr.app.state().spec.photo.id); await saves(copy); await later(copy, 300); await copy.goto('about:blank');
-    await back(one); await again(one); await dropAll(one); await later(one, 4200); is('the photo of a copy that is put away too', await one.evaluate(k => window.__rstr.photo.stored().then(l => l.includes(k)), its), true); }),
+    await Promise.all([one.waitForEvent('load'), one.evaluate(u => { history.replaceState(null, '', u); location.reload(); }, s.url)]); await ready(one); await dropAll(one); await later(one, 4200); is('the photo of a copy that is put away too', await one.evaluate(k => window.__rstr.photo.stored().then(l => l.includes(k)), its), true); }),
+  // a copy whose first load is broken off is reloaded: it runs for the first time then, and drops the photo; the first tab still has it
+  two(async (one, other) => { await other.close(); await rows(one, "l => [...l, { name: 'before', at: Date.now(), ids: [] }]"); await takePhoto(one); await later(one, 300); await one.goto(`${s.url}sw.js`); await later(one, 1000); const c = one.context(); await c.route('**/*.js', r => r.abort());
+    const [copy] = await Promise.all([c.waitForEvent('page'), one.evaluate(u => { window.open(u); }, s.url)]); await copy.waitForLoadState(); await c.unroute('**/*.js'); await copy.reload(); await ready(copy); await dropAll(copy); await later(copy, 4200); is('the photo of a tab that was put away, after a copy that began with a reload', await photos(copy), 1); }),
   // one tab, as most are: a photo that is taken, and dropped after a reload, leaves the phone
   two(async (one, other) => { await other.close(); await takePhoto(one); await later(one, 300); await again(one); await dropAll(one); is('one tab takes a photo, reloads, drops it: gone', await cleared(one), [0, 0, 0]); }),
 ];
@@ -102,7 +105,8 @@ const swap = (from, to) => t => t.replace(from, to), PLANTS = [
 ['a copy of a tab has the same name', { 'src/app/needs.ts': t => t.replace('name = crypto.randomUUID', "name = sessionStorage.getItem(NAMED) ?? crypto.randomUUID") }, 'a copy of a tab has'],
   ['the photos from before the names are not kept', { 'src/app/needs.ts': swap('ids: await stored()', 'ids: []') }, 'from before the names'],
   ['only what this tab does not name is kept from before', { 'src/app/App.tsx': swap('[...await storedIds(), ...await storedLogos()]', '[...await storedIds()].filter((x) => !JSON.stringify(localStorage).includes(x))') }, 'the other tab had too'],
-  ['a copy takes the row of a tab that is put away', { 'src/app/needs.ts': swap("=== 'reload') last", "!== 'x') last") }, 'after its copy dropped it'],
+  ['a copy takes the row of a tab that is put away', { 'src/app/needs.ts': swap("if (how === 'reload' && who === was && Number(at) > performance.timeOrigin - 500)", 'if (was)') }, 'after its copy dropped it'],
+  ['a reload is taken for the same tab', { 'src/app/needs.ts': swap(' && Number(at) > performance.timeOrigin - 500', '') }, 'began with a reload'],
   ['a reload leaves the row of the start before', { 'src/app/needs.ts': swap('if (old &&', 'if (false &&') }, 'reloads, drops it'],
   ['a tab that reloads takes the row of its copy', { 'src/app/needs.ts': t => t.replace('name = crypto.randomUUID', "name = sessionStorage.getItem(NAMED) ?? crypto.randomUUID") }, 'the photo of a copy'],
 ];
