@@ -188,6 +188,13 @@
    700,
    800
   ],
+  "Chakra Petch": [
+   300,
+   400,
+   500,
+   600,
+   700
+  ],
   "Chivo": [
    100,
    200,
@@ -351,6 +358,9 @@
    800,
    900
   ],
+  "Jersey 10": [
+   400
+  ],
   "Josefin Sans": [
    100,
    200,
@@ -461,6 +471,21 @@
    800,
    900
   ],
+  "Oxanium": [
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800
+  ],
+  "Pixelify Sans": [
+   400,
+   500,
+   600,
+   700
+  ],
   "Playfair Display": [
    400,
    500,
@@ -492,6 +517,13 @@
    900
   ],
   "Radio Canada Big": [
+   400,
+   500,
+   600,
+   700
+  ],
+  "Rajdhani": [
+   300,
    400,
    500,
    600,
@@ -548,6 +580,10 @@
    800,
    900
   ],
+  "Silkscreen": [
+   400,
+   700
+  ],
   "Sofia Sans": [
    100,
    200,
@@ -581,6 +617,9 @@
    400,
    700
   ],
+  "Squada One": [
+   400
+  ],
   "Staatliches": [
    400
   ],
@@ -599,9 +638,35 @@
    700,
    800
   ],
+  "Teko": [
+   300,
+   400,
+   500,
+   600,
+   700
+  ],
+  "Tektur": [
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
   "Tinos": [
    400,
    700
+  ],
+  "Tiny5": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
   ],
   "Ultra": [
    400
@@ -615,6 +680,9 @@
    700,
    800,
    900
+  ],
+  "Unica One": [
+   400
   ],
   "Work Sans": [
    100,
@@ -3079,6 +3147,284 @@
     },
     "from": "R33 (spec 8.13 candidates)",
     "notes": "After Bayer's title lettering of 1923 (bauhaus.md 4). Capitals only: a Dessau title shows capitals.",
+    "jp": "gothic"
+   }
+  ],
+  "destijl": [
+   {
+    "id": "ds-silkscreen",
+    "name": "Silkscreen + Inter Tight",
+    "display": {
+     "family": "Silkscreen",
+     "weight": 400
+    },
+    "text": {
+     "family": "Inter Tight",
+     "weight": 400
+    },
+    "label": {
+     "family": "Inter Tight",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "Spec 8.14 default",
+    "notes": "Default. Core fonts only. A coarse square grid, no curve (destijl.md 4). Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-tiny5",
+    "name": "Tiny5 + Work Sans",
+    "display": {
+     "family": "Tiny5",
+     "weight": 400
+    },
+    "text": {
+     "family": "Work Sans",
+     "weight": 400
+    },
+    "label": {
+     "family": "Work Sans",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Pixel, five units tall. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-jersey",
+    "name": "Jersey 10 + Public Sans",
+    "display": {
+     "family": "Jersey 10",
+     "weight": 400
+    },
+    "text": {
+     "family": "Public Sans",
+     "weight": 400
+    },
+    "label": {
+     "family": "Public Sans",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Pixel, narrow. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-pixelify",
+    "name": "Pixelify Sans + Inter",
+    "display": {
+     "family": "Pixelify Sans",
+     "weight": 700
+    },
+    "text": {
+     "family": "Inter",
+     "weight": 400
+    },
+    "label": {
+     "family": "Inter",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Pixel, heavy. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-tektur",
+    "name": "Tektur",
+    "display": {
+     "family": "Tektur",
+     "weight": 900
+    },
+    "text": {
+     "family": "Tektur",
+     "weight": 400
+    },
+    "label": {
+     "family": "Tektur",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-oxanium",
+    "name": "Oxanium",
+    "display": {
+     "family": "Oxanium",
+     "weight": 800
+    },
+    "text": {
+     "family": "Oxanium",
+     "weight": 400
+    },
+    "label": {
+     "family": "Oxanium",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-chakra",
+    "name": "Chakra Petch",
+    "display": {
+     "family": "Chakra Petch",
+     "weight": 700
+    },
+    "text": {
+     "family": "Chakra Petch",
+     "weight": 400
+    },
+    "label": {
+     "family": "Chakra Petch",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-rajdhani",
+    "name": "Rajdhani",
+    "display": {
+     "family": "Rajdhani",
+     "weight": 700
+    },
+    "text": {
+     "family": "Rajdhani",
+     "weight": 400
+    },
+    "label": {
+     "family": "Rajdhani",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared, condensed. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-teko",
+    "name": "Teko",
+    "display": {
+     "family": "Teko",
+     "weight": 700
+    },
+    "text": {
+     "family": "Teko",
+     "weight": 400
+    },
+    "label": {
+     "family": "Teko",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared, condensed. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-squada",
+    "name": "Squada One + Archivo",
+    "display": {
+     "family": "Squada One",
+     "weight": 400
+    },
+    "text": {
+     "family": "Archivo",
+     "weight": 400
+    },
+    "label": {
+     "family": "Archivo",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared, condensed. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-unica",
+    "name": "Unica One + Work Sans",
+    "display": {
+     "family": "Unica One",
+     "weight": 400
+    },
+    "text": {
+     "family": "Work Sans",
+     "weight": 400
+    },
+    "label": {
+     "family": "Work Sans",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared, condensed. Subheads and values in the bold of the text face.",
+    "jp": "gothic"
+   },
+   {
+    "id": "ds-big-shoulders",
+    "name": "Big Shoulders Display + Archivo",
+    "display": {
+     "family": "Big Shoulders Display",
+     "weight": 900
+    },
+    "text": {
+     "family": "Archivo",
+     "weight": 400
+    },
+    "label": {
+     "family": "Archivo",
+     "weight": 700
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "from": "R34 (spec 8.14 candidates)",
+    "notes": "Squared, condensed. Subheads and values in the bold of the text face.",
     "jp": "gothic"
    }
   ]

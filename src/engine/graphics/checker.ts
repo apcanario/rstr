@@ -13,6 +13,13 @@ export const checker: Graphic = {
   draw(ctx, g, _r, T) {
     const G = checker, R = g.box, C = g.colours;
     const n = val(g, G, 'cols'), rows = val(g, G, 'rows'), curve = val(g, G, 'curve'), far = val(g, G, 'spread');
+    // `level` (the placing part's own, De Stijl, spec 8.14): no perspective, a flat board whose rows step down the box
+    if (g.params.level) {
+      const at = (k: number) => R.y + R.h * Math.pow(k / rows, curve / 2);
+      ctx.fillStyle = C.a;
+      for (let k = 0; k < rows; k++) for (let i = 0; i < n; i++) if ((i + k) % 2 === 0) ctx.fillRect(R.x + (R.w * i) / n, at(k), R.w / n, (at(k + 1) - at(k)) * T.rev(k * 0.05));
+      return;
+    }
     const cx = R.x + R.w / 2, near = R.w * 0.75, off = T.on ? (T.ph * 4) % 1 : 0;
     const at = (z: number) => R.y + R.h * Math.pow(Math.max(0, z), curve);
     const half = (z: number) => near * (far + (1 - far) * Math.pow(Math.max(0, z), curve));

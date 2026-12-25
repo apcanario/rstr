@@ -105,7 +105,7 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
 // R38: Tiles flagged 0 of 900 layers on the stub when a statement could fall to 24 px; review R38 S1 sets none under its
 // level's least size and flags what does not fit there: 20 of 900 (2.2%, 14 Dec 2026). Review R38 M9: the ceiling sits
 // near the measurement, so growth shows. R33: Bauhaus flagged 6 of 900 (0.7%, 21 Dec 2026); its ceiling 2%
-const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.03, bauhaus: 0.02 };
+const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.03, bauhaus: 0.02, destijl: 0.02 };
 const texts = (sc: Scene, id: string) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.lid === id);
 const maxPx = (ts: TextItem[]) => Math.max(0, ...ts.map((t) => t.px));
 
@@ -164,8 +164,9 @@ describe('a layer that cannot fit is flagged, never dropped (spec 8.6)', () => {
       // Tiles sets each headline in a tile of its own, smaller where it must (spec 8.12), so it may flag none
       // R33: Bauhaus Neue sets a title small (spec 8.13: small and normal), so a candidate holds all eight at the lead's
       // size (stub: `rule`, eight at 43 to 47 px on two lines each) and the solver takes it; it may flag none
-      if (style !== 'tiles' && style !== 'bauhaus') expect(sc.flagged?.length ?? 0).toBeGreaterThan(0);
-      for (const L of s.text) expect(drawn.has(L.id) !== !!sc.flagged?.includes(L.id), L.id).toBe(true);
+      if (style !== 'tiles' && style !== 'bauhaus' && style !== 'destijl') expect(sc.flagged?.length ?? 0).toBeGreaterThan(0);
+      // (De Stijl draws what fits of a headline, shortened, and flags it)
+      for (const L of s.text) expect(style === 'destijl' ? drawn.has(L.id) || !!sc.flagged?.includes(L.id) : drawn.has(L.id) !== !!sc.flagged?.includes(L.id), L.id).toBe(true);
       // the lead headline is never what gives way
       expect(sc.flagged ?? []).not.toContain('t1');
       expect(check(sc)).toEqual([]);
@@ -279,8 +280,9 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
   ] as const;
   // Brutalist in each of its dialects (R27): Heavy's second headline at the full width; Raw's and Neo's set free (their
   // own title rules), every other level held to 0.8 to 1.25 of the lead
-  // not Tiles: it sets each layer as a module of its own (spec 8.12), with no slot lead to set a second layer like
-  for (const [style, dialect] of [...STYLE_IDS.filter((x) => x !== 'brutal' && x !== 'tiles').map((x) => [x, null] as const), ['brutal', 'heavy'], ['brutal', 'raw'], ['brutal', 'neo']] as const) {
+  // not Tiles: it sets each layer as a module of its own (spec 8.12), with no slot lead to set a second layer like; nor
+  // De Stijl (8.14): each layer in its field, and a further headline at the subhead's size (tests/destijl.test.ts)
+  for (const [style, dialect] of [...STYLE_IDS.filter((x) => x !== 'brutal' && x !== 'tiles' && x !== 'destijl').map((x) => [x, null] as const), ['brutal', 'heavy'], ['brutal', 'raw'], ['brutal', 'neo']] as const) {
     test(`${style}${dialect ? ' ' + dialect : ''}: lead and second layer of one level: same faces, same case, size 0.8 to 1.25 of the lead (Brutalist Heavy: every line at the full width), 9.2 holds`, () => {
       let n = 0;
       for (const p of pairs) for (let i = 0; i < seeds(24, 8); i++) {

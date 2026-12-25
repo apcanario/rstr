@@ -23,7 +23,7 @@ describe('icons of segmented options (spec 10.1, review R30 S4)', () => {
     const generic: string[] = [], shared: string[] = [], missing: string[] = [], rows = new Set<string>();
     // an all-Japanese title in Swiss and Brutalist, so the Setting row (layout.vertical, spec 8.11) is walked too (bundle 14 S2)
     const walks: { style: string; d: string | null; list: Spec[] }[] = [];
-    for (const style of ['swiss', 'brutal', 'pomo', 'vapor', 'tiles', 'bauhaus'] as const) for (const d of [null, ...(STYLES[style].parts.layout.dialects ?? [])]) {
+    for (const style of ['swiss', 'brutal', 'pomo', 'vapor', 'tiles', 'bauhaus', 'destijl'] as const) for (const d of [null, ...(STYLES[style].parts.layout.dialects ?? [])]) {
       walks.push({ style, d, list: [...specs({ styles: [style], formats: ['1:1', '3:4', '9:16', 'A'], n: 6, variants: 'cycle', pick: { dialect: d } })] });
     }
     for (const style of ['swiss', 'brutal'] as const) walks.push({ style, d: 'jp', list: [0, 2, 4, 6].map((i) => jpSpec(style, '3:4', i, { kind: 'all' })) });

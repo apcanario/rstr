@@ -2577,3 +2577,67 @@ def run_bauhaus(b, url, fail):
             fail(f'{at}: page errors {errors[:2]}')
         print(f'{at}: {n} screens checked; the tile, the Dialect control, layout.bar, layout.margin and type.case at 48 px or more write their keys; {len(bad)} hidden names in Simple')
         pg.close()
+
+
+def run_destijl(b, url, fail):
+    """Row R34 (spec 8.14, 10.2, 10.3): the De Stijl Style tile writes `style`; `layout.bar` and `layout.colours` are at least
+    48 px tall and write their keys, and the design they give is legal; the Layout tab has no turn, margin, columns, size or
+    cut-in control; LAYOUT_JS on every Advanced screen; and no name of the style in Simple with a De Stijl design."""
+    for w, h in few_of(PHONES, 1):
+        at = f'app {w}x{h} destijl'
+        pg, errors = open_app(b, url, w, h)
+        to_mode(pg, True)
+        find(pg, 'style', 'button[data-style="destijl"]')
+        box = pg.evaluate('() => { const r = document.querySelector(\'button[data-style="destijl"]\').getBoundingClientRect(); return [r.width, r.height]; }')
+        if min(box) < 48:
+            fail(f'{at}: the De Stijl tile is {box[0]:.0f} x {box[1]:.0f} px')
+        tap(pg, 'button[data-style="destijl"]')
+        if spec(pg)['style'] != 'destijl':
+            fail(f'{at}: the De Stijl tile did not write style')
+        n = check_layout(pg, at, fail, ADV_TABS)
+        # a layout with bars, so that both controls are there
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, layout: "cross" } }); }')
+        idle(pg)
+        for cid, sel, v in [('layout.bar', 'input[data-ctl="layout.bar"]', 26), ('layout.colours', '[data-ctl-prev="layout.colours"]', 1)]:
+            if not find(pg, 'layout', sel):
+                fail(f'{at}: no {cid} control on the Layout tab')
+                continue
+            row = pg.evaluate('(s) => { const e = document.querySelector(s); const r = (e.closest("[data-row]") || e).getBoundingClientRect(); return Math.max(r.height, e.getBoundingClientRect().height); }', sel)
+            if row < 48:
+                fail(f'{at}: {cid} is {row:.0f} px tall')
+            if cid == 'layout.bar':
+                set_range(pg, cid, v)
+            else:
+                # a stepper that starts at the number drawn: back to 4 through Auto where it has to, then down to 1
+                for want in (4, 3, 2, 1):
+                    for _ in range(6):
+                        tap(pg, sel if want < 4 else sel.replace('prev', 'next'))
+                        if spec(pg)['params'].get(cid) == want:
+                            break
+                    if spec(pg)['params'].get(cid) != want:
+                        fail(f'{at}: {cid} does not step to {want}')
+            got = spec(pg)['params'].get(cid)
+            if got is None or abs(float(got) - v) > 0.06:
+                fail(f'{at}: {cid} wrote {got}, not {v}')
+            f = pg.evaluate('(s) => window.__rstr.check(s)', spec(pg))
+            if f:
+                fail(f'{at}: {cid} set: {f[:3]}', spec(pg))
+        sc = pg.evaluate('(s) => { const c = window.__rstr.scene(s); return [c.fields.filter((f) => f.kind === "colour").length, c.items.filter((i) => i.part === "bar").map((i) => Math.min(i.r.w, i.r.h))]; }', spec(pg))
+        if sc[0] != 1 or set(sc[1]) != {26}:
+            fail(f'{at}: Bar 26 and Colours 1 drew {sc}')
+        for cid in ['layout.transform', 'layout.margin', 'layout.columns', 'layout.size', 'graphics.cut']:
+            if find(pg, 'layout', f'[data-ctl="{cid}"]'):
+                fail(f'{at}: the Layout tab shows {cid}')
+        to_mode(pg, False)
+        bad = set()
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "destijl", pick: { ...x.pick, layout: null, mood: null } }); }')
+        idle(pg)
+        for v in views(pg, TABS):
+            for wd, hits in hidden_words(pg):
+                bad |= {f'{hit!r} in {wd[:40]!r} ({v})' for hit in hits}
+        for x in sorted(bad)[:8]:
+            fail(f'{at}: Simple shows {x}')
+        if errors:
+            fail(f'{at}: page errors {errors[:2]}')
+        print(f'{at}: {n} screens checked; the tile, layout.bar and layout.colours at 48 px or more write their keys; {len(bad)} hidden names in Simple')
+        pg.close()

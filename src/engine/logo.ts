@@ -223,6 +223,25 @@ function tileCandidates(sc: Scene, place: LogoPlace | null, bw: number, bh: numb
   return out;
 }
 
+/**
+ * De Stijl (spec 8.14): candidates inside one ground or grey field, never across a bar: the field kept for the logo, then
+ * the empty ones, then those that hold text (the logo keeps off the text itself); in each, the corners of its padded room.
+ */
+function fieldCandidates(sc: Scene, place: LogoPlace | null, bw: number, bh: number, seed: number): { x: number; y: number; at: string; safe: Rect }[] {
+  const r = rng(mix(seed, 0x1062)), pad = sc.lattice!.pad, story = sc.format === '9:16', rank = ['logo', 'none', 'text'], out: { x: number; y: number; at: string; safe: Rect }[] = [];
+  for (const k of rank) for (const f of shuffle(r, sc.fields!.filter((x) => x.hold === k && x.kind !== 'colour'))) {
+    let y0 = f.r.y + pad, y1 = f.r.y + f.r.h - pad;
+    if (story) { y0 = Math.max(y0, STORY_TEXT_TOP); y1 = Math.min(y1, STORY_TEXT_BOTTOM); }
+    const safe = { x: f.r.x + pad, y: y0, w: f.r.w - 2 * pad, h: y1 - y0 }, x1 = safe.x + safe.w - bw, yb = safe.y + safe.h - bh;
+    if (x1 < safe.x - 1e-6 || yb < safe.y - 1e-6) continue;
+    const foot = f.r.y + f.r.h >= sc.h - 1 || (story && f.r.y + f.r.h >= STORY_TEXT_BOTTOM);
+    out.push(...shuffle(r, [{ x: safe.x, y: safe.y }, { x: x1, y: safe.y }, { x: safe.x, y: yb }, { x: x1, y: yb }]).map((c) => ({ ...c, at: foot && c.y === yb ? 'footer' : 'corner', safe })));
+  }
+  // where a field without text holds it, no other: the set text moves with the type seed, the logo does not
+  const bare = out.filter((c) => !sc.fields!.some((f) => f.hold === 'text' && contains(rectQuad(f.r), rectQuad(c.safe))));
+  return bare.length ? bare : out;
+}
+
 /** What the Scene says of its logo (the Logo page): where it went, at what share, on a plate or not, and why if moved. */
 export interface LogoNote { drawn: boolean; at: string; share: number; plate: boolean; note?: string; }
 
@@ -263,7 +282,7 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   const passes = sc.tiles?.some((t) => t.kind === 'colour') ? [true, false] : [false];
   for (const colourOnly of passes) for (const share of shares) {
     const g = boxAt(d, share, W);
-    const list = (sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout, colourOnly) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
+    const list = (sc.fields ? fieldCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout) : sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout, colourOnly) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
       .map((c) => ({ ...c, b: { x: c.x, y: c.y, w: g.bw, h: g.bh } }));
     const ok = list.filter((c) => free(c.b) && shows(c.b));
     if (!ok.length) continue;

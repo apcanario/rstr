@@ -5,7 +5,7 @@ import { allJp, hasJp, jpChars, verticalForm } from './japanese';
 import { formOf, type Form, type Mode } from '../data/palettes';
 import { libraryPalette } from '../data/palettes/library';
 import { servesTiles } from '../data/palettes/fields';
-import { paletteOffers } from './mood';
+import { editionOf, paletteOffers } from './mood';
 import { FORMATS } from './formats';
 import { check, type Failure } from './invariants';
 import type { Measure } from './measure';
@@ -22,6 +22,7 @@ import { applyColourEdits, repairForm } from './recolour';
 import { editedForm, typeCap } from './controls';
 import { addLogo } from './logo';
 import { tileColours } from './parts/shared/tiles';
+import { accentsOf } from './parts/shared/destijl';
 
 /** A style's palettes: its palette part's list. */
 const palettesOf = (style: Spec['style']) => STYLES[style].parts.palette.list;
@@ -38,7 +39,7 @@ const capFor = (k: number) => (k <= 0 ? 1 : [1, 0.85, 0.72, 0.6][Math.floor(k / 
  */
 export function choosePalette(spec: Spec): Form {
   const list = palettesOf(spec.style), id = spec.pick.palette;
-  const drawn = () => (spec.pick.mood ? paletteOffers(spec.seeds.colour, spec.pick.energy, 1, spec.style)[0] : undefined) ?? pick(rng(spec.seeds.colour), list);
+  const drawn = () => (spec.pick.mood ? paletteOffers(spec.seeds.colour, spec.pick.energy, 1, spec.style, editionOf(spec))[0] : undefined) ?? pick(rng(spec.seeds.colour), list);
   // a library palette picked that cannot serve Tiles (spec 8.12; one carried from another style under a mood, R39) reads
   // as unpicked there
   const lib = libraryPalette(id), usable = lib && (spec.style !== 'tiles' || servesTiles(lib)) ? lib : undefined;
@@ -172,6 +173,11 @@ function sceneOf(spec: Spec, items: Item[], P: Form, T: Pairing, layoutName: str
   const fl = flaggedOf(spec, items);
   if (fl.length) sc.flagged = fl;
   Object.assign(sc, tilesOf(plan, items, P, spec.seeds.colour));
+  if (plan?.ds) {
+    const acc = accentsOf(plan.ds, spec.seeds.colour);
+    sc.fields = plan.ds.fields.map((f, i) => ({ r: f.r, kind: f.kind, hold: f.hold, lids: f.lids, ...(f.lead ? { lead: true } : {}), accent: acc[i] }));
+    sc.lattice = { r: plan.ds.grid, pad: plan.ds.pad };
+  }
   return sc;
 }
 

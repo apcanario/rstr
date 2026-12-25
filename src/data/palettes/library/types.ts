@@ -36,4 +36,6 @@ export interface LibraryPalette extends Palette {
   /** House: the style that lists it; its id there is `ownId`. */
   style?: string;
   ownId?: string;
+  /** The edition of the library it came with (`LIBRARY_EDITION`); absent: the first. */
+  edition?: number;
 }

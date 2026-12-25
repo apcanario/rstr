@@ -333,8 +333,9 @@ describe('an accent equal to ink (review R22 S4): every two-colour constructed g
 describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form, accent = ink included', () => {
   const W2 = 200, BOX2 = { x: 10, y: 10, w: 180, h: 240 };
   // R33: trio paints its three forms in colours of their own (sq, tr, ci: Bauhaus' accent, accent2, accent3), never in a
-  // Swiss accent and ink, so it is read in tests/bauhaus.test.ts instead; elbow paints a and ink and is read here
-  const ALL = Object.keys(GRAPHICS).filter((n) => isConstructed(GRAPHICS[n]) && n !== 'trio');
+  // Swiss accent and ink, so it is read in tests/bauhaus.test.ts instead, as R34's partition and planes are in
+  // tests/destijl.test.ts; elbow paints a and ink and is read here
+  const ALL = Object.keys(GRAPHICS).filter((n) => isConstructed(GRAPHICS[n]) && !['trio', 'partition', 'planes'].includes(n));
   const fp = (name: string, land: number) => (isTopoFamily(name) ? fieldParams({ seed: 4242, land, crop: 0, page: BOX2 }) : {});
   const mk = (name: string, p: Record<string, number>, C2: Record<string, string>) =>
     prepare(mkGraphic(name, BOX2, 7, 0, C2, [], { W: W2, mod: 30, ...p }), GRAPHICS[name]);

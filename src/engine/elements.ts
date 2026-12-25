@@ -13,7 +13,7 @@ export const FAMILIES: readonly Family[] = [
   { id: 'dots', label: 'Dots', members: ['dots', 'gradgrid', 'relief'] },
   { id: 'topo', label: 'Topo', members: ['topo', 'ridges', 'flow', 'sections', 'waves'] },
   { id: 'circles', label: 'Circles', members: ['disc', 'rings', 'arcs', 'quarter'] },
-  { id: 'shapes', label: 'Shapes', members: ['blocks', 'squares', 'tri', 'shade', 'overprint', 'grid', 'lattice', 'cells', 'placeholder', 'trio'] },
+  { id: 'shapes', label: 'Shapes', members: ['blocks', 'squares', 'tri', 'shade', 'overprint', 'grid', 'lattice', 'cells', 'placeholder', 'trio', 'partition', 'planes'] },
   { id: 'signs', label: 'Signs', members: ['numeral', 'arrow', 'crosshairs', 'burst'] },
 ];
 export const MORE: Family = { id: 'more', label: 'More', members: [] };

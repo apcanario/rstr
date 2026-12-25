@@ -16,7 +16,7 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
+import { clumsyOf, runFields, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
 import { moodLayout, offersFor } from './engine/mood';
 import { HIDDEN_NAMES, RECIPES, hiddenIn } from './data/moods';
 import { STYLES } from './engine/styles';
@@ -310,6 +310,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /** R32: spec i of the Japanese run, for the sheet and the pixel checks. */
       jpChars: () => JP_TEST_CHARS,
       jpSpec: (style: StyleId, format: Format, i: number, o?: Parameters<typeof jpSpec>[3]) => jpSpec(style, format, i, o),
+      /** R34: 9.2 and De Stijl's own rules (spec 8.14) over a proof run. */
+      fields: (o: Opts) => runFields(browserMeasure(), o, resolve),
       /** R38: 9.2 and Tiles' own rules (spec 8.12) over a proof run. */
       tiles: (o: Opts) => runTiles(browserMeasure(), o, resolve),
       eightLayers: (o: Parameters<typeof runEightLayers>[1]) => runEightLayers(browserMeasure(), o, resolve),

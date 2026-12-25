@@ -69,7 +69,7 @@ describe('spec v3 (spec 3)', () => {
     for (const f of ['layout', 'colour', 'graphic', 'type'] as const) expect(reroll(s, f, seed).pick.elements).toEqual(['topo']);
   });
   test('the Style tab\'s order: Swiss, Brutalist, Postmodern, Vaporwave; Tiles the fifth (R38, spec 8)', () => {
-    expect(STYLE_ORDER).toEqual(['swiss', 'brutal', 'pomo', 'vapor', 'tiles', 'bauhaus']);
+    expect(STYLE_ORDER).toEqual(['swiss', 'brutal', 'pomo', 'vapor', 'tiles', 'bauhaus', 'destijl']);
     expect([...STYLE_ORDER].sort()).toEqual([...STYLE_IDS].sort());
   });
 });
@@ -121,6 +121,7 @@ describe('the Elements filter (spec 8.0)', () => {
     vapor: [['dots', 'rings'], ['grid', 'checker', 'stars', 'sun']],
     tiles: [['network', 'loop'], ['topo'], ['disc', 'rings', 'arcs', 'quarter', 'dots']],
     bauhaus: [['elbow', 'bars'], ['trio'], ['disc', 'rings', 'arcs', 'quarter']],
+    destijl: [['partition', 'planes'], ['bars', 'lines', 'rules'], ['checker']],
   };
   for (const style of STYLE_IDS) {
     test(`${style}: with a filter set, 200 shuffles draw no graphic outside it except one a layout fixes`, () => {

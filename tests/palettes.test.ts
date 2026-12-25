@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { formOf, PALETTES, type Form } from '../src/data/palettes';
-import { contrast, luminance } from '../src/engine/colour';
+import { contrast, luminance, mixHex } from '../src/engine/colour';
 import { STYLE_IDS, type StyleId } from '../src/engine/spec';
 
 /** The better of ink and ground against a fill: what a style can set on a plate of that colour. */
@@ -27,6 +27,9 @@ const NEEDS: Record<StyleId, (P: Form) => [string, number][]> = {
   tiles: (P) => [['ink on paper', contrast(P.ink, P.ground)], ...(P.fields ?? []).map((f, i): [string, number] => [`text on field ${i}`, Math.max(contrast(P.ink, f), contrast(P.ground, f))])],
   // R33: Bauhaus sets every text item in ink on the ground (spec 8.13); bars, forms and graphics never carry text
   bauhaus: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
+  // R34: De Stijl sets text in ink on the ground and on the grey mixed of both (spec 8.14); a title on a colour is large
+  // text, 3:1 (tests/destijl.test.ts)
+  destijl: (P) => [['ink on ground', contrast(P.ink, P.ground)], ['text on grey', Math.max(contrast(P.ink, mixHex(P.ground, P.ink, 0.22)), contrast(P.ground, mixHex(P.ground, P.ink, 0.22)))]],
 };
 
 describe('palettes (spec 5)', () => {

@@ -6,6 +6,7 @@ import type { Palette } from './types';
 import { VAPOR } from './vapor';
 import { TILES } from './tiles';
 import { BAUHAUS } from './bauhaus';
+import { DESTIJL } from './destijl';
 export type { Form, Mode, Palette } from './types';
 export { formOf } from './types';
-export const PALETTES: Record<StyleId, Palette[]> = { swiss: SWISS, pomo: POMO, brutal: BRUTAL, vapor: VAPOR, tiles: TILES, bauhaus: BAUHAUS };
+export const PALETTES: Record<StyleId, Palette[]> = { swiss: SWISS, pomo: POMO, brutal: BRUTAL, vapor: VAPOR, tiles: TILES, bauhaus: BAUHAUS, destijl: DESTIJL };

@@ -31,6 +31,8 @@ export const MARKS_OF: Record<StyleId, MarkKind[]> = {
   tiles: ['ruler', 'label', 'status'],
   // Bauhaus (spec 8.13): rulers, crosshair, grid and brackets, as Swiss
   bauhaus: ['ruler', 'crosshair', 'grid', 'brackets'],
+  // De Stijl (spec 8.14): status cells and micro labels in the strip round the lattice; the underline bar under the title
+  destijl: ['status', 'label'],
 };
 
 /** The params key that takes one free mark out of the design (spec 10.3, Advanced: which marks are allowed). */
@@ -77,6 +79,8 @@ interface Ctx {
    * and the barcode takes its shortest strip.
    */
   tight?: boolean;
+  /** The underline bar is placed now (De Stijl: the one mark inside the lattice). */
+  under?: boolean;
 }
 
 const isMark = (i: Item): i is GraphicItem => i.kind === 'graphic' && i.layer === 'mark';
@@ -95,6 +99,8 @@ function free(c: Ctx, b: Rect, gap = 18, except: TextItem[] = []): boolean {
   if (!inside(c, b)) return false;
   // Tiles (spec 8.12): marks keep to the strip round the tiling; nothing is drawn on a tile but its module
   if (c.sc.tiles?.some((t) => overlaps(rectQuad(t.r), rectQuad(b)))) return false;
+  // De Stijl (spec 8.14): the free marks keep to the strip round the lattice; the underline bar is in the title's field
+  if (c.sc.lattice && !c.under && overlaps(rectQuad(c.sc.lattice.r), rectQuad(b))) return false;
   if (c.texts.some((t) => !except.includes(t) && hits(t.quad, b, gap))) return false;
   // nor across a rule (a thin rect: Brutalist's table, Swiss's rules), where a mark reads as a mistake
   if (c.rules.some((it) => hits(it.quad, b, 6))) return false;
@@ -347,7 +353,8 @@ function containers(c: Ctx): { card: GraphicItem | null; rest: GraphicItem[] } {
   let card: GraphicItem | null = null;
   const rest: GraphicItem[] = [];
   const info = c.texts.filter((t) => t.slot === 'info' && !t.extra);
-  if (info.length) {
+  // De Stijl (spec 8.14) takes the underline bar alone: the card's cut corners are at 45 degrees
+  if (info.length && !c.sc.lattice) {
     // the card frames the info text and any plate it sits on (a window, a label), so it never cuts across one
     let U = union(info.map((t) => bounds(t.quad)));
     for (const it of c.sc.items) if (it.kind === 'rect' && it.plate && info.some((t) => overlaps(it.quad, t.quad))) U = union([U, bounds(it.quad)]);
@@ -362,11 +369,12 @@ function containers(c: Ctx): { card: GraphicItem | null; rest: GraphicItem[] } {
   }
   const title = c.texts.filter((t) => t.slot === 'title' && !t.extra);
   if (title.length) {
-    const T = union(title.map((t) => bounds(t.quad))), len = Math.round(between(c.r, 360, 430));
+    const T = union(title.map((t) => bounds(t.quad))), home = c.sc.fields?.find((f) => f.lead), len0 = Math.round(between(c.r, 360, 430)), len = home ? Math.min(len0, Math.round(T.w)) : len0;
     // under the title or over it, from its left end or its right; a flush-left title (Swiss, spec 8.1: one axis)
     // only from its left end (review R8 M1)
     const at = (x: number) => Math.max(M, Math.min(x, c.W - len - M));
-    const left = c.spec.style === 'swiss';
+    const left = c.spec.style === 'swiss' || !!home;
+    c.under = !!home;
     const spots = left ? [[at(T.x), T.y + T.h + 16], [at(T.x), T.y - 20]] : [[at(T.x), T.y + T.h + 16], [at(T.x + T.w - len), T.y + T.h + 16], [at(T.x), T.y - 20], [at(T.x + T.w - len), T.y - 20]];
     for (const [x, y] of spots) {
       const bar = { x, y, w: len, h: 4 };
@@ -384,16 +392,19 @@ function containers(c: Ctx): { card: GraphicItem | null; rest: GraphicItem[] } {
         const G = bb(it.quad);
         return down ? G.y >= bar.y && G.y <= bar.y + 12 && G.y + G.h > away.y + away.h : G.y + G.h <= bar.y + bar.h && G.y + G.h >= bar.y - 8 && G.y < away.y;
       };
+      // in its field, and level: a title that reads upward has none
+      if (home && !contains(rectQuad(pad(home.r, -12)), rectQuad(bar))) continue;
       if (!free(c, bar, 8) || !free(c, away, 8, c.texts) || c.busy.some(slit)) continue;
       const src = LABEL_SETS[Math.floor(c.r() * LABEL_SETS.length)], lab = labelOf(src, c.spec, c.sc.palette), lw = labelW(c, src) + 2;
       rest.push(item(c, 'bar', bar, { tone: 0 }));
       // the label beside the bar on the free side (spec 7.2), else under it
       for (const L of [{ x: bar.x + len + 14, y: y - 8, w: lw, h: 20 }, { x: bar.x - 14 - lw, y: y - 8, w: lw, h: 20 }, { x: bar.x, y: y + 12, w: lw, h: 20 }]) {
-        if (free(c, L, 8) && flat(c, L)) { rest.push(item(c, 'label', L, { label: lab, src: src.join(',') })); break; }
+        if (free(c, L, 8) && flat(c, L) && (!home || contains(rectQuad(pad(home.r, -8)), rectQuad(L)))) { rest.push(item(c, 'label', L, { label: lab, src: src.join(',') })); break; }
       }
       break;
     }
   }
+  c.under = false;
   return { card, rest };
 }
 
