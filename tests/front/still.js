@@ -64,7 +64,7 @@
   function move(ms) { for (const [a, at] of [...seen]) { const end = a.effect ? a.effect.getComputedTiming().endTime : 0;
     if (a.playState === 'idle' || a.playState === 'finished') seen.delete(a); else if (at + ms >= end) { seen.delete(a); a.finish(); } else { seen.set(a, at + ms); a.currentTime = at + ms; } } }
   // until the browser owes nothing: three turns of its own loop with no work
-  async function quiet() { for (let still = 0, n = 0; still < 3; n++) { await new Promise(ok => soon(ok, still || n < 50 ? 0 : 4)); still = work > 0 ? 0 : still + 1; if (n > 20000) throw new Error(`${work} pieces of work do not end`); } }
+  async function quiet() { for (let still = 0, n = 0; still < 3; n++) { await new Promise(ok => soon(ok, still || n < 50 ? 0 : 4)); still = work > 0 ? 0 : still + 1; if (n > 80000) throw new Error(`${work} pieces of work do not end`); } }
   async function run(ms) {
     await quiet(); adopt();
     for (const end = t + ms; ;) { let id, next;

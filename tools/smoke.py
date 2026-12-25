@@ -2,7 +2,7 @@
 taps the controls at both phone sizes, and checks exports. Any failure prints the spec that caused it."""
 import base64, io, json, os, sys, time
 from PIL import Image
-from common import ROOT, SMALL, browser, few, few_of, few_step, open_app, served
+from common import ROOT, SMALL, browser, few, few_of, few_step, open_app, over, served
 from finishcases import FINISHES, r7_cases, r19_specs
 import appcheck, exportcheck, fontcheck, jpcheck, keptpixels, renderers, tilescheck
 
@@ -298,11 +298,17 @@ with served() as url, browser() as b:
                                 spec = pg.evaluate('([s, f, i, o]) => { const x = window.__rstr.spec(); x.style = s; x.format = f; x.mode = i ? "dark" : "light"; x.params = o.params; x.pick = { ...x.pick, ...o.pick }; x.seeds = {layout: 61 + i, colour: 62 + i, graphic: 63 + i, type: 64 + i}; return x; }', [style, fmt, i, o])
                                 t1 = time.time()
                                 px = pg.evaluate('(s) => window.__rstr.graphicLeak(s)', spec)
+                                took = time.time() - t1
                                 npix += 1
+
+                                def again(s=spec):
+                                    t = time.time()
+                                    pg.evaluate('(s) => window.__rstr.graphicLeak(s)', s)
+                                    return time.time() - t
                                 if px['leaks'] or px['stray']:
                                     fail(f'pixels {style} {fmt} {g["name"]}.{k}={v}: {px["leaks"]} graphic pixels inside text where the Scene has none, {px["stray"]} of an undeclared colour', spec)
-                                if fmt == '9:16' and i == 0 and time.time() - t1 > 6:
-                                    fail(f'paint {style} {g["name"]}.{k}={v}: {time.time() - t1:.1f} s for two 9:16 renders', spec)
+                                if fmt == '9:16' and i == 0 and over(took, 6, again):
+                                    fail(f'paint {style} {g["name"]}.{k}={v}: {took:.1f} s for two 9:16 renders', spec)
         print(f'graphic parameter ends: {nends} ends, each checked for 9.2 over 2 seed sets x 3 formats x 2 modes x every text variant, no fallback; {npix} pixel checks (graphics inside text masks), all passed' if not fails else f'graphic parameter ends: {nends} ends, {npix} pixel checks')
         # knock-outs: stars and grid in a marker colour never show inside any text item's mask, with and without the layer
         nk = 0
@@ -657,7 +663,7 @@ with served() as url, browser() as b:
                 key = f'{fin} {style} {"" if d in ("zurich", "heavy") else d or ""}'.strip()
                 was, runs7 = (R7_BENCH.get(key), [r['bench'][key] for r in base7['benchRuns'] if key in r['bench']]) if (style != 'swiss' or d == 'zurich') and (style != 'brutal' or d == 'heavy') else (None, [])
                 print(f'export 9:16 {fin:6} {style:6} {d or "":9}  total {t["total"]:6.0f} ms' + (f' ({t["total"] / was:.2f} x R7\'s {was} ms; R7 timed at {", ".join(map(str, runs7))})' if was else '') + f' (scene {t["scene"]:.0f}, paint {t["paint"]:.0f}, effect {t["effect"]:.0f}, text {t["text"]:.0f}, guard {t["guard"]:.0f}, jpeg {t["encode"]:.0f})' + (f'; copier pass alone {t["pass"]:.0f} ms' if t['pass'] else ''))
-                if t['total'] > 8000:
+                if over(t['total'], 8000, lambda: pg.evaluate('(s) => window.__rstr.bench(s)', spec)['total']):
                     fail(f'export 9:16 {fin} {style}: {t["total"]:.0f} ms', spec)
                 if was and t['total'] > EXPORT_WARN_X * was:
                     print(f'WARN export 9:16 {fin} {style} {d or ""}: {t["total"] / was:.2f} x the R7 build (over {EXPORT_WARN_X}x needs a changelog line, row R20)')

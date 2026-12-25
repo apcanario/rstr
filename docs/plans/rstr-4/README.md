@@ -66,6 +66,7 @@ From the logs of the Pages runs of `3304ced` (13 min 33 s) and `cace7ea` (stoppe
 - **It would not have deployed.** `tests/ahead.test.ts` had failed in it: 26.3 s for a file that my test wanted in 25, on a machine with other tests beside it. A fault of the test. The two times of the clock in `tests/front/ahead.mjs` are gone: one asks now if the page drew a file, the other is a test on a held clock (`tests/aheadlogic.test.ts`: a tap waits 3 s for a worker that hangs, 45 s and 150 s for one that goes silent).
 - **The way back to about 13 minutes with no test left out:** `pages.diff` here. `pages.yml` shares the steps out over machines as the check `gate` does (`scripts/guard/run.sh split` and `cell`). By `gate.py`: 394 s for the longest machine, not 2138 s, plus the start of three jobs one after the other. **Not applied:** this row changes nothing under `.github/`. Tried here: the plan for three bases, and one machine with one step. Not tried: the workflow on GitHub.
 - With no change of `pages.yml`, this row has 7 smoke parts and 1617 s of work on one machine.
+- **What came after** (pull requests 22 to 25, before this row): the engine fits a text once for each design, and the long tests start first. Unit in one piece on GitHub: 539 s, then 876 on a slow machine, then 472 with the faster engine. The first green deploy was `4f0ec5d`, 33 minutes. Every limit of time in a test with a browser is gone (pull request 25). So the diff is still what makes the deploy short.
 
 ## Reader (one fresh agent, 41 minutes, on 51b4cd0): what was done
 1. **New, the worst.** Tab A is open and old; tab B makes a design with a photo and closes; A starts again: it writes its old design over B's at once, and B's photo is cleared 5 s later. A `?s=` address in A does the same. A start alone must write nothing over a newer design **Repaired** (`src/app/start.ts`; two cases in `tabs.mjs`, `tests/start.test.ts`).
@@ -74,7 +75,7 @@ From the logs of the Pages runs of `3304ced` (13 min 33 s) and `cace7ea` (stoppe
 4. **New, small.** Two fonts removed in one Save: the row of the first comes back until the files are there **Repaired** (a case in `own.mjs`).
 5. **New, only with a simulated error.** The storage of the tab cannot be written: the older text in it comes back at the next start. A damaged text drops the steps, though the storage has them. **Repaired** (`tests/start.test.ts`).
 6. **Old, small.** After Save and a closed sheet two workers stay **Repaired** (`tests/aheadlogic.test.ts`).
-7. **Old.** A photo of a tab that was put away is cleared by the other tab: item 152.
+7. **Old.** A photo of a tab that was put away is cleared by the other tab: item 154.
 8. **In a model only.** Workers that go silent with big files cost 150 s each, one after the other (438 s at worst). **Repaired:** after the first the page makes the rest (`tests/aheadlogic.test.ts`).
 
 Held: 1500 random orders of the worker list and 8 random runs of the real app with no wrong file; 90 new designs byte for byte and pixel for pixel as `cace7ea`; own fonts with two tabs; blocked storage; Enter on 182 controls; three posters by touch. Not tried: a phone, Safari, Firefox, a tab that the browser brings back, a full storage.
@@ -84,7 +85,7 @@ Its question was right and mine was wrong: "is a tab open" and not "is the tab o
 1. Three tabs, the last one that wrote is closed, an older one starts beside the third: the closed one's design was in no tab, no storage and no step. **Repaired.**
 2. A full storage: the second start went back to an older design. **Repaired.**
 3. A tab that started alone kept its design and lost its steps. **Repaired.**
-4. A reload of 5 s is enough to lose a photo of item 152. Old; the item says it now.
+4. A reload of 5 s is enough to lose a photo of item 154. Old; the item says it now.
 5. to 7. With planted faults: a browser that never answers about its locks gave a blank page (1 s now); a tab storage that takes nothing; a damaged text in the storage of the phone. **Repaired.**
 8. A close and a start in the same moment: the closed tab counted as open (4 of 12). **Repaired** by the question at the first change.
 

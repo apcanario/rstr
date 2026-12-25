@@ -6,7 +6,7 @@ full-size test photo read on pixels at 3x (Carried R16 from R14); and the A3 pri
 import base64, io, time
 from PIL import Image
 import psutil
-from common import few, few_of, few_step
+from common import few, few_of, few_step, over
 
 MAKE = '([s, z, b, k, lim, force]) => window.__rstr.export.make(s, z, b, k, lim || {}, force || undefined)'
 SPEC = '''([style, fmt, fin, marks, i, photo]) => { const x = window.__rstr.spec(); x.style = style; x.format = fmt; x.finish = fin;
@@ -302,7 +302,7 @@ def bench(b, url, fail, open_app):
         base_r = max([base[p] or 0 for p, kk in procs if kk == 'renderer'] or [0])
         rows.append((label, r, peak, base_r, ok, wall))
         print(f'bench {label}: {r["w"]} x {r["h"]}, {r["ms"]:.0f} ms to make and encode ({r["how"]}, {r["strips"]} strips), file {r["bytes"] / 1e6:.1f} MB; renderer peak {peak["renderer"]:.0f} MB resident (from {base_r:.0f} MB at reset{"" if ok else ", peak NOT reset: since the process started"}), GPU process peak {peak["gpu"]:.0f} MB; JS heap after {(r["heap"] or 0) / 1e6:.0f} MB')
-        if r['ms'] > 120000:
+        if over(r['ms'], 120000, lambda: pg.evaluate('([s, z, b, k, f]) => window.__rstr.export.bench(s, z, b, k, f || undefined)', [s, z, bl, k, force])['ms']):
             fail(f'bench {label}: {r["ms"]:.0f} ms')
     # R39: the A3 print of a Tiles design with four photos, one per photo module, each a full-size picture decoded as the
     # app decodes a kept photo: it completes, draws the four, and its time and peak memory are recorded
@@ -327,7 +327,7 @@ def bench(b, url, fail, open_app):
     label = 'A3 print JPEG, Tiles with four photos'
     rows.append((label, r, peak, base_r, ok, wall))
     print(f'bench {label}: {r["w"]} x {r["h"]}, {r["ms"]:.0f} ms to make and encode ({r["how"]}, {r["strips"]} strips), file {r["bytes"] / 1e6:.1f} MB; renderer peak {peak["renderer"]:.0f} MB resident (from {base_r:.0f} MB at reset{"" if ok else ", peak NOT reset: since the process started"}), GPU process peak {peak["gpu"]:.0f} MB; JS heap after {(r["heap"] or 0) / 1e6:.0f} MB; pixel lines {"; ".join(f"photo {n["k"] + 1} has {n["need"]["has"]} wants {n["need"]["wants"]}" for n in needs)}')
-    if r.get('error') or r['ms'] > 120000:
+    if r.get('error') or over(r['ms'], 120000, lambda: pg.evaluate('([s, z, b, k]) => window.__rstr.export.bench(s, z, b, k)', [t4, 'print', False, 'jpeg'])['ms']):
         fail(f'bench {label}: {r.get("error") or str(round(r["ms"])) + " ms"}', t4)
     if errors:
         fail('bench page errors: ' + '; '.join(errors[:3]))

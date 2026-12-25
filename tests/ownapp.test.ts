@@ -13,4 +13,4 @@ test("a person's own fonts, in the browser (node tests/front/own.mjs; spec 6.1)"
     p.on('close', (code) => ok(`${out}\nexit ${code}`));
   });
   expect(said, said).toMatch(/^ALL RIGHT; [\s\S]*\nexit 0$/m);
-}, 600_000);
+}, 1_200_000);

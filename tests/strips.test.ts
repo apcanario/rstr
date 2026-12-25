@@ -8,4 +8,4 @@ export const page = () => import('../src/main');
 test('a file that is made in strips keeps its photo when the design changes meanwhile (tests/front/strips.mjs)', () => {
   const r = spawnSync(process.execPath, [join(__dirname, 'front', 'strips.mjs')], { encoding: 'utf8' });
   expect(r.status, r.stdout + r.stderr).toBe(0);
-}, 240_000);
+}, 1_200_000);

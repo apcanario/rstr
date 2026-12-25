@@ -40,7 +40,16 @@ const { chromium } = await import(pathToFileURL(join(execFileSync('python3', ['-
 const ARGS = ['--disable-partial-raster', '--num-raster-threads=1', '--disable-gpu', '--disable-lcd-text', '--disable-skia-runtime-opts', '--font-render-hinting=none'];
 // In the cloud container this starts the browser that the GitHub runners have too, and not the container's own newer one (docs/RUN.md, 1)
 const ENV = { ...process.env, CHROMIUM_HEADLESS_SHELL: 'playwright' };
-export const browser = () => chromium.launch({ args: ARGS, env: ENV }).catch(e => { // the nightly's job for the unit tests has no browser: there alone it is fetched
+// A test waits for a state. This limit ends a page that hangs, and says nothing about its speed: the machine that deploys was two times slower one night
+// and three deploys were red from limits of 15 to 30 s. Each page has it, for a tap, a file, a wait; no test sets a shorter one. ms
+export const HANG = 300000;
+const patient = b => { const make = b.newContext.bind(b); b.newContext = async o => { const c = await make(o); c.setDefaultTimeout(HANG); c.setDefaultNavigationTimeout(HANG); return c; }; return b; };
+/** A frame of the page and what it leads to is done. */
+export const frame = p => p.evaluate(() => new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 0))));
+/** Time in the page itself: a timer that the app set before with less time has fired when this ends, on a slow machine too. */
+export const later = (p, ms) => p.evaluate(n => new Promise(ok => setTimeout(ok, n)), ms);
+export const browser = () => start().then(patient);
+const start = () => chromium.launch({ args: ARGS, env: ENV }).catch(e => { // the nightly's job for the unit tests has no browser: there alone it is fetched
   if (!/Executable doesn't exist/.test(e.message) || process.env.GITHUB_ACTIONS !== 'true') throw e;
   execFileSync('python3', ['-m', 'playwright', 'install', '--only-shell', 'chromium'], { stdio: 'inherit' }); return chromium.launch({ args: ARGS, env: ENV }); });
 

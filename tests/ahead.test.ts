@@ -8,4 +8,4 @@ export const page = () => import('../src/main');
 test('the files made before the tap are the files of the page (tests/front/ahead.mjs)', () => {
   const r = spawnSync(process.execPath, [join(__dirname, 'front', 'ahead.mjs')], { encoding: 'utf8' });
   expect(r.status, r.stdout + r.stderr).toBe(0);
-}, 240_000);
+}, 1_200_000);

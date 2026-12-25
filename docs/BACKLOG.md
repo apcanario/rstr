@@ -985,7 +985,20 @@ RSTR-FONTS, 24 Dec 2026. Today a variable font draws at its default only (spec 6
 
 What is left and why: docs/plans/rstr-2/README.md. Row 25, the engine file-out, is in (RSTR-4): `canShare` and `save`, not `share`, which cannot tell a closed sheet from a tap that came too late. Left: row 11 needs a pager that goes round and says its value, first in apcanario/toolkit (not there at 81103dd). Row 4, the treatments: in Tiles `paged()` puts their two rows on two pages, and one choice has one parent, so first the rows of one choice must stay on one page; `tools/appcheck.py` reads their `aria-pressed`.
 
-### 152-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S)
+### 153-the-check-of-a-pull-request-in-5-minutes-where-t · The check of a pull request in 5 minutes: where the time goes (Pedro, 25 Dec 2026) (M)
+
+The limit is Pedro's, as the conductor gives it on 25 Dec 2026, for every app; the work starts after the toolkit's TRAIN-4. What is known:
+
+- **A check that starts every test takes 9 min 30 s** (pull request 24, six machines): the slowest machine 540 s, of which 27 s install (86 s on another one). Seconds of steps on each: 504 (unit-2-of-3, logo, tiles, bauhaus), 403 (app), 327, 282, 278, 224.
+- **`app` is one step of 350 to 400 s** and cannot be shared out as it is. It walks the whole page in one browser, one check after the other (at the small tier most of it at 360 x 640, some at 412 x 915). It has to become two or three parts, or run its checks side by side.
+- **`front.test.ts` decides the second one.** Alone on four cores 160 s, beside other tests 250 to 320 s; it opens the app some 270 times, about 0.75 s each, most of it the start of the app and not the check. The shards are cut by the number of files and not by their time, so one shard has it and other long ones.
+- **All unit files in one piece on GitHub:** 472 s (1845 s of file time on four cores): `front` 321, `advanced` 243, `proof` 206, `graphics` 110, `moods` 94, `treat` 84, `ahead` 83, `ownapp` 77.
+- **The smoke parts**, one after the other on one machine: app 348, export 163, e2 127, e3 113, strips 103, logo 66, bench 64, tiles 57, e4 57, e5 49, e1 48, moods 47, fonts 46, japanese 20, library 19, bauhaus 18, track 18.
+- **The machines differ**: the same steps took 1.9 times as long on the night of 25 Dec.
+- Without a new machine: by the sum, 2138 s of work on six machines is 356 s each, over the limit before anything is installed. So more machines, or less work: `app` and `front` first.
+- Tried in RSTR-4 and no gain: a cache of Scenes in `advanced.test.ts` (one in ten is asked for again), a larger young heap, one page that is loaded again in place of a new one (650 ms, not 730).
+
+### 154-a-photo-of-a-tab-that-the-phone-put-away-is-clea · A photo of a tab that the phone put away is cleared by another tab (from RSTR-4) (S)
 
 The storage of a tab cannot be read by another one, so the clean-up does not know its photos (src/app/App.tsx, prune). Tab A has a photo that tab B does not know, the phone unloads A, B is used: 3 s later the photo is gone, and A comes back without it. A reload that takes longer than those 3 s is enough: the tab says that it is open only when the bundle runs (src/main.tsx, sayOpen).
 
@@ -1000,6 +1013,10 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 152-no-test-has-a-limit-in-real-time-that-a-slow-mac · No test has a limit in real time that a slow machine can pass (from RSTR-3) (S · closed 2026-12-25)
+
+Three Pages runs in a row were red from limits of 15 to 30 s in tests; the machine was two times slower that night. docs/CHANGELOG.md, RSTR-4, fourth.
 
 ### 151-the-unit-tests-in-one-piece-from-9-minutes-to-un · The unit tests in one piece: from 9 minutes to under 5 (from RSTR-3) (S · closed 2026-12-24)
 
