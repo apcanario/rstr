@@ -20,7 +20,7 @@ The next open bundle is the first numbered bundle below with a row not in Done. 
 | 13 | R38, R39 | Tiles, a fifth style: the page cut into flat-colour tiles, one thing in each (title, text, list, figure, graphic, photo, colour); you set how many of each, Shuffle changes their order, size and colour; photos drawn black and white into their tile's colour, then up to four photos, one per module. Added 7 Dec 2026. R38 closed 15 Dec 2026, R39 closed 15 Dec 2026 (first written as 16 Dec; corrected 16 Dec 2026, bundle 13 viewer S2); viewer and fixer done 16 Dec 2026 (bundle closed) |
 | 14 | R32 | Japanese text in any layer, four Japanese faces, vertical titles in Swiss and Brutalist. Was bundle 16. R32 closed 17 Dec 2026; viewer and fixer done 17 Dec 2026 (bundle closed) |
 | 15 | R20 | Carried engineering: tracking for Brutalist, Postmodern and Vaporwave, the Brutalist marks defect, Vaporwave's chrome title under Grain and Grunge. Was bundle 12, then 14, then 15. Was bundle 16 until 17 Dec 2026. R20 closed 20 Dec 2026; viewer and fixer done 21 Dec 2026 (bundle closed) |
-| 16 | R33, R34 | Bauhaus / New Typography in two dialects (Dessau: bars, the three forms, lower case; Neue: the New Typography); De Stijl: black bars, right angles, three primaries on white. Specified 21 Dec 2026 (spec 8.13, 8.14). R33 closed 22 Dec 2026; R34 built 25 Dec 2026 (bundle not closed: no viewer yet) |
+| 16 | R33, R34 | Bauhaus / New Typography in two dialects (Dessau: bars, the three forms, lower case; Neue: the New Typography); De Stijl: black bars, right angles, three primaries on white. Specified 21 Dec 2026 (spec 8.13, 8.14). R33 closed 22 Dec 2026; R34 built 25 Dec 2026 ; viewer's look at De Stijl 26 Dec 2026 (RS-3) |
 | 17 | R35, R36 | Constructivist: one fixed angle, wedge and circle, capitals in two sizes; Art Deco: symmetry on a centre axis, built on a centred layout family the app gains here. Specified 21 Dec 2026 (spec 8.15, 8.16); ready to build |
 | 18 | R37 | Punk / Zine: a ransom-note or scrawled title, typed text, the copier pass, one spot colour or a fluorescent sheet. Specified 21 Dec 2026 (spec 8.17); ready to build |
 | 19 | R18 | Mix: crosses of two styles (experimental, Advanced). Was bundle 11, then 13, then 14, then 15 until 17 Dec 2026. Last by Pedro's call |
@@ -414,6 +414,19 @@ The machines came one after the other, not together: that looks like a queue at 
 
   The check measured `unit = 492`. The proof of the page takes 249 s with its machine, so 15 s are left to the limit whatever else the check runs.
 
+### 160-the-full-nightly-run-is-red-in-five-checks-from · The full nightly run is red in five checks (from RS-3) (M)
+
+The nightly run of 26 Dec 2026 (Actions run 51934784566, commit a5e1b6d) is the first with R34, RSTR-8, RSTR-9 and RSTR-VAPOR in it; the one of 25 Dec (c8692a9) passed. These checks read their share only at the full counts, so the gate of a pull request did not see them. The messages are from the logs; where a line says "read in the code", the cause was not run again.
+
+- **De Stijl, `gradgrid.cols` = 4** (`tests/graphics.test.ts`): 104 of 112 designs have the value. Read in the code: `coarse` (`src/engine/parts/graphics/destijl.ts`) raises `cols` to a whole row also where a hand set it, against its own line "A value set by hand stays". A repair changes a kept design with that value, so it needs the key `destijl.graphic`, or one more.
+- **Vaporwave's spread without the guard** (`tests/graphics.test.ts`): 13.1 repeats in 60 on average at 1:1, the test allows fewer than 2.2. Its second draw has eight scenes.
+- **Glitch, two baselines** (smoke `e3`): 1 of 24 Swiss cases (11) and 9 of R7's 50 cases (79, 90 to 96, and one with no number in the line) have other pixels. Cause not looked for.
+- **Vaporwave with a photo in the ground, 9:16** (smoke `e5`): the photo shows on 0.24 of its box, the Scene says 0.39 (layout seed 3959981714). Cause not looked for.
+
+The `app` part passed in this run; that it is red by chance is item 030.
+
+Section: Carried
+
 ## Inbox
 
 ### 030-r20-from-r26-the-app-part-of-the-smoke-is-flaky · R20 (from R26): the app part of the smoke is flaky (S)
@@ -425,6 +438,12 @@ Section: Carried
 Inbox, 22 Dec 2026 (step P12): the timeout did not come back in 40 probe runs, so there is nothing to work on now. The next FAIL of the part `app` prints what was shown: then set `state: ready`.
 
 ## Done
+
+### 159-the-viewer-s-last-look-at-de-stijl-rs-3-bundle-1 · The viewer's last look at De Stijl (RS-3, bundle 16) (S · closed 2026-12-26)
+
+Row R34 was built on 25 Dec 2026 and bundle 16 had no viewer yet (`docs/RUN.md` 4b). A fresh viewer looks at De Stijl alone: 36 new designs, then the builder's notes.
+
+Section: Carried
 
 ### 157-the-font-packages-have-one-version-each-fontsour · The font packages have one version each (Fontsource 6.0.0 stopped each check and deploy) (S · closed 2026-12-25)
 

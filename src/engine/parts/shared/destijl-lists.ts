@@ -13,7 +13,8 @@ export const DS_COLOURS = { min: 1, max: 4 };
  * from its own list, and a lattice with less empty paper. A design from before says nothing in its params and is drawn as it
  * was, so nobody's kept poster changes; one key for each seed, written with a new seed or when a design becomes De Stijl
  * (`markDraws`, src/engine/mood.ts), so a locked facet keeps what it has.
+ * `graphic` came later (RS-3): the graphic `bars` stands whole in its box, so a design made before it has the other three alone.
  */
-export const DS_SECOND = { layout: 'destijl.layout', colour: 'destijl.colour', type: 'destijl.type' } as const;
+export const DS_SECOND = { layout: 'destijl.layout', colour: 'destijl.colour', type: 'destijl.type', graphic: 'destijl.graphic' } as const;
 export const DS_NOW: Record<string, number> = Object.fromEntries(Object.values(DS_SECOND).map((k) => [k, 2]));
 export const secondDraw = (s: { style: string; params: Record<string, unknown> }, f: keyof typeof DS_SECOND): boolean => s.style === 'destijl' && s.params[DS_SECOND[f]] === 2;

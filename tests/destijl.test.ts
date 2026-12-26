@@ -20,6 +20,7 @@ import { paintPrims, paramsOf, shapeBounds, type Prim } from '../src/engine/grap
 import { partitionGeom } from '../src/engine/graphics/partition';
 import { gradgrid, gradgridGeom } from '../src/engine/graphics/gradgrid';
 import { apart, planeGap, planes, planesGeom } from '../src/engine/graphics/planes';
+import { bars } from '../src/engine/graphics/bars';
 import { clock } from '../src/engine/graphics/clock';
 import { choosePalette, solve } from '../src/engine/layout';
 import { firstMap, registerLogo } from '../src/engine/logo';
@@ -300,6 +301,32 @@ describe('R34: moods, the library and the controls', () => {
   });
 });
 
+describe('RS-3: the bars of `bars` stand whole in their box (spec 8.0, 8.14)', () => {
+  const at = (i: number, params: Spec['params']) => { const s: Spec = { ...ds(i, {}, { motif: 'bars' }), params }, S = sc(s); return { s, S, g: S.items.find((q): q is GraphicItem => q.kind === 'graphic' && q.name === 'bars')! }; };
+  /** What the graphic fills, along its box: from its near edge, each cut to the box as the drawing is. */
+  const drawn = (g: GraphicItem) => {
+    const down = g.params.angle === 90, L = down ? g.box.h : g.box.w, out: { a: number; z: number; w: number }[] = [], ctx = { save() {}, restore() {}, translate() {}, rotate() {}, fillRect(x: number, _y: number, w: number) { const a = Math.max(0, x + L / 2), z = Math.min(L, x + L / 2 + w); if (z - a > 0.01) out.push({ a, z, w }); } };
+    bars.draw(ctx as never, g, rng(g.seed), clock(null)); return { L, out };
+  };
+  test('a new design: no bar is cut, the first and the last stand on the edges, the widths go one way, a fifth of the pitch is free', () => {
+    const ways = new Set<number>(), dirs = new Set<string>();
+    for (let i = 0; i < seeds(240, 48); i++) {
+      const { g } = at(i, DS_NOW); if (!g) continue;
+      const { L, out } = drawn(g), n = out.length, d = out.slice(1).map((b, k) => b.w - out[k].w); ways.add(g.params.angle as number);
+      expect(n, String(i)).toBeGreaterThanOrEqual(2); for (const b of out) expect(b.z - b.a, String(i)).toBeCloseTo(b.w, 6);
+      expect(out[0].a).toBeCloseTo(0, 6); expect(out[n - 1].z).toBeCloseTo(L, 6);
+      const up = d.every((x) => x >= -1e-9), down = d.every((x) => x <= 1e-9); expect(up || down, String(i)).toBe(true); dirs.add(up ? 'up' : 'down');
+      for (let k = 1; k < n; k++) expect(out[k].a - out[k - 1].z, String(i)).toBeGreaterThanOrEqual(0.2 * (L / n) - 1e-6);
+    }
+    expect([...ways].sort((a, b) => a - b)).toEqual([0, 90]); expect(dirs.size).toBe(2);
+  });
+  test('a design kept from before draws as it did, cut by its box; only a new graphic seed changes that', () => {
+    let cut = 0; const { [DS_SECOND.graphic]: _, ...three } = DS_NOW;
+    for (let i = 0; i < 24; i++) { const { s, g } = at(i, three); if (!g) continue; expect(g.params.whole).toBeUndefined(); if (drawn(g).out.some((b) => b.z - b.a < b.w - 0.01)) cut++; expect(reroll(s, 'layout').params[DS_SECOND.graphic]).toBeUndefined(); expect(reroll(s, 'graphic').params[DS_SECOND.graphic]).toBe(2); }
+    expect(cut).toBeGreaterThan(0);
+  });
+});
+
 describe('RSTR-8: the second draw (spec 8.14)', () => {
   const PIXEL = ['Silkscreen', 'Tiny5', 'Jersey 10', 'Pixelify Sans'], keys = Object.values(DS_SECOND), marks = (s: Spec) => keys.filter((k) => s.params[k] === 2), MOOD = { mood: 'geometric', energy: 'bold' } as const;
   const kept = (i: number, pick: Partial<Spec['pick']> = {}): Spec => ({ ...ds(i, {}, pick), params: {} });
@@ -319,20 +346,20 @@ describe('RSTR-8: the second draw (spec 8.14)', () => {
   });
   test('a design kept from before stays as it is; each facet that gets a new seed draws the new way, and no other', () => {
     const old = kept(5, MOOD), same = (a: Spec, b: Spec) => { expect(choosePalette(b).id).toBe(choosePalette(a).id); expect(choosePairing(b).id).toBe(choosePairing(a).id); };
-    expect(markDraws(old, old)).toEqual(old); same(old, reroll(old, 'graphic')); expect(marks(reroll(old, 'graphic'))).toEqual([]);
+    expect(markDraws(old, old)).toEqual(old); same(old, reroll(old, 'graphic')); expect(marks(reroll(old, 'graphic'))).toEqual([DS_SECOND.graphic]);
     expect(marks(reroll(old, 'type'))).toEqual([DS_SECOND.type]); expect(choosePalette(reroll(old, 'type')).id).toBe(choosePalette(old).id);
     expect(marks(reroll(old, 'colour'))).toEqual([DS_SECOND.colour]); expect(choosePairing(reroll(old, 'colour')).id).toBe(choosePairing(old).id);
-    for (const f of ['type', 'colour'] as const) { const s = shuffle({ ...old, pick: { ...old.pick, mood: null } }, { ...NO_LOCKS, [f]: true }); expect(marks(s)).not.toContain(DS_SECOND[f]); expect(marks(s).length).toBe(2); }
+    for (const f of ['type', 'colour'] as const) { const s = shuffle({ ...old, pick: { ...old.pick, mood: null } }, { ...NO_LOCKS, [f]: true }); expect(marks(s)).not.toContain(DS_SECOND[f]); expect(marks(s).length).toBe(3); }
     // what a design has it keeps (review RSTR-8 S4): New graphic, a new energy or a logo take no mark away
     const now = ds(5, {}, MOOD); for (const s of [reroll(now, 'graphic'), reroll(now, 'type'), withEnergy(now, 'wild'), withMood(now, 'geometric')]) if (s.style === 'destijl') expect(marks(s)).toEqual(keys);
-    for (const f of ['layout', 'type', 'colour'] as const) { const one: Spec = { ...now, params: { [DS_SECOND[f]]: 2 } }; expect(marks(reroll(one, 'graphic'))).toEqual([DS_SECOND[f]]); }
+    for (const f of ['layout', 'type', 'colour'] as const) { const one: Spec = { ...now, params: { [DS_SECOND[f]]: 2 } }; expect(marks(reroll(one, 'graphic'))).toEqual([DS_SECOND[f], DS_SECOND.graphic]); }
     // the first mood of a kept design gives it new colours, and only them
     const plain = kept(5), first = markDraws(plain, { ...plain, pick: { ...plain.pick, ...MOOD } }); expect(marks(first)).toEqual([DS_SECOND.colour]);
     // an energy brings no other palette to the new draw, so it takes away none that is picked (S1)
     const held = { ...now, pick: { ...now.pick, palette: 'destijl-leck' } }; expect(withEnergy(held, 'soft').pick).toEqual({ ...held.pick, energy: 'soft' });
     const locked = shuffle(old, { layout: false, colour: true, graphic: false, type: true }); expect(choosePalette(locked).id).toBe(choosePalette(old).id);
   });
-  test('a design that becomes De Stijl has all three marks, by its tile, a mood or a shuffle; one of another style has none', () => {
+  test('a design that becomes De Stijl has every mark, by its tile, a mood or a shuffle; one of another style has none', () => {
     const swiss = defaultSpec(seedSet(2)); expect(marks(withStyle(swiss, 'destijl'))).toEqual(keys); expect(Object.keys(withStyle(withStyle(swiss, 'destijl'), 'swiss').params)).toEqual([]);
     let s = withMood(newDesign(seedSet(1)), 'geometric'), k = 1, hits = 0;
     for (let i = 0; i < 400; i++) { s = shuffle(s, NO_LOCKS, () => ++k * 7919); if (s.style === 'destijl') { hits++; expect(marks(s)).toEqual(keys); } else expect(marks(s)).toEqual([]); }

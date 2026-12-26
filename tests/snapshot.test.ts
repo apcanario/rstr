@@ -55,17 +55,20 @@ const SNAPSHOT_DESTIJL_MOOD = 'e4b1bcb9';
 /** R34: designs of each mood and energy that name no palette, as the build before R34 drew them (recorded on d184f36): the palettes of De Stijl join the library, and a design that is kept draws none of them (`editionOf`). */
 const SNAPSHOT_MOODS = '872db93e';
 /** RSTR-9: the same designs as a new one draws them (`DRAW`): a style whose hash is the one above draws them as before. Vaporwave: its second draw (RSTR-VAPOR). */
-const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: 'de4a7c9d', vapor: '262b16b7', tiles: '854049d1', bauhaus: '2b66e0e1', destijl: '74329ae0' };
+const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: 'de4a7c9d', vapor: '262b16b7', tiles: '854049d1', bauhaus: '2b66e0e1', destijl: 'df615260' };
+/** RS-3: a De Stijl design made after its second draw and before its bars stood whole (recorded on 2ab32d8, where it was the hash of a new one). */
+const SNAPSHOT_DESTIJL_THREE = '74329ae0';
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
 const SNAPSHOT_HEAVY = '8725efde';
 
 // `lid` (the layer an item draws, R17) is new data on the same items: a v1 design must draw as it did (spec 8.6)
 const round = (k: string, v: unknown) => (k === 'lid' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
-export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}, now = false): string {
+export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}, now = false, without?: string): string {
   let h = 2166136261;
   for (const s of specs({ styles: [style], formats: ['1:1', '3:4', '9:16'], n: 40, variants: 'cycle', pick })) {
     // (a design as it was kept: with no mark of what new designs draw, RSTR-8 and RSTR-9)
     if (!now) s.params = {};
+    if (without) { const { [without]: _, ...rest } = s.params; s.params = rest; }
     const sc = solve(s, stubMeasure).scene;
     const str = JSON.stringify([sc.layout, sc.frame, sc.transform, sc.palette, sc.pairing, sc.items], round);
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -91,6 +94,7 @@ describe('unchanged styles (snapshot on the stub measure)', () => {
     }, 240000);
   }
   for (const style of Object.keys(SNAPSHOT) as StyleId[]) test(`${style}, new designs (RSTR-9)`, () => { expect(sceneHash(style, {}, true)).toBe(SNAPSHOT_NOW[style]); }, 240000);
+  test('destijl, designs made before its bars stood whole (RS-3)', () => { expect(sceneHash('destijl', {}, true, 'destijl.graphic')).toBe(SNAPSHOT_DESTIJL_THREE); }, 240000);
   test('designs under a mood that name no palette (R34)', () => {
     expect(moodHash()).toBe(SNAPSHOT_MOODS);
   }, 240000);

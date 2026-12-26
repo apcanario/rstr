@@ -45,7 +45,7 @@ export function markDraws(was: Spec, s0: Spec): Spec {
   const own = SECOND_KEYS[s.style], keys = Object.values(SECOND_KEYS).flatMap((k) => Object.values(k!)), rest = Object.fromEntries(Object.entries(s.params).filter(([k]) => !keys.includes(k)));
   if (!own) return Object.keys(rest).length === Object.keys(s.params).length ? s : { ...s, params: rest };
   const now = (Object.keys(own) as SecondFacet[]).filter((f) => was.style !== s.style || was.seeds[f] !== s.seeds[f] || secondDraw(was, f) || (f === 'colour' && !was.pick.mood && !!s.pick.mood));
-  return { ...s, params: { ...rest, ...Object.fromEntries(now.map((f) => [own[f], SECOND_NOW[s.style]![own[f]]])) } };
+  return { ...s, params: { ...rest, ...Object.fromEntries(now.map((f) => [own[f]!, SECOND_NOW[s.style]![own[f]!]])) } };
 }
 function markEvery(was: Spec, s: Spec): Spec {
   const add: string[] = [];
