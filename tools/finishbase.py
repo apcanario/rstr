@@ -60,7 +60,7 @@ def main():
             m = lambda f, k: sum(x[k] for x in per[f]) / len(per[f])
             print(f'{style:6} grain {m("grain", "mean"):5.2f}  grunge {m("grunge", "mean"):5.2f} (mid {m("grunge", "mid"):.3f} rest {m("grunge", "rest"):.3f})  vhs outside {m("vhs", "outside"):5.2f}  glitch {m("glitch", "mean"):5.2f}  ({time.time() - t0:.0f} s)', flush=True)
         if HASHES:
-            res['glitch'] = [pg.evaluate('(s) => window.__rstr.pixels(s)', spec) for spec in r7_cases(pg, ['glitch'])]
+            res['glitch'] = [pg.evaluate('(s) => window.__rstr.pixels(s)', spec) for spec in r7_cases(pg, ['glitch'], kept=True)]
             print(f'glitch hashes: {len(res["glitch"])}', flush=True)
         if bench:
             fig = {}

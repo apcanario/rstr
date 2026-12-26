@@ -382,7 +382,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   /** The photos and the logo of a design whose files are being made: a change of the design meanwhile does not release them. */
   const exported = useRef<{ photos: string[]; logo?: string }>({ photos: [] });
 
-  const draw = (s: Spec) => {
+  const draw = (s: Spec): Promise<void> => {
     const my = ++token.current;
     // the design's photo is read from the phone before the design is drawn (spec 8.9); one not on this phone is drawn without
     // and so is its logo (spec 8.10): in Simple too, which has no logo control
@@ -390,6 +390,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     const ids = drawnPhotoIdsOf(s);
     const job = Promise.all([fontsFor(ready, s), Promise.all(ids.map((id) => ensurePhoto(id))), ensureLogo(s.logo?.id)]).then(([{ use, drawn: d }, has, hasLogo]) => {
       if (my !== token.current || !cv.current) return;
+      // the font came after its 4 s and before the photo was read: nothing would tell of it any more (review of RS-4)
+      if (d.late && available(choosePairing(s))) return draw(s);
       setPhotoGone(ids.filter((_, i) => !has[i]));
       setLogoGone(!!s.logo && !hasLogo);
       const sc = render(cv.current, s, null, use);

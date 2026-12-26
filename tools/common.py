@@ -172,7 +172,7 @@ LAST_DRAW_JS = '''async (ms) => {
 
 def idle(pg):
     """Wait until the stage has drawn the current spec with its own fonts. The first drawing is not enough (item 030): with fonts later
-    than 4 s it is the default pairing, and a check that reads it is red, or compares it with the second drawing."""
+    than 4 s it is the default pairing, and a check that reads it is red, or compares it with the second drawing. For a font host that never answers use `first_draw`: this one waits until HANG."""
     return pg.evaluate(LAST_DRAW_JS, HANG)
 
 
