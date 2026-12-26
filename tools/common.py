@@ -150,9 +150,30 @@ def open_app(b, url, w=412, h=915, scale=2.625, query='', ctx=None, mood=False):
     return pg, errors
 
 
-def idle(pg):
-    """Wait until the stage has drawn the current spec (after any wait for fonts)."""
+def first_draw(pg):
+    """Wait until the stage has drawn the current spec, with whatever fonts the app had after its own wait (spec 6: 4 s, then the
+    default pairing). Only a check of that rule wants this state: on a slow machine it is not the last one."""
     return pg.evaluate('(ms) => window.__rstr.idle(ms)', HANG)
+
+
+# The stage has drawn the spec with the pairing that it asks for. Where that pairing came after the app's 4 s, the app draws a second
+# time; where it cannot be had (offline, a blocked file), the drawing with the default is the last one.
+LAST_DRAW_JS = '''async (ms) => {
+    const a = window.__rstr, t0 = performance.now();
+    for (;;) {
+        const on = await a.idle(ms), d = a.drawn();
+        if (!on || !d?.late) return on;
+        if (!(await a.fonts.ensureSpec(a.spec(), ms))) return on;
+        if (performance.now() - t0 > ms) return false;
+        await new Promise((ok) => setTimeout(ok, 20));
+    }
+}'''
+
+
+def idle(pg):
+    """Wait until the stage has drawn the current spec with its own fonts. The first drawing is not enough (item 030): with fonts later
+    than 4 s it is the default pairing, and a check that reads it is red, or compares it with the second drawing."""
+    return pg.evaluate(LAST_DRAW_JS, HANG)
 
 
 # ---- one smoke part on all cores ----

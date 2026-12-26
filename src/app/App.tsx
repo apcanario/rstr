@@ -53,8 +53,9 @@ import { canShare, save as saveFile } from '../engines/file-out.js';
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
 export interface Drawn {
   wanted: string; pairing: string; note: string;
-  /** The wanted pairing drew without its Japanese voice, which had not arrived in 4 s (review R32 S6): draw again when it does. */
-  jpWait?: boolean;
+  /** A font of the pairing had not come in 4 s: draw again when it does. The two names do not say it: they are the same where only
+   *  a weight of the default pairing is late (item 030), or the Japanese voice (review R32 S6). */
+  late?: boolean;
 }
 
 type Tab = 'mood' | 'style' | 'text' | 'look' | 'layout' | 'graphic' | 'type' | 'colour' | 'photo';
@@ -149,7 +150,7 @@ async function fontsFor(ready: Promise<void>, spec: Spec): Promise<{ use: Use; d
   const failed = coreFailures();
   if (failed.length) notes.push(`Bundled font failed: ${failed.join(', ')}`);
   const use = ok || latin ? want.id : def.id;
-  return { use: { pairing: use }, drawn: { wanted: want.id, pairing: use, note: notes.join(' · '), ...(latin ? { jpWait: true } : {}) } };
+  return { use: { pairing: use }, drawn: { wanted: want.id, pairing: use, note: notes.join(' · '), ...(ok ? {} : { late: true }) } };
 }
 
 /**
@@ -535,7 +536,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       const one = { ...s, format: f }, z: Size = size === 'print' && f !== 'A' ? '3x' : size;
       const { use, drawn: d } = await fontsFor(ready, one), photos: Record<string, boolean> = {};
       for (const id of drawnPhotoIdsOf(one)) photos[id] = await ensurePhoto(id);
-      out.push({ spec: one, use, size: z, bleed: bleed && z === 'print', kind, font: fontFiles(use.pairing), limits: LIMITS, photos, logo: await ensureLogo(one.logo?.id), here: !!d.jpWait });
+      out.push({ spec: one, use, size: z, bleed: bleed && z === 'print', kind, font: fontFiles(use.pairing), limits: LIMITS, photos, logo: await ensureLogo(one.logo?.id), here: !!d.late && d.pairing === d.wanted });
     }
     return out;
   };
@@ -619,7 +620,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     // fonts that arrive after the 4 s wait: draw again with the pairing that was asked for
     return onFontsChange(() => {
       const d = drawn.current;
-      if (d && (d.pairing !== d.wanted || d.jpWait) && available(choosePairing(docRef.current.spec))) draw(docRef.current.spec);
+      if (d?.late && available(choosePairing(docRef.current.spec))) draw(docRef.current.spec);
     });
   }, []);
   useEffect(() => onOwnChange(() => setOwnAt((n) => n + 1)), []);

@@ -1502,6 +1502,9 @@ with served() as url, browser() as b:
         # bundle 11 E1: widths measured before a face loaded are not kept
         if mine('fresh measure'):
             appcheck.run_fresh_measure(b, url, fail)
+        # item 030: fonts that come after the first drawing
+        if mine('late fonts'):
+            appcheck.run_late_fonts(b, url, fail)
     if part_on('library'):
         appcheck.run_library(b, url, fail)
     # row R30: Simple's Mood and Colour tabs, the names Simple never shows, an icon on every tab, action and option

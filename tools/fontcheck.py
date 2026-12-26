@@ -18,7 +18,7 @@ mechanism (fetch once, cache in the service worker, draw offline; the 4 s wait; 
 exists on Google Fonts.
 """
 import json, os, re, time, urllib.parse
-from common import ROOT, few, idle, open_app, over
+from common import ROOT, few, first_draw, open_app, over
 
 CSS_HOST = 'https://fonts.googleapis.com'
 # every style's pairings (R38: Tiles' too, R33: Bauhaus' too, R34: De Stijl's too, measured with their real files as R21 measured the rest)
@@ -126,7 +126,7 @@ def network_off(ctx, hits):
 
 
 def drawn(pg):
-    idle(pg)
+    first_draw(pg)
     return pg.evaluate('() => window.__rstr.drawn()')
 
 
@@ -234,7 +234,7 @@ def offline_after_use(b, url, fail, stub=True):
         pg.wait_for_function('(u) => { const a = window.__rstr, d = a.drawn(), el = document.querySelector(\'[data-testid="font-note"]\'); return !!d && d.wanted === u && !!el && el.textContent === d.note && d.note.length > 0; }', arg=unused)
     except Exception:
         ok = False
-    idle(pg)
+    first_draw(pg)
     st = pg.evaluate(state)
     d, n = st['d'] or {}, st['note']
     spec = pg.evaluate('() => window.__rstr.spec()')

@@ -32,6 +32,15 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 26 Dec 2026 · Sprint, row RS-4 (the smoke part `app` red by chance, item 030) · chat 1 of 1
+- Started from: a message of the conductor, not typed by Pedro: find the real cause, look at the app first, show it on purpose, 20 runs after the repair, no limit up, no retry, no skipped check.
+- Main chat model: in the commit trailer. Agents: none.
+- Rows: RS-4 attempted and closed; item 030 closed with one thing not proved (the old `t5` timeout).
+- Scripts: `docs/CHANGELOG.md`, the line of RS-4.
+- Failures: (1) Three guesses about the `t5` timeout were wrong, each by a count: typed words move the rows of the Text tab (0 of 400 designs in each of four styles), the first caption off or empty (0 of 96), another pairing changes the rows (0 of 368 designs). (2) Too many probes at one time beside the loop of the whole part made some counts too small to use; they are not in the changelog. (3) The first repair, in the test alone, left 1 red of 15 runs with another message; that one was the fault of the app. (4) One measurement ran on the old build, because the type check had stopped the new one; it is counted as a run of the old app.
+- Human input during the chat: none.
+- Usage: not visible.
+
 ### 25 Dec 2026 · Restructure run, row RSTR-9 (Pedro's answers on the open questions) · chat 1 of 1
 - Started from: a message of the conductor, not typed by Pedro. It gives his answers of 21:35 to 21:42 UTC, among them "Keep, fix small faults" (Swiss), "Yes, but warmer paper" (Grunge), "Yes, but bigger titles" (Tiles), "Good enough for now" (the logo), and a list that the run decides itself.
 - Main chat model: in the commit trailer.
