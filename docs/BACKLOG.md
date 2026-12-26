@@ -433,6 +433,18 @@ The rule hides the line of title, language and metas from `npm run front` in eac
 
 Section: Carried
 
+### 162-give-the-icon-test-its-lines-in-the-gate-list-fr · Give the icon test its lines in the gate list (from ICON) (S)
+
+`tests/icon.test.ts` reads files by their path. The gate runs it when the test itself changes; the nightly runs it always. A change of an icon file alone does not start it in the gate. The lines, for a session that may change `.agent/`, in `[unit.map]`:
+
+    "public/icon.svg" = ["tests/icon.test.ts"]
+    "public/*.png" = ["tests/icon.test.ts"]
+    "public/privacy.html" = ["tests/icon.test.ts"]
+
+and `"tests/icon.test.ts"` beside `"tests/literals.test.ts"` in the line of `index.html`. The files of `docs/play/` are docs for the gate and start nothing.
+
+Section: Carried
+
 ## Done
 
 ### 159-the-viewer-s-last-look-at-de-stijl-rs-3-bundle-1 · The viewer's last look at De Stijl (RS-3, bundle 16) (S · closed 2026-12-26)

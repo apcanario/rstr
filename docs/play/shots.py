@@ -1,7 +1,8 @@
 """The store pictures, from the built app: `npm run build`, then `python3 docs/play/shots.py [name ...]`. Look at each one before it goes in.
+`python3 docs/play/shots.py icons` makes only the icon files, from the one source `public/icon.svg`, and the feature graphic; it needs no build.
 Needs the font bundle (`tools/fetch_fonts.py`), playwright for Python, and a Chromium (VERIFY_CHROMIUM, or playwright's own).
 A state is a stored design: style, four seeds and words that name no real place or person. It says so when the app asks another host for anything."""
-import base64, functools, http.server, json, os, sys, threading
+import base64, functools, http.server, json, os, re, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -33,6 +34,8 @@ SHOTS = [
     ("1-brutalist", "tablet-10", BRUTAL, False, []), ("2-swiss", "tablet-10", SWISS, True, []),
 ]
 
+ICON = ROOT / "public/icon.svg"  # the one source: never change a PNG by hand
+ICONS = [("public/favicon-48.png", 48), ("public/apple-touch-icon.png", 180), ("docs/play/icon-512.png", 512)]  # the square form: the phone and Play cut the corners themselves
 FEATURE = [("tablet-7/2-tiles.png", 1250, -110, -76), ("tablet-7/1-postmodern.png", 1250, -112, -110), ("phone/1-swiss.png", 2100, -362, -262)]  # picture, height, and where it is cut
 
 
@@ -66,7 +69,9 @@ def main(want):
             page.screenshot(path=HERE / size / f"{name}.png")
             print(f"{size}/{name}.png")
             ctx.close()
-        if not want or "feature" in want:
+        if not want or "icons" in want:
+            icons(browser)
+        if not want or "icons" in want or "feature" in want:
             feature(browser)
         browser.close()
     server.shutdown()
@@ -75,20 +80,27 @@ def main(want):
     return 1 if bad else 0
 
 
+def icons(browser):
+    for name, size in ICONS:
+        page = browser.new_page(viewport={"width": size, "height": size})
+        page.set_content(f"<style>*{{margin:0}}svg{{display:block;width:{size}px;height:{size}px}}</style>{ICON.read_text()}")
+        page.screenshot(path=ROOT / name)
+        page.close()
+        print(name)
+
+
 def feature(browser):
-    """The icon, and three of the posters, cut from the pictures above. No words of ours: Play shows the name beside it."""
+    """The icon, and three of the posters, cut from the pictures above. No words of ours but the one in the icon: Play shows the name beside it."""
     uri = lambda f: "data:image/png;base64," + base64.b64encode((HERE / f).read_bytes()).decode()
     part = lambda f, high, x, y: f'<i style="background:url({uri(f)}) {x}px {y}px/auto {high}px no-repeat"></i>'
-    svg = (HERE / "icon.svg").read_text()
-    page = browser.new_page(viewport={"width": 512, "height": 512})
-    page.set_content(f"<style>*{{margin:0}}svg{{display:block;width:512px;height:512px}}</style>{svg}")
-    page.screenshot(path=HERE / "icon-512.png")
-    page.set_viewport_size({"width": 1024, "height": 500})
-    page.set_content("<style>*{margin:0}body{display:flex;width:1024px;height:500px;background:#0a0a0c}i,svg{display:block;width:256px;height:500px;flex:none}</style>"
-                     + svg.replace('viewBox="0 0 512 512"', 'viewBox="76 76 360 360"') + part(*FEATURE[0]) + part(*FEATURE[1]) + part(*FEATURE[2]))
+    svg = ICON.read_text()
+    ground = re.search(r'<rect [^>]*fill="([^"]+)"', svg)[1]  # the strip is higher than the icon: the icon's own ground above and below it
+    page = browser.new_page(viewport={"width": 1024, "height": 500})
+    page.set_content("<style>*{margin:0}body{display:flex;width:1024px;height:500px;background:" + ground + "}i,svg{display:block;width:256px;height:500px;flex:none}</style>"
+                     + svg + part(*FEATURE[0]) + part(*FEATURE[1]) + part(*FEATURE[2]))
     page.wait_for_timeout(500)
     page.screenshot(path=HERE / "feature-graphic-1024x500.png")
-    print("icon-512.png, feature-graphic-1024x500.png")
+    print("docs/play/feature-graphic-1024x500.png")
 
 
 if __name__ == "__main__":
