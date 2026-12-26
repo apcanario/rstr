@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { INSTALLED } from './name';
 
 const at = (f: string) => join(__dirname, '..', f);
 /** What a PNG file says of itself: its width and height, and its colour type (2 has no alpha, 6 has one: 32 bits). */
@@ -48,12 +49,12 @@ describe('the limits of Google Play', () => {
     const said = (readFileSync(at('docs/play/listing.md'), 'utf8').split('## Pictures')[0] + readFileSync(at('src/app/App.tsx'), 'utf8')).toLowerCase();
     for (const w of words) { expect(w.split(' ').length, w).toBeLessThanOrEqual(4); expect(said, w).toContain(w.toLowerCase()); }
   });
-  test('the listing: a title of 30 that starts with KS RSTR, 80 and 4,000 for the descriptions', () => {
+  test('the listing: a title of 30 that starts with the installed name, 80 and 4,000 for the descriptions', () => {
     const [title, short, full] = [...readFileSync(at('docs/play/listing.md'), 'utf8').matchAll(/```\n([^]*?)\n```/g)].map((m) => m[1]);
-    expect(title).toMatch(/^KS RSTR/);
+    expect(title.startsWith(`${INSTALLED}: `), title).toBe(true);
     expect(title.length).toBeLessThanOrEqual(30);
-    // Pedro, 26 Dec 2026: KS stands only in the name of the installed app and in the title of the store
-    expect(short + full + readFileSync(at('docs/play/shots.py'), 'utf8')).not.toMatch(/\bKS\b/);
+    // Pedro, 26 Dec 2026: ks stands only in the name of the installed app and in the title of the store
+    expect(short + full + readFileSync(at('docs/play/shots.py'), 'utf8')).not.toMatch(/\bks\b/i);
     expect(short.length).toBeLessThanOrEqual(80);
     expect(full.length).toBeLessThanOrEqual(4000);
   });

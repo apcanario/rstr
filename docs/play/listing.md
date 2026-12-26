@@ -5,7 +5,7 @@ All words are drafts for Pedro. English (United Kingdom), `en-GB`. Play Console:
 **App name** (30 at most, 22 used)
 
 ```
-KS RSTR: make a poster
+ks rstr: make a poster
 ```
 
 **Short description** (80 at most, 75 used)

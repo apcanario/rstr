@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { expect, test } from 'vitest';
+import { INSTALLED } from './name';
 
 const SRC = join(__dirname, '..', 'src');
 function files(dir: string): string[] {
@@ -43,13 +44,13 @@ test('index.html holds no colour but the theme-color, and that is the app backgr
   expect(theme?.toLowerCase()).toBe(bg?.toLowerCase());
 });
 
-/** Pedro, 26 Dec 2026: every app of the Kuro Suite carries KS before its name when it is installed. rstr has no manifest: iOS names the icon from apple-mobile-web-app-title; that Chrome on Android takes application-name is not proved. */
-test('the icon on the home screen says KS RSTR, and the title of the tab stays rstr', () => {
+/** Pedro, 26 Dec 2026: every app of the Kuro Suite carries ks before its name when it is installed. rstr has no manifest: iOS names the icon from apple-mobile-web-app-title; that Chrome on Android takes application-name is not proved. */
+test('the icon on the home screen says ks rstr, and the title of the tab stays rstr', () => {
   const html = readFileSync(INDEX, 'utf8');
   // the whole line of title, language and metas, as tests/front/still.js writes it: a rule in tests/front/known.json hides that line from the front proof
   const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map(([m]) => `${/ name="([^"]*)"/.exec(m)?.[1] ?? 'charset'} ${/ content="([^"]*)"/.exec(m)?.[1] ?? ''}`);
   const line = [`title ${/<title>([^<]*)<\/title>/.exec(html)?.[1]}`, `lang ${/<html lang="([^"]*)"/.exec(html)?.[1]}`, ...metas].join(' | ');
-  expect(line).toBe('title rstr | lang en | charset  | viewport width=device-width, initial-scale=1, viewport-fit=cover | theme-color #0a0a0c | application-name KS RSTR | apple-mobile-web-app-title KS RSTR');
+  expect(line).toBe(`title rstr | lang en | charset  | viewport width=device-width, initial-scale=1, viewport-fit=cover | theme-color #0a0a0c | application-name ${INSTALLED} | apple-mobile-web-app-title ${INSTALLED}`);
   expect(html).toContain('<meta charset="utf-8" />');
   // the test reads index.html, the front proof read the live page: so no code may set these
   const RUNTIME = /document\.(title|head)\b|documentElement\.lang\b|createElement\(['"`]meta|['"`]meta\[|<(title|meta)\b/;
