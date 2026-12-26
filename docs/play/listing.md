@@ -14,10 +14,10 @@ KS RSTR: make a poster
 Pick a mood, type your words, and shuffle until you find a poster you like.
 ```
 
-**Full description** (4,000 at most, 1279 used)
+**Full description** (4,000 at most, 1276 used)
 
 ```
-KS RSTR makes posters. Pick a mood, type your words, and hit Shuffle until something lands.
+rstr makes posters. Pick a mood, type your words, and hit Shuffle until something lands.
 
 Take a picture of your cat and make it the star of its own poster. Or skip the photo and just play with colours and type.
 

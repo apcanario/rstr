@@ -52,6 +52,8 @@ describe('the limits of Google Play', () => {
     const [title, short, full] = [...readFileSync(at('docs/play/listing.md'), 'utf8').matchAll(/```\n([^]*?)\n```/g)].map((m) => m[1]);
     expect(title).toMatch(/^KS RSTR/);
     expect(title.length).toBeLessThanOrEqual(30);
+    // Pedro, 26 Dec 2026: KS stands only in the name of the installed app and in the title of the store
+    expect(short + full + readFileSync(at('docs/play/shots.py'), 'utf8')).not.toMatch(/\bKS\b/);
     expect(short.length).toBeLessThanOrEqual(80);
     expect(full.length).toBeLessThanOrEqual(4000);
   });
