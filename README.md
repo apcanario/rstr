@@ -9,6 +9,7 @@ A phone app in Simple and Advanced modes: pick a mood in Simple (row R30, below)
 ## Where it is going
 
 - **Plug and play:** fonts, palettes and graphics are built in. Nothing to manage.
+- **On the home screen** the icon says KS RSTR (KS is Kuro Suite); in the page and on the tab the name stays as it was. Proved on no phone yet.
 - **Your own fonts:** add OTF, TTF, WOFF or WOFF2 files at the end of Advanced's Type tab. The app reads the family and its weights, all those of a variable font too, and the title weight can be set in each style. Shuffle can use it, and the note under the poster names letters that it does not have. The files stay on the device.
 - **Seven styles:** Swiss, Postmodern (ice cream and photocopy grunge), Brutalist, Vaporwave (dolphins, stone heads and palms in three dimensions, over floors of light), Tiles (flat-colour tiles, one thing in each), Bauhaus (Dessau and Neue), De Stijl (black bars, right angles, three primaries, most of the page white), each with wide variety: many layouts, tilts and turns, graphics combined and pushed to extremes.
 - **Two prime styles:** Swiss (dialects Zurich, Basel, Programme, Now) and Brutalist (dialects Heavy, Raw, Neo), with the most layouts, graphics, palettes and faces; constructed geometry on named progressions, graded grids and shaped gradients, and topography drawn many ways. An Elements filter picks which graphics Shuffle may use.

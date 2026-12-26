@@ -43,6 +43,18 @@ test('index.html holds no colour but the theme-color, and that is the app backgr
   expect(theme?.toLowerCase()).toBe(bg?.toLowerCase());
 });
 
+/** Pedro, 26 Dec 2026: every app of the Kuro Suite carries KS before its name when it is installed. rstr has no manifest: iOS names the icon from apple-mobile-web-app-title; that Chrome on Android takes application-name is not proved. */
+test('the icon on the home screen says KS RSTR, and the tab and the address stay as they are', () => {
+  const html = readFileSync(INDEX, 'utf8');
+  // the whole line of title, language and metas, as tests/front/still.js writes it: a rule in tests/front/known.json hides that line from the front proof
+  const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map(([m]) => `${/ name="([^"]*)"/.exec(m)?.[1] ?? 'charset'} ${/ content="([^"]*)"/.exec(m)?.[1] ?? ''}`);
+  const line = [`title ${/<title>([^<]*)<\/title>/.exec(html)?.[1]}`, `lang ${/<html lang="([^"]*)"/.exec(html)?.[1]}`, ...metas].join(' | ');
+  expect(line).toBe('title rstr | lang en | charset  | viewport width=device-width, initial-scale=1, viewport-fit=cover | theme-color #0a0a0c | application-name KS RSTR | apple-mobile-web-app-title KS RSTR');
+  expect(html).toContain('<meta charset="utf-8" />');
+  // a manifest would take over the name and give the app an identity of its own
+  expect(html).not.toMatch(/rel="?manifest/);
+});
+
 test('the colour-name list is the full CSS list', () => expect(NAMES.length).toBe(148));
 
 test('the literal finder catches each kind', () => {
