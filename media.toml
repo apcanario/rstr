@@ -1,7 +1,7 @@
 # The shared media kit (apcanario/toolkit media/) makes the case study's screens. One command:  sh tools/media/shots.sh
 # The new pictures go to portfolio/proposed/shots/: the captions of portfolio/case.md are for the old ones, and new ones
 # need Pedro's yes. coffee.png is scikit-image's sample photo (CC0, no people).
-# No [icons]: the repo has no app icon yet.
+# No [icons]: `python3 docs/play/shots.py icons` makes them from public/icon.svg.
 
 [app]
 dir = ".media/app"
