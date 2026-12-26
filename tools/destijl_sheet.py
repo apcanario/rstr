@@ -1,13 +1,15 @@
 """De Stijl's contact sheets (spec 8.14, row R34), called by tools/sheet.py; also runnable alone on a built app:
 
-    python3 tools/destijl_sheet.py [--out DIR] [name ...]     names: light dark palettes pairings text variety layouts look
+    python3 tools/destijl_sheet.py [--out DIR] [--full DIR] [name ...]     names: light dark palettes pairings text variety layouts look fresh
 
 writes sheet-destijl-light.jpg and sheet-destijl-dark.jpg (12 designs across the formats per mode), palettes-destijl.jpg
 (every palette, light above dark, with its colours as swatches), pairings-destijl.jpg, text-destijl.jpg (1, 3 and 8 title
 words in each format; 1 to 8 layers), variety-destijl.jpg (24 shuffles at 3:4) and layouts-destijl.jpg (each layout in
 three formats). `look`, by name alone, writes the two sheets of RSTR-8 for the phone: docs/reviews/RSTR-8-destijl.jpg, the
 twelve seeds of R34's sheet as poster (3:4) and phone screen (9:16), the first draw beside the second, and
-docs/reviews/RSTR-8-simple.jpg, the same twelve under the mood Geometric. No reference image exists: whether it reads as
+docs/reviews/RSTR-8-simple.jpg, the same twelve under the mood Geometric. `fresh`, by name alone, writes the sheet of the
+viewer's last look (RS-3), docs/reviews/RS-3-destijl.jpg: 36 designs as a new one is drawn today, numbered, on seeds that
+no sheet before it had; with --full DIR each one goes there in its export size too. No reference image exists: whether it reads as
 De Stijl is Pedro's call (H16).
 """
 import os
@@ -16,7 +18,8 @@ from bauhaus_sheet import label, swatched
 from sheet_lib import img, strip
 
 FORMATS = ['1:1', '3:4', '9:16', 'A']
-BASE = 'x.style = "destijl"; x.params = {"destijl.layout": 2, "destijl.colour": 2, "destijl.type": 2}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.logo = undefined; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};'
+BASE = 'x.style = "destijl"; x.params = {"destijl.layout": 2, "destijl.colour": 2, "destijl.type": 2, "destijl.graphic": 2}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.logo = undefined; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};'
+FULL = None
 LAYOUTS = ['lattice', 'cross', 'corner', 'column', 'band', 'frame', 'open', 'counter']
 
 
@@ -26,6 +29,29 @@ def make(pg, js, args):
 
 def seeds(base):
     return f'x.seeds = {{layout: {base + 1000} + n * 7919, colour: {base + 2000} + n * 104729, graphic: {base + 3000} + n * 1299709, type: {base + 4000} + n * 15485863}};'
+
+
+TITLES = ['Signal', 'Signal and noise', 'Night market', 'Extraordinary architecture', 'Eight plain words make a long poster title', 'Open house 2027']
+
+
+def fresh_specs(pg):
+    """1 to 24: the words of the app's first design; 25 to 30: other titles; 31 to 36: one to eight text layers."""
+    more = ('const [f, n, titles] = a; x.format = f; x.mode = n % 3 === 2 ? "dark" : "light"; x.params = {...x.params, "draw.layout": 2, "draw.paper": 2};' + seeds(26000)
+            + 'if (n >= 30) x.text = window.__rstr.layerMix(200 + n).slice(0, [1, 2, 3, 4, 6, 8][n - 30]); else if (n >= 24) x.text.find((l) => l.level === "headline").v = titles[n - 24];')
+    return [make(pg, more, [FORMATS[(n + n // 12) % 4], n, TITLES]) for n in range(36)]
+
+
+def fresh_sheet(pg, full=None):
+    from common import ROOT
+    cells = []
+    for n, s in enumerate(fresh_specs(pg)):
+        im = img(pg, s)
+        if full:
+            im.save(os.path.join(full, f'{n + 1:02d}.png'))
+        cells.append((im, f'{n + 1}  {s["format"]} {s["mode"]} ' + label(pg, s)))
+    at = os.path.join(ROOT, 'docs/reviews/RS-3-destijl.jpg')
+    strip([cells[i:i + 6] for i in range(0, 36, 6)], h=520, wrap=True).save(at, quality=84)
+    print('wrote', at)
 
 
 def destijl_sheets(pg, out, only=None):
@@ -81,6 +107,8 @@ def destijl_sheets(pg, out, only=None):
         at = os.path.join(ROOT, 'docs/reviews/RSTR-8-simple.jpg')
         sh.save(at, quality=84)
         print('wrote', at, sh.size)
+    if only and 'fresh' in only:
+        fresh_sheet(pg, FULL)
     if on('palettes'):
         rows = []
         for mode in ['light', 'dark']:
@@ -123,7 +151,8 @@ if __name__ == '__main__':
     from common import ROOT, browser, open_app, served
     args = sys.argv[1:]
     OUT = args.pop(args.index('--out') + 1) if '--out' in args else os.path.join(ROOT, 'shots')
-    names = [a for a in args if a != '--out']
+    FULL = args.pop(args.index('--full') + 1) if '--full' in args else None
+    names = [a for a in args if a not in ('--out', '--full')]
     os.makedirs(OUT, exist_ok=True)
     fontcheck.require_bundle('sheet')
     with served() as url, browser() as b:

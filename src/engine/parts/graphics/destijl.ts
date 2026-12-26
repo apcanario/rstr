@@ -17,6 +17,7 @@ import { mix } from '../../rng';
 import type { GraphicItem, Item } from '../../scene';
 import { treatOf, type TreatList } from '../../treat';
 import { accentsIn, allowedHere, DS_GRAPHICS, greyOf, isGrey } from '../shared/destijl';
+import { secondDraw } from '../shared/second';
 import type { GraphicsPart, PartCtx, Plan } from '../types';
 
 export const DS_TREATMENTS: TreatList = { allow: ['mono', 'duotone', 'halftone', 'threshold'], favourite: 'mono' };
@@ -142,7 +143,7 @@ function one(c: PartCtx, plan: Plan, name: string, room: GraphicItem['box'], j: 
   // what is drawn in one accent alone takes one that shows on its field, else the ink
   const alone = [a, b, d].find((x) => contrast(x, bg) >= 1.45) ?? P.ink;
   const colours: Record<string, string> = name === 'partition' || name === 'planes' ? { a, b, c: d, ink: P.ink, bg } : name === 'grid' ? { line: P.ink, bg } : name === 'checker' ? { a: alone, b: bg } : { a: alone, ink: P.ink, bg };
-  const it = prepare(mkGraphic(name, box, mix(spec.seeds.graphic, 0xde50 + j), 0, colours, [...new Set(Object.values(colours))], { W, mod: Math.max(box.w / 6, W / 24), level: 1, ...(name === 'grid' ? { line: Math.max(4 * (W / 1080), 0.4 * (plan.ds?.bar ?? 0)) } : {}), ...ps, ...extra }), G);
+  const it = prepare(mkGraphic(name, box, mix(spec.seeds.graphic, 0xde50 + j), 0, colours, [...new Set(Object.values(colours))], { W, mod: Math.max(box.w / 6, W / 24), level: 1, ...(name === 'grid' ? { line: Math.max(4 * (W / 1080), 0.4 * (plan.ds?.bar ?? 0)) } : {}), ...(name === 'bars' && secondDraw(spec, 'graphic') ? { whole: 1 } : {}), ...ps, ...extra }), G);
   const mixed = { ...mixes(colours), ...it.mixed, ...(grey ? { [name === 'checker' ? 'b' : 'bg']: g.mix } : {}) };
   return { ...it, layer: 'back', ...(Object.keys(mixed).length ? { mixed } : {}), ...(j === 0 ? { lead: true } : {}) };
 }

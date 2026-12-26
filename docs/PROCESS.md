@@ -774,3 +774,10 @@ Pedro's words, as the conductor gives them, 21:39 UTC: "To be honest looks shitt
 - Failures on the way: bodies drawn inside out; 56 of 896 designs fell back (text over two grounds, a script in the story zone); the first default script was no core face; the mode moved a box; a repeat in the 60-shuffle rule; each found by a test of the repo or by eye and repaired.
 - One picture went to the branch before the code (docs/plans/rstr-vapor/first.jpg); it is the state before round 1.
 
+
+### 26 Dec 2026 · RS-3, the viewer's last look at De Stijl (bundle 16)
+
+- One worker session, no agents. The look was written down before the builder's reviews were read.
+- 36 designs seen; one fault repaired (`bars`), four matters of taste left. Detail: `docs/reviews/RS-3.md`.
+- Failures on the way: a probe test of my own imported a module that does not exist (removed, never committed; the smoke part `destijl` and the style's tests did its work); the first repair had a key for every style, and `npm run front` was red in most cases, for the stored text of each design had changed: taken back, the key is De Stijl's own now, and its test of the keys was changed with the rule.
+- The nightly run 51934784566 was read from its logs only; nothing of it was run again. Item 160.
