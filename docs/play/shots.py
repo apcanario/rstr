@@ -16,13 +16,17 @@ SCREEN = (WIDE - 2 * EDGE, HIGH - TOP - EDGE)
 SIZES = {"phone": (1080, 2), "tablet-7": (1296, 2), "tablet-10": (1620, 2)}
 FONT = ROOT / "public/fonts/gf/dm-sans-800-normal-latin.woff2"  # @fontsource/dm-sans, in the font bundle
 
+# The keys of a new design (`drawsNow`, src/engine/proof.ts): without them the app draws it as one that somebody kept from before
+NOW = ["draw.layout", "draw.paper"]
+SECOND = {"destijl": ["destijl.layout", "destijl.colour", "destijl.type", "destijl.graphic"], "vapor": ["vapor.layout", "vapor.colour", "vapor.type"]}
+
 
 def spec(style, seeds, title, sub, fmt="3:4", mode="light", finish="clean", photo=None, mood=None, **pick):
     say = lambda i, level, v: {"id": f"t{i}", "level": level, "v": v, "on": True, "pos": None}
     data = [{"k": "Where", "v": "Room 2"}, {"k": "When", "v": "14 March"}, {"k": "Doors", "v": "19:30"}]
     picks = {k: None for k in ("palette", "colours", "pairing", "motif", "layout", "dialect", "elements", "mood", "energy")} | {"mood": mood} | pick
     return {"v": 4, "style": style, "format": fmt, "mode": mode, "finish": finish, "marks": "off", "seeds": dict(zip(("layout", "colour", "graphic", "type"), seeds)),
-            "pick": picks, "photo": photo, "params": {}, "text": [say(1, "headline", title), say(2, "subhead", sub), say(3, "data", data), say(4, "caption", "Free entry")]}
+            "pick": picks, "photo": photo, "params": dict.fromkeys(NOW + SECOND.get(style, []), 2), "text": [say(1, "headline", title), say(2, "subhead", sub), say(3, "data", data), say(4, "caption", "Free entry")]}
 
 
 SWISS = spec("swiss", (5, 2, 9, 1), "Night garden", "Six short films")
@@ -46,6 +50,9 @@ ICONS = [("public/favicon-48.png", 48), ("public/apple-touch-icon.png", 180), ("
 
 
 def main(want):
+    known = ["icons"] + [f"{s[1]}/{s[0]}" for s in SHOTS]
+    if lost := [w for w in want if not any(w in k for k in known)]:
+        raise SystemExit(f"no picture has the name {', '.join(lost)}; there are: {', '.join(known)}")
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass

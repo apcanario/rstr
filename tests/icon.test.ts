@@ -41,6 +41,13 @@ describe('the limits of Google Play', () => {
     expect(Math.max(w, h)).toBeLessThanOrEqual(3840);
     expect(Math.max(w, h) / Math.min(w, h)).toBeLessThanOrEqual(2);
   });
+  test('each caption has at most 4 words, and they are words of the listing or a button of the app', () => {
+    const script = readFileSync(at('docs/play/shots.py'), 'utf8'), shots = script.slice(script.indexOf('SHOTS = ['), script.indexOf('ICON = '));
+    const words = [...shots.matchAll(/\], "([^"]+)"\)/g)].map((m) => m[1]);
+    expect(words.length).toBe(['phone', 'tablet-7', 'tablet-10'].flatMap((d) => readdirSync(at(`docs/play/${d}`))).length);
+    const said = (readFileSync(at('docs/play/listing.md'), 'utf8').split('## Pictures')[0] + readFileSync(at('src/app/App.tsx'), 'utf8')).toLowerCase();
+    for (const w of words) { expect(w.split(' ').length, w).toBeLessThanOrEqual(4); expect(said, w).toContain(w.toLowerCase()); }
+  });
   test('the listing: a title of 30 that starts with KS RSTR, 80 and 4,000 for the descriptions', () => {
     const [title, short, full] = [...readFileSync(at('docs/play/listing.md'), 'utf8').matchAll(/```\n([^]*?)\n```/g)].map((m) => m[1]);
     expect(title).toMatch(/^KS RSTR/);
