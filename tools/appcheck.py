@@ -8,7 +8,7 @@ steps and Kept.
 """
 import json, os, time, urllib.parse
 from PIL import Image
-from common import HANG, SAVED_JS, SMALL, comes, few, few_of, few_step, idle, later, mine, open_app
+from common import HANG, SAVED_JS, SMALL, comes, few, few_of, few_step, first_draw, idle, later, mine, open_app
 
 SIZES = {'1:1': (1080, 1080), '3:4': (1080, 1440), '9:16': (1080, 1920), 'A': (1080, 1527)}
 STYLES = ['swiss', 'pomo', 'brutal', 'vapor']
@@ -609,6 +609,7 @@ def run_layers(pg, at, fail):
         idle(pg)
         if layer(spec(pg), new)['v'] != 'Added words':
             fail(f'{at}: typing in an added layer did not reach the design')
+        # RS-4: it did not come back in the app of 20 Dec nor in this one, with the row's page not looked for; still not proved.
         # bundle 12 S1: the other flake of this check (Carried R20 (from R26) item 2) was a 30 s click timeout here on
         # `[data-more="t5"]`, the row not on the page shown; not reproduced in 40 probe runs alone, so the cause is
         # not proved. The row's page is now found before the tap, and a row on no page is a FAIL that says what is shown
@@ -1831,6 +1832,76 @@ def run_fresh_measure(b, url, fail):
     if errors or errors2:
         fail(f'{at}: page errors {errors + errors2}')
     print(f'{at}: {sp["style"]} {sp["format"]}, the Scene after the sequence = a fresh page\'s ({"same" if used == new else "different"}), check() {len(bad)} failures')
+
+
+def run_late_fonts(b, url, fail):
+    """Item 030 (spec 6): fonts that come after the app's 4 s. The files are held until the first drawing, with the default, is there,
+    and then let go: the poster is drawn again as the design asks, and the note goes. Another pairing; only a weight of the default
+    pairing, whose name is the same before and after (until RS-4 that one was never drawn again); and that weight again, come after
+    the 4 s but while the design's photo is still read, so before the first drawing."""
+    at = 'app 412x915 late fonts'
+    n = 0
+    for what, pairing, weight, photo in [('another pairing', 'sw-inter', None, False), ('a weight of the default pairing', 'sw-inter-tight', 900, False), ('a weight that comes while the photo is read', 'sw-inter-tight', 900, True)]:
+        ctx = b.new_context(service_workers='block', viewport={'width': 412, 'height': 915}, device_scale_factor=1)
+        # the photo case opens with its fonts there: a late font of the opening design would draw this one again too, and hide the fault
+        held, free = [], [True] if photo else []
+        ctx.route('**/fonts/gf/*.woff2', lambda r: r.continue_() if free else held.append(r))
+        x = {'style': 'swiss', 'format': '3:4', 'finish': 'clean', 'marks': 'off', 'params': {'type.weight': weight} if weight else {}, 'seeds': {'layout': 1, 'colour': 2, 'graphic': 3, 'type': 4}}
+        if photo:
+            # the phone's store answers only when `openGate` is called; the design's photo is not on it, so nothing of it is drawn
+            x['photo'] = {'id': 'not-here', 'treatment': None, 'place': None}
+            ctx.add_init_script('''window.gate = null; const d = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete");
+              Object.defineProperty(IDBTransaction.prototype, "oncomplete", { configurable: true, get() { return d.get.call(this); },
+                set(f) { const g = window.gate; d.set.call(this, g && f ? (e) => g.then(() => f.call(this, e)) : f); } });''')
+        pg = ctx.new_page()
+        errors = []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.goto(url)
+        pg.wait_for_function('window.__rstr !== undefined')
+        first_draw(pg)
+        if photo:
+            idle(pg)
+            free.clear()
+            pg.evaluate('() => { window.gate = new Promise((ok) => { window.openGate = ok; }); }')
+        pg.evaluate('([x, p]) => { const s = window.__rstr.spec(); window.__rstr.app.load({ ...s, ...x, pick: { ...Object.fromEntries(Object.keys(s.pick).map((k) => [k, null])), pairing: p } }); }', [x, pairing])
+        if photo:
+            # the app's timer of 4 s was set before this one and has ended; then the fonts come, then the photo's answer
+            later(pg, 5000)
+            free.append(True)
+            for r in held:
+                r.continue_()
+            came = pg.evaluate('(ms) => window.__rstr.fonts.ensureSpec(window.__rstr.spec(), ms)', HANG)
+            pg.evaluate('() => window.openGate()')
+            first_draw(pg)
+            now, got, want = pg.evaluate('() => [window.__rstr.drawn(), window.__rstr.app.stage(), window.__rstr.pixels(window.__rstr.spec())]')
+            if not held or not came or now.get('late') or got != want or not comes(pg, '() => !document.querySelector("[data-testid=font-note]")'):
+                fail(f'{at}, {what}: held {len(held)} files, came {came}, and the poster is not drawn as asked: {now}, stage {got}, asked {want}')
+            else:
+                n += 1
+            if errors:
+                fail(f'{at}, {what}: page errors {errors[:3]}')
+            ctx.close()
+            continue
+        first_draw(pg)
+        early, before = pg.evaluate('() => window.__rstr.drawn()'), pg.evaluate('() => window.__rstr.app.stage()')
+        if not held or not early.get('late') or not comes(pg, '() => !!document.querySelector("[data-testid=font-note]")'):
+            fail(f'{at}, {what}: held {len(held)} files, and the first drawing does not say that its fonts are late: {early}')
+        free.append(True)
+        for r in held:
+            r.continue_()
+        idle(pg)
+        now = pg.evaluate('() => window.__rstr.drawn()')
+        got, want = pg.evaluate('() => window.__rstr.app.stage()'), pg.evaluate('() => window.__rstr.pixels(window.__rstr.spec())')
+        if now.get('late') or got != want or got == before:
+            fail(f'{at}, {what}: the fonts came and the poster is not drawn as asked: {now}, stage {got}, asked {want}, before {before}')
+        elif not comes(pg, '() => !document.querySelector("[data-testid=font-note]")'):
+            fail(f'{at}, {what}: the note stays after the fonts came')
+        else:
+            n += 1
+        if errors:
+            fail(f'{at}, {what}: page errors {errors[:3]}')
+        ctx.close()
+    print(f'{at}: {n} of 3 posters drawn with their own fonts when these came, the note gone')
 
 
 def run_library(b, url, fail, shots=None):

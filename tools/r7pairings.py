@@ -22,7 +22,7 @@ with served(sys.argv[1]) as url, browser() as b:
     for h in (fontcheck.CSS_HOST, fontcheck.FILE_HOST):
         ctx.route(h + '/**', lambda r: r.abort())
     pg, _ = open_app(b, url, ctx=ctx)
-    pairs = [pg.evaluate('(s) => window.__rstr.solve(s).pairing', spec) for spec in r7_cases(pg, ['glitch'])]
+    pairs = [pg.evaluate('(s) => window.__rstr.solve(s).pairing', spec) for spec in r7_cases(pg, ['glitch'], kept=True)]
 d = json.load(open(FIX, encoding='utf8'))
 d['glitchPairings'] = pairs
 d['glitchPairingsSource'] = 'tools/r7pairings.py on a build of 336ad3e, core fonts only (review R21 S7), 28 Nov 2026'

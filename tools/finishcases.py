@@ -11,7 +11,9 @@ FORMATS = ['1:1', '3:4', '9:16', 'A']
 FINISHES = ['grain', 'grunge', 'vhs', 'glitch']
 
 
-def r7_cases(pg, finishes=FINISHES):
+def r7_cases(pg, finishes=FINISHES, kept=False):
+    """`kept`: as a design from before (spec 3), without the keys of what new designs draw (src/engine/draws.ts, parts/shared/second.ts).
+    A baseline recorded before those keys is compared with these; without it the cases are new designs, as the app makes them."""
     cases = []
     for style in STYLES:
         for fmt in FORMATS:
@@ -28,9 +30,15 @@ def r7_cases(pg, finishes=FINISHES):
         for fmt in FORMATS:
             for fin in finishes:
                 mfin = fin if fin != 'clean' else 'grain'
-                for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': [style], 'formats': [fmt], 'modes': ['light'] if mfin in ['grain', 'vhs'] else ['dark'], 'n': 2, 'start': 64 + FORMATS.index(fmt) * 2, 'variants': 'cycle', 'layers': True, 'finish': fin, 'marks': 'full' if mfin in ['vhs', 'grunge'] else 'off'}):
+                for spec in pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': [style], 'formats': [fmt], 'modes': ['light'] if mfin in ['grain', 'vhs'] else ['dark'], 'n': 2, 'start': 64 + FORMATS.index(fmt) * 2, 'variants': 'cycle', 'layers': True, 'finish': fin, 'marks': 'full' if mfin in ['vhs', 'grunge'] else 'off', 'first': kept}):
                     cases.append(('(s) => s', spec))
-    return [pg.evaluate(js, args) for js, args in cases]
+    out = [pg.evaluate(js, args) for js, args in cases]
+    if kept:
+        # the first cases begin as the design that the app opened with, which is a new one
+        now = pg.evaluate('() => Object.keys(window.__rstr.spec().params)')
+        for x in out:
+            x['params'] = {k: v for k, v in x['params'].items() if k not in now}
+    return out
 
 
 R19 = '''([style, n]) => { const out = []; for (let i = 0; i < n; i++) {

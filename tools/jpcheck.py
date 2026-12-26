@@ -9,7 +9,7 @@
 3. A vertical title in Swiss and in Brutalist over n seeds per format: 9.2, drawn in full, columns within the rule.
 """
 import re, time
-from common import SMALL, over
+from common import SMALL, idle, over
 
 JP_FILE = re.compile(r'/fonts/gf/[a-z0-9-]+-jp-\d+\.woff2')
 STYLES = ['swiss', 'brutal', 'pomo', 'vapor', 'tiles']
@@ -46,7 +46,7 @@ def no_request(b, url, fail, open_app):
     # a design with Japanese, opened in the app: its voice is fetched and the stage draws with it
     spec = pg.evaluate('() => { const x = window.__rstr.spec(); x.style = "swiss"; x.text.find((l) => l.level === "headline").v = "東京の夜"; return x; }')
     pg.evaluate('(s) => window.__rstr.app.load(s)', spec)
-    pg.evaluate('() => window.__rstr.idle(30000)')
+    idle(pg)   # with the voice, also where it came after the 4 s of spec 6
     d = pg.evaluate('() => window.__rstr.drawn()')
     sc = pg.evaluate('(s) => window.__rstr.scene(s)', spec)
     un = pg.evaluate('(sc) => window.__rstr.fonts.jpUnloaded(sc)', sc)
