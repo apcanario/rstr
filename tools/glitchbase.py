@@ -22,7 +22,7 @@ def swiss_glitch_hashes(b, url, base7, style='swiss'):
         gctx.route(h + '/**', lambda r: r.abort())
     gpg, _ = open_app(b, url, ctx=gctx)
     gpg.evaluate('() => window.__rstr.graphic.before22(true)')
-    gcases = r7_cases(gpg, ['glitch'])
+    gcases = r7_cases(gpg, ['glitch'], kept=True)
     for spec, pid in zip(gcases, base7.get('glitchPairings', [])):
         spec['pick']['pairing'] = pid
         # R25: the Swiss cases in Zurich (smoke.py draws them so)

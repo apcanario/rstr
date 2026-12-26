@@ -634,7 +634,7 @@ with served() as url, browser() as b:
             # Swiss and Brutalist cases now picks another graphic; this page draws with the lists as they were before R22
             other = renderers.changes(gpg, fail)['glitch']   # the cases that this browser build draws otherwise (item 106)
             gpg.evaluate('() => window.__rstr.graphic.before22(true)')
-            gcases = r7_cases(gpg, ['glitch'])
+            gcases = r7_cases(gpg, ['glitch'], kept=True)
             gpairs = base7.get('glitchPairings', [])
             if len(gpairs) != len(gcases):
                 fail(f'R19: the fixture pins {len(gpairs)} pairings for R7\'s {len(gcases)} Glitch cases (run tools/r7pairings.py)')
