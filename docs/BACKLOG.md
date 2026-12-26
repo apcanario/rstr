@@ -427,6 +427,12 @@ The `app` part passed in this run; that it is red by chance was item 030.
 
 Section: Carried
 
+### 161-take-the-rule-for-the-page-head-out-of-the-front · Take the rule for the page head out of the front proof (from KS-NAME) (S)
+
+The rule hides the line of title, language and metas from `npm run front` in each state, because the format of a rule holds no text. Until then the test of the name in `tests/literals.test.ts` pins that line. Do it when the record is made again for another reason; do not make it again for this alone.
+
+Section: Carried
+
 ## Done
 
 ### 159-the-viewer-s-last-look-at-de-stijl-rs-3-bundle-1 · The viewer's last look at De Stijl (RS-3, bundle 16) (S · closed 2026-12-26)
