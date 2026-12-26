@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 const at = (f: string) => join(__dirname, '..', f);
-/** What a PNG file says of itself: its width and height, and its colour type (2 has no alpha). */
+/** What a PNG file says of itself: its width and height, and its colour type (2 has no alpha, 6 has one: 32 bits). */
 const head = (f: string) => { const b = readFileSync(at(f)); expect(b.subarray(1, 4).toString(), f).toBe('PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]]; };
 
 test('the icon is the drawing that Pedro chose on 26 Dec 2026, in one source', () => {
@@ -12,8 +12,8 @@ test('the icon is the drawing that Pedro chose on 26 Dec 2026, in one source', (
   expect(existsSync(at('docs/play/icon.svg')), 'a second source').toBe(false);
 });
 
-// made by `python3 docs/play/shots.py icons`; an icon with alpha gets a ground of the phone's own
-test.each([['public/favicon-48.png', 48, 48], ['public/apple-touch-icon.png', 180, 180], ['docs/play/icon-512.png', 512, 512], ['docs/play/feature-graphic-1024x500.png', 1024, 500]])('%s is %i x %i, with no alpha', (f, w, h) => {
+// made by `python3 docs/play/shots.py icons`; a home screen gives an icon with alpha a ground of its own, but Play asks for 32 bits, so there the alpha is full
+test.each([['public/favicon-48.png', 48, 48], ['public/apple-touch-icon.png', 180, 180], ['docs/play/feature-graphic-1024x500.png', 1024, 500]])('%s is %i x %i, with no alpha', (f, w, h) => {
   expect(head(f)).toEqual([w, h, 2]);
 });
 
@@ -25,4 +25,27 @@ test('the page names each icon file, in its size', () => {
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png" />',
   ]);
   expect(readFileSync(at('public/privacy.html'), 'utf8')).toContain('<link rel="icon" href="icon.svg" type="image/svg+xml">');
+});
+
+describe('the limits of Google Play', () => {
+  test('the icon: 512 x 512, 32 bits, under 1 MB', () => {
+    expect(head('docs/play/icon-512.png')).toEqual([512, 512, 6]);
+    expect(statSync(at('docs/play/icon-512.png')).size).toBeLessThan(1024 * 1024);
+  });
+  test.each([['phone', 4, 1080, 1920], ['tablet-7', 2, 1296, 2304], ['tablet-10', 2, 1620, 2880]])('%s: %i to 8 pictures, each %i x %i', (dir, least, w, h) => {
+    const names = readdirSync(at(`docs/play/${dir}`)).map((f) => `docs/play/${dir}/${f}`);
+    expect(names.length).toBeGreaterThanOrEqual(least);
+    expect(names.length).toBeLessThanOrEqual(8);
+    for (const f of names) expect(head(f), f).toEqual([w, h, 2]);
+    expect(Math.min(w, h)).toBeGreaterThanOrEqual(320);
+    expect(Math.max(w, h)).toBeLessThanOrEqual(3840);
+    expect(Math.max(w, h) / Math.min(w, h)).toBeLessThanOrEqual(2);
+  });
+  test('the listing: a title of 30 that starts with KS RSTR, 80 and 4,000 for the descriptions', () => {
+    const [title, short, full] = [...readFileSync(at('docs/play/listing.md'), 'utf8').matchAll(/```\n([^]*?)\n```/g)].map((m) => m[1]);
+    expect(title).toMatch(/^KS RSTR/);
+    expect(title.length).toBeLessThanOrEqual(30);
+    expect(short.length).toBeLessThanOrEqual(80);
+    expect(full.length).toBeLessThanOrEqual(4000);
+  });
 });

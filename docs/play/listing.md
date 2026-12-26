@@ -2,10 +2,10 @@
 
 All words are drafts for Pedro. English (United Kingdom), `en-GB`. Play Console: **Grow users > Store presence > Store listings**.
 
-**App name** (30 at most, 19 used)
+**App name** (30 at most, 22 used)
 
 ```
-rstr: make a poster
+KS RSTR: make a poster
 ```
 
 **Short description** (80 at most, 75 used)
@@ -14,10 +14,10 @@ rstr: make a poster
 Pick a mood, type your words, and shuffle until you find a poster you like.
 ```
 
-**Full description** (4,000 at most, 1276 used)
+**Full description** (4,000 at most, 1279 used)
 
 ```
-rstr makes posters. Pick a mood, type your words, and hit Shuffle until something lands.
+KS RSTR makes posters. Pick a mood, type your words, and hit Shuffle until something lands.
 
 Take a picture of your cat and make it the star of its own poster. Or skip the photo and just play with colours and type.
 
@@ -44,7 +44,7 @@ There is no account and there are no ads. Your posters and photos stay on your p
 
 ## Pictures
 
-From the real app, by `shots.py`. The words in them are made up.
+From the real app, by `shots.py`. The words on the posters are made up. The caption over each screen stands word for word in the description above, but "New palettes": that is a button of the app.
 
 | Picture | File | Alt text |
 |---|---|---|
@@ -59,5 +59,5 @@ From the real app, by `shots.py`. The words in them are made up.
 | Phone 7 | `phone/7-export.png` | The export: format, size and kind of file |
 | Tablet, 7 inch 1 | `tablet-7/1-postmodern.png` | A Postmodern poster on a small tablet |
 | Tablet, 7 inch 2 | `tablet-7/2-tiles.png` | A poster in Tiles with its colours, on a small tablet |
-| Tablet, 10 inch 1 | `tablet-10/1-brutalist.png` | A Brutalist poster on a tablet on its side |
-| Tablet, 10 inch 2 | `tablet-10/2-swiss.png` | A Swiss poster and the styles of Advanced, on a tablet on its side |
+| Tablet, 10 inch 1 | `tablet-10/1-brutalist.png` | A Brutalist poster on a large tablet, with the moods below it |
+| Tablet, 10 inch 2 | `tablet-10/2-swiss.png` | A Swiss poster and the styles of Advanced, on a large tablet |

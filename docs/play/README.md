@@ -7,7 +7,7 @@ Everything that the store page needs, and what is missing. State of 26 December 
 | Name, short and full description, alt texts | `listing.md` | draft |
 | Icon | `icon-512.png`, from `public/icon.svg` | Pedro chose it, 26 December 2026 |
 | Feature graphic | `feature-graphic-1024x500.png` | there |
-| Pictures | `phone/`, `tablet-7/`, `tablet-10/` | there: 7 for phones (1080 x 1920), 4 for tablets |
+| Pictures | `phone/`, `tablet-7/`, `tablet-10/` | there: 7 for phones (1080 x 1920), 2 for 7 inch (1296 x 2304), 2 for 10 inch (1620 x 2880), each in the frame of the Kuro Suite |
 | Answers for the forms | `forms.md` | there |
 | Privacy page | `public/privacy.html` | https://apcanario.github.io/rstr/privacy.html, live after the merge |
 | Package name | | `com.apcanario.rstr`, a proposal. It can never change after the first upload, so say yes to it before that |
@@ -16,7 +16,7 @@ Everything that the store page needs, and what is missing. State of 26 December 
 The pictures again: `python3 tools/fetch_fonts.py --from npm && npm run build && python3 docs/play/shots.py`. Phone pictures are 9:16: Play refuses a side that is more than twice the other, so 1080 x 2400 would not go in. The icon files and the feature graphic alone, with no build: `python3 docs/play/shots.py icons`.
 
 ## Missing
-- On a tablet on its side the poster is small, because the page is made for a phone. The pictures show it as it is.
+- On a tablet on its side the poster is small, because the page is made for a phone. The pictures show a tablet that stands.
 - `package.json` says version 0.0.0. The first release sets it.
 - **A way to the privacy page inside the app.** Google asks for it from every app. A line in the settings that opens the page is enough. It is not built: this kit changes nothing in the app.
 
