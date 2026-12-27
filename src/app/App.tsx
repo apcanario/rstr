@@ -86,6 +86,10 @@ const KEPT_PAGE = 6;
 interface Span2 { span2: true; node: ComponentChildren }
 const span2 = (node: ComponentChildren): Span2 => ({ span2: true, node });
 const isSpan2 = (r: unknown): r is Span2 => typeof r === 'object' && r !== null && (r as Span2).span2 === true;
+/** The rows of one choice (row 4 of docs/plans/rstr-1/map.md): one choice has one parent, so `paged` keeps them on one page. `of` draws the rows from `from` up to `to`, with that parent round them. */
+interface Together { together: number; of: (from: number, to: number) => ComponentChildren }
+const isTogether = (r: unknown): r is Together => typeof r === 'object' && r !== null && typeof (r as Together).together === 'number';
+type PanelRow = ComponentChildren | Span2 | Together;
 /** Screens this tall hold four 48 px rows in the panel; the same query sets the panel's height in app.css. */
 const TALL = '(min-height: 760px)';
 
@@ -917,19 +921,27 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   /** Rows two to a page, or all on one page where four 48 px rows fit (spec 10.1: page chips only when they do not fit).
    *  A short last page keeps a full page's row height and leaves room at its foot, so no control is stretched to twice
    *  the height of the rest (review bundle 7 M4: the Advanced Type tab's page 2 at 412 x 915). */
-  const paged = (rows: (ComponentChildren | Span2)[]) => {
+  const paged = (rows: PanelRow[]) => {
     // a row marked `span2` takes two rows' height and counts as two (review bundle 13 M5: the Focus pad)
     const per = tall ? 4 : 2, out: ComponentChildren[][] = [];
     let page: ComponentChildren[] = [], used = 0;
+    const room = (n: number) => { if (used + n > per && page.length) { out.push(page); page = []; used = 0; } };
     for (const r of rows) {
+      if (isTogether(r)) {
+        // more rows than a page has (the three of Tiles on a short screen): they go on from where they are, and the rows
+        // of each page are a choice of its own, as the style tiles are
+        if (r.together <= per) room(r.together);
+        for (let i = 0; i < r.together;) { room(1); const n = Math.min(per - used, r.together - i); page.push(r.of(i, i + n)); used += n; i += n; }
+        continue;
+      }
       const two = isSpan2(r), n = two ? 2 : 1;
-      if (used + n > per && page.length) { out.push(page); page = []; used = 0; }
+      room(n);
       page.push(two ? <div class="span2" style={{ gridRow: 'span 2', display: 'flex', minHeight: 0 }}>{r.node}</div> : r);
       used += n;
     }
     if (page.length) out.push(page);
-    const units = rows.reduce<number>((a, r) => a + (isSpan2(r) ? 2 : 1), 0);
-    return out.map((r) => <div class="rows" style={out.length > 1 || units > rows.length ? { gridTemplateRows: `repeat(${out.length > 1 ? per : units}, minmax(0, 1fr))` } : undefined}>{r}</div>);
+    const units = rows.reduce<number>((a, r) => a + (isSpan2(r) ? 2 : isTogether(r) ? r.together : 1), 0);
+    return out.map((r) => <div class="rows" style={out.length > 1 || rows.some(isSpan2) ? { gridTemplateRows: `repeat(${out.length > 1 ? per : units}, minmax(0, 1fr))` } : undefined}>{r}</div>);
   };
   const textPages = paged([...spec.text.map(textRow), addRow]);
   const modeRow = seg('Light or dark', MODES, spec.mode, (m) => set({ mode: m }), 'data-mode', true);
@@ -1129,7 +1141,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const roomFor = !!mods && (photos.length < nSlots || (nSlots < MODULE_MAX.photo && mods.text + nSlots + 1 <= 9));
   const canAdd = tilesPhotos && photos.length < PHOTO_MAX && photos.length <= nSlots && roomFor;
   /** The rows of photo k: add or change, remove, its hint, its Treatment tiles (spec 10.2, 8.9). */
-  const photoRowsOf = (k: number, tiles: boolean): ComponentChildren[] => {
+  const photoRowsOf = (k: number, tiles: boolean): PanelRow[] => {
     // in Tiles a photo past the slots (the Photo stepper set under the photos held) is kept, not shown: its slot is new
     const e = tiles && k >= nSlots ? undefined : photos[k], has = !!e, shown = photoOf(e?.id), gone = !!e && goneIds.includes(e.id);
     const hint = photoState === 'reading' ? 'Reading photo' : photoState === 'failed' ? 'Could not read that photo'
@@ -1140,6 +1152,28 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     const drawnTreat = photoItemOf(e?.id)?.params?.treat;
     const treatNow = e?.treatment ?? null;
     const setTreat = (v: string | null) => commit((s) => (k === 0 ? apply(s, treatmentControl(undefined, undefined, s.style), v) : setPhotoOf(s, k, { treatment: v })));
+    // Treatment tiles (spec 10.2): Auto (the graphic stream's) and the treatments, four to a row (SEG_MAX), so the eight
+    // fill two rows and no page holds a short row alone (review bundle 5 M7), each row at one label size (review R15
+    // S5); a treatment the palette cannot draw is disabled (S1); while Auto is on, the tile of the treatment drawn is
+    // marked (M7). Tile is offered on a Tiles design in Simple too from R39 (spec 8.12; review R38 M10): the nine
+    // tiles then go three to a row (PER_ROW), so Tile is not alone on a row (review R39 M3)
+    const treats = [null, ...treatmentsFor(spec.style)] as (Treatment | null)[];
+    const treatRows = chunk(treats, treats.length > SEG_MAX && treats.length % SEG_MAX !== 0 && treats.length % PER_ROW === 0 ? PER_ROW : SEG_MAX);
+    const treatChoice: Together = { together: treatRows.length, of: (from, to) => {
+      const part = treatRows.slice(from, to), list = part.flat(), one = oneOf('Treatment', list, treatNow as Treatment | null, setTreat, { off: (v) => !has || (v !== null && !treatOffered(v, form)) });
+      return (
+        <div class="treats" {...one.row}>
+          {part.map((row, j) => (
+            <div class="seg" data-row={'photo-treat-' + (from + j)} data-fit-row="treat">
+              {row.map((v) => {
+                const on = treatNow === v, drawnHere = !on && v !== null && treatNow == null && drawnTreat === v;
+                return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} {...one.item(list.indexOf(v))} data-drawn={drawnHere ? '' : undefined} data-treat={v ?? 'auto'}><Icon n={TREAT_ICON[v ?? 'auto'] ?? 'tune'} /><L t={v ? TREATMENT_LABEL[v] : 'Auto'} /></button>;
+              })}
+            </div>
+          ))}
+        </div>
+      );
+    } };
     return [
       <div class="seg" role="group" aria-label="Photo" data-row="photo-file">
         <button data-testid="photo-add" disabled={photoState === 'reading' || (tiles && !has && k >= nSlots && !canAdd)} onClick={() => { fileSlot.current = tiles && k >= nSlots ? -1 : Math.min(k, photos.length); fileIn.current?.click(); }}><Icon n="photo" /><L t={has ? 'Change' : 'Add photo'} /></button>
@@ -1152,20 +1186,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
         <L t={hint} c={photoState === 'failed' || gone ? 'hint warn' : 'hint'} />
         {!tiles && <div class="seg rerolls one"><button data-testid="photo-crop" disabled={!has} aria-label="New crop" onClick={() => commit((s) => newCrop(s))}><Icon n="reroll" /><L t="New crop" /></button></div>}
       </div>,
-      // Treatment tiles (spec 10.2): Auto (the graphic stream's) and the treatments, four to a row (SEG_MAX), so the eight
-      // fill two rows and no page holds a short row alone (review bundle 5 M7), each row at one label size (review R15
-      // S5); a treatment the palette cannot draw is disabled (S1); while Auto is on, the tile of the treatment drawn is
-      // marked (M7). Tile is offered on a Tiles design in Simple too from R39 (spec 8.12; review R38 M10): the nine
-      // tiles then go three to a row (PER_ROW), so Tile is not alone on a row (review R39 M3)
-      ...((all: (string | null)[]) => chunk(all, all.length > SEG_MAX && all.length % SEG_MAX !== 0 && all.length % PER_ROW === 0 ? PER_ROW : SEG_MAX))([null, ...treatmentsFor(spec.style)]).map((part, j) => (
-        <div class="seg" role="group" aria-label="Treatment" data-row={'photo-treat-' + j} data-fit-row="treat">
-          {part.map((v) => {
-            const on = treatNow === v, can = v === null || treatOffered(v as Treatment, form);
-            const drawnHere = !on && v !== null && treatNow == null && drawnTreat === v;
-            return <button class={on ? 'on' : drawnHere ? 'drawn' : ''} aria-pressed={on} data-drawn={drawnHere ? '' : undefined} disabled={!has || !can} data-treat={v ?? 'auto'} onClick={() => setTreat(v)}><Icon n={TREAT_ICON[v ?? 'auto'] ?? 'tune'} /><L t={v ? TREATMENT_LABEL[v as keyof typeof TREATMENT_LABEL] : 'Auto'} /></button>;
-          })}
-        </div>
-      )),
+      treatChoice,
     ];
   };
   const photoRows = photoRowsOf(0, false);

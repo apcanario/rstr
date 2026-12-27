@@ -21,6 +21,8 @@
 Three posters by touch at 390 px were made, kept, exported and there after a reload. Seven findings are repaired: typing in a new layer lost all but the first letter; the new row was not on the page shown; an export in strips lost the lower part of its photo when the photo was removed meanwhile; and four that this row brought. The others are older and are items 143 to 147. The first of them matters most: **two tabs of the app overwrite each other's Kept**.
 
 ## Left
+Since RS-12 (27 December 2026): rows 4 and 25 stand; what row 11 waits for is in item 142.
+
 Row 4 (treatments: `paged()` puts their rows on different pages), row 11 (a pager that goes round and says its value: first in the toolkit), row 12 (after 11), row 14 (the hold: a helper in the toolkit), row 18 and the deletion with keys (below), row 25 (`file-out` is not in the toolkit at `ea899ad`).
 
 ## Three proposals, not built

@@ -1234,7 +1234,7 @@ with served() as url, browser() as b:
                 fail(f'tiles {label}: ' + '; '.join(f['failures'][:4]), f['spec'])
             return r
         # (the app first: the longest)
-        for f in (tilescheck.run, tilescheck.kept_memory):
+        for f in (tilescheck.run, tilescheck.treatments, tilescheck.kept_memory):
             if mine(f'tiles {f.__name__}'):
                 f(b, url, fail)
         for fmt in FORMATS:

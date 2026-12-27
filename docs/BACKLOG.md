@@ -167,6 +167,21 @@ Paste: Off: <style, what>. Marks moves the title: <fine or bad> (send it in a ch
 You see: The title gets smaller when Marks is on.
 Minutes: 10
 
+### 142-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 3 (from RSTR-2) (M · waits for toolkit: a pager in ui/lib that says its new value, and whose contract has going round)
+
+**Row 25 stands** (RSTR-4, looked at again in RS-12): `canShare` and `save` of `src/engines/file-out.js`, not `share`, which cannot tell a closed sheet from a tap that came too late.
+
+**Row 4 stands** (RS-12): the treatments are one `choice`. `paged()` keeps the rows of one choice on one page. On a screen under 760 px high a page has two rows and Tiles has three rows of treatments, so there the rows of each page are a choice of their own, as the style tiles are.
+
+**Row 11 does not stand yet: it waits for apcanario/toolkit.** The rows are the steppers of `src/app/App.tsx`: a choice of Advanced with five options or more (`data-ctl-prev`, `data-ctl-next`), the graphic to tune (`data-tune-prev`), the shelf (`data-shelf-prev`). `ui/lib/pager.js` stops at its ends when it draws itself: on toolkit `main` at 62efb09, by the word of the conductor, 27 December 2026, and in the copy here (`src/lib/pager.js` of 8a11e9a, read). With `data-controlled`, as rstr uses each part, the copy puts no button off and sends the step past the end: from 5 of 5 it says 6, from 1 it says 0 (the reader of RS-12 tried it in Chromium). So the app could go round today, but no line of `pager.json` or its guide promises that, and nothing says the value. A copy of the pager with changes is not made here. The toolkit must give, in `ui/lib/pager.js`:
+
+1. **A screen reader hears the new value.** This is the real gap. An element for the value, a polite live region, in which the app writes a word ("Bauhaus") and not only `{at}` of `{count}`. It speaks after a step of this pager only: a Shuffle changes the values of many steppers at once, and those must stay silent.
+2. **Going round as part of the contract**, when the part asks for it (an attribute): with `data-count` n, one step on from n is 1 and one step back from 1 is n, and no button is off. Also when the library draws it.
+3. **The direction (-1 or 1) in `partchange`, as part of the contract.** Today it is `at` less `data-at`, which going round would hide. The app needs it: a value that is not set steps from the one that is drawn and passes over the one that is chosen already, and a value that is not in the list (a palette of another shelf) has no place. `stepChoice` in `src/engine/controls.ts` works out the new value from the direction.
+4. **The button that was tapped keeps the focus**, as with the pager of today.
+
+Then here: one function for the three rows, `src/lib/` fetched again, and rules for the roles in `tests/front/known.json`. Nothing should change for the eye. Row 12, the pages of the panel, comes after it.
+
 ### 158-does-vaporwave-have-the-edge-now-from-rstr-vapor · Does Vaporwave have the edge now (from RSTR-VAPOR) (S · needs Pedro)
 
 His words, 25 Dec 2026, after twelve posters of the style as it was: "To be honest looks shitty. It's a good start but lacks the tron meets miami vice meets weird 3d elements (dolphins, palm trees, etc) edge".
@@ -349,10 +364,6 @@ Section: Bundle 19: mix. What to read first: `backlog/README.md`, the same headi
 **R20 (from bundle 15).** 21 Dec 2026, found by the bundle 15 fixer while it applied review bundle 15 M1 (engineering; no open row holds it, so the next row that touches the marks takes it). The marks runs of `tests/r20.test.ts` read seed sets 0 to 199. On the stub, with the third round in, a search past them found Brutalist designs with two free marks: seed sets 0 to 1999 at light and full, unpinned and Heavy, every format, light and dark (64000 designs): 50 (light unpinned 6, light Heavy 18, full unpinned 8, full Heavy 18; seed sets 245, 819, 875, 962, 1317, 1372, 1487, 1596); light only, seed sets 2000 to 7999 (96000 designs): 80 (seed sets 2163, 2254, 2381, 2513, 2800, 3640, 3745, 5397, 6282, 6296, 6489, 7000 (A), 7105, 7647, 7805); a spot check also gave two at full on seed set 7000, 3:4, unpinned and Heavy. Every one is a quarter turn, mostly 3:4 and A. So R20's Done-when line 2 ("every Brutalist design gets three marks or the test names why not") holds over the 200 seed sets the tests and smoke `e2` read, not over every seed. With the real fonts these seeds were not run. Fix: find why a quarter-turned Brutalist page leaves no spot for a third kind (or let the test name why), then widen the runs or pin these seeds.
 
 Section: Carried
-
-### 142-the-controls-of-the-page-on-the-library-session · The controls of the page on the library: session 3 (from RSTR-2) (M)
-
-What is left and why: docs/plans/rstr-2/README.md. Row 25, the engine file-out, is in (RSTR-4): `canShare` and `save`, not `share`, which cannot tell a closed sheet from a tap that came too late. Left: row 11 needs a pager that goes round and says its value, first in apcanario/toolkit (not there at 81103dd). Row 4, the treatments: in Tiles `paged()` puts their two rows on two pages, and one choice has one parent, so first the rows of one choice must stay on one page; `tools/appcheck.py` reads their `aria-pressed`.
 
 ### 153-the-check-of-a-pull-request-in-5-minutes-where-t · The check of a pull request in 5 minutes: where the time goes (Pedro, 25 Dec 2026) (M)
 
