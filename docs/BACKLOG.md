@@ -434,6 +434,10 @@ and `"tests/icon.test.ts"` beside `"tests/literals.test.ts"` in the line of `ind
 
 Section: Carried
 
+### 163-retouch-from-rs-16-a-photo-in-the-ground-under-v · Retouch (from RS-16): a photo in the ground under Vaporwave's deck can show less than 35% (S)
+
+Found 27 Dec 2026 on pixels, over 480 designs (seeds 0 to 79 and 100 to 179, three formats, text layers): 4 designs, none of them on a nightly seed. void 1:1 0.34 (the Scene says 0.40), idol 1:1 0.28 (0.37), screen 9:16 0.32 (0.39), all in the ground over a page without water; and a disc in idol 9:16, 0.34 (0.37). The lit deck with tiles and lines hides up to 0.69 of its box and counts for half. RS-16 repaired the water only.
+
 ## Done
 
 ### 160-the-full-nightly-run-is-red-in-five-checks-from · The full nightly run is red in five checks (from RS-3) (M · closed 2026-12-27)

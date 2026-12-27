@@ -6,7 +6,7 @@
 import { compose, xfQuad, type Xf } from '../geom';
 import type { GraphicItem, Item } from '../scene';
 import type { Parts, PartCtx, Plan } from '../parts/types';
-import { PHOTO_FLOOR, PHOTO_TRIES, photoChoice, photoItem, photoOf, photoShare, photoSpot, photoText, type PhotoRole } from '../photo';
+import { PHOTO_FLOOR, PHOTO_TRIES, photoChoice, photoItem, photoOf, photoShare, photoSpot, waterHides, photoText, type PhotoRole } from '../photo';
 import { COLOUR_ROLES, LEVEL_RANK, SLOT_LEVEL, SLOTS, extrasOf, flagWeight, hasContent, leadsOf } from '../spec';
 import { placeLayers } from '../parts/shared/layers';
 import { treatOf } from '../treat';
@@ -123,7 +123,9 @@ export function photoPick(bases: Base[]): PhotoPick | null {
   const b0 = bases[0], ch = photoChoice(b0.c.spec, rolesOf(b0));
   let best: PhotoPick | null = null, first: PhotoPick | null = null;
   for (const role of ch.order) {
-    for (let k = 0; k < (role === 'ground' ? 2 : PHOTO_TRIES); k++) {
+    // a photo in the ground has two placements, and a third, over the water, only where the water is what hides it
+    let hidden = false;
+    for (let k = 0; k < (role === 'ground' ? (hidden ? 3 : 2) : PHOTO_TRIES); k++) {
       // plates in one form are plates in all: repeat until no form adds one (a plate can sit under a neighbour)
       const plated = new Set<number>();
       let ok = true, stable = false, share = 0;
@@ -133,7 +135,7 @@ export function photoPick(bases: Base[]): PhotoPick | null {
           const { its, at } = withPhoto(b, role, k);
           const r = textOver(b, its, at, plated);
           for (const o of r.plated) plated.add(o);
-          if (q === 0) share = photoShare(its, at, b.c.W, b.c.H);
+          if (q === 0) { share = photoShare(its, at, b.c.W, b.c.H); hidden = role === 'ground' && k < 2 && waterHides(its, at, b.c.W, b.c.H); }
           if (!r.ok) { ok = false; break; }
         }
         stable = ok && plated.size === n;

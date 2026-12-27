@@ -236,11 +236,11 @@ export const GROUND_OVER = 0.8;
  */
 export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: number, H: number, page: Rect, xf: Xf | undefined, graphicBox: Rect | undefined, r: Rng, attempt = 0, gxf: Xf | undefined = xf, fill?: 'rect' | 'disc'): PhotoSpot {
   if (role === 'ground') {
-    // attempt 1: over every field of colour too (a Swiss field over half the page, Vaporwave's water)
+    // attempt 1: over every field of colour too (a Swiss field over half the page); 2: over Vaporwave's water (`waterHides`)
     let at = nGround;
     for (let j = nGround; j < below.length; j++) {
       const it = below[j];
-      if ((attempt > 0 && ((it.kind === 'rect' && !it.plate) || (it.kind === 'graphic' && it.covers?.k === 1))) || ((it.kind === 'rect' || (it.kind === 'graphic' && !it.pass)) && clippedArea(it.quad, W, H) > GROUND_OVER * W * H)) at = j + 1;
+      if ((it.kind === 'rect' && !it.plate && attempt > 0) || (it.kind === 'graphic' && it.covers?.k === 1 && attempt > 1) || ((it.kind === 'rect' || (it.kind === 'graphic' && !it.pass)) && clippedArea(it.quad, W, H) > GROUND_OVER * W * H)) at = j + 1;
     }
     return { role, box: { x: 0, y: 0, w: W, h: H }, layer: 'ground', at };
   }
@@ -287,15 +287,23 @@ const SHARE_N = 24;
 
 /**
  * The share of the photo's clip (box, or the disc in it) that shows once everything drawn after it is drawn, and inside
- * the canvas. Text, rects (plates, fields), and graphics on a plate cover their whole extent; a graphic that says what it hides (`covers`) hides that; a graphic without a plate
+ * the canvas. Text, rects (plates, fields), and graphics on a plate cover their whole extent; under a photo in the ground a graphic that says what it
+ * hides (`covers`) hides that, where the share is less for it (never more, so it moves no photo that
+ * failed before), and a line of text with no plate hides half; a graphic without a plate
  * (lines, dots, stars, patterns: mostly open) covers half of a point under it. Read on a SHARE_N x SHARE_N grid. The
  * copier pass is a surface, not a cover. An estimate from the Scene: the smoke reads the same share on pixels. Pure.
  */
 export function photoShare(items: Item[], at: number, W: number, H: number): number {
+  const half = shareOf(items, at, W, H, false);
+  return (items[at] as GraphicItem).params.role === 'ground' && items.some((i) => i.kind === 'graphic' && i.covers?.k === 1) ? Math.min(half, shareOf(items, at, W, H, true)) : half;
+}
+/** A photo in the ground that would pass the floor, had the graphics over it hidden half: the water hides it, so it goes over the water. */
+export const waterHides = (items: Item[], at: number, W: number, H: number): boolean => photoShare(items, at, W, H) < PHOTO_FLOOR && shareOf(items, at, W, H, false) >= PHOTO_FLOOR;
+function shareOf(items: Item[], at: number, W: number, H: number, measured: boolean): number {
   const g = items[at] as GraphicItem, b = g.box;
   const on = bounds(rectQuad(b).map((p) => (g.frame ? apply(g.frame, p) : p)));
   const over = items.slice(at + 1).filter((it) => !(it.kind === 'graphic' && it.pass))
-    .map((it) => { const c = it.kind === 'graphic' && !it.plate ? it.covers : undefined, q = c ? rectQuad(c.r) : it.quad; return { q, b: bounds(q), k: c ? c.k : it.kind === 'graphic' && !it.plate ? 0.5 : 1, own: !!c }; })
+    .map((it) => { const c = measured && it.kind === 'graphic' && !it.plate ? it.covers : undefined, q = c ? rectQuad(c.r) : it.quad; return { q, b: bounds(q), k: c ? c.k : (it.kind === 'graphic' && !it.plate) || (measured && it.kind === 'text') ? 0.5 : 1, own: !!c }; })
     // what lies more than a pixel off the photo covers no point of it
     .filter((o) => o.b.x < on.x + on.w + 1 && o.b.x + o.b.w > on.x - 1 && o.b.y < on.y + on.h + 1 && o.b.y + o.b.h > on.y - 1);
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rad = Math.min(b.w, b.h) / 2;

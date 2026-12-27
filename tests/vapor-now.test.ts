@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { DRAW } from '../src/engine/draws';
 import { newColours, markDraws, offersFor } from '../src/engine/mood';
-import { PHOTO_FLOOR, photoShare, registerPhoto, testPhoto } from '../src/engine/photo';
+import { PHOTO_FLOOR, registerPhoto, testPhoto } from '../src/engine/photo';
 import { formOf } from '../src/data/palettes';
 import { VAPOR_NOW } from '../src/data/palettes/vapor-now';
 import { VAPOR } from '../src/data/palettes/vapor';
@@ -108,18 +108,18 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     registerPhoto(testPhoto('vapor-photo', 3000, 4000, 7));
     const photo = { id: 'vapor-photo', treatment: null, place: null };
     const read = (s: Spec) => { const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'photo'), g = sc.items[at] as GraphicItem; return { sc, at, share: Number(g.params.share), role: String(g.params.role) }; };
-    let under = 0, over = 0, moved = 0;
-    for (const s of now({ n: seeds(60, 30), formats: ['9:16'], modes: ['light'], pick: { motif: 'water' }, photo: { ...photo, place: { role: 'ground' } } })) {
-      const { sc, at, share } = read(s), W = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water'), w = sc.items[W] as GraphicItem;
-      expect(w.covers, show(s, 'the water does not say that it covers')).toEqual({ r: w.box, k: 1 });
-      // under the water, or as its second placement over it, as over every field
-      if (W < at) { over++; continue; }
-      // the same page with a plate for the water: the Scene may not say more than that
-      const plate = sc.items.map((i, k) => (k === W ? { kind: 'rect' as const, r: w.box, fill: '#000000', quad: w.quad, plate: true } : i)) as Scene['items'];
-      expect(share, show(s, 'the water counts as open')).toBeCloseTo(photoShare(plate, at, sc.w, sc.h), 3);
-      under++;
+    // only a photo in the ground that passed the floor by a water counted as half open moves, and it stays in the ground, over the water
+    let hid = 0, stay = 0;
+    for (const s of now({ n: seeds(90, 45), modes: ['light'], layers: true, photo })) {
+      const a = read({ ...s, params: { ...s.params, [VP_SECOND.photo]: 0 } }), b = read(s), wet = (r: typeof a) => r.sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water');
+      const place = (r: typeof a) => JSON.stringify([r.role, (r.sc.items[r.at] as GraphicItem).box, r.at]);
+      if (wet(b) >= 0) expect((b.sc.items[wet(b)] as GraphicItem).covers).toEqual({ r: (b.sc.items[wet(b)] as GraphicItem).box, k: 1 });
+      if (place(a) === place(b)) { stay++; continue; }
+      hid++;
+      expect(a.role, show(s, 'a photo that is not in the ground moved')).toBe('ground'); expect(wet(a), show(s, 'moved with no water over it')).toBeGreaterThan(a.at);
+      expect(b.share, show(s, 'moved to a place that shows less')).toBeGreaterThanOrEqual(PHOTO_FLOOR);
     }
-    expect(under).toBeGreaterThan(0); expect(over).toBeGreaterThan(0);
+    expect(hid).toBeGreaterThan(0); expect(stay).toBeGreaterThan(hid * 10);
     // the design of the nightly run of 26 Dec 2026: 0.24 of the page showed, the Scene said 0.39
     const red = now({ n: 1, start: 70 + 1, formats: ['9:16'], modes: ['light'], layers: true, photo })[0];
     expect(red.seeds.layout).toBe(3959981714);
@@ -129,8 +129,6 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     const { sc, at, share, role } = read(red); expect(share).toBeGreaterThanOrEqual(PHOTO_FLOOR); expect(role).toBe('ground');
     expect(at, 'the photo lies over the water, and the dolphin over the photo').toBeGreaterThan(sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water'));
     expect(at).toBeLessThan(sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'dolphin'));
-    for (const s of now({ n: 40, formats: ['9:16'], modes: ['light'], photo })) if (read(s).role !== read({ ...s, params: { ...s.params, [VP_SECOND.photo]: 0 } }).role) moved++;
-    expect(moved, 'most photos stay where they were').toBeLessThan(8);
   });
 
   test('its own palettes: the eight names, under a mood too; the held library id is the palette on screen', () => {
