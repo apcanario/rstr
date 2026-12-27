@@ -12,7 +12,7 @@ import { advancedOf } from '../src/engine/advanced';
 import { check } from '../src/engine/invariants';
 import { choosePairing, choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
-import { PHOTO_FLOOR, registerPhoto, testPhoto } from '../src/engine/photo';
+import { FIELD_BANDS, PHOTO_FLOOR, registerPhoto, testPhoto } from '../src/engine/photo';
 import { specs } from '../src/engine/proof';
 import { VP_BODIES, VP_GRAPHICS, VP_LAYOUTS, VP_NOW, VP_WORLDS } from '../src/engine/parts/shared/vapor-lists';
 import { VAPOR_LAYOUTS } from '../src/engine/parts/layout/vapor';
@@ -25,6 +25,8 @@ import type { Mesh } from '../src/engine/graphics/solid/mesh';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { defaultSpec, type Spec } from '../src/engine/spec';
 import { holdPhoto } from '../src/app/state';
+import { paint } from '../src/engine/paint';
+import { Raster } from './raster';
 import { FULL, floor, seeds } from './tier';
 
 const gs = (sc: Scene) => sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer !== 'mark');
@@ -96,7 +98,7 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     expect(VAPOR_LAYOUTS).toContain(solve(kept, stubMeasure).scene.frame);
     expect(markDraws(kept, { ...kept, seeds: { ...kept.seeds, graphic: 99 } }).params).toEqual({});
     const l = markDraws(kept, { ...kept, seeds: { ...kept.seeds, layout: 99 } });
-    expect(l.params).toEqual({ 'vapor.layout': 2, 'vapor.photo': 2, [DRAW.layout]: 2 });
+    expect(l.params).toEqual({ 'vapor.layout': 2, 'vapor.photo': 2, 'vapor.swell': 2, [DRAW.layout]: 2 });
     expect(VP_LAYOUTS as readonly string[]).toContain(solve(l, stubMeasure).scene.frame);
     // its palette has the same name, in the form made for the scene; its faces are the same, and the script comes with the scene
     expect(choosePalette(l).id).toBe(choosePalette(kept).id);
@@ -107,10 +109,12 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     expect(markDraws(l, { ...l, style: 'swiss' }).params).toEqual({ [DRAW.layout]: 2 });
   });
 
-  test('a photo in the ground that the water hides lies in the water, and nothing else moves (spec 8.9, RS-16)', () => {
+  // as a new design has it, and as one kept since RS-16 (with no `vapor.swell`) still does
+  test.each(['new', 'kept since RS-16'])('a photo in the ground that the water hides lies in the water, and nothing else moves (spec 8.9, RS-16): %s', (which) => {
+    const straight = which !== 'new', made = (o: Parameters<typeof now>[0]) => now(o).map((s): Spec => (straight ? { ...s, params: Object.fromEntries(Object.entries(s.params).filter(([k]) => k !== 'vapor.swell')) } : s));
     registerPhoto(testPhoto('vapor-photo', 3000, 4000, 7));
     const photo = { id: 'vapor-photo', treatment: null, place: null };
-    const before = (s: Spec): Spec => ({ ...s, params: Object.fromEntries(Object.entries(s.params).filter(([k]) => k !== 'vapor.photo')) });
+    const before = (s: Spec): Spec => ({ ...s, params: Object.fromEntries(Object.entries(s.params).filter(([k]) => k !== 'vapor.photo' && k !== 'vapor.swell')) });
     const read = (s: Spec) => { const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'photo'), w = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water'); return { sc, at, w, ph: sc.items[at] as GraphicItem, water: sc.items[w] as GraphicItem | undefined }; };
     const inWater = (s: Spec) => {
       const { sc, at, w, ph, water } = read(s), a = ph.box, b = water!.box;
@@ -118,6 +122,8 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
       expect(Number(ph.params.share), show(s, 'under the floor')).toBeGreaterThanOrEqual(PHOTO_FLOOR);
       // the band is inside the water, so the sun and the skyline, which end at the horizon, are whole; the water shows above and below
       expect(a.x >= b.x && a.x + a.w <= b.x + b.w && a.y > b.y && a.y + a.h < b.y + b.h, show(s, 'the band leaves the water')).toBe(true);
+      // a kept one has the straight band in one of its four places, to the pixel
+      if (straight) { expect(ph.cut).toBe('rect'); expect(FIELD_BANDS.map(([from, to]) => { const top = Math.round(b.h * from); return [b.y + top, Math.round(b.h * to) - top]; })).toContainEqual([a.y, a.h]); } else expect(ph.cut).toBe('swell');
       // over the water, and under every body
       expect(at).toBe(w + 1);
       expect(sc.items.slice(0, at).filter((i) => i.kind === 'graphic' && (VP_BODIES as readonly string[]).includes(i.name)), show(s, 'over a body')).toEqual([]);
@@ -125,7 +131,7 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     };
     // the design of the nightly run of 26 Dec 2026: 0.24 of the photo showed, the Scene said 0.39
     for (const mode of ['light', 'dark'] as const) {
-      const red = now({ n: 1, start: 71, formats: ['9:16'], modes: [mode], layers: true, photo })[0];
+      const red = made({ n: 1, start: 71, formats: ['9:16'], modes: [mode], layers: true, photo })[0];
       expect(red.seeds.layout).toBe(3959981714);
       inWater(red);
       // a design kept from before has its photo where it was, and Ground set by hand is the ground
@@ -143,19 +149,54 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     }
     // over many: only a photo in the ground, under the water, moves, and to the water alone
     let moved = 0, stay = 0;
-    for (const s of now({ n: seeds(90, 45), start: 40, modes: ['light'], layers: true, photo })) {
+    for (const s of made({ n: seeds(90, 45), start: 40, modes: ['light'], layers: true, photo })) {
       const a = read(before(s)), b = read(s);
       if (JSON.stringify(a.sc.items) === JSON.stringify(b.sc.items)) { stay++; continue; }
       moved++;
       expect(a.ph.params.role, show(s, 'a photo that is not in the ground moved')).toBe('ground');
       expect(a.w, show(s, 'moved with no water over it')).toBeGreaterThan(a.at);
       // the rest of the design is as it is with no photo, or as it was: text can lose a plate that it needed over the photo
-      const rest = (r: typeof a) => r.sc.items.filter((i) => i !== r.ph && i.kind === 'graphic').map((i) => ({ ...i, knock: undefined }));
+      const rest = (r: typeof a) => r.sc.items.filter((i) => i !== r.ph && i.kind === 'graphic').map((i) => ({ ...i, knock: undefined, ...(i.kind === 'graphic' && i.name === 'water' ? { params: { ...i.params, bandY: 0, bandH: 0 } } : {}) }));
       expect(rest(b), show(s, 'another graphic changed')).toEqual(rest(a));
       inWater(s);
     }
     expect(moved).toBeGreaterThan(0); expect(stay).toBeGreaterThan(moved);
     if (FULL) expect(stay).toBeGreaterThan(moved * 10);
+  }, 240000);
+
+  test('neither edge of a photo in the water is a cut: strokes of the water break both, from side to side; a design kept since RS-16 has its band as it was (spec 8.9, RS-18)', () => {
+    registerPhoto(testPhoto('vapor-photo', 3000, 4000, 7));
+    const photo = { id: 'vapor-photo', treatment: null, place: null };
+    const kept = (s: Spec): Spec => ({ ...s, params: Object.fromEntries(Object.entries(s.params).filter(([k]) => k !== 'vapor.swell')) });
+    // the photo as paint draws it, alone and flat on white: in each column the first and the last row that it has
+    const edges = (sc: Scene) => {
+      const ph = sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === 'photo')!, R = new Raster(sc.w, sc.h, '#FFFFFF');
+      paint(R as never, { ...sc, ground: '#FFFFFF', items: [{ ...ph, params: { ...ph.params, id: 'none' }, colours: { ...ph.colours, missing: '#000000' } }] });
+      const has = (x: number, y: number) => R.px[(y * sc.w + x) * 3] === 0, top: number[] = [], foot: number[] = [];
+      let n = 0;
+      for (let x = 0; x < sc.w; x++) { let a = -1, b = -1; for (let y = 0; y < sc.h; y++) if (has(x, y)) { if (a < 0) a = y; b = y; n++; } top.push(a); foot.push(b); }
+      // the longest run of columns on one line, a pixel up or down, a share of the page's width; and how far the edge goes up and down
+      const run = (l: number[]) => { let most = 0; for (let i = 0; i < l.length;) { let lo = l[i], hi = l[i], j = i; while (j < l.length && Math.max(hi, l[j]) - Math.min(lo, l[j]) <= 1) { lo = Math.min(lo, l[j]); hi = Math.max(hi, l[j]); j++; } most = Math.max(most, j - i); i = j; } return most / sc.w; };
+      return { ph, n, runs: [run(top), run(foot)], deep: [top, foot].map((l) => (Math.max(...l) - Math.min(...l)) / ph.box.h) };
+    };
+    const hit = [[71, '9:16'], [149, '9:16'], [69, '3:4'], [73, '3:4'], [69, '1:1'], [149, '1:1']] as const;
+    for (const [start, format] of hit) {
+      const [day, night] = (['light', 'dark'] as const).map((mode) => now({ n: 1, start, formats: [format], modes: [mode], layers: true, photo })[0]);
+      const a = solve(day, stubMeasure).scene, b = solve(night, stubMeasure).scene, e = edges(a), was = edges(solve(kept(day), stubMeasure).scene);
+      // today's band, which a kept design still has, is cut on one line from side to side
+      expect(was.runs, show(day, 'the kept band')).toEqual([1, 1]);
+      expect(was.ph.cut).toBe('rect');
+      // a long flat stroke is level for a pixel at its crown, a few of them side by side for up to a fifth of the page
+      for (const [s, sc, l] of [[day, a, e], [night, b, edges(b)]] as const) {
+        for (const k of [0, 1]) { expect(l.runs[k], show(s, `edge ${k} runs straight`)).toBeLessThan(0.2); expect(l.deep[k], show(s, `edge ${k} is nearly a line`)).toBeGreaterThan(0.06); }
+        expect(check(sc), show(s, 'breaks 9.2')).toEqual([]);
+      }
+      // by night the same shape (9.3), and in the water the light of the sun in the gaps
+      const at = (sc: Scene, n: string) => sc.items.find((i): i is GraphicItem => i.kind === 'graphic' && i.name === n)!;
+      expect(at(b, 'photo').box).toEqual(at(a, 'photo').box); expect(at(b, 'photo').seed).toBe(at(a, 'photo').seed);
+      const w = at(a, 'water');
+      expect([w.params.bandY, w.params.bandH, w.seed, w.params.vx]).toEqual([e.ph.box.y, e.ph.box.h, e.ph.seed, e.ph.params.vx]);
+    }
   }, 240000);
 
   test('its own palettes: the eight names, under a mood too; the held library id is the palette on screen', () => {

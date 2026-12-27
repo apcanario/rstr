@@ -7,6 +7,7 @@ import { compose, xfQuad, type Xf } from '../geom';
 import type { GraphicItem, Item } from '../scene';
 import type { Parts, PartCtx, Plan } from '../parts/types';
 import { FIELD_BANDS, fieldHides, fieldSpot, PHOTO_FLOOR, PHOTO_TRIES, photoChoice, photoItem, photoOf, photoShare, photoSpot, photoText, type PhotoRole } from '../photo';
+import { SWELL_MOVES, swellBand } from '../photoswell';
 import { COLOUR_ROLES, LEVEL_RANK, SLOT_LEVEL, SLOTS, extrasOf, flagWeight, hasContent, leadsOf } from '../spec';
 import { placeLayers } from '../parts/shared/layers';
 import { treatOf } from '../treat';
@@ -104,6 +105,8 @@ function withPhoto(b: Base, role: PhotoRole, k: number): { its: Item[]; at: numb
   if (k < 0) spot = fieldSpot(b.below, parts.graphics.photoField!(c.spec)!, -k - 1);
   for (let j = 1; j <= k; j++) spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, j, gxf, fill);
   const its = b.items.slice();
+  // the water has its light in the gaps of the photo's edges (RS-18)
+  if (spot.swell) its[spot.at - 1] = { ...spot.swell, params: { ...spot.swell.params, bandY: spot.box.y, bandH: spot.box.h } };
   its.splice(spot.at, 0, photoItem(photo, spot, ch.scale, ch.x, ch.y, c.P.ground, treat, c.W / 1080));
   return { its, at: spot.at };
 }
@@ -157,7 +160,12 @@ export function photoPick(bases: Base[]): PhotoPick | null {
       if (!ok) continue;
       // hidden by the field (RS-16): a band in the field, its places in turn, else the next role, and the hidden ground comes last; a pinned Ground, by hand or by a locked Layout, stays the ground
       if (hidden && !pl?.role) {
-        for (let j = 1; j <= FIELD_BANDS.length; j++) { const f = tried('band', -j); if (f.ok && f.pk.share >= PHOTO_FLOOR) return f.pk; }
+        if (!field!.swell) { for (let j = 1; j <= FIELD_BANDS.length; j++) { const f = tried('band', -j); if (f.ok && f.pk.share >= PHOTO_FLOOR) return f.pk; } } else {
+          // with broken edges (RS-18) every place is tried with its edges at each of their heights: of those that show as much of the page as the best, or nearly, the one whose photo is hidden least
+          const all = Array.from({ length: FIELD_BANDS.length * SWELL_MOVES.length }, (_, i) => { const f = tried('band', -1 - i), [from, to] = swellBand(i % FIELD_BANDS.length, Math.floor(i / FIELD_BANDS.length)); return { ...f, shown: f.pk.share * (to - from) }; }).filter((f) => f.ok && f.pk.share >= PHOTO_FLOOR), most = Math.max(...all.map((f) => f.shown));
+          const top = all.filter((f) => f.shown >= 0.925 * most).sort((p, q) => q.pk.share - p.pk.share || q.shown - p.shown)[0];
+          if (top) return top.pk;
+        }
         spare ??= pk;
         continue;
       }

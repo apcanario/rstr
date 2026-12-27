@@ -5,9 +5,9 @@ import type { Rect } from '../../geom';
  * One key for each seed, as De Stijl has them (8.14): written with a new seed, or when a design becomes Vaporwave
  * (`markDraws`, src/engine/mood.ts). A design with none is drawn as it was before, so nobody's kept poster changes.
  * `layout` brings the scene with its bodies, `colour` the palettes of this draw, `type` the lockup with the script line.
- * `photo` came later (RS-16), with a new layout seed: a photo in the ground that the water hides lies in the water (8.9).
+ * `photo` came later (RS-16), with a new layout seed: a photo in the ground that the water hides lies in the water (8.9). `swell` came after it (RS-18), with a new layout seed too: strokes of the water break both edges of that photo.
  */
-export const VP_SECOND = { layout: 'vapor.layout', colour: 'vapor.colour', type: 'vapor.type', photo: 'vapor.photo' } as const;
+export const VP_SECOND = { layout: 'vapor.layout', colour: 'vapor.colour', type: 'vapor.type', photo: 'vapor.photo', swell: 'vapor.swell' } as const;
 export const VP_NOW: Record<string, number> = Object.fromEntries(Object.values(VP_SECOND).map((k) => [k, 2]));
 
 export const VP_LAYOUTS = ['leap', 'idol', 'desk', 'drive', 'screen', 'shore', 'warp', 'void'] as const;

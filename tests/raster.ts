@@ -16,12 +16,13 @@ export class Raster {
   lineWidth = 1;
   lineCap = 'butt';
   lineJoin = 'miter';
+  canvas: { width: number; height: number };
   private paths: Pt[][] = [];
   private clip0: Uint8Array | null = null;
   private m = [1, 0, 0, 1, 0, 0];
   private stack: { clip: Uint8Array | null; m: number[]; fill: string | Grad }[] = [];
   constructor(w: number, h: number, bg = '#FFFFFF') {
-    this.w = w; this.h = h; this.px = new Uint8ClampedArray(w * h * 3);
+    this.w = w; this.h = h; this.canvas = { width: w, height: h }; this.px = new Uint8ClampedArray(w * h * 3);
     const [r, g, b] = parseHex(bg);
     for (let i = 0; i < w * h; i++) { this.px[i * 3] = r; this.px[i * 3 + 1] = g; this.px[i * 3 + 2] = b; }
   }
@@ -31,6 +32,7 @@ export class Raster {
   translate(x: number, y: number) { const m = this.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; }
   scale(x: number, y: number) { const m = this.m; m[0] *= x; m[1] *= x; m[2] *= y; m[3] *= y; }
   rotate(a: number) { const m = this.m, c = Math.cos(a), s = Math.sin(a); this.m = [m[0] * c + m[2] * s, m[1] * c + m[3] * s, -m[0] * s + m[2] * c, -m[1] * s + m[3] * c, m[4], m[5]]; }
+  setTransform(a: number, b: number, c: number, d: number, e: number, f: number) { this.m = [a, b, c, d, e, f]; }
   beginPath() { this.paths = []; }
   moveTo(x: number, y: number) { this.paths.push([this.tf(x, y)]); }
   lineTo(x: number, y: number) { if (!this.paths.length) this.paths.push([]); this.paths[this.paths.length - 1].push(this.tf(x, y)); }
@@ -71,9 +73,13 @@ export class Raster {
       }
     }
   }
-  clip() {
+  quadraticCurveTo(x1: number, y1: number, x: number, y: number) {
+    const p = this.paths[this.paths.length - 1], [ax, ay] = p[p.length - 1], [bx, by] = this.tf(x1, y1), [cx, cy] = this.tf(x, y);
+    for (let k = 1; k <= 16; k++) { const t = k / 16, u = 1 - t; p.push([u * u * ax + 2 * u * t * bx + t * t * cx, u * u * ay + 2 * u * t * by + t * t * cy]); }
+  }
+  clip(rule?: string) {
     const c = new Uint8Array(this.w * this.h);
-    this.spans((y, a, b) => c.fill(1, y * this.w + a, y * this.w + b + 1));
+    this.spans((y, a, b) => c.fill(1, y * this.w + a, y * this.w + b + 1), rule === 'evenodd');
     if (this.clip0) for (let i = 0; i < c.length; i++) c[i] &= this.clip0[i];
     this.clip0 = c;
   }

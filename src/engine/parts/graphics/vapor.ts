@@ -71,7 +71,7 @@ export const vaporGraphics: GraphicsPart = {
   // spec 8.9 (R15): the palette's pastels and neons over the picture, and the old screen's dither
   treatments: { allow: ['colour', 'duotone', 'posterise', 'dither', 'halftone'], favourite: 'duotone' },
   // spec 8.9 (RS-16): the water paints all of its box; a design kept from before has its photo where it was
-  photoField: (spec) => (secondDraw(spec, 'photo') ? { name: 'water', hides: VP_HIDES } : null),
+  photoField: (spec) => (secondDraw(spec, 'photo') ? { name: 'water', hides: VP_HIDES, swell: secondDraw(spec, 'swell') } : null),
   // a picked graphic is drawn in a layout that carries it (the tests force each graphic this way)
   pickFor: (name) => ({ motif: name }),
   // spec 8.4, 10.3 Graphic: the first graphic (with a horizon: the thing in the sky), the second (the floor, or the
