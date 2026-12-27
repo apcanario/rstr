@@ -1,5 +1,7 @@
 /** Vaporwave's second draw (spec 8.4, row RSTR-VAPOR), on the stub measure: scenes, bodies, the switch for kept designs. */
-import { describe, expect, test } from 'vitest';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
+import { describe, expect, test, vi } from 'vitest';
 import { DRAW } from '../src/engine/draws';
 import { newColours, markDraws, offersFor } from '../src/engine/mood';
 import { formOf } from '../src/data/palettes';
@@ -156,5 +158,25 @@ describe('the bodies (spec 8.4)', () => {
     expect(part).toEqual(whole.slice(60 * S * 4, 100 * S * 4));
     let on = 0; for (let i = 3; i < whole.length; i += 4) on += whole[i] ? 1 : 0;
     expect(on / (S * S)).toBeGreaterThan(0.06);
+  });
+  test('a large body leaves no table behind, makes two of 2 MB at the most, and has no seam between its slabs of rows (RS-17)', () => {
+    setFlagsFromString('--expose-gc');
+    const gc = runInNewContext('gc') as () => void, held = () => { gc(); gc(); return process.memoryUsage().arrayBuffers; };
+    const C = { chrome: '#ffffff', dark: '#0b0524', a: '#ff2e97', b: '#19e3e6', c: '#ffd84d' }, sk = dolphinSkin(0, C), M = dolphin(1), pose = { yaw: 0.35, pitch: 0.3, roll: 0.1, zoom: 0.4 }, W = 1080, H = 1440, w = 60;
+    const draw = (w: number) => { const out = new Uint8ClampedArray(w * H * 4); raster(out, w, H, M, pose, sk, 30, H / 2, W); return out; };
+    const before = held();
+    let most = 0;
+    const seen = <T extends Float32ArrayConstructor | Int32ArrayConstructor>(A: T) => new Proxy(A, { construct: (t, a) => { const x = Reflect.construct(t, a) as Float32Array | Int32Array; most = Math.max(most, x.byteLength); return x; } });
+    vi.stubGlobal('Float32Array', seen(Float32Array)); vi.stubGlobal('Int32Array', seen(Int32Array));
+    let whole: Uint8ClampedArray;
+    try { whole = draw(W); } finally { vi.unstubAllGlobals(); }
+    expect.soft(held() - before - whole.byteLength, 'bytes that stay beside the picture').toBeLessThan(1 << 20);
+    expect.soft(most, 'the largest array of the drawing, bytes').toBeLessThanOrEqual(2 << 20);
+    // the same rows, narrow enough for one slab: nothing is moved, so each sample is the same number
+    const part = draw(w), cut = new Uint8ClampedArray(part.length);
+    for (let y = 0; y < H; y++) cut.set(whole.subarray(y * W * 4, (y * W + w) * 4), y * w * 4);
+    let off = 0, on = 0; for (let i = 0; i < part.length; i++) { if (part[i] !== cut[i]) off++; if (i % 4 === 3 && part[i]) on++; }
+    expect(off, 'bytes that differ').toBe(0);
+    expect(on, 'points of the body').toBeGreaterThan(w * 100);
   });
 });

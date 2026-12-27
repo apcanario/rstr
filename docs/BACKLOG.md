@@ -459,6 +459,24 @@ Section: Carried
 
 **Direction to try:** on these designs alone the photo in a box, a disc or a band, with the sun and the skyline kept; judged with a real photo and by Pedro's eye. A change needs a key of its own (`vapor.photo` in that commit), so no kept design changes.
 
+### 164-what-vaporwave-keeps-after-a-drawing-16-drawn-so · What Vaporwave keeps after a drawing: 16 drawn solids and 24 meshes (from RS-17) (S)
+
+Neither is a leak: each has a ceiling. Measured on 27 Dec 2026 after 40 designs, one after the other, in the page at 390 px (`node docs/plans/rs-17/tools/solids.mjs kept . 40`, Chromium 153). An Export worker keeps its own set of both beside the page's; its count was not read, only its heap, which grows as the page's does.
+
+| What | Where | Keeps | Holds |
+|---|---|---|---|
+| Drawn solids | `PICS`, `raster.ts` | 16 | 41.5 MB of canvas, the largest 4.9 MB; not in the JavaScript heap |
+| Meshes | `once`, `bodies.ts` | 23 of 24 at the most | 26.4 MB if each number takes 8 bytes: a count, not a measurement. Chromium keeps small whole numbers (`idx`, `mat`: near half of the values) in 4, and each list has spare room. The heap of the page grew by 26 MB in the same 40 designs, all things in it together |
+| Font files | `src/fonts.ts` | 54 files | 0.9 MB as files; what the browser makes of them was not measured. Nothing to win |
+
+How far back a drawn solid was asked for again, in 40 designs: never in Simple; 3 back at the most with the Style tab open; 7 back under VHS, which paints a design more than once.
+
+**Why RS-17 left them.** Fewer drawn solids than one design has bodies makes each pass of an effect draw them all again, and the most bodies that a design can have was not counted. A mesh is made of plain numbers of 64 bits; numbers of 32 bits would halve the places and normals, but they round, and the pictures would have to be proved again.
+
+**To try, in this order:** count the most bodies in one design over many seeds, then keep that many drawn solids; the paints (`mat`) of a mesh as `Uint8Array`, which rounds nothing; the corners (`idx`) as `Int32Array` win only the spare room. Most of the bytes are in the places, the normals and `q`, which cannot be made smaller without rounding.
+
+Section: Carried
+
 ## Done
 
 ### 160-the-full-nightly-run-is-red-in-five-checks-from · The full nightly run is red in five checks (from RS-3) (M · closed 2026-12-27)
