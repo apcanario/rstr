@@ -7,7 +7,7 @@ import { chooseParams, lerpRange, paramKey } from '../src/engine/graphics/params
 import { check } from '../src/engine/invariants';
 import { solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
-import { freshDraw, pickForGraphic, pushRecent, runVariety, specs, textVariants, varietyBase, varietyOf, varietyWindows, VARIETY_WINDOW, type VarietyRow } from '../src/engine/proof';
+import { freshDraw, pickForGraphic, pushRecent, runVariety, sceneKey, sceneSig, specs, textVariants, varietyBase, varietyOf, varietyWindows, VARIETY_WINDOW, type VarietyRow } from '../src/engine/proof';
 import { rng } from '../src/engine/rng';
 import type { GraphicItem } from '../src/engine/scene';
 import { STYLES } from '../src/engine/styles';
@@ -194,11 +194,22 @@ describe('the variety tests of spec 8.0', () => {
   }, 120000);
   test('Vaporwave\'s own spread, without the guard: about 1.5 repeats in 60 or fewer on average over 20 windows (review R9 S1, measured)', () => {
     for (const f of ['1:1', '3:4', '9:16'] as const) {
-      const w = varietyWindows(stubMeasure, 'vapor', f, seeds(20, 1), true), mean = w.reduce((a, b) => a + b, 0) / w.length;
-      console.log(`variety windows vapor ${f} (stub, raw): ${JSON.stringify(w)}, mean ${mean.toFixed(2)}, clean ${w.filter((x) => x === 0).length} of 20`);
-      if (FULL) expect(mean, `vapor ${f}`).toBeLessThan(2.2);
+      // the five facets of 8.0 are the first draw's. The second (705ec92, "lacks the tron meets miami vice ...") gives each page
+      // a creature, turns no layout and has stars on nearly every page, which 8.0 counts as the second graphic: what tells its
+      // pages apart is read by `sceneKey` (spec 8.4). Shuffle's guard still compares the five (the windows above, 0 repeats).
+      for (const [draw, o] of [['first', { first: true }], ['second', { keyOf: sceneKey }]] as const) {
+        const w = varietyWindows(stubMeasure, 'vapor', f, seeds(20, 1), true, o), mean = w.reduce((a, b) => a + b, 0) / w.length;
+        console.log(`variety windows vapor ${f}, the ${draw} draw (stub, raw): ${JSON.stringify(w)}, mean ${mean.toFixed(2)}, clean ${w.filter((x) => x === 0).length} of 20`);
+        if (FULL) expect(mean, `vapor ${f}, the ${draw} draw`).toBeLessThan(2.2);
+      }
     }
   }, 300000);
+  test('Vaporwave\'s scene key tells two pages apart by layout, the way they look, what is in them and palette, and by nothing else', () => {
+    const g = (name: string, more: Partial<GraphicItem> = {}) => ({ kind: 'graphic', name, params: {}, ...more }) as GraphicItem, hero = (flip: number) => g('bust', { lead: true, params: { flip } });
+    const key = (items: GraphicItem[], frame = 'idol', palette = 'p1') => sceneKey({ ...row(frame, [], palette), scene: sceneSig({ items }) }), a = key([g('stars'), g('sun'), hero(1)]);
+    expect(key([g('sun'), g('horizon'), g('sun'), hero(1)]), 'stars, the glow and a second one of a kind tell nothing').toBe(a);
+    for (const b of [key([g('sun'), hero(0)]), key([g('neon'), hero(1)]), key([g('sun'), g('city'), hero(1)]), key([g('sun'), hero(1)], 'leap'), key([g('sun'), hero(1)], 'idol', 'p2')]) expect(b).not.toBe(a);
+  });
   test('freshDraw redraws a repeated key, at most the given number of times, and the recent list keeps 59', () => {
     let i = 0;
     const seq = ['a', 'a', 'b'];

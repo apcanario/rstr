@@ -45,13 +45,13 @@ export const strokePitch = (name: string, box: Rect, ps: Record<string, number>)
  * A graphic beside heavy bars is not a screen of hairlines (review R34 S8): the counts that the stream drew go down until a
  * cell or a pitch is at least 3% of the page's width; the blocks fill a third of their box or more. A value set by hand stays.
  */
-function coarse(name: string, box: Rect, ps: Record<string, number>, set: (k: string) => boolean, W: number, u: number, bar: number): void {
+function coarse(name: string, box: Rect, ps: Record<string, number>, set: (k: string) => boolean, W: number, u: number, bar: number, keep = false): void {
   const most = (k: string, room: number, least: number) => { if (!set(k)) ps[k] = Math.max(GRAPHICS[name].params[k].min, Math.min(ps[k], Math.floor(room / (least * W)))); };
   if (name === 'lines') most('count', ps.vertical ? box.w : box.h, 0.032);
   if (name === 'rules') most('count', box.h, 0.032);
   if (name === 'steps') most('count', ps.side % 2 ? box.h : box.w, 0.035);
-  // (and a row at least is whole)
-  if (name === 'gradgrid') { most('cols', box.w, 0.045); ps.cols = Math.max(ps.cols, Math.ceil(box.w / box.h)); }
+  // (and a row at least is whole; `keep`: a count set by hand is not raised for it, `one` makes the cells lower)
+  if (name === 'gradgrid') { most('cols', box.w, 0.045); if (!(keep && set('cols'))) ps.cols = Math.max(ps.cols, Math.ceil(box.w / box.h)); }
   if (name === 'bars') most('count', Math.hypot(box.w, box.h), 0.045);
   if (name === 'grid') { most('rays', box.w, 0.045); most('rows', box.h, 0.05); }
   if (name === 'cells' || name === 'checker') { most('cols', box.w, 0.045); most('rows', box.h, 0.045); }
@@ -133,9 +133,9 @@ const accentOrder = (u: number) => ORDERS[Math.floor(u * ORDERS.length) % ORDERS
 function one(c: PartCtx, plan: Plan, name: string, room: GraphicItem['box'], j: number, order: number[], grey: boolean, extra: Record<string, number>): GraphicItem {
   const { spec, rg, P, W } = c, G = GRAPHICS[name], g = greyOf(P), bg = grey ? g.hex : P.ground;
   const ps = held(name, chooseParams(G, spec.params, rg), (k) => typeof spec.params[paramKey(name, k)] === 'number', rg());
-  coarse(name, room, ps, (k) => typeof spec.params[paramKey(name, k)] === 'number', W, rg(), plan.ds?.bar ?? 0);
-  // the graded grid ends with a whole row
-  const box = name === 'gradgrid' ? { ...room, h: Math.floor(room.h / (room.w / ps.cols) + 1e-9) * (room.w / ps.cols) } : room;
+  coarse(name, room, ps, (k) => typeof spec.params[paramKey(name, k)] === 'number', W, rg(), plan.ds?.bar ?? 0, secondDraw(spec, 'count'));
+  // the graded grid ends with a whole row; where a count set by hand leaves no room for one, its cells are as high as the field
+  const cell = Math.min(room.w / ps.cols, room.h), box = name === 'gradgrid' ? { ...room, w: cell < room.w / ps.cols ? cell * ps.cols : room.w, h: Math.floor(room.h / cell + 1e-9) * cell } : room;
   const list = accentsIn(P), acc = order.map((i) => list[i].hex), turn = [0, 1, 2].map((i) => acc[(j + i) % 3]);
   // a grey accent comes last: a graphic in one colour is not grey beside the grey fields
   const [a, b, d] = [...turn.filter((x) => !isGrey(x)), ...turn.filter(isGrey)];

@@ -257,13 +257,26 @@ export function runIndependence(m: Measure, o: Opts = {}, resolve?: Resolve): { 
 /** One shuffle as the variety tests of spec 8.0 see it. */
 export interface VarietyRow { frame: string; transform: string; graphics: string[]; palette: string; pairing: string;
   /** Tiles (spec 8.12): its tile rectangles and the module in each, as `tilesSig` writes them. */
-  tiles?: string; }
+  tiles?: string;
+  /** Vaporwave's second draw (spec 8.4): the way its scene looks and what is in it, as `sceneSig` writes them. */
+  scene?: string; }
 /** Tiles' part of the variety key (spec 8.12): the set of tile rectangles and the module in each. */
 export const tilesSig = (tiles: readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[]): string =>
   tiles.map((t) => `${Math.round(t.r.x)},${Math.round(t.r.y)},${Math.round(t.r.w)},${Math.round(t.r.h)}:${t.kind}`).sort().join(';');
 /** De Stijl's (spec 8.14): the set of bars and the kind of every field, with what it holds. */
 export const fieldsSig = (sc: { fields?: Scene['fields']; items: Item[] }): string =>
   [...sc.items.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'bar').map((b) => `${Math.round(b.r.x)},${Math.round(b.r.y)},${Math.round(b.r.w)},${Math.round(b.r.h)}`), ...sc.fields!.map((f) => `${Math.round(f.r.x)},${Math.round(f.r.y)}:${f.kind}:${f.hold}`)].sort().join(';');
+/**
+ * Vaporwave's second draw (spec 8.4, "Its own spread"): the way the scene looks (its first body: right or left; no layout of
+ * this draw turns, so it stands in the place of the transform) and every graphic in it. The stars and the glow of the horizon
+ * tell no two pages apart: they are left out.
+ */
+export const sceneSig = (sc: { items: Item[] }): string => {
+  const g = sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer !== 'mark' && i.name !== 'stars' && i.name !== 'horizon'), hero = g.filter((i) => i.lead).pop();
+  return [hero?.params.flip ? 'right' : 'left', ...[...new Set(g.map((i) => i.name))].sort()].join(',');
+};
+/** What the spread of that draw compares: layout, `sceneSig`, palette. Shuffle's guard keeps to `varietyKey`, which is stricter there. */
+export const sceneKey = (r: VarietyRow): string => [r.frame, r.scene ?? '-', r.palette].join('|');
 export interface VarietyLists { layouts: string[]; graphics: string[]; palettes: string[]; pairings: string[]; }
 export interface Variety {
   count: number;
@@ -302,11 +315,11 @@ export function freshDraw<T>(draw: () => T, keyOf: (t: T) => string, recent: rea
 export const pushRecent = (recent: readonly string[], key: string): string[] => [...recent, key].slice(-(VARIETY_WINDOW - 1));
 
 /** The three variety tests of spec 8.0 over a list of shuffles, in order. Pure, so the test of the tests can feed it rows. */
-export function varietyOf(rows: VarietyRow[], lists: VarietyLists): Variety {
+export function varietyOf(rows: VarietyRow[], lists: VarietyLists, keyOf: (r: VarietyRow) => string = varietyKey): Variety {
   const seen = new Set<string>();
   let repeats60 = 0;
   for (const r of rows.slice(0, 60)) {
-    const key = varietyKey(r);
+    const key = keyOf(r);
     if (seen.has(key)) repeats60++;
     seen.add(key);
   }
@@ -336,15 +349,15 @@ export const varietyBase = (format: Format, run = 0): number => mix(0x5a17 + run
  * style's own spread. The pairing counted is the one the shuffle chose (the type seed), not the one drawn when its
  * fonts are not loaded.
  */
-export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, resolve?: Resolve, pick: Pick = {}, o: { base?: number; raw?: boolean } = {}): Variety {
+export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, resolve?: Resolve, pick: Pick = {}, o: { base?: number; raw?: boolean; first?: boolean; keyOf?: (r: VarietyRow) => string } = {}): Variety {
   const rows: VarietyRow[] = [], base = o.base ?? varietyBase(format);
   let recent: string[] = [], c = 0;
   const draw = (): VarietyRow => {
     const s = defaultSpec(shuffleSeeds(c++, base));
-    s.params = drawsNow(style);
+    s.params = drawsNow(style, o.first);
     s.style = style; s.format = format; s.pick = { ...s.pick, ...pick };
     const sc = solve(s, m, resolve?.(s)).scene;
-    return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}) };
+    return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}), ...(o.keyOf === sceneKey ? { scene: sceneSig(sc) } : {}) };
   };
   for (let i = 0; i < n; i++) {
     const { value, key } = o.raw ? (() => { const v = draw(); return { value: v, key: varietyKey(v) }; })() : freshDraw(draw, varietyKey, recent);
@@ -355,12 +368,12 @@ export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, 
   // with a dialect picked, the lists are that dialect's own (spec 8.2: each dialect alone meets the tests)
   // a layout offered only in Advanced (Brutalist `cropped`, spec 8.3) is never rolled, so it is not counted
   const layouts = ((d && st.parts.layout.layoutsOf?.[d]) || st.layouts).filter((l) => !st.parts.layout.advanced?.includes(l)), vocab = (d && st.parts.graphics.vocabOf?.[d]) || st.parts.graphics.vocab;
-  return varietyOf(rows, { layouts, graphics: vocab, palettes: st.parts.palette.list.map((p) => p.id), pairings: PAIRINGS[style].map((p) => p.id) });
+  return varietyOf(rows, { layouts, graphics: vocab, palettes: st.parts.palette.list.map((p) => p.id), pairings: PAIRINGS[style].map((p) => p.id) }, o.keyOf);
 }
 
 /** Repeats in each of `windows` runs of 60 shuffles, each from its own base (review R9 S1: not one lucky window). */
-export function varietyWindows(m: Measure, style: StyleId, format: Format, windows = 20, raw = false): number[] {
-  return Array.from({ length: windows }, (_, w) => runVariety(m, style, format, VARIETY_WINDOW, undefined, {}, { base: varietyBase(format, w + 1), raw }).repeats60);
+export function varietyWindows(m: Measure, style: StyleId, format: Format, windows = 20, raw = false, o: { first?: boolean; keyOf?: (r: VarietyRow) => string } = {}): number[] {
+  return Array.from({ length: windows }, (_, w) => runVariety(m, style, format, VARIETY_WINDOW, undefined, {}, { ...o, base: varietyBase(format, w + 1), raw }).repeats60);
 }
 
 

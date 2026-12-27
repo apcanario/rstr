@@ -2,7 +2,7 @@
 id: 160-the-full-nightly-run-is-red-in-five-checks-from
 type: code
 size: M
-state: ready
+state: done
 blocked_by: []
 touches:
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: a full nightly run passes these checks, and no count, limit or baseline was lowered or made again only to turn it green
 claim:
+closed: 2026-12-27
 ---
 
 # The full nightly run is red in five checks (from RS-3)
@@ -24,3 +25,5 @@ The nightly run of 26 Dec 2026 (Actions run 51934784566, commit a5e1b6d) is the 
 The `app` part passed in this run; that it is red by chance was item 030.
 
 Section: Carried
+
+**Closed** (27 Dec 2026, RS-16, one chat): the columns of `gradgrid` (the engine was wrong) and the spread of Vaporwave (the check read the first draw's facets; the scenes came with 705ec92) are green at the full counts, no limit changed. The photo of Vaporwave at 9:16 is **not** repaired: it goes on as item 163, and `e5` stays red until then. `docs/CHANGELOG.md`, RS-16.

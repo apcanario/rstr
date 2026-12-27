@@ -18,7 +18,7 @@ FONT = ROOT / "public/fonts/gf/dm-sans-800-normal-latin.woff2"  # @fontsource/dm
 
 # The keys of a new design (`drawsNow`, src/engine/proof.ts): without them the app draws it as one that somebody kept from before
 NOW = ["draw.layout", "draw.paper"]
-SECOND = {"destijl": ["destijl.layout", "destijl.colour", "destijl.type", "destijl.graphic"], "vapor": ["vapor.layout", "vapor.colour", "vapor.type"]}
+SECOND = {"destijl": ["destijl.layout", "destijl.colour", "destijl.type", "destijl.graphic", "destijl.count"], "vapor": ["vapor.layout", "vapor.colour", "vapor.type"]}
 
 
 def spec(style, seeds, title, sub, fmt="3:4", mode="light", finish="clean", photo=None, mood=None, **pick):

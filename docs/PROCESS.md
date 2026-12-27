@@ -32,6 +32,15 @@ How RSTR was made, chat by chat: who asked for what, which model did what, what 
 
 ## Entries
 
+### 27 Dec 2026 · Sprint, row RS-16 (three red checks of the nightly run, item 160) · chat 1 of 1
+- Started from: a message of the conductor, not typed by Pedro: the cause of each of the three, no limit only made wider, pictures where a look changes.
+- Main chat model: in the commit trailer. Agents: one fresh reader, same model; its counts are in `docs/CHANGELOG.md`.
+- Rows: RS-16 attempted and closed; item 160 closed.
+- Scripts: `docs/CHANGELOG.md`, the line of RS-16.
+- Failures: (1) The first repair of the photo counted the water alone as a cover. Its test was green, and the pictures showed that photos of which 36 to 46% had shown went to a box over the dolphin or the head: taken back. (2) The second gave the sun, the light and the stars less than half: one photo went from 91% shown to 32%, because the lit deck hides more than half. (3) Then each graphic was read on pixels, and the values are those. (4) A full run of `tests/graphics.test.ts` in one process was stopped after 7 minutes, before the repair, for the processor: its red lines are from the log of the nightly run. (5) The data for a photo stood in designs with none: the snapshot of new Vaporwave was red, found by the reader. (6) The first gate was red: the stored text of three cases of the front proof has the new key. (7) The photo repair also moved seven photos that stood well in a box, to a place where less of them showed: seen by the conductor in the picture after the first report, not by this chat. It was made again, narrower. (8) That one still hid the sun and the skyline on nine posters; the conductor had the whole photo repair taken out. Item 163 has the cause, the numbers and the commit.
+- Human input during the chat: none.
+- Usage: not visible.
+
 ### 26 Dec 2026 · Sprint, row RS-4 (the smoke part `app` red by chance, item 030) · chat 1 of 1
 - Started from: a message of the conductor, not typed by Pedro: find the real cause, look at the app first, show it on purpose, 20 runs after the repair, no limit up, no retry, no skipped check.
 - Main chat model: in the commit trailer. Agents: one fresh reader, same model, once: no error, 2 should-fix, 3 minor, all applied.
