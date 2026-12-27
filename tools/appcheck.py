@@ -2712,3 +2712,57 @@ def run_destijl(b, url, fail):
             fail(f'{at}: page errors {errors[:2]}')
         print(f'{at}: {n} screens checked; the tile, layout.bar and layout.colours at 48 px or more write their keys; {len(bad)} hidden names in Simple')
         pg.close()
+
+
+def run_constructivist(b, url, fail):
+    """Row R35 (spec 8.15, 10.2, 10.3): the Constructivist Style tile writes `style`; `layout.angle`, `layout.split` and
+    `layout.size` are at least 48 px tall and write their keys, and the design they give is legal and at that angle; the Layout
+    tab has no turn, margin or columns; LAYOUT_JS on every Advanced screen; and no name of the style in Simple."""
+    for w, h in few_of(PHONES, 1):
+        at = f'app {w}x{h} constructivist'
+        pg, errors = open_app(b, url, w, h)
+        to_mode(pg, True)
+        find(pg, 'style', 'button[data-style="constructivist"]')
+        box = pg.evaluate('() => { const r = document.querySelector(\'button[data-style="constructivist"]\').getBoundingClientRect(); return [r.width, r.height]; }')
+        if min(box) < 48:
+            fail(f'{at}: the Constructivist tile is {box[0]:.0f} x {box[1]:.0f} px')
+        tap(pg, 'button[data-style="constructivist"]')
+        if spec(pg)['style'] != 'constructivist':
+            fail(f'{at}: the Constructivist tile did not write style')
+        n = check_layout(pg, at, fail, ADV_TABS)
+        # a title of three words and a layout that both sizes change
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, layout: "poster" }, text: x.text.map((l) => l.level === "headline" ? { ...l, v: "Signal and noise", on: true } : l) }); }')
+        idle(pg)
+        for cid, sel in [('layout.angle', '[data-ctl-next="layout.angle"]'), ('layout.split', '[data-ctl="layout.split"]'), ('layout.size', '[data-ctl="layout.size"]')]:
+            if not find(pg, 'layout', sel):
+                fail(f'{at}: no {cid} control on the Layout tab')
+                continue
+            row = pg.evaluate('(s) => { const e = document.querySelector(s); return e.getBoundingClientRect().height; }', sel)
+            if row < 48:
+                fail(f'{at}: {cid} is {row:.0f} px tall')
+            # a stepper by its arrow; a row of segments by its last one
+            tap(pg, sel if 'next' in sel else pg.evaluate('(s) => { const e = document.querySelector(s), all = [...(e.matches("button") ? e.parentElement : e).querySelectorAll("button")]; all[all.length - 1].setAttribute("data-last", s); return `[data-last=\'${s}\']`; }', sel))
+            got = spec(pg)['params'].get(cid)
+            if got is None:
+                fail(f'{at}: {cid} wrote nothing')
+            f = pg.evaluate('(s) => window.__rstr.check(s)', spec(pg))
+            if f:
+                fail(f'{at}: {cid} set: {f[:3]}', spec(pg))
+            if cid == 'layout.angle' and pg.evaluate('(s) => window.__rstr.scene(s).angle', spec(pg)) != got:
+                fail(f'{at}: the angle asked for, {got}, is not the one drawn')
+        for cid in ['layout.transform', 'layout.margin', 'layout.columns']:
+            if find(pg, 'layout', f'[data-ctl="{cid}"]'):
+                fail(f'{at}: the Layout tab shows {cid}')
+        to_mode(pg, False)
+        bad = set()
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "constructivist", pick: { ...x.pick, layout: null, mood: null } }); }')
+        idle(pg)
+        for v in views(pg, TABS):
+            for wd, hits in hidden_words(pg):
+                bad |= {f'{hit!r} in {wd[:40]!r} ({v})' for hit in hits}
+        for x in sorted(bad)[:8]:
+            fail(f'{at}: Simple shows {x}')
+        if errors:
+            fail(f'{at}: page errors {errors[:2]}')
+        print(f'{at}: {n} screens checked; the tile, layout.angle, layout.split and layout.size at 48 px or more write their keys; {len(bad)} hidden names in Simple')
+        pg.close()

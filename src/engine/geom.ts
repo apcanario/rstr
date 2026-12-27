@@ -82,3 +82,24 @@ export function contains(outer: Quad, inner: Quad, tol = 0.5): boolean {
   }
   return true;
 }
+
+/**
+ * The x-range of a level line y of a frame turned by `rot` about (cx, cy) that lies inside the rect S (world): the
+ * intersection of its four half-planes. Empty: lo > hi.
+ */
+export function lineIn(y: number, rot: number, cx: number, cy: number, S: { x0: number; x1: number; y0: number; y1: number }): [number, number] {
+  const c = Math.cos(rot), s = Math.sin(rot), bx = cx - y * s, by = cy + y * c;
+  let lo = -Infinity, hi = Infinity;
+  const clamp = (b: number, u: number, a0: number, a1: number) => {
+    if (Math.abs(u) < 1e-9) { if (b < a0 || b > a1) { lo = Infinity; hi = -Infinity; } return; }
+    const t0 = (a0 - b) / u, t1 = (a1 - b) / u;
+    lo = Math.max(lo, Math.min(t0, t1)); hi = Math.min(hi, Math.max(t0, t1));
+  };
+  clamp(bx, c, S.x0, S.x1); clamp(by, s, S.y0, S.y1);
+  return [lo, hi];
+}
+/** The x-range a band from y0 to y1 holds inside S at every y (convex: its two edges). */
+export const bandIn = (y0: number, y1: number, rot: number, cx: number, cy: number, S: { x0: number; x1: number; y0: number; y1: number }): [number, number] => {
+  const a = lineIn(y0, rot, cx, cy, S), b = lineIn(y1, rot, cx, cy, S);
+  return [Math.max(a[0], b[0]), Math.min(a[1], b[1])];
+};

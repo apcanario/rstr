@@ -396,7 +396,7 @@ describe('proposed palettes (spec 10.2)', () => {
 describe('R39: Tiles joins Geometric and Quirky (spec 10.4)', () => {
   test('Geometric and Quirky each give Tiles 20, the other lines scaled down by 0.8', () => {
     // R33 gives Bauhaus Dessau 10 and R34 De Stijl 10, these scaled by 0.8 (spec 10.4): Tiles 16 of 100
-    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 25.6], ['swiss', 'now', 12.8], ['swiss', 'basel', 12.8], ['brutal', 'heavy', 12.8], ['tiles', null, 16], ['bauhaus', 'dessau', 10], ['destijl', null, 10]]);
+    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 22.4], ['swiss', 'now', 11.2], ['swiss', 'basel', 11.2], ['brutal', 'heavy', 11.2], ['tiles', null, 14], ['bauhaus', 'dessau', 10], ['destijl', null, 10], ['constructivist', null, 10]]);
     expect(recipeOf('quirky').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['pomo', 'icecream', 48], ['brutal', 'neo', 32], ['tiles', null, 20]]);
     for (const m of MOODS.filter((x) => x !== 'geometric' && x !== 'quirky')) expect(recipeOf(m).lines.some((l) => l.style === 'tiles'), m).toBe(false);
   });

@@ -80,7 +80,7 @@ export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}, now 
 export function moodHash(): string {
   let h = 2166136261, k = 0;
   for (const mood of MOODS) for (const energy of ENERGIES) for (const s0 of specs({ styles: ['swiss'], formats: ['3:4'], modes: ['light'], n: 7, variants: 'cycle' })) {
-    const ls = recipeOf(mood).lines.filter((l) => l.style !== 'destijl'), l = ls[k % ls.length], s: Spec = { ...s0, params: {}, style: l.style, mode: k++ % 2 ? 'dark' : 'light', pick: { ...s0.pick, dialect: l.dialect, mood, energy } };
+    const ls = recipeOf(mood).lines.filter((l) => l.style !== 'destijl' && l.style !== 'constructivist'), l = ls[k % ls.length], s: Spec = { ...s0, params: {}, style: l.style, mode: k++ % 2 ? 'dark' : 'light', pick: { ...s0.pick, dialect: l.dialect, mood, energy } };
     const sc = solve(s, stubMeasure).scene, str = JSON.stringify([sc.layout, sc.frame, sc.palette, sc.pairing, sc.items], round);
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   }
@@ -105,7 +105,7 @@ describe('unchanged styles (snapshot on the stub measure)', () => {
     expect(sceneHash('destijl', { mood: 'geometric', energy: 'bold' }), 'a kept De Stijl design under a mood changed').toBe(SNAPSHOT_DESTIJL_MOOD);
   }, 240000);
   test.skipIf(!process.env.RSTR_SNAPSHOT_ALL)('print every style\'s hash', () => {
-    for (const s of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
+    for (const s of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
     console.log('snapshot moods', moodHash());
   }, 120000);
 });

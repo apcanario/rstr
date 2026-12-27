@@ -146,6 +146,8 @@ describe('roles and crop from the layout stream (spec 8.9)', () => {
       const roles = new Set([...seen].map((x) => x.split(' ')[0]));
       // (De Stijl's photo fills one field and has no role, spec 8.14: its variety is the crop's and the field's)
       if (style === 'destijl') expect(roles.size, `${style} roles`).toBe(1);
+      // R35: Constructivist's photo fills its disc, or stands in a box, a disc or a band on the angle (spec 8.15)
+      else if (style === 'constructivist') expect([...roles].every((x) => ['box', 'disc', 'band'].includes(x)) && roles.size > 1, `${style} roles`).toBe(true);
       else expect(roles.size, `${style} roles`).toBeGreaterThanOrEqual(3);
       expect(count(style, true).size, `${style}: a constant crop must fail the count`).toBeLessThan(10);
     }

@@ -205,6 +205,24 @@ Spec 8.14: a square-built display face in capitals and a grotesque for the rest;
 | ds-unica | Unica One 400 | Work Sans 400 | Work Sans 700 | 0.42 | 8.14 |
 | ds-big-shoulders | Big Shoulders Display 900 | Archivo 400 | Archivo 700 | 0.40 | 8.14 |
 
+## Constructivist (row R35)
+
+Spec 8.15: a heavy condensed display face in capitals and a grotesque for the rest; subtitles and the values of data in the bold of the text face. Default Anton with Inter Tight, all core, so the default draws offline. All eleven candidates of 8.15 are kept: Russo One, Roboto Condensed and Passion One are new here, `type: google` and OFL-1.1 on npm (27 Dec 2026); each passes 9.2 with its real files in every format, light and dark (the smoke part `constructivist`).
+
+| Id | Display | Text | Bold | From |
+|---|---|---|---|---|
+| cv-anton | Anton 400 | Inter Tight 400 | Inter Tight 700 | Spec 8.15 default |
+| cv-oswald | Oswald 700 | Oswald 400 | Oswald 700 | 8.15 |
+| cv-bebas | Bebas Neue 400 | Work Sans 400 | Work Sans 700 | 8.15 |
+| cv-league | League Gothic 400 | Public Sans 400 | Public Sans 700 | 8.15 |
+| cv-fjalla | Fjalla One 400 | Archivo 400 | Archivo 700 | 8.15 |
+| cv-staatliches | Staatliches 400 | Jost 400 | Jost 700 | 8.15 |
+| cv-russo | Russo One 400 | Golos Text 400 | Golos Text 700 | 8.15 |
+| cv-roboto-c | Roboto Condensed 900 | Roboto Condensed 400 | Roboto Condensed 700 | 8.15 |
+| cv-big-shoulders | Big Shoulders Display 900 | Archivo 400 | Archivo 700 | 8.15 |
+| cv-archivo-xc | Archivo ExtraCondensed 900 | Archivo 400 | Archivo 700 | 8.15 |
+| cv-passion | Passion One 900 | Work Sans 400 | Work Sans 700 | 8.15 |
+
 ## Japanese voices (R32, spec 8.11)
 
 Each pairing names one of four voices in `pairings.json` (`jp`); a design with Japanese sets its Japanese characters in it.
@@ -212,6 +230,6 @@ Each pairing names one of four voices in `pairings.json` (`jp`); a design with J
 | Voice | Family | Weights | Pairings |
 |---|---|---|---|
 | gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; every Bauhaus pairing; every De Stijl pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
-| heavy | Dela Gothic One | 400 | every Brutalist pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
+| heavy | Dela Gothic One | 400 | every Brutalist pairing; every Constructivist pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
 | mincho | Shippori Mincho | 400, 800 | pm-eczar-gentium; vp-playfair, vp-cormorant-proza; ti-league, ti-fjalla |
 | rounded | M PLUS Rounded 1c | 400, 800 | pm-bricolage, pm-rubik-trirong, pm-unbounded-young; vp-audiowide, vp-monoton |

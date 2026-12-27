@@ -33,6 +33,8 @@ export const MARKS_OF: Record<StyleId, MarkKind[]> = {
   bauhaus: ['ruler', 'crosshair', 'grid', 'brackets'],
   // De Stijl (spec 8.14): status cells and micro labels in the strip round the lattice; the underline bar under the title
   destijl: ['status', 'label'],
+  // Constructivist (spec 8.15)
+  constructivist: ['slashes', 'brackets', 'ruler', 'label'],
 };
 
 /** The params key that takes one free mark out of the design (spec 10.3, Advanced: which marks are allowed). */

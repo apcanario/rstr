@@ -16,6 +16,7 @@ import type { Seg } from '../graphics/rulings';
 import type { TilePlan } from './shared/tiles';
 import type { BhPlan } from './shared/bauhaus';
 import type { DsPlan } from './shared/destijl';
+import type { CvPlan } from './shared/constructivist';
 import type { VpPlan } from './shared/vapor-lists';
 import type { PhotoField, PhotoRole } from '../photo';
 
@@ -208,6 +209,8 @@ export interface Plan {
   bh?: BhPlan;
   /** De Stijl (spec 8.14): its bars, its fields and what each holds; every part of the style reads it. */
   ds?: DsPlan;
+  /** Constructivist (spec 8.15): its angle, its bars and forms, the title's rows or room, the level text at the foot. */
+  cv?: CvPlan;
   /** Vaporwave's second draw (spec 8.4): the scene, which its ground, graphics and type read. */
   vp?: VpPlan;
 }
@@ -288,6 +291,8 @@ export interface GraphicsPart {
   ownPhoto?: true;
   /** The roles the photo may take in a dialect (spec 8.9), where narrower than every role (Bauhaus Neue: its picture box, 8.13). */
   photoRolesOf?: Partial<Record<Dialect, PhotoRole[]>>;
+  /** The same by what the layout gave, for a style with no dialects (Constructivist, spec 8.15). */
+  photoRoles?(plan: Plan): PhotoRole[];
   /**
    * A field that paints all of its box, so a photo in the ground does not show under it (spec 8.9, RS-16: Vaporwave's water), and
    * what each graphic hides of such a photo, a share of its box. A photo that the field hides lies in the field. Null: no such rule.
