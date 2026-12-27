@@ -64,6 +64,10 @@ async function shoot(b, url, job, small = false, dir = shots, was = null) {
     return { looks: out, picture, ...was && was[job.id]?.picture !== picture && { px } }; // the pixels stay for a picture that is not the one of the record
   } finally { await a.close(); }
 }
+// The record was made with a desk of 1280 px. From 900 px the page has another layout since DT-1, so the desk is 880 px wide now, and its
+// states are looked at here again with the app of the record: what is compared is the app of before and that of now, on the same screen.
+async function deskOf(was, app, jobs, b) { const js = jobs.filter(j => j.screen === 'desk'); if (!js.length) return was; const o = await serve(`git:${app}`), old = await looks(o.url, js, b, false, null, null); o.close();
+  return { ...was, ...Object.fromEntries(Object.entries(old).map(([id, { looks: l, picture }]) => [id, { looks: l, picture }])) }; }
 async function looks(url, jobs, b, small, dir, was) { const got = await pool(jobs, WORKERS, j => shoot(b, url, j, small, dir, was)); return Object.fromEntries(jobs.map((j, i) => [j.id, got[i]])); }
 
 // ---- the record: values, properties and styles are numbered one time; the same style in 300 states is one row ----
@@ -131,7 +135,7 @@ try {
     const d = differ(one, two), p = jobs.filter(j => one[j.id].picture !== two[j.id].picture); console.log(`${jobs.length} states and ${cases(x)} cases twice: ${d.length} differences of style, ${p.length} pictures; behaviour ${x === y ? 'equal' : 'DIFFERENT'}; ${secs()} s`);
     if (d.length) console.log(tell(d)); if (p.length) console.log(p.map(j => j.id).join(', ')); if (x !== y) console.log(lines(x, y).join('\n')); bad = d.length + p.length + (x === y ? 0 : 1);
   } else if (command === 'plant') {
-    const { was } = unpack(readFileSync(LOOKS)), words = reworded(readFileSync(WORDS, 'utf8')); let n = 0; // what is meant is not what finds a plant
+    const { was: record, app } = unpack(readFileSync(LOOKS)), was = await deskOf(record, app, JOBS.filter(j => PLANTS.some(p => wanted(p.name) && p.see?.includes(j.id))), b), words = reworded(readFileSync(WORDS, 'utf8')); let n = 0; // what is meant is not what finds a plant
     for (const { name, files, see, feel, hear, breaks } of PLANTS.filter(p => wanted(p.name))) {
       const s = await serve(ROOT, files); let found;
       if (see) { const js = JOBS.filter(j => see.includes(j.id)); if (js.length !== see.length) throw new Error(`${name}: no such state`); const got = await looks(s.url, js, b); found = tell(differ(was, got), 1) || (js.some(j => was[j.id].picture !== got[j.id].picture) ? '  only the picture' : ''); }
@@ -144,6 +148,7 @@ try {
     const s = await serve(from), { was: record, app, chromium } = unpack(readFileSync(LOOKS)); app0 = app; let was = record; const small = process.env.GATE_TIER === 'small', got = await looks(s.url, jobs, b, small, shots, was), other = chromium !== b.version();
     // Another version of the browser writes some values in other words and draws other pixels: then the whole record is made here, from its app.
     if (other) { const o = await serve(`git:${app}`); was = await looks(o.url, jobs, b, false, null, null); o.close(); console.log(`the record is of Chromium ${chromium}: its app is looked at here again`); }
+    else was = await deskOf(was, app, jobs, b);
     const d = differ(was, got), t = secs();
     if (d.length) fail(`${new Set(d.map(x => x[0])).size} of ${jobs.length} states, ${d.length} values\n${tell(d)}`);
     const lost = Object.keys(was).filter(id => !JOBS.some(j => j.id === id)); if (lost.length) fail(`${lost.length} states of the record are not in states.mjs: ${lost.join(', ')}`);

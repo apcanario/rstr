@@ -996,6 +996,18 @@ Same on every tab, both modes, nothing scrolls:
 - Controls at least 48 px. Text on a tile or button never wraps and never overflows: it shrinks to fit, then shortens.
 - Look of the app: dark and quiet so the poster is the only colour on screen. `docs/design/refs/ui-*.jpg` is the reference. DM Sans only, bundled. Material Symbols outlined as SVG for icons. From R30 (Pedro, 28 Nov 2026: "The interface itself is all text, can't we have more icons to guide? In the bottom bar, options, etc"): every tab, every button of the action row and every option of a segmented row carries an icon; a label is never the only cue. A light line round a control shows that the keys are on it; it never comes after a tap (RSTR-3; Pedro can turn it round). Back, Keep and Export may be an icon alone, with an accessible name. A row whose options are names, Advanced's layouts and dialects, gives every option its control's icon, and the name is the cue; every other segmented row gives each option an icon of its own (review R30 S4, 12 Dec 2026; tested).
 
+**The desktop layout (row DT-1)**
+
+Pedro, 27 Dec 2026: "add desktop layouts for each app to the plan"; "The ux is the same always, the ui adapts".
+
+- From 900 px wide and 600 px high (`DESK`, `src/app/desk.ts`; the same query in `app.css`). Under that the page is the phone's, to the pixel. The height keeps a phone on its side as it is (item 148).
+- The poster stands on the left over the full height, always in view. The controls are one column on the right, 440 to 640 px wide, in the phone's order; the tabs alone move, from under everything to right over the panel that they change, for the eye and for the Tab key. 12 px at each side, between the two and above and below.
+- The panel holds 4, 6, 8 or 10 rows on a page, by the height of the window; a row is 64 px at the most and the rest is free at the foot. All eight styles stand on one page.
+- No text under 14 px, also where a label shrinks to fit: at 14 px it is shortened, and an option of two words takes two lines.
+- Export and Kept open over the column, so the poster stays in sight and is not dimmed. Kept has two pictures to a row, three rows.
+- What two fingers do in the preview, a mouse and the keys do too: the wheel zooms at the pointer (a trackpad's pinch too), a drag moves the picture, a drag sideways at 1x is Shuffle or Back; `+`, `-` and `0` zoom, the arrows move the picture, and at 1x the right one is Shuffle and the left one Back. Only the hint of the preview has other words there, as nobody can pinch with a mouse.
+- No hover states here either. Proof: `node tests/front/desk.mjs`, run by `tests/desk.test.ts`; `plant` puts faults in it.
+
 **Full-size preview (row R28)**
 
 Pedro, 28 Nov 2026: "we need an option to make the image full size for preview".

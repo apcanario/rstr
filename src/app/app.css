@@ -241,3 +241,82 @@ svg.dot circle { stroke: #f1efe970; stroke-width: 1.5px; }
 .app :focus-visible:not(.field, .swatch input), .focuspad[data-focus], .swatch:has(:focus-visible) { outline: 2px solid #f1efe9; outline-offset: 2px; }
 /* at the edge of the screen it is inside */
 .app .tabs button:focus-visible:not(.field, .swatch input) { outline-offset: -4px; border-radius: 10px; }
+
+/* The desktop layout (DT-1): the query is DESK in desk.ts. The poster over the full height on the left, the controls in one column
+   beside it, in the order of the phone; the tabs stand over the panel that they change. The look is the phone's. No text under
+   14 px: fit.ts holds the same floor for the labels that shrink. Nothing here is read by a narrower page */
+@media (min-width: 900px) and (min-height: 600px) {
+  .app { --col: clamp(440px, 36vw, 640px); --row: 64px; display: grid; grid-template-columns: minmax(0, 1fr) var(--col); grid-template-rows: 48px 48px 56px 60px minmax(0, 1fr) 56px; gap: 6px 12px; padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+  .app > * { grid-column: 2; min-width: 0; }
+  .app > .stage { grid-column: 1; grid-row: 1 / -1; padding: 12px; }
+  .app > .stage.noted { padding-top: 52px; }
+  .note { left: 12px; right: 12px; top: 8px; max-height: 36px; font-size: 14px; line-height: 18px; }
+  .wm { font-size: 22px; }
+  .seedchip, .kept, .adv, .sheethead .link { font-size: 15px; }
+  .adv { width: 104px; }
+
+  .seg button, .seg.wide button, .seg.own button { padding: 0 2px; font-size: 15px; }
+  /* an option of two words stands on two lines and not cut */
+  .seg:not(.wide, .own) button .fit { white-space: normal; line-height: 18px; }
+  .lock { height: 56px; padding: 0 10px; }
+  .lock .top { font-size: 15px; }
+  .lock .val { font-size: 14px; color: #f1efe9b0; }
+  .lock.on .val { color: #f1efe9; }
+
+  .tabs { margin: 0; padding: 0; border: 0; gap: 3px; }
+  .tabs button, .tabs:has(> :nth-child(7)) button { height: 60px; min-width: 0; padding: 0 2px; border-radius: 10px; font-size: 15px; letter-spacing: 0; text-transform: none; color: #f1efe9b0; }
+  .tabs button.on { background: #141417; color: #f1efe9; font-weight: 700; }
+  .app .tabs button:focus-visible:not(.field, .swatch input) { outline-offset: -2px; }
+
+  .panel { height: auto; min-height: 0; }
+  /* a row keeps its size: what a page does not need is left free at its foot */
+  .rows { grid-auto-rows: minmax(0, var(--row)); align-content: start; }
+  .mood-page { grid-template-rows: minmax(0, 1fr) minmax(48px, var(--row)); align-content: stretch; }
+  .colour-page { grid-template-rows: minmax(0, 280px) minmax(48px, var(--row)); }
+  .tiles:not(.moods) { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .chip, .chip.step { flex: 0 1 64px; font-size: 15px; color: #f1efe9b0; }
+  .chip.on { color: #f1efe9; }
+
+  .cap, .captioned .logofrom .cap { font-size: 14px; letter-spacing: 0.04em; color: #f1efe9b0; }
+  .captioned { gap: 8px; }
+  .captioned .cap, .slot .cap, .edge .cap { width: 92px; }
+  .hint, .edge .hint, .expinfo .hint { font-size: 14px; line-height: 18px; color: #f1efe9b0; }
+  .hint.warn { color: #f1efe9; }
+  .rerolls button { font-size: 15px; }
+  .captioned .rerolls.one { width: 96px; }
+  .captioned .seg.sizes { width: 192px; }
+  .words .name, .tiles.moods .words .name { font-size: 16px; line-height: normal; }
+  /* what a style is stands whole, on two lines where it is long */
+  .words .blurb { font-size: 14px; line-height: 16px; white-space: normal; color: #f1efe9b0; }
+  .tiles:not(.moods) .words .name { line-height: 19px; }
+  .thumb { max-width: 96px; }
+  .tiles.moods .tile { gap: 6px; padding: 8px 6px 6px; }
+  .offer { padding: 6px; }
+  .offer .name { font-size: 14px; }
+  .field, .stepper .value, .layer .icon.wide, .newpal { font-size: 16px; }
+  /* the headline is a textarea: its one line stands in the middle of the row, as the others do */
+  .slot { container-type: size; }
+  textarea.field { line-height: 100cqh; }
+  .layer .lvl { width: 64px; font-size: 14px; letter-spacing: 0; color: #f1efe9; }
+  .layer.flagged .lvl { color: #0a0a0c; }
+  .layer.editing .lvl { width: 64px; }
+  .ranged .value { width: 48px; font-size: 14px; }
+  .ranged .auto { width: 60px; font-size: 14px; }
+  .swatch .name { font-size: 14px; line-height: 16px; white-space: normal; text-align: center; }
+  .reset { width: 72px; font-size: 15px; }
+  .seg.own .weights { font-size: 14px; color: #f1efe9b0; }
+
+  /* a sheet takes the place of the controls, so the poster stays in sight, and it only is not dimmed */
+  .scrim { left: auto; right: 0; width: calc(var(--col) + 24px + env(safe-area-inset-right)); }
+  .sheet { left: auto; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: var(--col); max-height: calc(100% - 24px); padding: 12px; border-radius: 14px; }
+  .sheethead .title { font-size: 17px; }
+  .sheet .captioned { height: 56px; }
+  .sheet .captioned .cap { width: 92px; }
+  .sheet .captioned .seg button { height: 100%; }
+  .keptgrid, .empty { height: min(calc(100dvh - 160px), 900px); }
+  .keptgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .empty { font-size: 16px; }
+
+  .pvbox { cursor: grab; }
+  .pvhint { font-size: 15px; }
+}

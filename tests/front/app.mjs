@@ -13,7 +13,8 @@ const STILL = readFileSync(join(HERE, 'still.js'), 'utf8');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
 const phone = (width, height) => ({ viewport: { width, height }, isMobile: true, hasTouch: true });
 // low: two rows in the panel, not four (TALL in App.tsx)
-export const SCREENS = { p390: phone(390, 844), low: phone(360, 640), desk: { viewport: { width: 1280, height: 800 } } };
+// desk: a mouse and keys on the page as a phone has it, 20 px under the desktop layout (DT-1), which has its own proof, desk.mjs
+export const SCREENS = { p390: phone(390, 844), low: phone(360, 640), desk: { viewport: { width: 880, height: 800 } } };
 
 /** from: a folder, or 'git:<commit>'. plant: { file: text => text }, a change of the app that is only in its own build. */
 export async function serve(from = ROOT, plant = {}) {
