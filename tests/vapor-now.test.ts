@@ -12,6 +12,7 @@ import { advancedOf } from '../src/engine/advanced';
 import { check } from '../src/engine/invariants';
 import { choosePairing, choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
+import { PHOTO_FLOOR, registerPhoto, testPhoto } from '../src/engine/photo';
 import { specs } from '../src/engine/proof';
 import { VP_BODIES, VP_GRAPHICS, VP_LAYOUTS, VP_NOW, VP_WORLDS } from '../src/engine/parts/shared/vapor-lists';
 import { VAPOR_LAYOUTS } from '../src/engine/parts/layout/vapor';
@@ -23,7 +24,8 @@ import { car, column, computer, palm, solid, SOLIDS } from '../src/engine/graphi
 import type { Mesh } from '../src/engine/graphics/solid/mesh';
 import type { GraphicItem, Scene, TextItem } from '../src/engine/scene';
 import { defaultSpec, type Spec } from '../src/engine/spec';
-import { floor, seeds } from './tier';
+import { holdPhoto } from '../src/app/state';
+import { FULL, floor, seeds } from './tier';
 
 const gs = (sc: Scene) => sc.items.filter((i): i is GraphicItem => i.kind === 'graphic' && i.layer !== 'mark');
 const show = (s: Spec, why: string) => `${why}\n${JSON.stringify(s)}`;
@@ -94,7 +96,7 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     expect(VAPOR_LAYOUTS).toContain(solve(kept, stubMeasure).scene.frame);
     expect(markDraws(kept, { ...kept, seeds: { ...kept.seeds, graphic: 99 } }).params).toEqual({});
     const l = markDraws(kept, { ...kept, seeds: { ...kept.seeds, layout: 99 } });
-    expect(l.params).toEqual({ 'vapor.layout': 2, [DRAW.layout]: 2 });
+    expect(l.params).toEqual({ 'vapor.layout': 2, 'vapor.photo': 2, [DRAW.layout]: 2 });
     expect(VP_LAYOUTS as readonly string[]).toContain(solve(l, stubMeasure).scene.frame);
     // its palette has the same name, in the form made for the scene; its faces are the same, and the script comes with the scene
     expect(choosePalette(l).id).toBe(choosePalette(kept).id);
@@ -104,6 +106,57 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     // and another style carries none of them (the keys of every style stay, `DRAW`)
     expect(markDraws(l, { ...l, style: 'swiss' }).params).toEqual({ [DRAW.layout]: 2 });
   });
+
+  test('a photo in the ground that the water hides lies in the water, and nothing else moves (spec 8.9, RS-16)', () => {
+    registerPhoto(testPhoto('vapor-photo', 3000, 4000, 7));
+    const photo = { id: 'vapor-photo', treatment: null, place: null };
+    const before = (s: Spec): Spec => ({ ...s, params: Object.fromEntries(Object.entries(s.params).filter(([k]) => k !== 'vapor.photo')) });
+    const read = (s: Spec) => { const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'photo'), w = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water'); return { sc, at, w, ph: sc.items[at] as GraphicItem, water: sc.items[w] as GraphicItem | undefined }; };
+    const inWater = (s: Spec) => {
+      const { sc, at, w, ph, water } = read(s), a = ph.box, b = water!.box;
+      expect(ph.params.role, show(s, 'not a band')).toBe('band');
+      expect(Number(ph.params.share), show(s, 'under the floor')).toBeGreaterThanOrEqual(PHOTO_FLOOR);
+      // the band is inside the water, so the sun and the skyline, which end at the horizon, are whole; the water shows above and below
+      expect(a.x >= b.x && a.x + a.w <= b.x + b.w && a.y > b.y && a.y + a.h < b.y + b.h, show(s, 'the band leaves the water')).toBe(true);
+      // over the water, and under every body
+      expect(at).toBe(w + 1);
+      expect(sc.items.slice(0, at).filter((i) => i.kind === 'graphic' && (VP_BODIES as readonly string[]).includes(i.name)), show(s, 'over a body')).toEqual([]);
+      expect(check(sc), show(s, 'breaks 9.2')).toEqual([]);
+    };
+    // the design of the nightly run of 26 Dec 2026: 0.24 of the photo showed, the Scene said 0.39
+    for (const mode of ['light', 'dark'] as const) {
+      const red = now({ n: 1, start: 71, formats: ['9:16'], modes: [mode], layers: true, photo })[0];
+      expect(red.seeds.layout).toBe(3959981714);
+      inWater(red);
+      // a design kept from before has its photo where it was, and Ground set by hand is the ground
+      expect(read(before(red)).ph.box).toEqual({ x: 0, y: 0, w: 1080, h: 1920 });
+      const hand: Spec = { ...red, photo: { ...photo, place: { role: 'ground' } } };
+      expect(read(hand).sc).toEqual(read(before(hand)).sc);
+      // so is a Ground that a locked Layout holds, when a new graphic seed brings the water
+      const kept: Spec = { ...hand, photo: { ...photo, place: { role: 'ground', held: true } } };
+      expect(read(kept).ph.box).toEqual({ x: 0, y: 0, w: 1080, h: 1920 });
+      // Layout locked, and Band set by hand, draw the band that the search found
+      const drawn = read(red), held = holdPhoto(red, drawn.sc);
+      expect(held.photo!.place).toEqual({ role: 'band', held: true });
+      expect(read(held).ph.box).toEqual(drawn.ph.box);
+      expect(read({ ...red, photo: { ...photo, place: { role: 'band' } } }).ph.box).toEqual(drawn.ph.box);
+    }
+    // over many: only a photo in the ground, under the water, moves, and to the water alone
+    let moved = 0, stay = 0;
+    for (const s of now({ n: seeds(90, 45), start: 40, modes: ['light'], layers: true, photo })) {
+      const a = read(before(s)), b = read(s);
+      if (JSON.stringify(a.sc.items) === JSON.stringify(b.sc.items)) { stay++; continue; }
+      moved++;
+      expect(a.ph.params.role, show(s, 'a photo that is not in the ground moved')).toBe('ground');
+      expect(a.w, show(s, 'moved with no water over it')).toBeGreaterThan(a.at);
+      // the rest of the design is as it is with no photo, or as it was: text can lose a plate that it needed over the photo
+      const rest = (r: typeof a) => r.sc.items.filter((i) => i !== r.ph && i.kind === 'graphic').map((i) => ({ ...i, knock: undefined }));
+      expect(rest(b), show(s, 'another graphic changed')).toEqual(rest(a));
+      inWater(s);
+    }
+    expect(moved).toBeGreaterThan(0); expect(stay).toBeGreaterThan(moved);
+    if (FULL) expect(stay).toBeGreaterThan(moved * 10);
+  }, 240000);
 
   test('its own palettes: the eight names, under a mood too; the held library id is the palette on screen', () => {
     expect(VAPOR_NOW.map((p) => p.id)).toEqual(VAPOR.map((p) => p.id));

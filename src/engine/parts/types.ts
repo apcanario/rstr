@@ -17,7 +17,7 @@ import type { TilePlan } from './shared/tiles';
 import type { BhPlan } from './shared/bauhaus';
 import type { DsPlan } from './shared/destijl';
 import type { VpPlan } from './shared/vapor-lists';
-import type { PhotoRole } from '../photo';
+import type { PhotoField, PhotoRole } from '../photo';
 
 /** What every part is called with for one candidate. */
 export interface PartCtx {
@@ -288,6 +288,11 @@ export interface GraphicsPart {
   ownPhoto?: true;
   /** The roles the photo may take in a dialect (spec 8.9), where narrower than every role (Bauhaus Neue: its picture box, 8.13). */
   photoRolesOf?: Partial<Record<Dialect, PhotoRole[]>>;
+  /**
+   * A field that paints all of its box, so a photo in the ground does not show under it (spec 8.9, RS-16: Vaporwave's water), and
+   * what each graphic hides of such a photo, a share of its box. A photo that the field hides lies in the field. Null: no such rule.
+   */
+  photoField?(spec: Spec): PhotoField | null;
 }
 /**
  * How a style sets a text layer of one level beyond the four slots (spec 8.6): face (a pairing role), case, start size

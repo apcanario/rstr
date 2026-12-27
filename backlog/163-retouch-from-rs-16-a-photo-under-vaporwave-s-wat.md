@@ -25,3 +25,10 @@ claim:
 **Tried and taken out:** the photo over the water, behind the creature. All nine then showed 67 to 78%, but the photo hid the sun, the skyline and the light of the blind, and a new look of Vaporwave is Pedro's alone (the conductor, 27 Dec; Pedro called the first picture of the style good on 25 Dec, spec 8.4 and item 158). A lower count for the bodies in every place moved photos that stood well in a box: do not do that. The code is commit a99fe62 (pull request 46, its history), with its pictures in `docs/plans/rs-16/photo.jpg` there.
 
 **Direction to try:** on these designs alone the photo in a box, a disc or a band, with the sun and the skyline kept; judged with a real photo and by Pedro's eye. A change needs a key of its own (`vapor.photo` in that commit), so no kept design changes.
+
+**Built** (27 Dec 2026, RS-16, second part; the item stays open until Pedro has said yes to the pictures, `docs/plans/rs-16/photo-water.jpg` and `photo-water-auto.jpg`): where the water hides a photo in the ground, the photo is a band in the water, over it and under every body and its reflection. The sky, the sun and the skyline are as in the design with no photo. The key is `vapor.photo`, with a new layout seed; a kept design does not change. Tool: `docs/plans/rs-16/tools/photo.mjs`. The photo in the pictures is `tools/media/coffee.png`, from scikit-image's sample data, CC0.
+
+- The nightly design shows 82% of its photo now (24% before). The nine designs show 62 to 99% (17 to 39% before). Smoke `e5` at the full counts passed in the container.
+- Still open, and not of this item's nine: the few designs with no water that show less than the Scene says ("With no water" above).
+- **After the merge:** the next nightly run must have `e5` green. If it is not, this item is not done.
+- **Pedro looks at:** is a photo in the water right for this style?

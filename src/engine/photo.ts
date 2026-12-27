@@ -258,11 +258,28 @@ export function photoSpot(role: PhotoRole, below: Item[], nGround: number, W: nu
   return { role, box: cutBox(shape, host.b, r), frame: host.f, cut: shape === 'disc' ? 'disc' : 'rect', layer: 'front', at: below.length };
 }
 
+/** The part of the square round the sun's disc that its box holds. */
+function sunQuad(g: GraphicItem): Quad {
+  const x = Number(g.params.x), y = Number(g.params.y), r = Number(g.params.r), b = g.box, x0 = Math.max(b.x, x - r), y0 = Math.max(b.y, y - r);
+  return rectQuad({ x: x0, y: y0, w: Math.max(1, Math.min(b.x + b.w, x + r) - x0), h: Math.max(1, Math.min(b.y + b.h, y + r) - y0) });
+}
+
 /** The area of a quad's bounds inside the canvas. */
 function clippedArea(q: Quad, W: number, H: number): number {
   const b = bounds(q), w = Math.min(W, b.x + b.w) - Math.max(0, b.x), h = Math.min(H, b.y + b.h) - Math.max(0, b.y);
   return w > 0 && h > 0 ? w * h : 0;
 }
+
+/**
+ * A photo in the field that hid it (spec 8.9, RS-16): a band across the page inside the field, over it and under everything that
+ * stands or swims in it, so the field shows above and below, and what lies outside of the field (the sun, the skyline) is whole.
+ */
+export function fieldSpot(below: Item[], f: PhotoField, attempt = 0): PhotoSpot {
+  const i = below.findIndex((it) => it.kind === 'graphic' && it.name === f.name), b = (below[i] as GraphicItem).box, [from, to] = FIELD_BANDS[attempt], top = Math.round(b.h * from);
+  return { role: 'band', box: { x: b.x, y: b.y + top, w: b.w, h: Math.round(b.h * to) - top }, cut: 'rect', layer: 'back', at: i + 1 };
+}
+/** Where the band starts and ends in the field, shares of its height from the top: the first, then where text or a body hides too much of it. */
+export const FIELD_BANDS = [[0.14, 0.8], [0.3, 0.96], [0.5, 0.96], [0.06, 0.5]] as const;
 
 /** Whether point p lies inside a convex quad (either winding). */
 function inQuad(q: Quad, [x, y]: [number, number]): boolean {
@@ -291,11 +308,26 @@ const SHARE_N = 24;
  * (lines, dots, stars, patterns: mostly open) covers half of a point under it. Read on a SHARE_N x SHARE_N grid. The
  * copier pass is a surface, not a cover. An estimate from the Scene: the smoke reads the same share on pixels. Pure.
  */
-export function photoShare(items: Item[], at: number, W: number, H: number): number {
+export const photoShare = (items: Item[], at: number, W: number, H: number): number => shareOf(items, at, W, H);
+
+/** A field that hides a photo under it (`GraphicsPart.photoField`): the graphic's name, and what each graphic hides of its box (absent: half). */
+export interface PhotoField { name: string; hides: Record<string, number>; }
+/**
+ * Whether a photo in the ground passes the floor only because the field over it counts as half open: read with what each graphic
+ * was measured to hide, the same place is under it. Text with no plate hides half here. Pure.
+ */
+export function fieldHides(items: Item[], at: number, W: number, H: number, f: PhotoField): boolean {
+  if (!items.slice(at + 1).some((i) => i.kind === 'graphic' && i.name === f.name)) return false;
+  return shareOf(items, at, W, H) >= PHOTO_FLOOR && shareOf(items, at, W, H, f.hides) < PHOTO_FLOOR;
+}
+function shareOf(items: Item[], at: number, W: number, H: number, hides?: Record<string, number>): number {
   const g = items[at] as GraphicItem, b = g.box;
   const on = bounds(rectQuad(b).map((p) => (g.frame ? apply(g.frame, p) : p)));
   const over = items.slice(at + 1).filter((it) => !(it.kind === 'graphic' && it.pass))
-    .map((it) => ({ q: it.quad, b: bounds(it.quad), open: it.kind === 'graphic' && !it.plate }))
+    .map((it) => {
+      const own = hides && it.kind === 'graphic' && !it.plate ? hides[it.name] : undefined, q = own !== undefined && it.kind === 'graphic' && it.name === 'sun' ? sunQuad(it) : it.quad;
+      return { q, b: bounds(q), k: own ?? ((it.kind === 'graphic' && !it.plate) || (hides && it.kind === 'text') ? 0.5 : 1), own: own !== undefined };
+    })
     // what lies more than a pixel off the photo covers no point of it
     .filter((o) => o.b.x < on.x + on.w + 1 && o.b.x + o.b.w > on.x - 1 && o.b.y < on.y + on.h + 1 && o.b.y + o.b.h > on.y - 1);
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rad = Math.min(b.w, b.h) / 2;
@@ -306,13 +338,14 @@ export function photoShare(items: Item[], at: number, W: number, H: number): num
     n++;
     const [x, y] = g.frame ? apply(g.frame, [lx, ly]) : [lx, ly];
     if (x < 0 || y < 0 || x > W || y > H) continue;
-    let v = 1;
+    // open graphics over one another count once; what was measured (`hides`) takes its share of what is left
+    let v = 1, left = 1;
     for (const o of over) {
       if (x < o.b.x || x > o.b.x + o.b.w || y < o.b.y || y > o.b.y + o.b.h || !inQuad(o.q, [x, y])) continue;
-      if (!o.open) { v = 0; break; }
-      v = 0.5;
+      if (o.own) left *= 1 - o.k; else v = Math.min(v, 1 - o.k);
+      if (!v || !left) break;
     }
-    shown += v;
+    shown += v * left;
   }
   return n ? shown / n : 0;
 }
