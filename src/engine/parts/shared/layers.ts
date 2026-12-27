@@ -290,6 +290,8 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
           if (r > 1.25) return 'big';
           if (r < 0.8) return 'small';
         }
+        // Constructivist (spec 8.15): a further layer is as small as it must be, but never over the first of its level
+        if (plan.cv && lead && maxPx(out) > lead) return 'big';
         return legal(out) ? 'ok' : 'hit';
       };
       for (const clear of [true, false]) {

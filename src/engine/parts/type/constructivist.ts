@@ -37,7 +37,8 @@ const inkOf = (m: Measure, font: FontRef) => {
   return (s: string): Ink => {
     const key = `${font.family}|${font.weight}|${font.jp?.weight ?? ''}|${s}`;
     let k = by.get(key);
-    if (!k) { const q = m(s, font, 200); if (by.size > 2000) by.clear(); by.set(key, k = { w: (Math.max(0, q.left) + q.right) / 200, up: q.ascent / 200, down: Math.max(0, q.descent) / 200 }); }
+    // (at 1000 px: a browser gives the ink's box in whole pixels, and at 200 a large title came out 3 px deeper than its field)
+    if (!k) { const q = m(s, font, 1000); if (by.size > 2000) by.clear(); by.set(key, k = { w: (Math.max(0, q.left) + q.right) / 1000, up: q.ascent / 1000, down: Math.max(0, q.descent) / 1000 }); }
     return k;
   };
 };
@@ -51,7 +52,7 @@ function titleItems(c: PartCtx, plan: Plan, cv: CvPlan): Item[] | null {
   const { m, P, T, W } = c, t = cv.title!, font = T.display, ink = inkOf(m, font), cap = W * (plan.size === 'oversize' ? 0.5 : 0.2) * c.cap, out: Placed[] = [];
   const at = (r: Rect, w: number) => (t.centre ? r.x + (r.w - w) / 2 : t.right ? r.x + r.w - w : r.x);
   if (t.rows) {
-    const size = (big: boolean) => Math.min(cap, ...t.rows!.filter((r) => r.big === big).map((r) => { const k = ink(r.s); return Math.min(r.r.w / Math.max(1e-6, k.w), r.r.h / Math.max(1e-6, k.up + k.down)); }));
+    const size = (big: boolean) => Math.min(cap, ...t.rows!.filter((r) => r.big === big).map((r) => { const k = ink(r.s); return Math.min((r.r.w - 1) / Math.max(1e-6, k.w), (r.r.h - 2) / Math.max(1e-6, k.up + k.down)); }));
     // in `bars` the size class sets the bars themselves
     const ease = plan.frame === 'bars' ? 1 : easeOf(plan.size);
     let B = size(true) * ease, S = size(false) * ease;
@@ -120,7 +121,7 @@ function footItems(c: PartCtx, cv: CvPlan): Item[] | null {
     if (cv.cap) out.push(line(c, { ...q, r: cv.cap.r, xf: cv.cap.xf })); else if (F.cap) out.push(line(c, { ...q, r: F.cap }));
   }
   if (F.info) {
-    const { r, row } = F.info, th = Math.max(3, Math.round(W * 0.0065)), pairs = tx.info.v.slice(0, 3).filter((p) => has(p.k) || has(p.v)), tab = pairs.some((p) => has(p.k)) ? r.w * 0.34 : 0, S = W * 0.027, hex = F.on === 'ink' ? P.ground : P.ink;
+    const { r, row } = F.info, th = Math.max(3, Math.round(W * 0.0065)), pairs = tx.info.v.slice(0, 3).filter((p) => has(p.k) || has(p.v)), long = Math.max(0, ...pairs.map((p) => [...p.k.trim()].length)), tab = long ? Math.max(r.w * 0.34, Math.min(r.w * 0.46, long * 0.8 * 22 + W * 0.0135)) : 0, S = W * 0.027, hex = F.on === 'ink' ? P.ground : P.ink;
     pairs.forEach((p, i) => {
       const y = r.y + i * row, box = { y: y + th, h: row - th };
       out.push(mkRect({ x: r.x, y, w: r.w, h: th }, hex, { part: 'rule' }));

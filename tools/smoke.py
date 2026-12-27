@@ -114,7 +114,7 @@ BAUHAUS_TYPE_MOVES = {'photo': 0, 'logo': 26}
 DESTIJL_TYPE_MOVES = {'photo': 0, 'logo': 0}
 DESTIJL_FLAGGED = 0.01
 # R35, the same for Constructivist: the moves of the photo and of the logo, and the flagged share of eight layers of one level in one format:
-# measured 22.4% at 1:1 on the stub over 48 designs, 8 to 9% in the other formats (27 Dec 2026), and up to 31% on the 18 designs of the small run
+# measured with the real fonts over 150 designs a format 23.1% at 1:1 and 6 to 8% in the others (27 Dec 2026); the 18 designs of the small run vary more
 CONSTRUCTIVIST_TYPE_MOVES = {'photo': 0, 'logo': 0}
 CONSTRUCTIVIST_FLAGGED = 0.3
 # The treatments a photo can be given by hand (spec 8.9, 8.12): the smoke run draws Tiles in each (review R38 S5)

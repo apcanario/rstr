@@ -21,7 +21,7 @@ export const CV_ANGLES: [number, number][] = [[15, 20], [30, 30], [45, 30], [60,
 export const CV_ANGLE_VALUES = [15, 30, 45, 60, -15, -30, -45, -60];
 /** The clash of the title's two sizes (spec 8.15). */
 export const CLASH = { min: 1.6, max: 2.4 };
-export const CV_MIN = { title: 28, subtitle: 22, info: 22, caption: 22 };
+export const CV_MIN = { title: 24, subtitle: 22, info: 22, caption: 22 };
 export const CV_SIZES = ['normal', 'oversize'] as const;
 
 /** A size cut to a tenth of a pixel, so that the ratio of two sizes is what was asked for when both are drawn. */
