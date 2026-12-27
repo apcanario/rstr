@@ -47,6 +47,8 @@ Size: S is less than an hour, M is half a session, L is a session. "Finger" and 
 
 The posters are drawings of the app and stay.
 
+**Since RS-12 (27 December 2026):** row 4 stands on `choice` (`paged()` in `src/app/App.tsx` keeps the rows of one choice on one page; a short screen has room for two rows, so there the three rows of Tiles are one choice on each page, as the style tiles are). Row 25 stands since RSTR-4: `canShare` and `save` of `src/engines/file-out.js`, not `share`. Row 11 waits for the toolkit: `backlog/142` says what it must give.
+
 ## Where a finger would feel it
 1. **Kept (14).** 600 ms, and the hold ends when the finger leaves the picture. A helper with another time deletes too soon, and that is a loss of data.
 2. **The chosen style (3).** A tap on it today is "clear what I set". `choice` says nothing for it.
@@ -58,7 +60,7 @@ The posters are drawings of the app and stay.
 2. Row 19, the dialog alone. It repairs the last two large faults, Escape and the focus.
 3. Row 13, row 10 (`aria-valuetext`), the focus after Add in row 16: small repairs with no library work.
 4. In the toolkit: a pager that goes round (11), then the hold (14). Then here.
-5. Row 4 when `paged()` can hold rows together. Rows 18 and the keys for deleting wait for Pedro.
+5. Row 4 when `paged()` can hold rows together (done, RS-12). Rows 18 and the keys for deleting wait for Pedro.
 
 ## What the next session must know
 1. **The record is of a commit of this branch**, made after each difference from `main` had been read (below). When this is merged, begin with `npm run front`: it must say EQUAL.

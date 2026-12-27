@@ -25,6 +25,66 @@ def slots(pg):
     return pg.evaluate('() => { const e = document.querySelector("[data-row=photo-slots]"); return e ? Number(e.dataset.slots) : null; }')
 
 
+# the treatments of the page that is shown: for each choice its buttons, those that say they are on, and the stops of the Tab key
+CHOICES_JS = """() => [...document.querySelectorAll('.panel [role="radiogroup"][aria-label="Treatment"]')].map((g) => {
+  const l = [...g.querySelectorAll('[role="radio"][data-treat]')], of = (f) => l.filter(f).map((b) => b.dataset.treat);
+  return { all: of(() => true), on: of((b) => b.getAttribute('aria-checked') === 'true'), stops: of((b) => b.tabIndex === 0) };
+})"""
+
+
+def treat_choice(pg, at, tall, fail):
+    """RS-12: the nine treatments are one choice (src/lib/choice.js). Where a page has four rows their three stand on one
+    page; a short page has two, so there the rows of each page are a choice of their own."""
+    if not find(pg, 'photo', 'button[data-treat="auto"]'):
+        fail(f'{at}: no Auto among the treatments')
+        return
+    tap(pg, 'button[data-treat="colour"]')
+    tap(pg, 'button[data-treat="auto"]')
+    seen = []
+    for i in range(appcheck.npages(pg)):
+        appcheck.goto(pg, i)
+        got = pg.evaluate(CHOICES_JS)
+        if len(got) > 1:
+            fail(f'{at}: page {i + 1} has {len(got)} choices of treatments, want one')
+        for g in got:
+            seen.append(len(g['all']))
+            if len(g['stops']) != 1 or g['on'] != (['auto'] if 'auto' in g['all'] else []):
+                fail(f'{at}: page {i + 1}, the treatments: on {g["on"]}, stops of the Tab key {g["stops"]}')
+    if sum(seen) != 9 or (tall and seen != [9]):
+        fail(f'{at}: the treatments are choices of {seen}, want {[9] if tall else "nine in all"}')
+    if tall:
+        # the arrow keys go over the end of a row: Auto, Colour, Mono, then Duotone in the next row
+        find(pg, 'photo', 'button[data-treat="auto"]')
+        pg.focus('button[data-treat="auto"]')
+        for _ in range(3):
+            pg.keyboard.press('ArrowRight')
+            idle(pg)
+        got, focus = spec(pg)['photo'].get('treatment'), pg.evaluate('() => document.activeElement.dataset.treat')
+        if got != 'duotone' or focus != 'duotone':
+            fail(f'{at}: three arrow keys from Auto gave {got}, the focus is on {focus}, want duotone')
+        tap(pg, 'button[data-treat="auto"]')
+    print(f'{at}: the nine treatments are choices of {seen}')
+
+
+def treatments(b, url, fail):
+    """The section of treat_choice: both phones at each tier, for the two have other pages."""
+    for (w, h) in appcheck.PHONES:
+        at = f'tiles treatments {w}x{h}'
+        pg, errors = open_app(b, url, w, h)
+        to_mode(pg, True)
+        find(pg, 'style', 'button[data-style="tiles"]')
+        tap(pg, 'button[data-style="tiles"]')
+        with tempfile.TemporaryDirectory() as tmp:
+            pg.click('[data-tab="photo"]')
+            pg.set_input_files('[data-testid="photo-input"]', appcheck.test_jpegs(tmp)[0])
+            pg.wait_for_function('() => !!window.__rstr.spec().photo')
+        idle(pg)
+        treat_choice(pg, at, h >= 760, fail)
+        if errors:
+            fail(f'{at}: page errors {errors[:3]}')
+        pg.close()
+
+
 def four_photos(pg, at, fail):
     """R39 (spec 8.12, 10.3): one slot per photo module on the Photo tab, a photo added in a new slot, up to four; the
     Photo stepper and the slots in step; a fifth photo cannot be added and the Photo stepper stops at 4; each slot sets

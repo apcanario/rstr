@@ -38,6 +38,8 @@ export const PLANTS = [
   { name: 'a held key is many steps back', files: part('if (e.repeat', 'if (!e'), feel: ['keys: an arrow key'] },
   { name: 'the arrow keys choose nothing', files: file('src/main.tsx')("import './lib/choice.js';", ''), feel: ['keys: the arrow keys on a row'] },
   { name: 'a tap on the chosen size keeps the line of a failure', files: app('data-row="size" onClick={clearNote}', 'data-row="size"'), feel: ['export: a failure'] },
+  { name: 'the treatments of Tiles stand on two pages', files: app('if (r.together <= per) room(r.together);', ''), feel: ['photo: Tiles, slots'] },
+  { name: 'a treatment does not say that it is chosen', files: app('{...one.item(list.indexOf(v))} data-drawn', "{...one.item(list.indexOf(v))} aria-checked={false} data-drawn"), feel: ['names: each tab'] },
   // ---- the faults that RSTR-2 repaired, each put back ----
   { name: 'the rows of choices have no name', files: part("role: 'radiogroup', 'aria-label': name", "role: 'radiogroup'"), feel: ['names: the page'] },
   { name: 'Kept does not say how many', files: app('aria-label={`Kept: ${kept.length}`}', 'aria-label="Kept"'), feel: ['names: the page'] },

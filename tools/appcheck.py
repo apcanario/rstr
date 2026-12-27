@@ -1277,7 +1277,7 @@ def run_photo(b, url, fail):
                 fail(f'{at}: the Threshold tile did not put the treatment on the design ({s4["photo"]})')
             elif t0 != 'threshold' and pg.evaluate('() => window.__rstr.pixels(window.__rstr.spec())') == px0:
                 fail(f'{at}: the Threshold tile drew the same pixels')
-            if pg.get_attribute('button[data-treat="threshold"]', 'aria-pressed') != 'true':
+            if pg.get_attribute('button[data-treat="threshold"]', 'aria-checked') != 'true':
                 fail(f'{at}: the Threshold tile is not shown as on')
             # review R15 M7: with Threshold on, no tile is marked as drawn by Auto
             if pg.evaluate('() => document.querySelectorAll("button[data-drawn]").length'):

@@ -50,8 +50,10 @@ header { display: flex; align-items: center; gap: 6px; height: 48px; flex: none;
 .chip.step { font-size: 12px; }
 .chip.on { color: #f1efe9; box-shadow: inset 0 0 0 1.5px #f1efe970; }
 .rows { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
-.rows > .seg { background: #0e0e10; height: auto; }
-.rows > .seg button, .captioned .seg button { height: 100%; }
+/* the treatments are one choice in two or three rows: their parent has no box of its own, so each row is a row of the page */
+.treats { display: contents; }
+.rows > .seg, .treats > .seg { background: #0e0e10; height: auto; }
+.rows > .seg button, .treats > .seg button, .captioned .seg button { height: 100%; }
 .captioned { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .captioned .cap { width: 52px; flex: none; }
 .captioned .seg { flex: 1; height: 100%; background: #0e0e10; }
