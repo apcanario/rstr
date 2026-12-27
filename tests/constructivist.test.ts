@@ -62,6 +62,7 @@ describe('R35: the rules of 8.15 are read, and read rightly', () => {
     find('of the title at', (S) => { for (const t of rows(S)) t.quad = rectQuad({ x: 10, y: 10, w: 300, h: 80 }); });
     find('two rows in the accent', (S) => { for (const t of rows(S)) t.fill = '#D12C20'; });
     find('shapes in accent2', (S) => { S.items.filter((i): i is RectItem => i.kind === 'rect').slice(0, 2).forEach((r) => { r.fill = '#E9B321'; }); });
+    find('ends above its foot', (S) => { S.items.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'field').forEach((r) => { r.fill = '#F1E9D6'; r.quad = r.quad.map(([x, y]) => [x, Math.min(y, S.h - 200)]) as RectItem['quad']; }); }, (S) => S.items.some((i) => i.kind === 'rect' && i.part === 'field'));
   });
 });
 
@@ -71,6 +72,19 @@ describe('R35: Constructivist passes 9.2 and its own rules (spec 8.15)', () => {
     clean({ n: seeds(200, 18), variants: 'cycle', photo });
     for (const role of ['box', 'disc', 'band'] as const) clean({ n: seeds(200, 7), variants: 'cycle', photo: { ...photo, place: { role } } });
     for (const treatment of ['duotone', 'mono', 'halftone', 'threshold']) clean({ n: seeds(20, 3), variants: 'cycle', photo: { ...photo, treatment } });
+  });
+  test('in 9:16 no shape comes back under a foot in the colour of the page: its field runs to the end, in every layout that has one', () => {
+    let cut = 0;
+    for (let i = 0; i < seeds(400, 120); i++) for (const mode of ['light', 'dark'] as const) {
+      const s = cv(i, { format: '9:16', mode }), S = sc(s), at = S.items.findIndex((q) => q.kind === 'rect' && q.part === 'field'), field = S.items[at] as RectItem | undefined;
+      expect(angleFailures(s, S), `${i} ${S.frame}`).toEqual([]);
+      if (!field || field.fill !== S.ground) continue;
+      const end = Math.max(...field.quad.map((q) => q[1])), under = rectQuad({ x: 0, y: end, w: S.w, h: 4000 });
+      expect(end, `${i} ${S.frame}`).toBeGreaterThanOrEqual(S.h);
+      if (S.items.slice(0, at).some((q) => q.kind !== 'text' && overlaps(q.quad, field.quad))) cut++;
+      expect(S.items.slice(at).some((q) => q.kind !== 'text' && q !== field && q.quad.every((p) => p[1] > field.quad[0][1]) && overlaps(q.quad, under))).toBe(false);
+    }
+    expect(cut).toBeGreaterThan(0);
   });
   test('at every value of layout.angle, which is the angle drawn', () => {
     for (const a of CV_ANGLE_VALUES) { const r = clean({ n: seeds(200, 7), variants: 'cycle', params: { ...drawsNow('constructivist'), 'layout.angle': a } }); expect(Object.keys(r.angles)).toEqual([String(a)]); }

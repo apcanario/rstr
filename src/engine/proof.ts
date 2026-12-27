@@ -1049,7 +1049,8 @@ export const edgeAngle = (q: Quad): number => { const a = (Math.atan2(q[1][1] - 
 /**
  * Constructivist's own rules (spec 8.15, R35), read on the Scene: one angle for each design, and every item level, upright, on
  * it or square to it; the title on the angle in five layouts and level in three, in capitals, in two sizes 1.6 to 2.4 apart
- * (one word: one size), no row stretched one way; one row at most in the accent; `accent2` on one shape at most.
+ * (one word: one size), no row stretched one way; one row at most in the accent; `accent2` on one shape at most; the field
+ * under the foot runs to the end of the page where it has the page's colour.
  */
 export function angleFailures(s: Spec, sc: Scene): string[] {
   const out: string[] = [], A = sc.angle, P = choosePalette(s), near = (a: number, b: number) => { const d = Math.abs(a - b) % 90; return Math.min(d, 90 - d) < 0.05; };
@@ -1070,6 +1071,8 @@ export function angleFailures(s: Spec, sc: Scene): string[] {
   }
   const a2 = P.accent2 && ![P.accent, P.ink, P.ground].includes(P.accent2) ? own.filter((i) => (i.kind === 'rect' && i.fill === P.accent2) || (i.kind === 'graphic' && i.name !== 'photo' && i.colours.a === P.accent2)).length : 0;
   if (a2 > 1) out.push(`${a2} shapes in accent2`);
+  // a field in the colour of the page is not seen as one: a shape that it cuts may not come back under it
+  for (const i of own) if (i.kind === 'rect' && i.part === 'field' && i.fill === P.ground && Math.max(...i.quad.map((q) => q[1])) < sc.h) out.push('a field in the colour of the page ends above its foot');
   return out;
 }
 /** Constructivist's rules over a proof run (R35): 9.2 and `angleFailures` on each spec, the fallbacks and the flagged layers counted. */

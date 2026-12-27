@@ -417,7 +417,8 @@ export const constructivistLayout = {
       // a field of ink under slanted ink would swallow it: then the foot is paper
       if (busy && (cv.bars.some((b) => b.role === 'ink' && hit(b.r, b.xf)) || cv.forms.some((f) => f.a === 'ink' && hit(f.r, f.xf)))) cv.foot.on = 'ground';
       if (ink && !busy) cv.foot.on = 'ink';
-      else if (busy || dark) cv.panel = { r: foot.panel, role: cv.foot.on };
+      // (in the colour of the page nobody sees the field: it runs to the page's end, or a shape that it cuts comes back under it as a loose piece)
+      else if (busy || dark) cv.panel = { r: cv.foot.on === 'ground' ? { ...foot.panel, h: H + 4 - foot.panel.y } : foot.panel, role: cv.foot.on };
       if (foot.cap) cv.cap = foot.cap;
       if (c.keep) cv.extra = { x: M, y: c.bot + M * 0.5, w: W - 2 * M, h: c.keep - M * 0.5 };
     }
