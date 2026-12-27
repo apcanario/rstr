@@ -1568,7 +1568,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       )}
       {sheet === 'kept' && (
         <SheetPart name="kept-sheet" label="Kept" onClose={closeSheet} drawn={keptDrawn}>
-          <div class="sheethead"><L t={`Kept · ${kept.length}`} c="title" /><button class={dropping ? 'act on' : 'act'} data-testid="kept-bin" aria-label="Delete" aria-pressed={dropping} disabled={!kept.length} onClick={() => setDropping((x) => !x)}><Icon n="remove" /></button><button class="act" data-testid="close" data-el="close" aria-label="Close" autofocus><Icon n="close" /></button></div>
+          <div class="sheethead"><L t={`Kept · ${kept.length}`} c="title" />{/* Google asks for it (docs/play/README.md). A window of its own: the design stays open */}<a class="link" href="privacy.html" target="_blank" rel="noopener"><L t="Privacy" /></a><button class={dropping ? 'act on' : 'act'} data-testid="kept-bin" aria-label="Delete" aria-pressed={dropping} disabled={!kept.length} onClick={() => setDropping((x) => !x)}><Icon n="remove" /></button><button class="act" data-testid="close" data-el="close" aria-label="Close" autofocus><Icon n="close" /></button></div>
           {kept.length ? (
             <div class="keptgrid">
               {Array.from({ length: KEPT_PAGE }, (_, j) => {

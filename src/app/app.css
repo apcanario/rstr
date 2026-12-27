@@ -124,6 +124,9 @@ header { display: flex; align-items: center; gap: 6px; height: 48px; flex: none;
 /* the bin of Kept stands beside Close */
 .sheethead .act:not(:last-child) { margin-left: auto; }
 .sheethead .act { background: none; width: 48px; height: 48px; }
+/* the way to the privacy page, a plate as in the header, beside the bin */
+.sheethead .link { display: flex; align-items: center; min-width: 48px; height: 48px; margin-left: auto; padding: 0 10px; border-radius: 10px; background: #0e0e10; color: #f1efe9b0; font-size: 13px; font-weight: 500; text-decoration: none; }
+.sheethead .link + .act { margin-left: 0; }
 .sheethead .act.on { background: #2a2a30; box-shadow: inset 0 0 0 1.5px #f1efe990; }
 .sheet .seg { background: #0e0e10; }
 .go { display: flex; gap: 6px; margin-top: 4px; }

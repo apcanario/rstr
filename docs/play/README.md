@@ -1,6 +1,6 @@
 # rstr on Google Play
 
-Everything that the store page needs, and what is missing. State of 26 December 2026.
+Everything that the store page needs, and what is missing. State of 27 December 2026.
 
 | What | Where | State |
 |---|---|---|
@@ -9,7 +9,7 @@ Everything that the store page needs, and what is missing. State of 26 December 
 | Feature graphic | `feature-graphic-1024x500.png` | there |
 | Pictures | `phone/`, `tablet-7/`, `tablet-10/` | there: 7 for phones (1080 x 1920), 2 for 7 inch (1296 x 2304), 2 for 10 inch (1620 x 2880), each in the frame of the Kuro Suite |
 | Answers for the forms | `forms.md` | there |
-| Privacy page | `public/privacy.html` | https://apcanario.github.io/rstr/privacy.html, live after the merge |
+| Privacy page | `public/privacy.html` | https://apcanario.github.io/rstr/privacy.html, live after the merge. In the app: Kept, then Privacy (row PL-8) |
 | Package name | | `com.apcanario.rstr`, a proposal. It can never change after the first upload, so say yes to it before that |
 | Android project, signed bundle | | **missing**, see below |
 
@@ -18,12 +18,11 @@ The pictures again: `python3 tools/fetch_fonts.py --from npm && npm run build &&
 ## Missing
 - On a tablet on its side the poster is small, because the page is made for a phone. The pictures show a tablet that stands.
 - `package.json` says version 0.0.0. The first release sets it.
-- **A way to the privacy page inside the app.** Google asks for it from every app. A line in the settings that opens the page is enough. It is not built: this kit changes nothing in the app.
 
 ## The Android project: what has to be made
 As in `apcanario/rdr`. The files under `.github/` are guarded, so they need a pull request with the label `guard-change`.
 
-1. `@capacitor/android`, `@capacitor/cli` and `@capacitor/core` 8.6.3 in `package.json`, and `"build:android": "npm run build && cap sync android"`.
+1. `@capacitor/android`, `@capacitor/cli` and `@capacitor/core` 8.6.3 in `package.json`, and `"build:android": "npm run build && cap sync android"`. Also `@capacitor/app` 8.x, or a handler of our own for Back: the core has none (read in its 8.6.3 source), so Back on the privacy page would leave the app and not return to the design. Try it on the phone: Kept, Privacy, Back.
 2. `capacitor.config.json`: `appId` `com.apcanario.rstr`, `appName`, `webDir` `dist`, the background colour of the page. The base of the build is relative already.
 3. `npx cap add android`. In `android/variables.gradle`: `compileSdkVersion` and `targetSdkVersion` 36, which Play asks of a new app. In `android/app/build.gradle`: `versionName` from `package.json`, and `versionCode` from `VERSION_CODE`, or Play refuses the second bundle.
 4. Launcher icons from `public/icon.svg`: foreground, background, one colour for themed icons. The round form, for launchers that cut a shape: its path and circle inside `<g transform="translate(48 48) scale(.8) translate(-48 -57)">`, on the ground `#1c1d1f`. The test APK of 26 December has the old icon, a grid of dots.

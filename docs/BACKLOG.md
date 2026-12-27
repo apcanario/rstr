@@ -439,9 +439,11 @@ Section: Carried
 
     "public/icon.svg" = ["tests/icon.test.ts"]
     "public/*.png" = ["tests/icon.test.ts"]
-    "public/privacy.html" = ["tests/icon.test.ts"]
+    "public/privacy.html" = ["tests/icon.test.ts", "tests/privacy.test.ts"]
+    "public/sw.js" = ["tests/privacy.test.ts"]
+    "tests/front/privacy.mjs" = ["tests/privacy.test.ts"]
 
-and `"tests/icon.test.ts"` beside `"tests/literals.test.ts"` in the line of `index.html`. The files of `docs/play/` are docs for the gate and start nothing.
+and `"tests/icon.test.ts"` beside `"tests/literals.test.ts"` in the line of `index.html`. The files of `docs/play/` are docs for the gate and start nothing. The lines of `tests/privacy.test.ts` are from PL-8.
 
 Section: Carried
 
