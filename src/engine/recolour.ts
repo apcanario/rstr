@@ -72,7 +72,7 @@ function mapItem(it: Item, f: (c: string) => string, ground: string): Item {
   // the faint pattern is drawn as the edited ink over the edited ground: its recorded fill is mixed again from them,
   // so rule 4 reads the colour drawn (review R10 M1)
   const fills = it.name === 'pattern' && it.layer === 'ground' ? [patternFill(f(ground), colours.ink, it.params)] : it.fills.map((c) => remix.get(c.toLowerCase()) ?? f(c));
-  return { ...it, colours, fills, ...(it.plate ? { plate: f(it.plate) } : {}) };
+  return { ...it, colours, fills, ...(it.regions ? { regions: it.regions.map((r) => ({ ...r, fills: r.fills.map(f) })) } : {}), ...(it.plate ? { plate: f(it.plate) } : {}) };
 }
 
 /** The text item with c as the colour that carries it (its fill, or its outline where the outline carries it). */

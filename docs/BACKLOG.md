@@ -200,51 +200,29 @@ Paste: Vaporwave sheet: good, or: the first one was better, or: change <number a
 You see: Twelve new posters straight from Shuffle, and the elements in two rows under them.
 Minutes: 3
 
+### 167-does-constructivist-look-right-from-r35 · Does Constructivist look right (from R35) (S · needs Pedro)
+
+Built on 27 Dec 2026 (R35, row RS-6). No reference image exists (spec 8), and no real poster could be opened in the session that built it, so only Pedro can say if it reads as Constructivist. The sheet: `docs/reviews/R35-constructivist.jpg`, sixteen numbered designs, each of the eight layouts as a poster and as a phone screen; `docs/reviews/R35-before-after.jpg` is the Style tab before and after.
+
+What only his eye can say (spec 8.15, `docs/design/constructivist.md` 6):
+- Is a title at 60 degrees still read on the phone?
+- Is it far enough from Swiss and from Bauhaus?
+- Under a mood its colours come from the whole library, so in Simple it is seldom red, black and paper. De Stijl got its own palettes there after he saw it.
+- A further headline is small and level at the foot, not on the angle beside the first (spec 8.15 asked for the angle, 8.6 for the lead's size).
+- Fewer than six designs in ten have a second graphic cut in, since a disc holds one.
+- The words "Constructivist" and "Wedges on one angle" on the tile, and "Angle" and "Split" on the Layout tab, are drafts.
+
+Section: Carried
+
+#### For Pedro
+Device: phone
+App: GitHub
+Button: Open the pull request "RS-6" and look at the picture. Zoom in.
+Paste: Constructivist: go, or: change <number and what> (send it in a chat on apcanario/rstr)
+You see: Sixteen numbered posters; over them the Style tab before and after.
+Minutes: 5
+
 ## Ready
-
-### 002-r35-constructivist · R35. Constructivist (M · blocked by 001-r34-de-stijl)
-
-**Scope**
-- The style `constructivist` as five parts (8.7, 8.15), one manner. Ground: paper. Layout: one angle per design (15, 30, 45 or 60 degrees, either way; `layout.angle`), every slanted item on it or square to it; the eight layouts, five with the title along the angle and three level; bleed; size classes; the split of the title (`layout.split`). Type: upper case; the two sizes of a title; lines scaled whole to a measure or a bar; lines reversed out of bars; every level of 8.6. Graphics: the list of 14, each on the design's angle, cut-ins as 8.0. Palette.
-- Two graphics in the shared library, `wedge` and `struts`, each with three parameters or more, in the Elements families 8.15 gives.
-- At least 8 palettes in both forms, starting from `docs/design/constructivist.md` 5, as the style's own list and its Movement set; tags computed.
-- At least 8 pairings from the 11 candidates of 8.15, measured from npm.
-- The style id (3); the Style tile after De Stijl; `layout.angle`, `layout.split`, `layout.size` (10.3).
-- The photo as duotone in ink and accent by favour, cut into a disc, a band on the angle or a box; the logo; the marks 8.15 names; the heavy Japanese voice.
-- Moods (10.4): Geometric at 10, the R39 lines scaled as the table says. Not Raw.
-- `tools/tune.py` counts Constructivist. Sheets: 12 designs per mode, palettes, pairings, text, variety.
-
-**Files** (expected): `src/engine/styles/constructivist.ts` and `index.ts`; `src/engine/parts/{ground,layout,type,graphics,palette}/constructivist.ts`; `src/engine/graphics/wedge.ts`, `struts.ts`, `index.ts`; `src/engine/elements.ts`; `src/engine/spec.ts`; `src/data/palettes/constructivist.ts` and the Movement shelf; `src/data/pairings.json`; `docs/design/pairings.md`; `src/data/moods.ts`; `tests/constructivist.test.ts`; the snapshot recorder and fixtures; `tools/smoke.py`, `tools/sheet.py`, `tools/tune.py`; `README.md`.
-
-**Tests** (`tests/constructivist.test.ts`, on the stub measure): the Done-when lines marked tested, each with a test that fails if the line is false; the palette data tests; the two graphics at the ends of every parameter.
-
-**Smoke** (a part `constructivist`): 9.2 per format and mode, and at each of the four angles each way; with the test photo in each role and treatment; each palette; each pairing with its real fonts; marks light and full; a test logo; the streams of 9.3; variety over 300; the mood share; in `app`, the Style tile and the controls.
-
-**Done when:**
-- Constructivist passes 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone, and at every value of `layout.angle` (tested).
-- In every design each item's angle is 0, 90, the design's angle or that angle plus 90 degrees (tested). The angle drawn unpinned is 15, 30, 45 or 60 degrees, and each of the four appears in 300 shuffles (tested).
-- No text item leaves the canvas at any angle, and in 9:16 none enters the story zones (tested).
-- Every title is upper case; a title of two words or more is drawn at two sizes at least 1.6 apart and a one-word title at one (tested). No line is scaled unevenly: its width and height scales are equal (tested).
-- At most one title line takes the accent as its colour, and every line reversed out of a bar meets the contrast rule of 5 (tested).
-- In `wedge`, `diagonal`, `fan`, `bars` and `cross` the title's lines are on the angle; in `tower`, `poster` and `corner` they are level (tested).
-- Changing only the colour seed moves no box; changing only the type seed moves no graphic and no bar (tested, 9.3). The photo's and the logo's place may move with the type seed only within `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, which the row measures for this style, writes into the tests and records in the changelog (spec 9.3).
-- The variety tests of 8.0 pass, with the angle counted in the place of the transform (tested).
-- Each of `wedge` and `struts` draws inside its box at the ends of its parameters and holds no text item; every member of `struts` is on the angular module (tested).
-- At least 8 palettes pass the rule of 5 in both forms; at least 8 pairings pass 9.2 with their real fonts; the default draws offline from the core fonts (tested).
-- With mood Geometric, Constructivist is drawn within 6 points of 10 in 100 over 600 shuffles; with mood Raw it is never drawn (tested). No style or movement name is in Simple's DOM (tested).
-- With no mood set, the styles built before this row draw the Scenes they drew before it (snapshot hashes hold, tested).
-- `layout.angle`, `layout.split` and `layout.size` are at least 48 px and write their keys (tested in smoke).
-- `shots/sheet-constructivist-light.jpg`, `sheet-constructivist-dark.jpg`, `palettes-constructivist.jpg`, `pairings-constructivist.jpg`, `text-constructivist.jpg` and `variety-constructivist.jpg` exist. Whether a title on the angle still reads on a phone is Pedro's call (H16).
-
-**Prompt** (the bundle starter; it works this row first):
-
-```
-Clone apcanario/rstr (shallow, push access).
-RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
-Notes:
-```
-
-Section: Bundle 17: Constructivist, Art Deco. What to read first: `backlog/README.md`, the same heading.
 
 ### 003-r36-art-deco · R36. Art Deco (M · blocked by 002-r35-constructivist)
 
@@ -489,13 +467,49 @@ How far back a drawn solid was asked for again, in 40 designs: never in Simple; 
 
 Section: Carried
 
-### 165-retouch-from-rs-16-vaporwave-water-strokes-break · Retouch (from RS-16): Vaporwave, water strokes break both edges of the photo in the water (RS-18) (M · needs Pedro)
+### 166-vaporwave-a-bar-of-text-and-two-info-windows-lie · Vaporwave: a bar of text and two info windows lie over the photo in the water, seed 69 at 3:4 (from RS-18) (S)
+
+Left open by item 165 (RS-18), which Pedro closed with a yes on 27 Dec 2026. In the design of seed 69 at 3:4, night (`docs/plans/rs-18/edges.jpg`), the band of the photo is large and shows more of the cup, but a full-width bar of text and two info windows lie over it.
+
+The text is placed before the photo, so the photo cannot move out of their way there. It would take a layout that keeps the caption bar and the info windows out of the water when the photo goes there: text would then move because of a photo, which is a rule of spec 8.9. The change needs a key of its own, written with a new layout seed, so that no kept design moves.
+
+Section: Carried
+
+### 168-give-the-smoke-part-constructivist-its-lines-in · Give the smoke part constructivist its lines in the gate list (from R35) (S)
+
+The gate and the nightly do not know the smoke part `constructivist` of `tools/smoke.py`: they run `tests/constructivist.test.ts` and not the part, which was run by hand (docs/CHANGELOG.md, RS-6). `.agent/gate.toml` is a guarded file. The lines, for a session that may change it (the part `destijl` waits for the same, `docs/plans/rstr-7/README.md` 3):
+
+    # in [smoke] parts, after "bauhaus"
+    "constructivist"
+    # in [smoke.map]
+    "src/data/palettes/constructivist.ts" = ["constructivist"]
+    "src/engine/styles/constructivist.ts" = ["constructivist"]
+    "src/engine/parts/**/constructivist.ts" = ["constructivist"]
+    "src/engine/graphics/wedge.ts" = ["constructivist"]
+    "src/engine/graphics/struts.ts" = ["constructivist"]
+    "tools/constructivist_sheet.py" = []
+    # in [split.seconds], measured in a container at the small counts
+    constructivist = 25
+
+Section: Carried
+
+### 169-small-text-under-a-hand-edited-ink-can-fall-unde · Small text under a hand-edited ink can fall under 4.5 to 1: Constructivist, Swiss, Bauhaus (from R35) (S)
+
+Found by the reader of R35 (M5), on the stub. The ink of the palette Agit, light, set by hand to `#D22B1E`: small text stands at 4.12 to 1 where spec 5 asks for 4.5. It was so in 48 of 48 Constructivist designs, 31 of 48 Swiss, 25 of 48 Bauhaus and none of De Stijl, so it is older than R35. Look first if the design warns (`colourWarn`, spec 5: "If nothing passes, the text keeps its plate and the control shows a small warning"): the reader did not say. If it warns, close this item.
+
+Section: Carried
+
+## Done
+
+### 165-retouch-from-rs-16-vaporwave-water-strokes-break · Retouch (from RS-16): Vaporwave, water strokes break both edges of the photo in the water (RS-18) (M · closed 2026-12-27)
 
 **Built** (27 Dec 2026, RS-18; the item stays open until Pedro has said yes to the picture, `docs/plans/rs-18/edges.jpg`: ten designs, before over after). The photo that lies in the water (item 163) had a straight cut above and below. Now it goes over into flat strokes at both ends, and strokes of the water, in the design's own colours, come back into it, some with the sun's light in them. No blur, no fade. The sun, the skyline and the bodies are as they were.
 
 - The key is `vapor.swell`, with a new layout seed. A kept design has its band as it was, those made since RS-16 too. The code: `src/engine/photoswell.ts`.
 - Numbers and method: `docs/plans/rs-18/README.md`.
 - **The weakest design:** seed 69 at 3:4, night. The band is larger there and shows more of the cup, but a full-width bar of text and two info windows still lie over it. This row cannot repair that: the text is placed before the photo. It would take a layout that keeps the caption bar and the info windows out of the water when the photo goes there, so text would move because of a photo; that is a rule of spec 8.9 and a row of its own.
+
+**Closed** (27 Dec 2026, as the conductor of the run gives it): Pedro said "Yes" to pull request 51 with its picture, and it is merged. The weakest design, seed 69 at 3:4, is an item of its own: 166.
 
 #### For Pedro
 Device: phone
@@ -504,8 +518,6 @@ Button: Open the pull request "RS-18" and look at the picture: the upper row is 
 Paste: Vaporwave, photo in the water: <yes, or what is wrong and in which picture> (send it in a chat on apcanario/rstr)
 You see: Ten posters, each before and after, by day and by night.
 Minutes: 3
-
-## Done
 
 ### 160-the-full-nightly-run-is-red-in-five-checks-from · The full nightly run is red in five checks (from RS-3) (M · closed 2026-12-27)
 
@@ -1812,6 +1824,52 @@ Minutes: 8
 Section: Carried
 
 23 Dec 2026: the first nightly ran on `main` (bb9ec0c) and every job passed, 70 minutes from the first to the last; `pages.yml` has deployed since. Still open: the seconds of each part against the limit in `docs/PROCESS.md`.
+
+### 002-r35-constructivist · R35. Constructivist (M · blocked by 001-r34-de-stijl · closed 2026-12-27)
+
+**Scope**
+- The style `constructivist` as five parts (8.7, 8.15), one manner. Ground: paper. Layout: one angle per design (15, 30, 45 or 60 degrees, either way; `layout.angle`), every slanted item on it or square to it; the eight layouts, five with the title along the angle and three level; bleed; size classes; the split of the title (`layout.split`). Type: upper case; the two sizes of a title; lines scaled whole to a measure or a bar; lines reversed out of bars; every level of 8.6. Graphics: the list of 14, each on the design's angle, cut-ins as 8.0. Palette.
+- Two graphics in the shared library, `wedge` and `struts`, each with three parameters or more, in the Elements families 8.15 gives.
+- At least 8 palettes in both forms, starting from `docs/design/constructivist.md` 5, as the style's own list and its Movement set; tags computed.
+- At least 8 pairings from the 11 candidates of 8.15, measured from npm.
+- The style id (3); the Style tile after De Stijl; `layout.angle`, `layout.split`, `layout.size` (10.3).
+- The photo as duotone in ink and accent by favour, cut into a disc, a band on the angle or a box; the logo; the marks 8.15 names; the heavy Japanese voice.
+- Moods (10.4): Geometric at 10, the R39 lines scaled as the table says. Not Raw.
+- `tools/tune.py` counts Constructivist. Sheets: 12 designs per mode, palettes, pairings, text, variety.
+
+**Files** (expected): `src/engine/styles/constructivist.ts` and `index.ts`; `src/engine/parts/{ground,layout,type,graphics,palette}/constructivist.ts`; `src/engine/graphics/wedge.ts`, `struts.ts`, `index.ts`; `src/engine/elements.ts`; `src/engine/spec.ts`; `src/data/palettes/constructivist.ts` and the Movement shelf; `src/data/pairings.json`; `docs/design/pairings.md`; `src/data/moods.ts`; `tests/constructivist.test.ts`; the snapshot recorder and fixtures; `tools/smoke.py`, `tools/sheet.py`, `tools/tune.py`; `README.md`.
+
+**Tests** (`tests/constructivist.test.ts`, on the stub measure): the Done-when lines marked tested, each with a test that fails if the line is false; the palette data tests; the two graphics at the ends of every parameter.
+
+**Smoke** (a part `constructivist`): 9.2 per format and mode, and at each of the four angles each way; with the test photo in each role and treatment; each palette; each pairing with its real fonts; marks light and full; a test logo; the streams of 9.3; variety over 300; the mood share; in `app`, the Style tile and the controls.
+
+**Done when:**
+- Constructivist passes 9.2 over 200 seeds in every format and mode, with and without a photo, with 1, 3 and 8 title words, every slot on and each alone, and at every value of `layout.angle` (tested).
+- In every design each item's angle is 0, 90, the design's angle or that angle plus 90 degrees (tested). The angle drawn unpinned is 15, 30, 45 or 60 degrees, and each of the four appears in 300 shuffles (tested).
+- No text item leaves the canvas at any angle, and in 9:16 none enters the story zones (tested).
+- Every title is upper case; a title of two words or more is drawn at two sizes at least 1.6 apart and a one-word title at one (tested). No line is scaled unevenly: its width and height scales are equal (tested).
+- At most one title line takes the accent as its colour, and every line reversed out of a bar meets the contrast rule of 5 (tested).
+- In `wedge`, `diagonal`, `fan`, `bars` and `cross` the title's lines are on the angle; in `tower`, `poster` and `corner` they are level (tested).
+- Changing only the colour seed moves no box; changing only the type seed moves no graphic and no bar (tested, 9.3). The photo's and the logo's place may move with the type seed only within `PHOTO_TYPE_MOVES` and `LOGO_TYPE_MOVES`, which the row measures for this style, writes into the tests and records in the changelog (spec 9.3).
+- The variety tests of 8.0 pass, with the angle counted in the place of the transform (tested).
+- Each of `wedge` and `struts` draws inside its box at the ends of its parameters and holds no text item; every member of `struts` is on the angular module (tested).
+- At least 8 palettes pass the rule of 5 in both forms; at least 8 pairings pass 9.2 with their real fonts; the default draws offline from the core fonts (tested).
+- With mood Geometric, Constructivist is drawn within 6 points of 10 in 100 over 600 shuffles; with mood Raw it is never drawn (tested). No style or movement name is in Simple's DOM (tested).
+- With no mood set, the styles built before this row draw the Scenes they drew before it (snapshot hashes hold, tested).
+- `layout.angle`, `layout.split` and `layout.size` are at least 48 px and write their keys (tested in smoke).
+- `shots/sheet-constructivist-light.jpg`, `sheet-constructivist-dark.jpg`, `palettes-constructivist.jpg`, `pairings-constructivist.jpg`, `text-constructivist.jpg` and `variety-constructivist.jpg` exist. Whether a title on the angle still reads on a phone is Pedro's call (H16).
+
+**Prompt** (the bundle starter; it works this row first):
+
+```
+Clone apcanario/rstr (shallow, push access).
+RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of docs/BACKLOG.md in full, unattended.
+Notes:
+```
+
+Section: Bundle 17: Constructivist, Art Deco. What to read first: `backlog/README.md`, the same heading.
+
+Closed on 27 Dec 2026 (row RS-6), one session, with one fresh reviewer (`docs/reviews/R35.md`). Each "Done when" line is true by its test or its smoke part; Pedro's call on the look is item 167.
 
 ### 001-r34-de-stijl · R34. De Stijl (M · closed 2026-12-25)
 

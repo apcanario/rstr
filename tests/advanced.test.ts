@@ -68,7 +68,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
       // over every design above, so at the full tier only: the tabs spec 10.3 asks for, where the style has them
       // Tiles has no transform (spec 8.12, 10.3): its variety is the tiling
       if (!FULL) return;
-      expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', ...(style === 'tiles' || style === 'bauhaus' || style === 'destijl' ? [] : ['layout.transform']), ...(style === 'destijl' ? [] : ['layout.size']), 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
+      expect([...seen]).toEqual(expect.arrayContaining(['pick.layout', ...(style === 'tiles' || style === 'bauhaus' || style === 'destijl' || style === 'constructivist' ? [] : ['layout.transform']), ...(style === 'destijl' ? [] : ['layout.size']), 'pick.pairing', 'pick.palette', 'finish.grain.strength']));
       expect([...seen]).toEqual(expect.arrayContaining(({
         // R20: the title's tracking in Brutalist Heavy, Postmodern ice cream strips and Vaporwave
         swiss: ['layout.share', 'type.track', 'graphics.second', 'graphics.cutShape'], brutal: ['graphics.second', 'graphics.cutShape', 'type.track'], vapor: ['layout.horizon', 'vapor.second', 'type.track'], pomo: ['type.track'],
@@ -77,6 +77,9 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
         bauhaus: ['layout.bar', 'layout.margin', 'type.case', 'pick.dialect', 'graphics.second'],
         // R34: De Stijl's two (spec 8.14); no transform, no title size, no margin, no columns, no cut-in
         destijl: ['layout.bar', 'layout.colours'],
+        // R35: Constructivist's angle in the place of the transform (spec 8.15); its split needs a title of three words, which
+        // these designs have not: the steppers below and tests/constructivist.test.ts read it
+        constructivist: ['layout.angle', 'graphics.second', 'graphics.cutShape'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }
@@ -108,6 +111,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
         tiles: ['pick.palette', 'pick.pairing'],
         bauhaus: ['pick.palette', 'pick.pairing', 'graphics.second'],
         destijl: ['pick.palette', 'pick.pairing'],
+        constructivist: ['pick.palette', 'pick.pairing', 'layout.angle', 'layout.split'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }

@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, test } from 'vitest';
 import { formOf } from '../src/data/palettes';
+import { CONSTRUCTIVIST } from '../src/data/palettes/constructivist';
 import { DESTIJL } from '../src/data/palettes/destijl';
 import { LIBRARY, LIBRARY_EDITION, tagsOf } from '../src/data/palettes/library';
 import { roleColours } from '../src/data/palettes/library/complete';
@@ -280,7 +281,7 @@ describe('R34: moods, the library and the controls', () => {
       const all = paletteOffers(i, s.pick.energy, 5, s.style).map((p) => p.id), first = paletteOffers(i, s.pick.energy, 5, s.style, 1).map((p) => p.id), on = editionOf(s) === LIBRARY_EDITION; if (on) marked++;
       expect(on).toBe(all.join() !== first.join()); expect(choosePalette(s).id).toBe(all[0]);
       // the others keep their order
-      expect(first.filter((id) => all.includes(id))).toEqual(all.filter((id) => !DESTIJL.some((p) => p.id === id)));
+      expect(first.filter((id) => all.includes(id))).toEqual(all.filter((id) => !DESTIJL.some((p) => p.id === id) && !CONSTRUCTIVIST.some((p) => p.id === id)));
     }
     expect(marked).toBeGreaterThan(0); expect(marked / (3 * N)).toBeLessThan(0.4);
     const held = shuffle(old, { ...NO_LOCKS, colour: true }); expect(editionOf(held)).toBe(1); expect(choosePalette(held).id).toBe(choosePalette(old).id);

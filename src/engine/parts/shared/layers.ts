@@ -163,7 +163,9 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   const { W, H, story } = c;
   const sets = setsOf(type, plan);
   const G = Math.max(plan.gutter, W * 0.018), pad = Math.round(W * 0.012);
-  const R0 = regionOf(c, plan), lim = now && plan.dialect === 'now' ? plan.inner : undefined;
+  // Constructivist (spec 8.15): the room it keeps at its foot, and none without it; what slants past the room is not in the way
+  const cvRoom = plan.cv ? plan.cv.extra ?? { x: plan.margin, y: c.bot, w: c.W - 2 * plan.margin, h: 0 } : null, off = (it: Item) => !!cvRoom && !overlaps(it.quad, rectQuad(cvRoom));
+  const R0 = cvRoom ?? regionOf(c, plan), lim = now && plan.dialect === 'now' ? plan.inner : undefined;
   // inside Now's frame, a gutter off it, in a new design (the region is the style's, and reached the frame's line)
   const inset = (a: number, w: number, side: number): [number, number] => { const s = Math.max(a, lim!); return [s, Math.max(0, Math.min(a + w, side - lim!) - s)]; };
   const [rx, rw] = lim ? inset(R0.x, R0.w, plan.page.w) : [R0.x, R0.w], [ry, rh] = lim ? inset(R0.y, R0.h, plan.page.h) : [R0.y, R0.h];
@@ -173,6 +175,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   // names (hard); the other graphics (soft). A plate as large as a panel is the ground the text sits on, not in the way.
   const hard: Rect[] = [], soft: Rect[] = [], panels: Rect[] = [];
   const keep = (it: Item) => {
+    if (off(it)) return;
     const b = extent(it);
     if (it.kind === 'rect' && it.plate && b.w * b.h > 0.15 * W * H && Math.min(b.w, b.h) > 0.25 * W) { panels.push(b); return; }
     hard.push(it.kind === 'text' ? { x: b.x - G, y: b.y - G, w: b.w + 2 * G, h: b.h + 2 * G } : { x: b.x - G * 0.5, y: b.y - G * 0.5, w: b.w + G, h: b.h + G });
@@ -185,6 +188,8 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   }) : [];
   const leadQ = text.filter((i) => i.kind === 'text').map((i) => xfQuad(plan.xf, i.quad));
   for (const it of below) {
+    // on Constructivist's foot field nothing of the page is seen
+    if (cvRoom && (off(it) || plan.cv!.panel)) continue;
     // a Neo graphic card (spec 8.3, R27), its shadow with it, is in the way as a graphic is
     if (it.kind === 'rect' && it.part === 'card') { soft.push(toLocal(it.shadowQuad ? [...it.quad, ...it.shadowQuad] : it.quad)); continue; }
     // a Bauhaus bar (spec 8.13, R33) is in the way as a text block is: a layer never sits on one
@@ -285,6 +290,8 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
           if (r > 1.25) return 'big';
           if (r < 0.8) return 'small';
         }
+        // Constructivist (spec 8.15): a further layer is as small as it must be, but never over the first of its level
+        if (plan.cv && lead && maxPx(out) > lead) return 'big';
         return legal(out) ? 'ok' : 'hit';
       };
       for (const clear of [true, false]) {

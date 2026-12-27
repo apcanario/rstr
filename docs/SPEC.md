@@ -804,6 +804,20 @@ One fixed angle, the wedge and the circle, red and black on paper, capitals in t
 
 **Proof.** The tests of 8.0, with the angle in the place of the transform. Moods (10.4): Geometric. Not Raw: these are flat lithographs, and Raw is the photocopy (`constructivist.md` 6).
 
+**As built** (R35, row RS-6, 27 Dec 2026; readings of the rules above, for Pedro to veto).
+- **The foot.** Subtitle and caption stand at the left of the foot, the table at the right, on one margin of 64 px all round. Where bars or fields run behind them they get a flat field of their own, in paper or ink, across the page; it cuts the composition off as a second sheet would. In 9:16 the composition goes on under a field that is seen as one; a field in the colour of the page runs to the end of the page, so no shape comes back under it as a loose piece.
+- **The wedge stands on its upper side:** that side lies on the design's angle and the title stands on it, so only the lower side leaves the angle, by the wedge's own point (15 to 26 degrees). In `fan` the field opens square to the angle and the rows of the title lie on it.
+- **The two sizes.** The large part is the one the seed picks; a part with twice the letters of the other is always the small one. Each part may stand on several lines of one size. Large and small are as large as the room lets them be, so their ratio is anywhere from 1.6 to 2.4.
+- **A further headline** is a block at the foot, level, in the same face, case and two sizes, but small: beside a title of half the page there is no second place on the angle. Rule 8.6 (0.8 to 1.25 of the lead) does not bind it. Every other further layer stands at the foot too.
+- **The caption** stands up the right edge of the foot on one design in three to four, where the layers beside it are deep enough to carry it on three lines.
+- **The subtitle** is in a bar of its own in `bars`, and in the second arm in `cross` where that arm holds it; else at the foot.
+- **Graphics.** The disc of five layouts is plain, a ring, or holds the library graphic or the photo. In a disc stand only strokes, rings, dots, triangles and struts: a block, a step, an arrow or a wedge cut by a circle is a broken shape, and one of them was a mouth. A second graphic is cut in where the first has a page of its own (`diagonal`, `bars`, `corner`) with room; a disc holds one. So fewer designs than 8.0's six in ten have a cut-in.
+- **`accent2`** is on the disc of `cross` alone. The arrow is left out where the Elements filter has no arrow; a layout whose own forms the filter leaves out is not drawn.
+- **The photo** fills the disc where the layout has one; else it is a box, a disc or a band in the design's frame. It has no role on the whole page and no level column.
+- **Under a mood** the palette comes from the whole library, as for every style but De Stijl (10.4).
+- The measured bounds of 9.3 over 288 designs: the photo 0, the logo 0 (`PHOTO_TYPE_MOVES`, `LOGO_TYPE_MOVES`): the logo keeps off the rooms that the text was given (`Scene.rooms`), which no face changes.
+- No real poster could be opened in the session that built it (the picture hosts are closed there): the means are those of `constructivist.md`, with its sources.
+
 ### 8.16 Art Deco (row R36)
 
 Symmetry on a centre axis: sunburst, stepped forms, chevrons, tall capitals set wide, a metal on a deep colour. One manner, no dialects. Every layout belongs to the centred family, which this row builds.
@@ -939,7 +953,7 @@ Any failure prints the spec that caused it, so it can be opened in the app.
 
 - The same spec drawn twice gives identical pixels.
 - Changing only the colour seed leaves every box in the Scene where it was. The same for the type seed against graphics, and the graphic seed against text boxes.
-- Known exceptions to the type seed against graphics, each bounded per style by a test that fails past its count: the photo's "It shows" placement (review R12 E1; accepted as an exception on 25 Dec 2026 by the restructure run, item 022, with the limit that `PHOTO_TYPE_MOVES` in `tests/proof.test.ts` holds: of the designs that test reads, 12 in Brutalist, 2 in Swiss, Postmodern and Vaporwave, 0 in Tiles, Bauhaus and De Stijl) and the logo's spot (recorded in 8.10 at review R31 E1, `LOGO_TYPE_MOVES`). In Tiles the logo's spot moves with the type seed only where the design has no colour tile with room for it (8.12, review R38 S2); with the stream's counts that bound is 0.
+- Known exceptions to the type seed against graphics, each bounded per style by a test that fails past its count: the photo's "It shows" placement (review R12 E1; accepted as an exception on 25 Dec 2026 by the restructure run, item 022, with the limit that `PHOTO_TYPE_MOVES` in `tests/proof.test.ts` holds: of the designs that test reads, 12 in Brutalist, 2 in Swiss, Postmodern and Vaporwave, 0 in Tiles, Bauhaus, De Stijl and Constructivist) and the logo's spot (recorded in 8.10 at review R31 E1, `LOGO_TYPE_MOVES`). In Tiles the logo's spot moves with the type seed only where the design has no colour tile with room for it (8.12, review R38 S2); with the stream's counts that bound is 0.
 - Under a mood the layout seed changes no palette (10.4, R30). Known exception (review R39 S3, 10.4): with the colour seed's first palette one that does not serve Tiles, a layout seed that draws Tiles or leaves it changes the palette. It never happens to a held palette: a Shuffle with Colour locked and New layout pin the palette first, and a pinned palette that does not serve Tiles keeps the mood off Tiles (`runMoodIndependence` counts the unpinned cases as `tilesSwaps` and fails on any move of a pinned one). Pedro rules on this reading at H13.
 
 ### 9.4 Variety, photo, export

@@ -13,6 +13,7 @@ import { contrast, parseHex } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
 import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
+import { CV_GRAPHICS, CV_ANGLE_VALUES, CV_SLANTED, CLASH, splitsOf } from './parts/shared/constructivist';
 import { SECOND_NOW } from './parts/shared/second';
 import { DRAW_NOW } from './draws';
 import { photoIdsOf, photoOf } from './photo';
@@ -255,7 +256,7 @@ export function runIndependence(m: Measure, o: Opts = {}, resolve?: Resolve): { 
 }
 
 /** One shuffle as the variety tests of spec 8.0 see it. */
-export interface VarietyRow { frame: string; transform: string; graphics: string[]; palette: string; pairing: string;
+export interface VarietyRow { frame: string; transform: string; /** Constructivist (spec 8.15): the angle, where the page shows it, in the place of the transform. */ slant?: string; graphics: string[]; palette: string; pairing: string;
   /** Tiles (spec 8.12): its tile rectangles and the module in each, as `tilesSig` writes them. */
   tiles?: string;
   /** Vaporwave's second draw (spec 8.4): the way its scene looks and what is in it, as `sceneSig` writes them. */
@@ -292,9 +293,9 @@ export interface Variety {
 }
 
 /** What the 60-shuffle test of spec 8.0 compares: layout, transform, first graphic, second graphic, palette. */
-export const varietyKey = (r: { frame: string; transform: string; graphics: string[]; palette: string; tiles?: string | readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[] }): string =>
+export const varietyKey = (r: { frame: string; transform: string; slant?: string; graphics: string[]; palette: string; tiles?: string | readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[] }): string =>
   // Tiles (spec 8.12) in place of 8.0's: the set of tile rectangles, the module in each, and the palette
-  r.tiles ? [r.frame, typeof r.tiles === 'string' ? r.tiles : tilesSig(r.tiles), r.palette].join('|') : [r.frame, r.transform, r.graphics[0] ?? '-', r.graphics[1] ?? '-', r.palette].join('|');
+  r.tiles ? [r.frame, typeof r.tiles === 'string' ? r.tiles : tilesSig(r.tiles), r.palette].join('|') : [r.frame, r.slant ?? r.transform, r.graphics[0] ?? '-', r.graphics[1] ?? '-', r.palette].join('|');
 
 /** How many shuffles the 60-shuffle test spans, and how many times Shuffle redraws a design that repeats one of them. */
 export const VARIETY_WINDOW = 60, VARIETY_TRIES = 8;
@@ -357,7 +358,7 @@ export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, 
     s.params = drawsNow(style, o.first);
     s.style = style; s.format = format; s.pick = { ...s.pick, ...pick };
     const sc = solve(s, m, resolve?.(s)).scene;
-    return { frame: sc.frame, transform: sc.transform, graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}), ...(o.keyOf === sceneKey ? { scene: sceneSig(sc) } : {}) };
+    return { frame: sc.frame, transform: sc.transform, ...(sc.slant ? { slant: sc.slant } : {}), graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}), ...(o.keyOf === sceneKey ? { scene: sceneSig(sc) } : {}) };
   };
   for (let i = 0; i < n; i++) {
     const { value, key } = o.raw ? (() => { const v = draw(); return { value: v, key: varietyKey(v) }; })() : freshDraw(draw, varietyKey, recent);
@@ -483,6 +484,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
   const byGraphic: Record<string, { designs: number; flagged: number }> = {}, byFrame: Record<string, { designs: number; flagged: number }> = {};
   const count = (o: Record<string, { designs: number; flagged: number }>, k: string, f: boolean) => { const x = (o[k] ??= { designs: 0, flagged: 0 }); x.designs++; if (f) x.flagged++; };
   let tl: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } | undefined;
+  let an: { by: Record<string, number>; rows: number; least: number; up: number } | undefined;
   let bh: { dialects: Record<string, number>; bars: number; turned: number; turnedTitles: number; neueBare: number } | undefined;
   for (let i = 0; i < n; i++) {
     const s = defaultSpec(shuffleSeeds(1000 + i));
@@ -500,6 +502,11 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       tl.atMin += sc.items.filter((x) => x.kind === 'text' && x.px <= 24.5).length;
       tl.flagged += sc.flagged?.length ?? 0;
     }
+    if (sc.angle !== undefined) {
+      an ??= { by: {}, rows: 0, least: Infinity, up: 0 };
+      an.by[String(sc.angle)] = (an.by[String(sc.angle)] ?? 0) + 1;
+      for (const t of sc.items) if (t.kind === 'text' && t.slot === 'title') { an.rows++; an.least = Math.min(an.least, t.px); } else if (t.kind === 'text' && t.slot === 'caption' && t.xf) an.up++;
+    }
     if (style === 'bauhaus') {
       bh ??= { dialects: {}, bars: 0, turned: 0, turnedTitles: 0, neueBare: 1 };
       const d = STYLES.bauhaus.parts.layout.dialectOf!(s);
@@ -511,7 +518,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       if (d === 'neue') bh.neueBare = Math.min(bh.neueBare, bareOf(sc));
     }
   }
-  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}) };
+  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}), ...(an ? { angles: an } : {}) };
 }
 
 /** The share of the page no item covers (spec 8.13: Neue's bare ground; a photo counts as covered), on a 60-column grid. */
@@ -1037,6 +1044,52 @@ export function fieldFailures(s: Spec, sc: Scene): string[] {
 /** What must be so for a graphic of the list to have right angles alone, and nothing round (spec 8.14). */
 const DS_ANGLES: Record<string, Record<string, number[]>> = { bars: { angle: [0, 90] }, blocks: { disc: [0] }, squares: { turn: [0] }, gradgrid: { prim: [2, 6], what: [0, 1] }, grid: { level: [1] }, checker: { level: [1] } };
 
+/** The angle of an item's edges on the page, degrees from 0 up to 90 (an edge and the one square to it are one). */
+export const edgeAngle = (q: Quad): number => { const a = (Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]) * 180) / Math.PI; return ((a % 90) + 90) % 90; };
+/**
+ * Constructivist's own rules (spec 8.15, R35), read on the Scene: one angle for each design, and every item level, upright, on
+ * it or square to it; the title on the angle in five layouts and level in three, in capitals, in two sizes 1.6 to 2.4 apart
+ * (one word: one size), no row stretched one way; one row at most in the accent; `accent2` on one shape at most; the field
+ * under the foot runs to the end of the page where it has the page's colour.
+ */
+export function angleFailures(s: Spec, sc: Scene): string[] {
+  const out: string[] = [], A = sc.angle, P = choosePalette(s), near = (a: number, b: number) => { const d = Math.abs(a - b) % 90; return Math.min(d, 90 - d) < 0.05; };
+  if (A === undefined || !CV_ANGLE_VALUES.includes(A)) return [`angle ${A}`];
+  if (sc.transform !== 'none') out.push('the page is turned');
+  const own = sc.items.filter((i) => !(i.kind === 'graphic' && (i.layer === 'mark' || i.name === 'logo')));
+  for (const i of own) { const a = edgeAngle(i.quad); if (!near(a, 0) && !near(a, -A)) out.push(`${i.kind} ${i.kind === 'text' ? i.part : i.kind === 'graphic' ? i.name : ''} at ${a.toFixed(1)}, not on ${A}`); }
+  for (const i of own) if (i.kind === 'graphic' && i.name !== 'photo' && !CV_GRAPHICS.includes(i.name)) out.push(`${i.name} is not in the list`);
+  const rows = own.filter((i): i is TextItem => i.kind === 'text' && i.slot === 'title' && !i.extra), title = slotsOf(s.text).title;
+  for (const t of own) if (t.kind === 'text' && t.runs.some((r) => (r.sx ?? 1) !== (r.sy ?? 1))) out.push(`${t.part} is stretched`);
+  if (rows.length && title.on) {
+    if (rows.some((t) => t.runs.some((r) => r.s !== r.s.toLocaleUpperCase('en')))) out.push('the title is not in capitals');
+    const px = [...new Set(rows.map((t) => t.size))].sort((a, b) => a - b), two = splitsOf(title.v).length > 0;
+    if (sc.layout !== 'fallback' && (two ? px.length !== 2 || px[1] / px[0] < CLASH.min - 1e-6 || px[1] / px[0] > CLASH.max + 0.05 : px.length !== 1)) out.push(`title sizes ${px.join(', ')}`);
+    const want = CV_SLANTED.includes(sc.frame) ? -A : 0;
+    for (const t of rows) { const [p, q] = t.quad, a = (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI; if (Math.abs(a - want) > 0.05) out.push(`${t.part} of the title at ${a.toFixed(1)}, not ${want}`); }
+    if (P.accent !== P.ink && P.accent !== P.ground && rows.filter((t) => t.fill === P.accent).length > 1) out.push('two rows in the accent');
+  }
+  const a2 = P.accent2 && ![P.accent, P.ink, P.ground].includes(P.accent2) ? own.filter((i) => (i.kind === 'rect' && i.fill === P.accent2) || (i.kind === 'graphic' && i.name !== 'photo' && i.colours.a === P.accent2)).length : 0;
+  if (a2 > 1) out.push(`${a2} shapes in accent2`);
+  // a field in the colour of the page is not seen as one: a shape that it cuts may not come back under it
+  for (const i of own) if (i.kind === 'rect' && i.part === 'field' && i.fill === P.ground && Math.max(...i.quad.map((q) => q[1])) < sc.h) out.push('a field in the colour of the page ends above its foot');
+  return out;
+}
+/** Constructivist's rules over a proof run (R35): 9.2 and `angleFailures` on each spec, the fallbacks and the flagged layers counted. */
+export function runAngles(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; layers: number; flagged: number; pairings: string[]; angles: Record<string, number>; failures: { spec: Spec; failures: string[] }[] } {
+  const r = { count: 0, fallbacks: 0, layers: 0, flagged: 0, pairings: [] as string[], angles: {} as Record<string, number>, failures: [] as { spec: Spec; failures: string[] }[] };
+  for (const s of specs({ ...o, styles: ['constructivist'] })) {
+    const sc = solve(s, m, resolve?.(s)).scene;
+    r.count++; r.layers += s.text.filter(hasContent).length; r.flagged += sc.flagged?.length ?? 0;
+    if (sc.layout === 'fallback') r.fallbacks++;
+    if (!r.pairings.includes(sc.pairing)) r.pairings.push(sc.pairing);
+    r.angles[String(sc.angle)] = (r.angles[String(sc.angle)] ?? 0) + 1;
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.marks === 'off' ? [] : markOverlaps(sc)), ...angleFailures(s, sc)];
+    if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
+  }
+  return r;
+}
+
 /** De Stijl's rules over a proof run (R34): 9.2 and `fieldFailures` on each spec, the fallbacks and the flagged layers counted. */
 export function runFields(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; layers: number; flagged: number; pairings: string[]; failures: { spec: Spec; failures: string[] }[] } {
   const r = { count: 0, fallbacks: 0, layers: 0, flagged: 0, pairings: [] as string[], failures: [] as { spec: Spec; failures: string[] }[] };
@@ -1105,7 +1158,7 @@ export function runEightLayers(m: Measure, o: { format: Format; n?: number; star
     const drawn = new Set(sc.items.filter((x): x is TextItem => x.kind === 'text').map((x) => x.lid));
     r.neither += s.text.filter((L) => !drawn.has(L.id) && !sc.flagged?.includes(L.id)).length;
     for (const it of sc.items) if (it.kind === 'text') r.minPx = Math.min(r.minPx, it.px);
-    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.style === 'destijl' ? fieldFailures(s, sc) : tileFailures(s, sc))];
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.style === 'destijl' ? fieldFailures(s, sc) : s.style === 'constructivist' ? angleFailures(s, sc) : tileFailures(s, sc))];
     if (f.length && r.failures.length < 20) r.failures.push({ spec: s, failures: f });
   }
   return r;

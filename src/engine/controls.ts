@@ -21,6 +21,7 @@ import { OP_SHAPES } from './graphics/overprint';
 import { QUARTER_RULES } from './graphics/quarter';
 import { SHADE_RENDERS, SHADE_SHAPES } from './graphics/shade';
 import { STEP_FORMS } from './graphics/steps';
+import { STRUT_FORMS } from './graphics/struts';
 import { TRI_FORMS } from './graphics/tri';
 import { TRIO_ARRANGEMENTS } from './graphics/trio';
 import { ELBOW_FORMS } from './graphics/elbow';
@@ -288,6 +289,9 @@ export const VALUE_NAMES: Record<string, Record<string, string[]>> = {
   cells: { form: ['Cells', 'Columns'] },
   placeholder: { fill: ['Bare', 'Filled'] },
   burst: { outline: ['Solid', 'Outline'] },
+  // R35: Constructivist's own two
+  wedge: { ring: ['Disc', 'Ring'], dir: ['Right', 'Down right', 'Down', 'Down left', 'Left', 'Up left', 'Up', 'Up right'] },
+  struts: { form: STRUT_FORMS.map(human), node: ['None', 'Disc', 'Square'], module: MODULE_NAMES },
   // R33: Bauhaus's own two
   // R34: De Stijl's own two
   planes: shared('planes'),
@@ -394,7 +398,8 @@ export function photoControls(q: ControlQuery, form?: Form): Control[] {
   // Tiles places its photo itself (spec 8.12: edge to edge in its tile, the crop about the focus): no role, scale or
   // offset; the treatment and its parameters (its colours are the tile's, so no colour pair)
   if (q.spec.style === 'tiles') return [treatmentControl(String(P.treat), form, 'tiles'), ...(form ? treatControls(g, form).filter((c) => c.id !== 'photo.duo') : [])];
-  const role = withDrawn(choice('photo.role', 'Role', { at: 'photo', key: 'role' }, 'layout', ['ground', 'box', 'disc', 'column', 'band'],
+  // Constructivist (spec 8.15): a box, a disc or a band, never the whole page or a level column
+  const role = withDrawn(choice('photo.role', 'Role', { at: 'photo', key: 'role' }, 'layout', q.spec.style === 'constructivist' ? ['box', 'disc', 'band'] : ['ground', 'box', 'disc', 'column', 'band'],
     (v) => ({ ground: 'Ground', box: 'In box', disc: 'Disc', column: 'Column', band: 'Band' })[String(v)] ?? String(v)), String(P.role));
   // De Stijl (spec 8.14): the photo fills its field, so it has a crop and no role
   const inField = q.spec.style === 'destijl';

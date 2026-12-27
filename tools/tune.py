@@ -23,6 +23,10 @@ with served() as url, browser() as b:
     if r.get('bauhaus'):
         t = r['bauhaus']
         print(f'  bauhaus: dialects {json.dumps(t["dialects"], sort_keys=True)}; {t["bars"]} bars; {t["turned"]} items turned, {t["turnedTitles"]} titles turned (column); least Neue bare ground {100 * t["neueBare"]:.0f}%')
+    # R35: Constructivist counted (spec 8.15): designs per angle, title rows and their least size, captions up an edge
+    if r.get('angles'):
+        t = r['angles']
+        print(f'  constructivist: angles {json.dumps(t["by"], sort_keys=True)}; {t["rows"]} title rows, the least {t["least"]:.0f} px; {t["up"]} captions up the edge')
     for f in r['flagged']:
         print(f'  {f["spec"]["format"]:4} {f["spec"]["mode"]:5} {f["frame"]:13} {f["transform"]:7} {"+".join(f["graphics"][:3]):24} {f["palette"]:8} {"; ".join(f["why"])}')
         print('    spec:', json.dumps({'format': f['spec']['format'], 'mode': f['spec']['mode'], 'seeds': f['spec']['seeds']}))

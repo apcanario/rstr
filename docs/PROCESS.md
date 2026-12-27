@@ -799,3 +799,12 @@ Pedro's words, as the conductor gives them, 21:39 UTC: "To be honest looks shitt
 - 36 designs seen; one fault repaired (`bars`), four matters of taste left. Detail: `docs/reviews/RS-3.md`.
 - Failures on the way: a probe test of my own imported a module that does not exist (removed, never committed; the smoke part `destijl` and the style's tests did its work); the first repair had a key for every style, and `npm run front` was red in most cases, for the stored text of each design had changed: taken back, the key is De Stijl's own now, and its test of the keys was changed with the rule.
 - The nightly run 51934784566 was read from its logs only; nothing of it was run again. Item 160.
+
+### 27 Dec 2026 · RS-6, R35 Constructivist (bundle 17)
+
+- One worker session, one fresh agent as reader, who read the diff and then once more its repairs. Verdict: fix; 2 errors, 5 should-fix, 6 minor (`docs/reviews/R35.md`).
+- The row asked to look at real pictures of the school first. The hosts of pictures (Wikimedia Commons, MoMA, the Metropolitan Museum) are closed to this container, so none was seen; the means come from `docs/design/constructivist.md`.
+- Failures on the way: a syntax error of my own, found by the type check; a title of thirty words that kept the search for lines busy for minutes, found when the style's own test did not end; a control of the disc that changed nothing (`tests/advanced.test.ts`); two runs of the front proof at the same time, so one ran into its time limit; the first look at the sheets found six faults that no check had seen.
+- After the review the style was run at the full counts of the nightly, here, for this style only: four rare faults of the style and two wrong lists in tests of this row (`docs/reviews/R35.md`, last part but one). Repaired by the builder, not read again. The small counts of the gate had been green with all six in place.
+- The conductor saw a seventh on the sheet, which no check, reader or look of the builder had named: in 9:16 a shape came back under the text at the foot. Its message had waited 42 minutes unread while the session worked, so the pull request said "DONE" once too early, and the gate ran a third time.
+

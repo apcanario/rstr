@@ -88,8 +88,8 @@ export function composeBase(parts: Parts, c: PartCtx): Base | null {
   return { parts, c, plan, items, below, nGround: ground.length };
 }
 
-/** The roles the photo may take in the base's dialect (`GraphicsPart.photoRolesOf`), else every role. */
-const rolesOf = (b: Base) => (b.plan.dialect && b.parts.graphics.photoRolesOf?.[b.plan.dialect]) || undefined;
+/** The roles the photo may take in the base's dialect or layout (`GraphicsPart.photoRolesOf`, `photoRoles`), else every role. */
+const rolesOf = (b: Base) => (b.plan.dialect && b.parts.graphics.photoRolesOf?.[b.plan.dialect]) || b.parts.graphics.photoRoles?.(b.plan) || undefined;
 
 /** The base's items with the photo placed at one attempt of a role (spec 8.9), in the base's form. */
 function withPhoto(b: Base, role: PhotoRole, k: number): { its: Item[]; at: number } {

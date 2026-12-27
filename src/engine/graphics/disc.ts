@@ -22,6 +22,8 @@ export const disc: Graphic = {
   name: 'disc',
   // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
   series: ['radius', 'sat'],
+  // a disc that the layout sets (Constructivist, spec 8.15) fills its box: no parameter of it changes it
+  inert: (p) => (p.own ? ['radius', 'cx', 'cy', 'sat', 'satAngle'] : []),
   params: {
     radius: { min: 0.4, max: 0.5, def: 0.42 },    // share of the box's short side, satellite included
     cx: { min: 0, max: 1, def: 0.5 },             // where the centre sits in the room it has

@@ -113,6 +113,10 @@ BAUHAUS_TYPE_MOVES = {'photo': 0, 'logo': 26}
 # layers flagged where a design has eight of one level (spec 8.6), measured with the real fonts: 0 of 4800 on 25 Dec 2026
 DESTIJL_TYPE_MOVES = {'photo': 0, 'logo': 0}
 DESTIJL_FLAGGED = 0.01
+# R35, the same for Constructivist: the moves of the photo and of the logo, and the flagged share of eight layers of one level in one format:
+# measured with the real fonts over 150 designs a format 23.1% at 1:1 and 6 to 8% in the others (27 Dec 2026); the 18 designs of the small run vary more
+CONSTRUCTIVIST_TYPE_MOVES = {'photo': 0, 'logo': 0}
+CONSTRUCTIVIST_FLAGGED = 0.3
 # The treatments a photo can be given by hand (spec 8.9, 8.12): the smoke run draws Tiles in each (review R38 S5)
 TREATMENTS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither', 'tile']
 
@@ -1467,6 +1471,76 @@ with served() as url, browser() as b:
         print(f'destijl mood share: Geometric {share:.1f} in 100 (10); {shown[0]} of {shown[1]} layers flagged over the part; {time.time() - td:.0f} s')
         if abs(share - 10) > 6:
             fail(f'destijl mood Geometric: {share:.1f} in 100, want 10 within 6')
+    if part_on('constructivist'):
+        # row R35 (spec 8.15, 9.2 to 9.4): Constructivist with the real fonts; proof.angles reads 9.2 and the style's own rules
+        tc = time.time()
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        for kind in ['svg', 'png']:
+            pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [kind, 'test-logo-' + kind])
+        shown = [0, 0]
+
+        def cv_run(label, o):
+            r = pg.evaluate('(o) => window.__rstr.proof.angles(o)', o)
+            shown[0] += r['flagged']
+            shown[1] += r['layers']
+            print(f'constructivist {label}: {r["count"]} designs, {r["fallbacks"]} fallbacks, {r["flagged"]} of {r["layers"]} layers flagged, {len(r["failures"])} failing')
+            if r['fallbacks']:
+                fail(f'constructivist {label}: {r["fallbacks"]} fallbacks')
+            for f in r['failures'][:5]:
+                fail(f'constructivist {label}: ' + '; '.join(f['failures'][:4]), f['spec'])
+            return r
+        ph = lambda tr: {'photo': {'id': 'test-portrait', 'treatment': tr, 'place': None}}
+        for fi, fmt in enumerate(FORMATS):
+            one = {'formats': [fmt], 'variants': 'cycle'}
+            cv_run(fmt, {'formats': [fmt], 'n': N})
+            for tr in ['duotone', 'mono', 'halftone', 'threshold', None]:
+                cv_run(f'{fmt} photo {tr or "as drawn"}', {**one, 'n': few(max(10, N // 10), 2), **ph(tr)})
+            for role in ['box', 'disc', 'band']:
+                cv_run(f'{fmt} photo as {role}', {**one, 'n': few(max(10, N // 10), 2), 'photo': {'id': 'test-portrait', 'treatment': None, 'place': {'role': role}}})
+            # at each of the four angles each way: the angle asked for is the one drawn
+            for a in [15, 30, 45, 60, -15, -30, -45, -60]:
+                r = cv_run(f'{fmt} at {a} degrees', {**one, 'n': few(max(10, N // 10), 7), 'params': {'draw.layout': 2, 'draw.paper': 2, 'layout.angle': a}})
+                if list(r['angles']) != [str(a)]:
+                    fail(f'constructivist {fmt}: asked for {a} degrees, drew {r["angles"]}')
+            cv_run(f'{fmt} picked', {**one, 'n': few(max(10, N // 10), 2), 'picks': 'each'})
+            cv_run(f'{fmt} each palette', {**one, 'n': few(max(10, N // 10), 1), 'palettes': True})
+            r = cv_run(f'{fmt} each pairing, real fonts', {'formats': [fmt], 'n': few(max(4, N // 10), 1), 'pairings': True})
+            if len(r['pairings']) != len(pg.evaluate('() => window.__rstr.fonts.pairings("constructivist")')):
+                fail(f'constructivist {fmt}: not every pairing drew with its own fonts: {r["pairings"]}')
+            for level in ['light', 'full']:
+                cv_run(f'{fmt} marks {level}', {**one, 'n': few(max(20, N // 4), 7), 'marks': level})
+            for kind in ['svg', 'png']:
+                cv_run(f'{fmt} logo {kind}', {**one, 'n': few(max(20, N // 4), 7), 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'm'}})
+            r = cv_run(f'{fmt} layers of every level', {**one, 'n': few(48, 12), 'layers': True})
+            # eight layers of each level (spec 8.6): each drawn or flagged, the share under the ceiling measured with the real fonts
+            e = pg.evaluate('(o) => window.__rstr.proof.eightLayers(o)', {'format': fmt, 'n': few(25, 3), 'style': 'constructivist'})
+            share = e['flagged'] / e['layers']
+            print(f'constructivist {fmt} eight layers of a level: {e["designs"]} designs, {e["flagged"]} of {e["layers"]} layers flagged ({100 * share:.1f}%, ceiling {100 * CONSTRUCTIVIST_FLAGGED:.0f}%), least text {e["minPx"]:.1f} px')
+            if e['neither'] or e['minPx'] < 22 - 1e-6 or share > CONSTRUCTIVIST_FLAGGED:
+                fail(f'constructivist {fmt} eight layers: {e["neither"]} neither drawn nor flagged, least {e["minPx"]:.1f} px, {100 * share:.1f}% flagged')
+            for f in e['failures'][:3]:
+                fail(f'constructivist {fmt} eight layers: ' + '; '.join(f['failures'][:4]), f['spec'])
+            v = pg.evaluate('([f, n]) => window.__rstr.proof.variety("constructivist", f, n)', [fmt, few(300, 60)])
+            print(f'constructivist {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
+            if not variety_ok(v):
+                fail(f'constructivist {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
+        # 9.3, light and dark: plain, with the photo and with the logo
+        for what, o in [('', {}), ('photo', ph(None)), ('logo', {'logo': {'id': 'test-logo-svg', 'colour': None, 'place': None, 'size': 'm'}})]:
+            r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['constructivist'], 'n': few(max(20, N // 4), 7), 'variants': 'cycle', **o})
+            moves = {k: [f for f in r['failures'] if f['facet'] == f'type moved the {k}'] for k in CONSTRUCTIVIST_TYPE_MOVES}
+            other = [f for f in r['failures'] if f['facet'] not in [f'type moved the {k}' for k in moves]]
+            print(f'9.3 constructivist {what + " " if what else ""}streams, light and dark: {r["count"]} designs, {len(other)} failing; the type seed moved the photo in {len(moves["photo"])}, the logo in {len(moves["logo"])}, text in {r["typeMoved"]}')
+            for f in other[:5]:
+                fail(f'9.3 constructivist {what}: {f["facet"]}', f['spec'])
+            for k, fs in moves.items():
+                if len(fs) > CONSTRUCTIVIST_TYPE_MOVES[k]:
+                    fail(f'9.3 constructivist {what}: the type seed moved the {k} in {len(fs)} of {r["count"]}, over the bound of {CONSTRUCTIVIST_TYPE_MOVES[k]}', fs[0]['spec'])
+        # the mood's share (spec 10.4) over 600 shuffles
+        share = pg.evaluate("""() => { let t = 0; for (let i = 0; i < 600; i++) { const x = window.__rstr.spec(); x.style = 'swiss'; x.seeds = { layout: 77000 + i * 7919, colour: 1, graphic: 2, type: 3 }; x.pick = { ...x.pick, mood: 'geometric', energy: 'bold', dialect: null, layout: null, elements: null };
+              if (window.__rstr.moods.layout(x).style === 'constructivist') t++; } return t / 6; }""")
+        print(f'constructivist mood share: Geometric {share:.1f} in 100 (10); {shown[0]} of {shown[1]} layers flagged over the part; {time.time() - tc:.0f} s')
+        if abs(share - 10) > 6:
+            fail(f'constructivist mood Geometric: {share:.1f} in 100, want 10 within 6')
     if part_on('export'):
         exportcheck.run(pg, fail)
     if part_on('strips'):
@@ -1496,7 +1570,7 @@ with served() as url, browser() as b:
         appcheck.run_preview(b, url, fail)
         # the parts of `run` that need nothing of the rest: each on a page of its own
         appcheck.run_apart(b, url, fail)
-        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_destijl, appcheck.run_limits):
+        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_destijl, appcheck.run_constructivist, appcheck.run_limits):
             if mine(f.__name__):
                 f(b, url, fail)
         # bundle 11 E1: widths measured before a face loaded are not kept
@@ -1516,6 +1590,9 @@ with served() as url, browser() as b:
     # row R34: the De Stijl tile and its two controls; no name of it in Simple
     if part_on('destijl') and mine('destijl in the app') and not part_on('app'):
         appcheck.run_destijl(b, url, fail)
+    # row R35: the Constructivist tile and its three controls; no name of it in Simple
+    if part_on('constructivist') and mine('constructivist in the app') and not part_on('app'):
+        appcheck.run_constructivist(b, url, fail)
 
 done()
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)

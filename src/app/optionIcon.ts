@@ -17,6 +17,8 @@ export const FILL_ICON: Record<string, IconName> = { solid: 'fillSolid', outline
 /** A count or a column (`graphics.cut` 0 to 2, `layout.axis` columns 1 to 3, `vapor.extras` 0, Raw's `layout.cols` 2 to 4): review R30 S4. */
 const COUNT_ICON: IconName[] = ['off', 'n1', 'n2'];
 const COLUMN_ICON: IconName[] = ['n1', 'n2', 'n3'];
+/** After which word Constructivist's title is split (`layout.split`, spec 8.15): 1 to 4. */
+const WORD_ICON: Record<number, IconName> = { 1: 'n1', 2: 'n2', 3: 'n3', 4: 'n4' };
 /** Swiss `layout.flag`, whose two labels change with the layout: by label (review R30 S4). */
 const FLAG_ICON: Record<string, IconName> = { Inset: 'inset', Bleed: 'bleedOut', Low: 'posLow', Top: 'posTop', Right: 'posRight', Left: 'posLeft' };
 /**
@@ -36,6 +38,7 @@ export function optionIcon(id: string, v: unknown, label?: string): IconName {
   // Vaporwave's floor (spec 8.4, the second draw): lit lines, or water
   if (id === 'vapor.second' && (v === 'deck' || v === 'water')) return v === 'deck' ? 'famLines' : 'famTopo';
   if (id === 'layout.axis' && typeof v === 'number' && COLUMN_ICON[v]) return COLUMN_ICON[v];
+  if (id === 'layout.split' && typeof v === 'number' && WORD_ICON[v]) return WORD_ICON[v];
   if (id === 'layout.flag' && label && FLAG_ICON[label]) return FLAG_ICON[label];
   // the Setting of an all-Japanese title (spec 8.11, 10.3): bundle 14 S2
   if (id === 'layout.vertical' && typeof v === 'boolean') return v ? 'setVertical' : 'setAcross';

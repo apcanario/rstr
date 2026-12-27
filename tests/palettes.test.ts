@@ -30,6 +30,9 @@ const NEEDS: Record<StyleId, (P: Form) => [string, number][]> = {
   // R34: De Stijl sets text in ink on the ground and on the grey mixed of both (spec 8.14); a title on a colour is large
   // text, 3:1 (tests/destijl.test.ts)
   destijl: (P) => [['ink on ground', contrast(P.ink, P.ground)], ['text on grey', Math.max(contrast(P.ink, mixHex(P.ground, P.ink, 0.22)), contrast(P.ground, mixHex(P.ground, P.ink, 0.22)))]],
+  // R35: Constructivist sets small text in ink on the page, or the page's colour on ink (spec 8.15); a title on the accent is
+  // large text, 3:1 (tests/constructivist.test.ts)
+  constructivist: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
 };
 
 describe('palettes (spec 5)', () => {

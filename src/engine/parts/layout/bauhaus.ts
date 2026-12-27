@@ -10,7 +10,7 @@
  * 45 degrees about the centre, inside the canvas (the tilt frame at 45 degrees), with no other transform anywhere.
  */
 import { basePlan, type PartCtx, type Plan, type SizeClass } from '../types';
-import type { Rect } from '../../geom';
+import { bandIn, lineIn, type Rect } from '../../geom';
 import { photoOf } from '../../photo';
 import { allowedOf } from '../../elements';
 import { choice, layoutPicker, sizeControl, withDrawn, type Control, type Ranged } from '../../controls';
@@ -162,27 +162,6 @@ function formsPlan(c: PartCtx, B: Base): Plan | null {
   p.boxes.title = { x: M, y: y0, w: W - 2 * M, h: Math.max(B.S, rest0.y - (need ? G : 0) - y0) };
   return finish(p, { bars, forms: [], trio: box, rest: t.rest, restFrom: 'bottom', titleAlign: up ? 'bottom' : 'top', turn: t.turn, turnBox: t.turnBox, accent: 'bar' }, B);
 }
-
-/**
- * The x-range of a level line y of a frame turned by `rot` about (cx, cy) that lies inside the rect S (world): the
- * intersection of its four half-planes. Empty: lo > hi.
- */
-function lineIn(y: number, rot: number, cx: number, cy: number, S: { x0: number; x1: number; y0: number; y1: number }): [number, number] {
-  const c = Math.cos(rot), s = Math.sin(rot), bx = cx - y * s, by = cy + y * c;
-  let lo = -Infinity, hi = Infinity;
-  const clamp = (b: number, u: number, a0: number, a1: number) => {
-    if (Math.abs(u) < 1e-9) { if (b < a0 || b > a1) { lo = Infinity; hi = -Infinity; } return; }
-    const t0 = (a0 - b) / u, t1 = (a1 - b) / u;
-    lo = Math.max(lo, Math.min(t0, t1)); hi = Math.min(hi, Math.max(t0, t1));
-  };
-  clamp(bx, c, S.x0, S.x1); clamp(by, s, S.y0, S.y1);
-  return [lo, hi];
-}
-/** The x-range a band from y0 to y1 holds inside S at every y (convex: its two edges). */
-const bandIn = (y0: number, y1: number, rot: number, cx: number, cy: number, S: { x0: number; x1: number; y0: number; y1: number }): [number, number] => {
-  const a = lineIn(y0, rot, cx, cy, S), b = lineIn(y1, rot, cx, cy, S);
-  return [Math.max(a[0], b[0]), Math.min(a[1], b[1])];
-};
 
 function diagonalPlan(c: PartCtx, B: Base): Plan | null {
   const { W, H, G, B2, M } = B;

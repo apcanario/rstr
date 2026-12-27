@@ -196,6 +196,13 @@ export interface Scene {
   tiles?: SceneTile[];
   /** De Stijl (spec 8.14): its fields, the area that its lattice is drawn in, and the room a field keeps inside its edges. */
   fields?: SceneField[];
+  /** Constructivist (spec 8.15): the design's angle, as `layout.angle` counts it, and after which word its title is split. */
+  angle?: number;
+  /** What of that angle the page shows: the angle itself, only its side (`corner`: which corner the rays grow from), or `level` for nothing. */
+  slant?: string;
+  split?: number;
+  /** The rooms that its text was given, whatever the face made of them: the logo keeps off these, so a new face moves no logo (9.3). */
+  rooms?: Quad[];
   lattice?: { r: import('./geom').Rect; pad: number };
   modules?: { text: number; graphic: number; photo: number; colour: number };
   designRoles?: ('ground' | 'ink' | 'accent' | 'accent2' | 'accent3' | 'paper' | 'toner' | 'spot' | 'window' | 'windowInk' | 'chrome')[][];

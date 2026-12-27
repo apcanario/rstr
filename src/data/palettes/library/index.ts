@@ -9,6 +9,7 @@ import { SWISS } from '../swiss';
 import { VAPOR } from '../vapor';
 import { TILES } from '../tiles';
 import { BAUHAUS } from '../bauhaus';
+import { CONSTRUCTIVIST } from '../constructivist';
 import { DESTIJL } from '../destijl';
 import { servesTiles } from '../fields';
 import type { Palette } from '../types';
@@ -34,15 +35,15 @@ const STYLE_NAME: Record<string, string> = { swiss: 'Swiss', pomo: 'Postmodern',
  * The phase 2 styles' own lists (spec 5.1, 8: R33 to R37): each is the style's own and is its set on the Movement shelf,
  * under the palette's own id (`bauhaus-dessau`), so a pick of one is the same pick whichever list it comes from.
  */
-export const MOVEMENT_LISTS: Record<string, Palette[]> = { bauhaus: BAUHAUS, destijl: DESTIJL };
+export const MOVEMENT_LISTS: Record<string, Palette[]> = { bauhaus: BAUHAUS, destijl: DESTIJL, constructivist: CONSTRUCTIVIST };
 /**
  * The edition of the library that a style's set came with. A design under a mood that names no palette draws one from the
  * library by its colour seed: a palette more in the pool would give a design that is kept another colour. So a design says
  * which edition it draws from (`EDITION` in its params, written wherever a colour seed is made), and one from before R34
  * says nothing and draws from the first.
  */
-export const LIBRARY_EDITION = 2;
-const EDITION_OF: Record<string, number> = { destijl: 2 };
+export const LIBRARY_EDITION = 3;
+const EDITION_OF: Record<string, number> = { destijl: 2, constructivist: 3 };
 /** The shelf each style's own list sits on: House for the first five, Movement for the phase 2 styles. */
 export const OWN_SHELF = (style: string): Shelf => (MOVEMENT_LISTS[style] ? 'movement' : 'house');
 /** Every style's own list (the House shelf's, by style; the Movement set of a phase 2 style). */
