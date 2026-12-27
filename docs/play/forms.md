@@ -49,4 +49,4 @@ A tool for posters. The words and the photo are of the person and stay on the ph
 | No request in the pictures | `shots.py` says so when the page asks another host for anything. Eleven designs in six styles: nothing |
 | What is stored | `localStorage` (`rstr.app.v1`), the databases `rstr-photos`, `rstr-fonts` and `rstr-tabs`, `sessionStorage` for the tab, and a cache of the fonts that came |
 
-Look at this again each time a library or a permission is added. It was read from the code and seen in a browser; the Android app was not looked at.
+Look at this again each time a library or a permission is added. It was read from the code and seen in a browser. Of the Android app the APK was read on 27 December 2026 (PL-20): it asks the phone for `INTERNET` and nothing else (a second right in it is the app's own, from androidx, and gives nothing), has `allowBackup="false"`, and holds all fonts of the bundle. It was not seen on a phone.

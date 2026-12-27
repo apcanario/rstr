@@ -126,7 +126,8 @@ for n in ['@fontsource/inter', '@fontsource/nobody']:
     for (const f of walk(join(__dirname, '..', 'src'))) expect(readFileSync(f, 'utf8'), f).not.toMatch(/(from\s*|import\s*\(\s*|require\s*\(\s*|url\(\s*)['"][^'"]*@fontsource/);
     const pk = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
     expect(Object.keys(pk.dependencies)).toEqual(['preact']);
-    expect(Object.keys(pk.devDependencies).sort()).toEqual(['@types/node', 'typescript', 'vite', 'vitest']);
+    // the three of Capacitor only build the Android app (PL-20): nothing of them is in the page
+    expect(Object.keys(pk.devDependencies).sort()).toEqual(['@capacitor/android', '@capacitor/cli', '@capacitor/core', '@types/node', 'typescript', 'vite', 'vitest']);
     expect(readFileSync(join(__dirname, '..', 'package-lock.json'), 'utf8')).not.toContain('@fontsource');
   });
 });

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What another app may read, and only while the share sheet gives it the file: the posters of the last exports (OutPlugin.java). -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="out" path="out/" />
+</paths>
