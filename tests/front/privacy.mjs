@@ -25,7 +25,7 @@ const CASES = {
     const [page] = await Promise.all([c.waitForEvent('page'), p.tap(LINK)]);
     await right(at, page); is(`${at}: the app is where it was`, [p.url(), await design(p)], [s.url, was]); await c.close();
   }])),
-  // an installed app that has one window and no tabs: the page takes the place of the app, and Android's back gesture brings the app again
+  // an installed app that has one window and no tabs: the page takes the place of the app, and the browser's back brings the app again (the Android project needs its own handler for Back: docs/play/README.md, point 1)
   'one window': async at => {
     const [c, p] = await phone('p390', { serviceWorkers: 'block' });
     await p.tap(T('shuffle')); await drawn(p); await p.tap(T('keep')); const was = await design(p);
