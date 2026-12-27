@@ -215,7 +215,7 @@ describe('R35: palettes and pairings (spec 5, 6, 8.15)', () => {
     for (const [i, p] of list.entries()) for (const mode of ['light', 'dark'] as const) { const s = cv(i, { mode }, { palette: p.id }), S = sc(s); expect(S.palette).toBe(p.id); expect(S.layout, `${p.id} ${mode}`).not.toBe('fallback'); }
   });
   test('a design from before draws none of its palettes: they are the third edition of the library', () => {
-    expect(LIBRARY_EDITION).toBe(3); let mine = 0;
+    expect(LIBRARY_EDITION).toBeGreaterThanOrEqual(3); let mine = 0;
     for (let i = 0; i < 1500; i++) { for (const e of [1, 2]) expect(paletteOffers(i, 'bold', 1, 'swiss', e)[0].style).not.toBe('constructivist'); if (paletteOffers(i, 'bold', 1, 'swiss')[0].style === 'constructivist') mine++; }
     expect(mine).toBeGreaterThan(0);
   });

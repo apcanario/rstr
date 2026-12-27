@@ -2,6 +2,7 @@
 import type { Quad, Rect, Xf } from './geom';
 import type { Slot } from './spec';
 import type { Mix } from './colour';
+import type { PanelCut } from './cuts';
 
 /**
  * A face. `jp` (spec 8.11, R32): the Japanese voice paired with it, set only on a design that holds Japanese; the browser
@@ -100,7 +101,9 @@ export interface RectItem {
    * shadow), a window's title bar or one of its squares, a Raw table or frame cell, the title's underline, a full rule;
    * a Bauhaus bar (spec 8.13, R33: the layout's own geometry); a De Stijl bar or field (spec 8.14, R34).
    */
-  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field' | 'bar';
+  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field' | 'bar' | 'frame' | 'gem' | 'gemrow' | 'form';
+  /** What is filled of the rect, in shares of it (Art Deco, spec 8.16): polygons, flat x, y; absent: all of it. */
+  poly?: number[][];
   /** Tiles (spec 8.12): the tile it is the field of, or drawn in. */
   tile?: number;
 }
@@ -119,7 +122,11 @@ export interface GraphicItem {
   /** The composition transform (tilt, quarter turn): box, clip and xf are in its local frame. */
   frame?: Xf;
   /** The clip: the box (default), the disc inscribed in it, for a graphic cut into another (spec 8.0), or a photo's broken edges in the water (`photoswell.ts`, 8.9). */
-  cut?: 'rect' | 'disc' | 'swell';
+  cut?: 'rect' | 'disc' | 'swell' | PanelCut;
+  /** Drawn left of the middle of its box, and the same reflected to the right (the centred family, spec 8.16). */
+  mirror?: true;
+  /** Drawn reflected about the middle of its box: the right one of a mirrored pair (spec 8.16). */
+  flip?: true;
   /** Filled inside the clip before the graphic draws: the plate a cut-in sits on. */
   plate?: string;
   /**
@@ -198,7 +205,9 @@ export interface Scene {
   fields?: SceneField[];
   /** Constructivist (spec 8.15): the design's angle, as `layout.angle` counts it, and after which word its title is split. */
   angle?: number;
-  /** What of that angle the page shows: the angle itself, only its side (`corner`: which corner the rays grow from), or `level` for nothing. */
+  /** Art Deco (spec 8.16): the room on the axis that is kept for the logo. */
+  logoRoom?: import('./geom').Rect;
+  /** What of that angle the page shows: the angle itself, only its side (`corner`: which corner the rays grow from), or `level` for nothing; Art Deco: the frame. */
   slant?: string;
   split?: number;
   /** The rooms that its text was given, whatever the face made of them: the logo keeps off these, so a new face moves no logo (9.3). */

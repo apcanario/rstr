@@ -34,6 +34,8 @@ export function triGeom(R: Rect, p: Record<string, number>, r: () => number) {
       prims.push({ t: 'poly', pts: [R.x, y, R.x + R.w / 2, y + drop, R.x + R.w, y, R.x + R.w, y + d, R.x + R.w / 2, y + drop + d, R.x, y + d], c: col(i) });
       sizes.push(d); y += 2 * d;
     });
+    // `full` (the placing part's own, not a parameter; Art Deco, spec 8.16): the last two go on to the foot of the box at its sides too
+    for (let i = n; p.full && y < R.y + R.h && i < 200; i++) { const d = ds[n - 1 - (i % 2)] ?? ds[0]; prims.push({ t: 'poly', pts: [R.x, y, R.x + R.w / 2, y + drop, R.x + R.w, y, R.x + R.w, y + d, R.x + R.w / 2, y + drop + d, R.x, y + d], c: col(i) }); y += 2 * d; }
   } else {
     // a tessellation of about `count` triangles across the box, each a, ink or empty by the seed
     const cols = Math.max(1, Math.round(Math.sqrt(n))), w = R.w / cols, h = w * 0.866, rows = Math.ceil(R.h / h) + 1;

@@ -13,6 +13,7 @@
  */
 import { contrast, luminance, needRatio, toHex } from './colour';
 import { apply, bounds, contains, overlaps, pad, rectQuad, unapply, xfQuad, type Quad, type Rect, type Xf } from './geom';
+import { inPanel, isPanelCut, panelPts, type PanelCut } from './cuts';
 import { haloOf, inkOf, lowContrast } from './invariants';
 import { swellAt, swellBand, swellOf } from './photoswell';
 import { mix, rng, type Rng } from './rng';
@@ -192,6 +193,9 @@ export function measureUnder(p: PhotoData, g: GraphicItem, q: Quad): { lo: strin
     // only where no stroke lies in it
     const [y0, y1] = swellOf(g).calm;
     if (!local.every(([x, y]) => x >= b.x && x <= b.x + b.w && y >= y0 && y <= y1)) return null;
+  } else if (isPanelCut(g.cut)) {
+    const pts = panelPts(g.cut, b);
+    if (!local.every(([x, y]) => inPanel(pts, x, y))) return null;
   } else if (!contains(rectQuad(b), local)) return null;
   const d = { x: Number(g.params.x), y: Number(g.params.y), w: Number(g.params.w), h: Number(g.params.h) };
   const B = bounds(local), G = p.grid;
@@ -223,7 +227,7 @@ function cutBox(role: 'disc' | 'column' | 'band', H: Rect, r: Rng): Rect {
 }
 
 /** Where the photo goes in one candidate: the box (local to `frame`), its clip, its layer and where it sits in the items. */
-export interface PhotoSpot { role: PhotoRole; box: Rect; frame?: Xf; cut?: 'rect' | 'disc'; layer: 'ground' | 'back' | 'front'; at: number;
+export interface PhotoSpot { role: PhotoRole; box: Rect; frame?: Xf; cut?: 'rect' | 'disc' | PanelCut; layer: 'ground' | 'back' | 'front'; at: number;
   /** The field that it lies in, where its strokes break the band's two edges (RS-18). */
   swell?: GraphicItem; }
 
@@ -339,12 +343,13 @@ function shareOf(items: Item[], at: number, W: number, H: number, hides?: Record
     })
     // what lies more than a pixel off the photo covers no point of it
     .filter((o) => o.b.x < on.x + on.w + 1 && o.b.x + o.b.w > on.x - 1 && o.b.y < on.y + on.h + 1 && o.b.y + o.b.h > on.y - 1);
-  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rad = Math.min(b.w, b.h) / 2, swell = g.cut === 'swell' ? swellOf(g) : undefined;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rad = Math.min(b.w, b.h) / 2, swell = g.cut === 'swell' ? swellOf(g) : undefined, panel = isPanelCut(g.cut) ? panelPts(g.cut, b) : undefined;
   let n = 0, shown = 0;
   for (let i = 0; i < SHARE_N; i++) for (let j = 0; j < SHARE_N; j++) {
     const lx = b.x + ((i + 0.5) / SHARE_N) * b.w, ly = b.y + ((j + 0.5) / SHARE_N) * b.h;
     if (g.cut === 'disc' && Math.hypot(lx - cx, ly - cy) > rad) continue;
     if (swell && !swellAt(swell, lx, ly)) continue;
+    if (panel && !inPanel(panel, lx, ly)) continue;
     n++;
     const [x, y] = g.frame ? apply(g.frame, [lx, ly]) : [lx, ly];
     if (x < 0 || y < 0 || x > W || y > H) continue;

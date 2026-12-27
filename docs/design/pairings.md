@@ -223,6 +223,26 @@ Spec 8.15: a heavy condensed display face in capitals and a grotesque for the re
 | cv-archivo-xc | Archivo ExtraCondensed 900 | Archivo 400 | Archivo 700 | 8.15 |
 | cv-passion | Passion One 900 | Work Sans 400 | Work Sans 700 | 8.15 |
 
+## Art Deco (row R36)
+
+Spec 8.16: a display face of the period, a classical one or tall capitals, with a light text face set wide. Default Anton with Instrument Serif, both core, so the default draws offline. Of the fourteen candidates of 8.16 eleven are kept; Limelight, Federo, Cinzel, Marcellus, Forum, Italiana, Bodoni Moda, Six Caps, Tenor Sans and Raleway are new here, `type: google` and OFL-1.1 on npm (27 Dec 2026). Each passes 9.2 with its real files in every format, light and dark (the smoke part `artdeco`).
+
+Dropped, the three hairline faces that `artdeco.md` 4 doubted: the upright of the capital I, measured on the real files, is 0.033 em in Poiret One (`ad-poiret`), 0.041 em in Gruppo (`ad-gruppo`) and 0.048 em in Julius Sans One (`ad-julius`). The thinnest that is kept, Six Caps, has 0.063 em in a face that comes out twice as tall.
+
+| Id | Display | Text | Bold | From |
+|---|---|---|---|---|
+| ad-anton | Anton 400 | Instrument Serif 400 | Instrument Serif 400 | Spec 8.16 default |
+| ad-limelight | Limelight 400 | Josefin Sans 400 | Josefin Sans 700 | 8.16 |
+| ad-federo | Federo 400 | Tenor Sans 400 | Tenor Sans 400 | 8.16 |
+| ad-cinzel | Cinzel 700 | Raleway 400 | Raleway 700 | 8.16 |
+| ad-marcellus | Marcellus 400 | Jost 400 | Jost 700 | 8.16 |
+| ad-forum | Forum 400 | Tenor Sans 400 | Tenor Sans 400 | 8.16 |
+| ad-italiana | Italiana 400 | Raleway 400 | Raleway 700 | 8.16 |
+| ad-bodoni | Bodoni Moda 800 | Josefin Sans 400 | Josefin Sans 700 | 8.16 |
+| ad-abril | Abril Fatface 400 | Raleway 400 | Raleway 700 | 8.16 |
+| ad-monoton | Monoton 400 | Josefin Sans 400 | Josefin Sans 700 | 8.16 |
+| ad-sixcaps | Six Caps 400 | Josefin Sans 400 | Josefin Sans 700 | 8.16 |
+
 ## Japanese voices (R32, spec 8.11)
 
 Each pairing names one of four voices in `pairings.json` (`jp`); a design with Japanese sets its Japanese characters in it.
@@ -231,5 +251,5 @@ Each pairing names one of four voices in `pairings.json` (`jp`); a design with J
 |---|---|---|---|
 | gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; every Bauhaus pairing; every De Stijl pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
 | heavy | Dela Gothic One | 400 | every Brutalist pairing; every Constructivist pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
-| mincho | Shippori Mincho | 400, 800 | pm-eczar-gentium; vp-playfair, vp-cormorant-proza; ti-league, ti-fjalla |
+| mincho | Shippori Mincho | 400, 800 | pm-eczar-gentium; vp-playfair, vp-cormorant-proza; ti-league, ti-fjalla; every Art Deco pairing |
 | rounded | M PLUS Rounded 1c | 400, 800 | pm-bricolage, pm-rubik-trirong, pm-unbounded-young; vp-audiowide, vp-monoton |

@@ -117,6 +117,20 @@ DESTIJL_FLAGGED = 0.01
 # measured with the real fonts over 150 designs a format 23.1% at 1:1 and 6 to 8% in the others (27 Dec 2026); the 18 designs of the small run vary more
 CONSTRUCTIVIST_TYPE_MOVES = {'photo': 0, 'logo': 0}
 CONSTRUCTIVIST_FLAGGED = 0.3
+# R36, the same for Art Deco
+ARTDECO_TYPE_MOVES = {'photo': 0, 'logo': 0}
+ARTDECO_FLAGGED = 0.3
+# R36 (spec 8.16): the share of pixels of a design's left half that are its right half reflected, the least over n designs; and
+# over the first few that have a graphic on the axis, the share with the mirror taken out of the Scene (what a broken mirror gives)
+MIRROR_JS = """([format, n]) => { let least = 1, plain = 1, spec = null;
+  const alike = (sc) => { const c = document.createElement('canvas'); c.width = sc.w; c.height = sc.h; const x = c.getContext('2d', { willReadFrequently: true }); window.__rstr.paintScene(x, sc);
+    const d = x.getImageData(0, 0, sc.w, sc.h).data, W = sc.w; let ok = 0, all = 0;
+    for (let y = 0; y < sc.h; y += 2) for (let q = 0; q < W / 2; q++) { const a = (y * W + q) * 4, b = (y * W + W - 1 - q) * 4; all++; if (Math.abs(d[a] - d[b]) <= 8 && Math.abs(d[a + 1] - d[b + 1]) <= 8 && Math.abs(d[a + 2] - d[b + 2]) <= 8) ok++; } return ok / all; };
+  for (let i = 0; i < n; i++) { const s = window.__rstr.spec(); s.style = 'artdeco'; s.format = format; s.mode = i % 2 ? 'dark' : 'light'; s.finish = 'clean'; s.marks = 'off'; s.photo = null; s.logo = undefined; s.pick = { ...s.pick, mood: null, palette: null, layout: null, motif: null, elements: null, pairing: null, dialect: null }; s.params = { 'draw.layout': 2, 'draw.paper': 2 };
+    s.seeds = { layout: 900 + i * 7919, colour: 5 + i * 104729, graphic: 7 + i * 1299709, type: 9 + i }; s.text = s.text.map((l) => ({ ...l, on: false }));
+    const sc = window.__rstr.scene(s), v = alike(sc); if (v < least) { least = v; spec = s; }
+    if (i < 12) plain = Math.min(plain, alike({ ...sc, items: sc.items.map((g) => (g.kind === 'graphic' ? { ...g, mirror: undefined, flip: undefined } : g)) })); }
+  return { n, least, plain, spec }; }"""
 # The treatments a photo can be given by hand (spec 8.9, 8.12): the smoke run draws Tiles in each (review R38 S5)
 TREATMENTS = ['colour', 'mono', 'duotone', 'halftone', 'threshold', 'posterise', 'dither', 'tile']
 
@@ -1541,6 +1555,85 @@ with served() as url, browser() as b:
         print(f'constructivist mood share: Geometric {share:.1f} in 100 (10); {shown[0]} of {shown[1]} layers flagged over the part; {time.time() - tc:.0f} s')
         if abs(share - 10) > 6:
             fail(f'constructivist mood Geometric: {share:.1f} in 100, want 10 within 6')
+
+    if part_on('artdeco'):
+        # row R36 (spec 8.16, 9.2 to 9.4): Art Deco with the real fonts; proof.axis reads 9.2 and the style's own rules
+        tc = time.time()
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        for kind in ['svg', 'png']:
+            pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [kind, 'test-logo-' + kind])
+        shown = [0, 0]
+
+        def ad_run(label, o):
+            r = pg.evaluate('(o) => window.__rstr.proof.axis(o)', o)
+            shown[0] += r['flagged']
+            shown[1] += r['layers']
+            print(f'artdeco {label}: {r["count"]} designs, {r["fallbacks"]} fallbacks, {r["flagged"]} of {r["layers"]} layers flagged, {len(r["failures"])} failing')
+            if r['fallbacks']:
+                fail(f'artdeco {label}: {r["fallbacks"]} fallbacks')
+            for f in r['failures'][:5]:
+                fail(f'artdeco {label}: ' + '; '.join(f['failures'][:4]), f['spec'])
+            return r
+        ph = lambda tr: {'photo': {'id': 'test-portrait', 'treatment': tr, 'place': None}}
+        for fi, fmt in enumerate(FORMATS):
+            one = {'formats': [fmt], 'variants': 'cycle'}
+            ad_run(fmt, {'formats': [fmt], 'n': N})
+            for tr in ['duotone', 'mono', 'posterise', 'colour', None]:
+                ad_run(f'{fmt} photo {tr or "as drawn"}', {**one, 'n': few(max(10, N // 10), 2), **ph(tr)})
+            # each frame, tracking and shape: the frame asked for is the one drawn
+            for f in ['none', 'line', 'double', 'stepped']:
+                r = ad_run(f'{fmt} frame {f}', {**one, 'n': few(max(10, N // 10), 7), 'params': {'draw.layout': 2, 'draw.paper': 2, 'layout.frame': f}})
+                if list(r['frames']) != [f]:
+                    fail(f'artdeco {fmt}: asked for the frame {f}, drew {r["frames"]}')
+            for t in few_of([0.06, 0.1, 0.15, 0.2, 0.3], fi):
+                ad_run(f'{fmt} tracking {t}', {**one, 'n': few(max(10, N // 10), 7), 'params': {'draw.layout': 2, 'draw.paper': 2, 'type.track': t}})
+            ad_run(f'{fmt} lines of one width', {**one, 'n': few(max(10, N // 10), 7), 'params': {'draw.layout': 2, 'draw.paper': 2, 'type.shape': 'measure'}})
+            # the centred family on pixels: text off, marks off, no photo and no logo, the left half is the right one reflected
+            r = pg.evaluate(MIRROR_JS, [fmt, few(100, 12)])
+            print(f'artdeco {fmt} mirror: {r["n"]} designs, the least {100 * r["least"]:.2f}% of pixels alike within 8 levels (99.5); without the mirror {100 * r["plain"]:.1f}%')
+            if r['least'] < 0.995:
+                fail(f'artdeco {fmt}: only {100 * r["least"]:.2f}% of pixels are mirrored', r['spec'])
+            if r['plain'] > 0.99:
+                fail(f'artdeco {fmt}: the mirror test sees nothing: {100 * r["plain"]:.1f}% without the mirror')
+            ad_run(f'{fmt} picked', {**one, 'n': few(max(10, N // 10), 2), 'picks': 'each'})
+            ad_run(f'{fmt} each palette', {**one, 'n': few(max(10, N // 10), 1), 'palettes': True})
+            r = ad_run(f'{fmt} each pairing, real fonts', {'formats': [fmt], 'n': few(max(4, N // 10), 1), 'pairings': True})
+            if len(r['pairings']) != len(pg.evaluate('() => window.__rstr.fonts.pairings("artdeco")')):
+                fail(f'artdeco {fmt}: not every pairing drew with its own fonts: {r["pairings"]}')
+            for level in ['light', 'full']:
+                ad_run(f'{fmt} marks {level}', {**one, 'n': few(max(20, N // 4), 7), 'marks': level})
+            for kind in ['svg', 'png']:
+                ad_run(f'{fmt} logo {kind}', {**one, 'n': few(max(20, N // 4), 7), 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'm'}})
+            r = ad_run(f'{fmt} layers of every level', {**one, 'n': few(48, 12), 'layers': True})
+            # eight layers of each level (spec 8.6): each drawn or flagged, the share under the ceiling measured with the real fonts
+            e = pg.evaluate('(o) => window.__rstr.proof.eightLayers(o)', {'format': fmt, 'n': few(25, 3), 'style': 'artdeco'})
+            share = e['flagged'] / e['layers']
+            print(f'artdeco {fmt} eight layers of a level: {e["designs"]} designs, {e["flagged"]} of {e["layers"]} layers flagged ({100 * share:.1f}%, ceiling {100 * ARTDECO_FLAGGED:.0f}%), least text {e["minPx"]:.1f} px')
+            if e['neither'] or e['minPx'] < 22 - 1e-6 or share > ARTDECO_FLAGGED:
+                fail(f'artdeco {fmt} eight layers: {e["neither"]} neither drawn nor flagged, least {e["minPx"]:.1f} px, {100 * share:.1f}% flagged')
+            for f in e['failures'][:3]:
+                fail(f'artdeco {fmt} eight layers: ' + '; '.join(f['failures'][:4]), f['spec'])
+            v = pg.evaluate('([f, n]) => window.__rstr.proof.variety("artdeco", f, n)', [fmt, few(300, 60)])
+            print(f'artdeco {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
+            if not variety_ok(v):
+                fail(f'artdeco {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
+        # 9.3, light and dark: plain, with the photo and with the logo
+        for what, o in [('', {}), ('photo', ph(None)), ('logo', {'logo': {'id': 'test-logo-svg', 'colour': None, 'place': None, 'size': 'm'}})]:
+            r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['artdeco'], 'n': few(max(20, N // 4), 7), 'variants': 'cycle', **o})
+            moves = {k: [f for f in r['failures'] if f['facet'] == f'type moved the {k}'] for k in ARTDECO_TYPE_MOVES}
+            other = [f for f in r['failures'] if f['facet'] not in [f'type moved the {k}' for k in moves]]
+            print(f'9.3 artdeco {what + " " if what else ""}streams, light and dark: {r["count"]} designs, {len(other)} failing; the type seed moved the photo in {len(moves["photo"])}, the logo in {len(moves["logo"])}, text in {r["typeMoved"]}')
+            for f in other[:5]:
+                fail(f'9.3 artdeco {what}: {f["facet"]}', f['spec'])
+            for k, fs in moves.items():
+                if len(fs) > ARTDECO_TYPE_MOVES[k]:
+                    fail(f'9.3 artdeco {what}: the type seed moved the {k} in {len(fs)} of {r["count"]}, over the bound of {ARTDECO_TYPE_MOVES[k]}', fs[0]['spec'])
+        # the mood's share (spec 10.4) over 600 shuffles
+        share = pg.evaluate("""() => { let t = 0; for (let i = 0; i < 600; i++) { const x = window.__rstr.spec(); x.style = 'swiss'; x.seeds = { layout: 77000 + i * 7919, colour: 1, graphic: 2, type: 3 }; x.pick = { ...x.pick, mood: 'geometric', energy: 'bold', dialect: null, layout: null, elements: null };
+              if (window.__rstr.moods.layout(x).style === 'artdeco') t++; } return t / 6; }""")
+        print(f'artdeco mood share: Geometric {share:.1f} in 100 (10); {shown[0]} of {shown[1]} layers flagged over the part; {time.time() - tc:.0f} s')
+        if abs(share - 10) > 6:
+            fail(f'artdeco mood Geometric: {share:.1f} in 100, want 10 within 6')
     if part_on('export'):
         exportcheck.run(pg, fail)
     if part_on('strips'):
@@ -1570,7 +1663,7 @@ with served() as url, browser() as b:
         appcheck.run_preview(b, url, fail)
         # the parts of `run` that need nothing of the rest: each on a page of its own
         appcheck.run_apart(b, url, fail)
-        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_destijl, appcheck.run_constructivist, appcheck.run_limits):
+        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_destijl, appcheck.run_constructivist, appcheck.run_artdeco, appcheck.run_limits):
             if mine(f.__name__):
                 f(b, url, fail)
         # bundle 11 E1: widths measured before a face loaded are not kept
@@ -1593,6 +1686,9 @@ with served() as url, browser() as b:
     # row R35: the Constructivist tile and its three controls; no name of it in Simple
     if part_on('constructivist') and mine('constructivist in the app') and not part_on('app'):
         appcheck.run_constructivist(b, url, fail)
+    # row R36: the Art Deco tile and its four controls; no name of it in Simple
+    if part_on('artdeco') and mine('artdeco in the app') and not part_on('app'):
+        appcheck.run_artdeco(b, url, fail)
 
 done()
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)
