@@ -15,6 +15,12 @@ const phone = async (screen, more = {}) => { const c = await b.newContext({ ...S
 const right = async (what, p) => { await p.waitForLoadState(); is(`${what}: the address`, p.url(), `${s.url}privacy.html`); is(`${what}: the page`, await p.evaluate(() => fetch(location.href).then(r => r.text())), TEXT); is(`${what}: its heading`, await p.textContent('h1'), 'rstr: privacy policy'); };
 
 const CASES = {
+  // the reservation of rights (Article 4(3) of Directive (EU) 2019/790) in the head of both pages, as they are built (PV-1)
+  'the reservation': async at => {
+    const c = await b.newContext({ serviceWorkers: 'block' }), p = await c.newPage();
+    for (const page of ['', 'privacy.html']) { await p.goto(s.url + page); is(`${at}: /${page}`, await p.evaluate(() => [...document.head.querySelectorAll('meta[name="tdm-reservation"]')].map(m => m.content)), ['1']); }
+    await c.close();
+  },
   // a finger finds one link with the word Privacy, and the app stays open behind the page
   ...Object.fromEntries(['p390', 'low'].map(screen => [`web page, ${screen}`, async at => {
     const [c, p] = await phone(screen, { serviceWorkers: 'block' }), was = await design(p);
