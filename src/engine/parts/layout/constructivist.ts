@@ -175,10 +175,10 @@ function fanPlan(x: Ctx): Built {
       if (!ok) continue;
       if (q) { sizes.false = Math.min(sizes.false, sizes.true / 1.6); sizes.true = Math.min(sizes.true, sizes.false * 2.4); }
       for (const r of out) { const px = sizes[String(r.big)]; cover += px * px * estW(r.s); least = Math.min(least, px); }
-      if (least >= PLAN_MIN && cover > most) { most = cover; rows = out; low = least; }
+      if (least >= PLAN_MIN / x.ease && cover > most) { most = cover; rows = out; low = least; }
     }
     if (!rows.length) return null;
-    if (low < LARGE) on = 'ink';
+    if (low < LARGE / x.ease) on = 'ink';
     cv.title = { xf: F, rows: rows.map((r) => ({ ...r, on })), on, centre: true };
   }
   const params = { tip: 2 * half, depth: 0.5, length: 1, long: LONG / 2 / D, lean: 0, only: 1, ring: 0, dir: 6 }, B = wedgeBounds(params);
@@ -298,10 +298,10 @@ function towerPlan(x: Ctx): Built {
     for (const r of rows) { const [u0, u1] = textW(boxOf(r.part)); size[String(r.big)] = Math.min(size[String(r.big)], (u1 - u0) / estW(r.s), (r.h * 0.74) / 0.74); }
     if (q) { size.false = Math.min(size.false, size.true / 1.6); size.true = Math.min(size.true, size.false * 2.4); }
     const cover = rows.reduce((n, r) => n + estW(r.s) * size[String(r.big)] ** 2, 0);
-    if (Math.min(size.true, q ? size.false : Infinity) >= PLAN_MIN && cover > most) { most = cover; best = { rows, size }; }
+    if (Math.min(size.true, q ? size.false : Infinity) >= PLAN_MIN / x.ease && cover > most) { most = cover; best = { rows, size }; }
   }
   if (p && !best) return null;
-  const rows = best?.rows ?? [], used = rows.reduce((n, r) => n + r.h, 0), small = (big: boolean) => !!best && best.size[String(big)] < LARGE;
+  const rows = best?.rows ?? [], used = rows.reduce((n, r) => n + r.h, 0), small = (big: boolean) => !!best && best.size[String(big)] < LARGE / x.ease;
   // what the words leave goes to the disc, then to the girder
   const D2 = r2(Math.min(W * 0.52, D + (room - used) * 0.6)), th = r2(Math.min(W * 0.34, truss + room - used - (D2 - D)));
   let y = r2(x.y1 - used - th - D2);
@@ -343,7 +343,7 @@ function posterPlan(x: Ctx): Built {
   const box: Rect = { x: side ? W - M - D : M, y: dy, w: D, h: D }, aw = W - 2 * M - D - G;
   if (aw > W * 0.18 && allowedOf(c.spec.pick.elements, CV_GRAPHICS).includes('arrow')) {
     const ah = r2(Math.min(aw * 0.62, D * 0.62));
-    cv.forms.push({ name: 'arrow', r: { x: side ? -4 : W - M - aw, y: dy + (D - ah) / 2, w: aw + M + 4, h: ah }, params: { dir: side ? 0 : 1, count: 1, weight: 0.46, head: 0.42 }, a: role === 'ink' ? 'accent' : 'ink', ink: role === 'ink' ? 'accent' : 'ink' });
+    cv.forms.push({ name: 'arrow', r: { x: side ? -4 : W - M - aw, y: dy + (D - ah) / 2, w: aw + M + 4, h: ah }, params: { own: 1, dir: side ? 0 : 1, count: 1, weight: 0.46, head: 0.42 }, a: role === 'ink' ? 'accent' : 'ink', ink: role === 'ink' ? 'accent' : 'ink' });
   }
   cv.disc = { role, ring };
   cv.share = 0.6;

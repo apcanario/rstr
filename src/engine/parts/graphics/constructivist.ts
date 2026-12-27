@@ -59,6 +59,8 @@ const barItem = (P: Form, b: CvBar, part: 'field' | undefined) => mkRect(b.r, he
 
 export const constructivistGraphics: GraphicsPart = {
   id: 'constructivist', uses: CV_GRAPHICS, vocab: CV_GRAPHICS, motifs: CV_GRAPHICS,
+  // the disc and the arrow that a layout sets are its own: the library's are drawn where the graphic has a page of its own
+  pickFor: (name) => (name === 'disc' || name === 'arrow' ? { layout: 'corner' } : {}),
   // spec 8.15: duotone in ink and accent (the favourite), mono, halftone, threshold
   treatments: { allow: ['duotone', 'mono', 'halftone', 'threshold'], favourite: 'duotone' },
   // a box, a disc or a band on the angle; where the layout has a disc the photo fills it

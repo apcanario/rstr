@@ -52,7 +52,9 @@ function titleItems(c: PartCtx, plan: Plan, cv: CvPlan): Item[] | null {
   const at = (r: Rect, w: number) => (t.centre ? r.x + (r.w - w) / 2 : t.right ? r.x + r.w - w : r.x);
   if (t.rows) {
     const size = (big: boolean) => Math.min(cap, ...t.rows!.filter((r) => r.big === big).map((r) => { const k = ink(r.s); return Math.min(r.r.w / Math.max(1e-6, k.w), r.r.h / Math.max(1e-6, k.up + k.down)); }));
-    let B = size(true), S = size(false);
+    // in `bars` the size class sets the bars themselves
+    const ease = plan.frame === 'bars' ? 1 : easeOf(plan.size);
+    let B = size(true) * ease, S = size(false) * ease;
     if (t.rows.some((r) => !r.big)) { S = Math.min(S, B / CLASH.min); B = Math.min(B, S * CLASH.max); }
     B = Math.floor(B * 10) / 10; S = Math.min(Math.floor(S * 10) / 10, Math.floor((B / CLASH.min) * 10) / 10);
     for (const r of t.rows as CvRow[]) {

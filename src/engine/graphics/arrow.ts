@@ -6,6 +6,8 @@ export const arrow: Graphic = {
   name: 'arrow',
   // what a Programme series may step (spec 8.1: a turn, a size, a weight, a count or a cut; review R25 S1)
   series: ['count', 'weight'],
+  // an arrow that the layout sets (Constructivist `poster`, spec 8.15): no parameter of it changes it
+  inert: (p) => (p.own ? ['dir', 'count', 'weight', 'head'] : []),
   params: {
     dir: { min: 0, max: 3, def: 0, int: true },        // right, left, up, down
     count: { min: 1, max: 5, def: 1, int: true },       // arrows in a row
