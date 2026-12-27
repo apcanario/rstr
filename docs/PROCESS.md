@@ -808,3 +808,8 @@ Pedro's words, as the conductor gives them, 21:39 UTC: "To be honest looks shitt
 - After the review the style was run at the full counts of the nightly, here, for this style only: four rare faults of the style and two wrong lists in tests of this row (`docs/reviews/R35.md`, last part but one). Repaired by the builder, not read again. The small counts of the gate had been green with all six in place.
 - The conductor saw a seventh on the sheet, which no check, reader or look of the builder had named: in 9:16 a shape came back under the text at the foot. Its message had waited 42 minutes unread while the session worked, so the pull request said "DONE" once too early, and the gate ran a third time.
 
+### 27 Dec 2026 · RS-7, R36 Art Deco (bundle 17)
+
+- One worker session, one fresh agent as reader. Its verdict and what was done: `docs/reviews/R36.md`.
+- The row asked to look at real posters first. The hosts of pictures (Wikimedia, the V&A, MoMA, the Metropolitan Museum, Dezeen) are closed to this container, so none was seen; what was read are the search results that describe them, and `docs/design/artdeco.md`.
+- Failures on the way: `fan` at 1:1 and three photo layouts at 1:1 had no room and fell back, found by the style's own tests; the sheets of the first look showed eleven pairings as one, for the tools did not know the style's fonts; on the sheets the builder found shapes in discs that looked like a skull or a football, chevrons that left the foot of the page empty, a ray lying on the horizon and square corner fans; the full run of every unit test (565 s) found four lists and tests that did not know the style, and the page proof; a script that wrote rules for that proof ran in a loop for nine minutes and was stopped.

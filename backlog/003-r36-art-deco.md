@@ -2,7 +2,7 @@
 id: 003-r36-art-deco
 type: code
 size: M
-state: ready
+state: done
 blocked_by: [002-r35-constructivist]
 touches: src/engine/, src/data/, tests/, tools/
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: each "Done when" line of this row is true, npm run gate passes, docs/reviews/R36.md is written and its findings are applied
 claim:
+closed: 2026-12-27
 ---
 
 # R36. Art Deco
@@ -57,3 +58,5 @@ Notes:
 ```
 
 Section: Bundle 17: Constructivist, Art Deco. What to read first: `backlog/README.md`, the same heading.
+
+Closed on 27 Dec 2026 (row RS-7), one session, with one fresh reviewer (`docs/reviews/R36.md`). Each "Done when" line is true by its test or its smoke part; Pedro's call on the look is item 173.
