@@ -9,6 +9,8 @@ export const KEPT = n => Array.from({ length: n }, (_, i) => design(i + 1, { sty
 export const tab = t => a => a.tap(D('tab', t)), on = (...steps) => async a => { for (const s of steps) await (typeof s === 'function' ? s(a) : a.tap(s)); await a.run(1000); };
 export const advanced = t => on(T('advanced'), tab(t));
 export const page = n => async a => { for (let i = 0; i < n; i++) await a.tap('.chips .step, .chips [aria-pressed=false]'); };
+/** The last page of a tab, however many there are: a new style begins one more on the Style tab. */
+export const lastPage = async a => { for (let i = 0; i < 9 && await a.page.evaluate(() => { const [n, all] = (document.querySelector('.chips .step')?.textContent ?? '1/1').split('/'); return n !== all; }); i++) await a.tap('.chips .step'); };
 export const photo = (f = 'photo') => async a => { await a.file('photo-input', f); await a.run(1000); }, logo = (f = 'svg') => async a => { await a.file('logo-input', f); await a.run(1000); };
 const keptSheet = { saved: { spec: design(5), kept: KEPT(8) } }, adv = (spec = design(5)) => ({ saved: { spec, advanced: true } });
 export const pinch = async a => { await a.fingers([[[-40, 0], [40, 0]], [[-60, 0], [60, 0]], [[-100, 0], [100, 0]]]); await a.run(1000); };
@@ -23,7 +25,7 @@ export const STATES = {
     'preview-zoom': on(T('expand'), pinch), 'locks-on': on(D('lock', 'layout'), D('lock', 'type')), shuffled: on(T('shuffle'), T('shuffle')), kept1: on(T('keep'), a => a.run(1300)), 'kept-flash': async a => { await a.tap(T('keep')); await a.run(100); }, copied: async a => { await a.tap(T('seed')); await a.run(100); },
     ...Object.fromEntries(STYLES.map((s, i) => [`style-${s}`, { saved: { spec: design(7, { style: s, format: FORMATS[i % 4], mode: i % 2 ? 'dark' : 'light' }) }, go: a => a.run(1000) }])),
     ...Object.fromEntries(['grain', 'grunge', 'vhs', 'glitch'].map(f => [`finish-${f}`, { saved: { spec: design(9, { finish: f, marks: 'full' }) }, go: on(tab('look')) }])),
-    'adv-style-2': { ...adv(), go: on(page(1)) }, 'adv-style-3': { ...adv(), go: on(page(2)) }, 'adv-graphic-3': { ...adv(), go: on(tab('graphic'), page(2)) }, 'adv-colour-2': { ...adv(), go: on(tab('colour'), page(1)) }, 'adv-text-edit': { ...adv(), go: on(tab('text'), '[data-more]') },
+    'adv-style-2': { ...adv(), go: on(page(1)) }, 'adv-style-3': { ...adv(), go: on(lastPage) }, 'adv-graphic-3': { ...adv(), go: on(tab('graphic'), page(2)) }, 'adv-colour-2': { ...adv(), go: on(tab('colour'), page(1)) }, 'adv-text-edit': { ...adv(), go: on(tab('text'), '[data-more]') },
     'adv-photo-in': { ...adv(), go: on(tab('photo'), photo()) }, 'adv-logo': { ...adv(), go: on(tab('photo'), T('to-logo')) }, 'adv-logo-in': { ...adv(), go: on(tab('photo'), T('to-logo'), logo(), D('logo-colour', 'map')) },
     'tiles-photo': { ...adv(design(5, { style: 'tiles' })), go: on(tab('photo'), photo()) }, 'tiles-layout': { ...adv(design(5, { style: 'tiles' })), go: on(tab('layout')) },
     'storage-full': { broken: 'full', go: a => a.run(1000) }, 'steps-full': { broken: 'full of steps', go: on(T('shuffle')) }, 'font-offline': { offline: true, saved: { spec: design(5, { pick: { pairing: null }, style: 'vapor' }) }, go: a => a.run(5000) },
