@@ -1005,7 +1005,7 @@ Pedro, 27 Dec 2026: "add desktop layouts for each app to the plan"; "The ux is t
 - The panel holds 4, 6, 8 or 10 rows on a page, by the height of the window; a row is 64 px at the most and the rest is free at the foot. All eight styles stand on one page.
 - No text under 14 px, also where a label shrinks to fit: at 14 px it is shortened, and an option of two words takes two lines.
 - Export and Kept open over the column, so the poster stays in sight and is not dimmed. Kept has two pictures to a row, three rows.
-- What two fingers do in the preview, a mouse and the keys do too: the wheel zooms at the pointer (a trackpad's pinch too), a drag moves the picture, a drag sideways at 1x is Shuffle or Back; `+`, `-` and `0` zoom, the arrows move the picture, and at 1x the right one is Shuffle and the left one Back. Only the hint of the preview has other words there, as nobody can pinch with a mouse.
+- What two fingers do in the preview, a mouse and the keys do too: the wheel zooms at the pointer (a trackpad's pinch too), a drag moves the picture, a drag sideways at 1x is Shuffle or Back; `+`, `-` and `0` zoom, the arrows move the picture, and at 1x the right one is Shuffle and the left one Back. Only the hint of the preview has other words there, as nobody can pinch with a mouse; a tablet has the phone's.
 - No hover states here either. Proof: `node tests/front/desk.mjs`, run by `tests/desk.test.ts`; `plant` puts faults in it.
 
 **Full-size preview (row R28)**

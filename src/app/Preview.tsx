@@ -37,12 +37,12 @@ interface Props {
   onShuffle: () => void;
   onBack: () => void;
   onClose: () => void;
-  /** The desktop layout: the hint names what a mouse and the keys do. */
-  desk: boolean;
+  /** The desktop layout with a mouse, and no tablet: the hint names what the mouse and the keys do. */
+  mouse: boolean;
   hooks: { current: PreviewHooks | null };
 }
 
-export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onClose, desk, hooks }: Props) {
+export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onClose, mouse, hooks }: Props) {
   const boxEl = useRef<HTMLDivElement>(null);
   const closeEl = useRef<HTMLButtonElement>(null);
   const hintEl = useRef<HTMLDivElement>(null);
@@ -121,6 +121,7 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
   const at = (e: MouseEvent): [number, number] => { const r = boxEl.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   // every pointer event goes through the pure gesture reducer (./gesture, unit-tested)
   const on = (type: PointerIn['type']) => (e: PointerEvent) => {
+    if (type === 'down' && e.button) return; // the right button of a mouse is no finger
     if (type === 'down') (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     const o = gesture(g.current, pzRef.current, { type, id: e.pointerId, p: at(e) }, boxRef.current, fitRef.current);
     g.current = o.g;
@@ -165,7 +166,7 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
       </div>
       <div class="pvzoom" data-testid="preview-zoom" aria-live="polite">{zoomLabel(pz.z)}</div>
       <button ref={closeEl} class="pvclose" data-testid="preview-close" aria-label="Close preview" onClick={onClose}><Icon n="close" /></button>
-      {pz.z <= 1 && <div ref={hintEl} class="pvhint" data-testid="preview-hint">{desk ? 'Drag or arrow keys to shuffle · wheel or + to zoom' : 'Swipe to shuffle · pinch to zoom'}</div>}
+      {pz.z <= 1 && <div ref={hintEl} class="pvhint" data-testid="preview-hint">{mouse ? 'Drag or arrow keys to shuffle · wheel or + to zoom' : 'Swipe to shuffle · pinch to zoom'}</div>}
     </Sheet>
   );
 }

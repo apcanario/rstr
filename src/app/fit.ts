@@ -13,10 +13,12 @@ export function fit(el: HTMLElement): void {
   if (el.textContent !== full) el.textContent = full;
   el.title = '';
   // the text's own width against the label's, unrounded (scrollWidth and clientWidth are whole pixels)
+  // where a label may break (the desktop layout) it has two lines and no third
+  const cs = getComputedStyle(el), high = cs.whiteSpace === 'normal' ? 2 * parseFloat(cs.lineHeight) + 2 : Infinity;
   const range = document.createRange();
   const over = () => {
     range.selectNodeContents(el);
-    return el.scrollWidth > el.clientWidth || range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.01;
+    return el.scrollWidth > el.clientWidth || el.scrollHeight > high || range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.01;
   };
   if (!el.clientWidth || !over()) return;
   const base = parseFloat(getComputedStyle(el).fontSize);

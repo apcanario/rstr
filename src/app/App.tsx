@@ -305,7 +305,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const lastDrop = useRef({ t: 0, i: -1 });
   const [flash, setFlash] = useState<'' | 'copied' | 'copyfail' | 'kept'>('');
   const [saveNote, setSaveNote] = useState('');
-  const tall = useMedia(TALL), desk = useMedia(DESK), deskRows = DESK_ROWS.map(([h]) => useMedia(`(min-height: ${h}px)`));
+  const tall = useMedia(TALL), desk = useMedia(DESK), mouse = useMedia('(pointer: fine)'), deskRows = DESK_ROWS.map(([h]) => useMedia(`(min-height: ${h}px)`));
   /** The rows that a page of the panel holds, and whether the tiles of a tab and the row under them stand on one page. */
   const perPage = desk ? DESK_ROWS[deskRows.indexOf(true)]?.[1] ?? 4 : tall ? 4 : 2, roomy = desk || tall;
   /** Bumped when a window of the desktop layout has its new size: the small pictures are drawn again for it. */
@@ -1576,7 +1576,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       </div>
       {!desk && tabBar}
       {preview && <Preview spec={spec} scene={scene} stage={cv} use={() => ({ pairing: drawn.current?.pairing })} idle={() => pending.current}
-        onShuffle={doShuffle} onBack={goBack} onClose={closePreview} desk={desk} hooks={previewHooks} />}
+        onShuffle={doShuffle} onBack={goBack} onClose={closePreview} mouse={desk && mouse} hooks={previewHooks} />}
       {/* the look of the scrim; the sheet over it is a modal dialog, so the library hears the tap (src/lib/sheet.js) */}
       {sheet && <div class="scrim" data-testid="scrim" />}
       {sheet === 'export' && (
@@ -1625,7 +1625,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
                 if (!kept[i]) return <span class="cell" />;
                 return (
                   <button class="cell" data-kept={i} aria-label={`${dropping ? 'Delete' : 'Kept'} design ${i + 1}: ${wordsOf(kept[i])}`}
-                    onPointerDown={() => { hold.current.fired = false; hold.current.on = kept[i]; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
+                    onPointerDown={(e) => { if (e.button) return; /* the right button of a mouse holds nothing */ hold.current.fired = false; hold.current.on = kept[i]; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
                     onPointerUp={() => clearTimeout(hold.current.t)} onPointerLeave={() => clearTimeout(hold.current.t)} onPointerCancel={() => clearTimeout(hold.current.t)}
                     onContextMenu={(e) => e.preventDefault()}
                     onClick={() => { if (!hold.current.fired) { const s = hold.current.on ?? kept[i]; if (dropping) dropKept(s, i); else openKept(s); } hold.current.fired = false; hold.current.on = undefined; }}>

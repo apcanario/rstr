@@ -22,6 +22,7 @@ const faults = p => p.evaluate(() => {
     const says = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || e.matches('input:not([type=range], [type=color], [type=file]), textarea');
     if (says && parseFloat(getComputedStyle(e).fontSize) < 14) say(`${name(e)}: text of ${getComputedStyle(e).fontSize}`);
     // a name of a design or a file can be longer than any key; a word of the app is there whole
+    if (e.dataset.fit && e.scrollHeight > e.clientHeight + 3) say(`${name(e)}: ${e.scrollHeight} px of text in ${e.clientHeight} px`);
     if (e.dataset.fit && e.textContent.endsWith('…') && !e.dataset.fit.endsWith('…') && !e.matches('.val, .value, .hint, .offer .name')) say(`${name(e)}: cut to "${e.textContent}"`);
   }
   const keys = [...root.querySelectorAll('button, .field, .focuspad, a')].filter(there);
@@ -45,7 +46,7 @@ const faults = p => p.evaluate(() => {
 async function proof(from = ROOT, plant = {}, quick = false) {
   const s = await serve(from, plant), bad = [], is = (what, now, want) => { const [x, y] = [now, want].map(v => JSON.stringify(v)); if (x !== y) bad.push(`${what}: ${x}, not ${y}`); };
   const settled = async p => { await p.waitForFunction(() => window.__rstr?.app?.stage() && document.querySelector('[data-testid=export]:enabled')); await p.evaluate(() => window.__rstr.app.idle?.()); };
-  const open = async (w, h, spec = design(5), more = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }), p = await c.newPage(); if (wait) p.setDefaultTimeout(wait); p.on('pageerror', e => bad.push(`error: ${e.message}`)); 
+  const open = async (w, h, spec = design(5), more = {}, hand = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...hand }), p = await c.newPage(); if (wait) p.setDefaultTimeout(wait); p.on('pageerror', e => bad.push(`error: ${e.message}`)); 
     await p.addInitScript(v => { if (!localStorage.getItem('rstr.app.v1')) localStorage.setItem('rstr.app.v1', v); }, JSON.stringify({ v: 1, spec, ...more })); await p.goto(s.url); await settled(p); return [c, p]; };
   // every page of every tab
   const tabs = async (p, mode, look) => { for (const t of await p.$$eval('.tabs [data-tab]', l => l.map(e => e.dataset.tab))) { await p.click(tabOf(t));
@@ -74,18 +75,22 @@ async function proof(from = ROOT, plant = {}, quick = false) {
       const [c, p] = await open(1440, 900), mid = async (q, x = 0.5, y = 0.5) => { const r = await p.locator(q).boundingBox(); return [r.x + r.width * x, r.y + r.height * y]; };
       const drag = async (from, to) => { await p.mouse.move(...from); await p.mouse.down(); await p.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2); await p.mouse.move(...to); await p.mouse.up(); };
       await p.click(T('keep')); await until(p, () => window.__rstr.app.state().kept.length === 1); await p.click(T('kept'));
-      await p.mouse.move(...await mid('[data-kept="0"]')); await p.mouse.down(); await until(p, () => window.__rstr.app.state().kept.length === 0); await p.mouse.up();
+      await p.mouse.move(...await mid('[data-kept="0"]')); await p.mouse.down({ button: 'right' }); await later(p, 900); await p.mouse.up({ button: 'right' }); is(`${at}: the right button deletes nothing`, (await state(p)).kept.length, 1);
+      await p.mouse.down(); await until(p, () => window.__rstr.app.state().kept.length === 0); await p.mouse.up();
       is(`${at}: a hold in Kept deletes the design`, (await state(p)).kept.length, 0); await p.click(T('close'));
       // a click on the poster opens it; the wheel zooms at the pointer, a drag moves it
       await p.click(T('stage')); await p.locator(T('preview')).waitFor(); const box = T('preview-box');
       is(`${at}: the hint`, await p.textContent(T('preview-hint')), 'Drag or arrow keys to shuffle · wheel or + to zoom');
-      const spot = await mid(T('preview-base'), 0.25, 0.25), under = v => [(spot[0] - v.tx) / v.zoom, (spot[1] - v.ty) / v.zoom]; await p.mouse.move(...spot); const turn = async (n, to) => { for (let i = 0; i < n; i++) await p.mouse.wheel(0, -100); await until(p, z => { const v = window.__rstr.app.preview.state(); return v.zoom > z && v.sharp?.shown; }, to); };
+      const spot = await mid(T('preview-base'), 0.25, 0.25), under = v => [(spot[0] - v.tx) / v.zoom, (spot[1] - v.ty) / v.zoom]; await p.mouse.move(...spot); const turn = async (n, to) => { await p.evaluate(() => { window.__turns = 0; window.__heard ??= addEventListener('wheel', e => { window.__turns -= e.deltaY / 100; }) ?? true; }); for (let i = 0; i < n; i++) await p.mouse.wheel(0, -100);
+        await until(p, x => window.__turns >= x, n); await later(p, 50); if ((await view(p)).zoom === 1) throw new Error('the wheel zooms nothing'); await until(p, z => { const v = window.__rstr.app.preview.state(); return v.zoom > z && v.sharp?.shown; }, to); };
       // (while the picture is smaller than the window it stands in its middle, as with two fingers)
       await turn(5, 2.6); const v0 = await view(p); await turn(1, 3.1); const v1 = await view(p);
       is(`${at}: the wheel keeps the place under the pointer`, under(v1).map((x, i) => Math.abs(x - under(v0)[i]) < 2), [true, true]);
       const m = await mid(box); await drag(m, [m[0] - 120, m[1] - 90]); const v2 = await view(p); is(`${at}: a drag moves the picture`, [Math.round(v2.tx - v1.tx), Math.round(v2.ty - v1.ty)], [-120, -90]);
       for (let i = 0; i < 12; i++) await p.mouse.wheel(0, 100); await until(p, () => window.__rstr.app.preview.state().zoom === 1);
-      const seeds = async () => JSON.stringify((await state(p)).spec.seeds), was = await seeds(); await drag(m, [m[0] - 400, m[1]]); await until(p, x => JSON.stringify(window.__rstr.spec().seeds) !== x, was); await drag(m, [m[0] + 400, m[1]]); await until(p, x => JSON.stringify(window.__rstr.spec().seeds) === x, was);
+      const seeds = async () => JSON.stringify((await state(p)).spec.seeds), was = await seeds();
+      await p.mouse.move(...m); await p.mouse.down({ button: 'right' }); await p.mouse.move(m[0] - 400, m[1]); await p.mouse.up({ button: 'right' }); await later(p, 100); is(`${at}: the right button is no swipe`, await seeds(), was);
+      await drag(m, [m[0] - 400, m[1]]); await until(p, x => JSON.stringify(window.__rstr.spec().seeds) !== x, was); await drag(m, [m[0] + 400, m[1]]); await until(p, x => JSON.stringify(window.__rstr.spec().seeds) === x, was);
       await p.click(T('preview-close'));
       // the focus of a photo, a range, and a pointer over a key, which says nothing (no hover states)
       await later(p, 600); // Close stood over Advanced, and the app does not take a second tap at the place of the first for half a second
@@ -106,8 +111,12 @@ async function proof(from = ROOT, plant = {}, quick = false) {
       const seeds = () => p.evaluate(() => JSON.stringify(window.__rstr.spec().seeds)), s0 = await seeds(); await p.keyboard.press('ArrowRight'); await until(p, x => JSON.stringify(window.__rstr.spec().seeds) !== x, s0); await p.keyboard.press('ArrowLeft'); is(`${at}: the left arrow is Back`, await seeds(), s0);
       const zoom = () => p.textContent(T('preview-zoom')); await p.keyboard.press('+'); await p.keyboard.press('+'); is(`${at}: +`, await zoom(), '2x'); const y = (await view(p)).ty; await p.keyboard.press('ArrowDown'); is(`${at}: the arrow moves the view`, (await view(p)).ty < y, true); is(`${at}: and not the design`, await seeds(), s0);
       await p.keyboard.press('-'); is(`${at}: -`, await zoom(), '1.5x'); await p.keyboard.press('0'); is(`${at}: 0`, await zoom(), '1x');
-      await p.keyboard.press('Escape'); await p.locator(T('preview')).waitFor({ state: 'detached' }); is(`${at}: the focus after Escape`, await on(), 'expand'); await c.close();
+      await p.keyboard.press('Escape'); await p.locator(T('preview')).waitFor({ state: 'detached' }); is(`${at}: the focus after Escape`, await on(), 'expand');
+      const back = () => p.evaluate(() => window.__rstr.app.state().back.length), n0 = await back(); await p.focus(T('shuffle')); for (let i = 0; i < 5; i++) await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await later(p, 100); is(`${at}: a held Enter is one Shuffle`, await back() - n0, 1);
+      await p.focus(T('kept')); await p.keyboard.press('Enter'); await p.locator(T('kept-sheet')).waitFor(); await p.keyboard.press('Escape'); await p.locator(T('kept-sheet')).waitFor({ state: 'detached' }); is(`${at}: the focus after Kept`, await on(), 'kept'); await c.close();
     },
+    // a tablet has the layout and the words of fingers
+    'a tablet': async at => { const [c, p] = await open(1180, 820, design(5), {}, { isMobile: true, hasTouch: true }); await p.tap(T('expand')); is(`${at}: the hint`, await p.textContent(T('preview-hint')), 'Swipe to shuffle · pinch to zoom'); await p.tap(T('preview-close')); for (const f of await faults(p)) bad.push(`${at}: ${f}`); await c.close(); },
     // the edge: 899 px, and a phone on its side, have the page of the phone; the window can go over the edge and back
     'the edge': async at => {
       const [c, p] = await open(899, 800), order = () => p.evaluate(() => [...document.querySelectorAll('.stage, .panel, .actions, .tabs')].map(e => e.classList[0]).join()), phone = 'stage,panel,actions,tabs';
@@ -127,9 +136,10 @@ const css = (a, z) => ({ 'src/app/app.css': t => t.replace(a, z) });
 const PLANTS = [
   ['a caption of 13 px', /text of 13px/, css('.captioned .logofrom .cap { font-size: 14px', '.captioned .logofrom .cap { font-size: 13px')],
   ['a label that shrinks under 14 px', /val "[^]*text of \d+(\.\d+)?px/, { 'src/app/fit.ts': t => t.replace('onDesk() ? DESK_TEXT : 0', '0') }],
+  ['a label of three lines in a key of two', /px of text in/, { 'src/app/fit.ts': t => t.replace('el.scrollHeight > high ||', '') }],
   ['the tabs under the panel', /not one column of one width, in their order/, { 'src/app/App.tsx': t => t.replace('{desk && tabBar}', '').replace('{!desk && tabBar}', '{tabBar}') }],
   ['more on the right than on the left', /not one column of one width/, css('calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc', 'calc(20px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc')],
-  ['the wheel does nothing', /^the mouse: page.waitForFunction/, { 'src/app/Preview.tsx': t => t.replace(' onWheel={onWheel}', '') }],
+  ['the wheel does nothing', /^the mouse: the wheel zooms nothing/, { 'src/app/Preview.tsx': t => t.replace(' onWheel={onWheel}', '') }],
   ['a hover rule for a mouse', /a pointer over a tab changes nothing/, css('/* The desktop layout (DT-1)', '.tabs button:hover { color: #fff !important; }\n/* The desktop layout (DT-1)')],
   ['a phone on its side has it too', /a phone on its side:/, { 'src/app/desk.ts': t => t.replace(' and (min-height: 600px)', '') }],
 ];
