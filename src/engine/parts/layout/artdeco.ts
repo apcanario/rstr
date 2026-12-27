@@ -8,7 +8,7 @@
 import { basePlan, type PartCtx, type Plan, type SizeClass } from '../types';
 import type { Rect } from '../../geom';
 import { layoutPicker, paramChoice, sizeControl, withDrawn, type Control } from '../../controls';
-import { headLogo, logoHeight } from '../../logo';
+import { headLogo, logoHeights } from '../../logo';
 import { photoOf } from '../../photo';
 import { onAxis, setCentred } from '../shared/centred';
 import { AD_FRAMES, AD_LAYOUTS, AD_MARGIN, AD_SIZES, ART_IN, TEXT_IN, adInk, frameOf, type AdArt, type AdBar, type AdFrame, type AdPlan } from '../shared/artdeco';
@@ -24,6 +24,8 @@ interface Ctx {
   /** Where words may stand. */
   T: Rect;
   cap: number; ease: number;
+  /** What the least sizes of the art are taken times where the page holds a logo too and has no room for all (1: as they are). */
+  k: number;
 }
 type Built = Pick<AdPlan, 'arts' | 'zone' | 'order'> & Partial<AdPlan> | null;
 
@@ -57,7 +59,7 @@ const ring = (cx: number, cy: number, r: number, role: AdBar['role']): AdBar => 
 
 /** A sunburst fills the page over a horizon, a sun on its middle; the words under it. */
 function sunrisePlan(x: Ctx): Built {
-  const { c, W, A, T, cx } = x, at = c.cand([0.55, 0.6, 0.65, 0.7], 0.55), sun = c.cand([0.15, 0.2, 0, 0.17], 0.15), role = c.cand(['accent', 'ink', 'accent'] as const, 'accent'), low = A.y + A.h * 0.36;
+  const { c, W, A, T, cx } = x, at = c.cand([0.55, 0.6, 0.65, 0.7], 0.55), sun = c.cand([0.15, 0.2, 0, 0.17], 0.15), role = c.cand(['accent', 'ink', 'accent'] as const, 'accent'), low = A.y + A.h * 0.36 * x.k;
   const h = zoneH(x, T.w, T.y + T.h - low - W * 0.05);
   if (h === null) return null;
   const y = even(Math.max(low, Math.min(x.H * at, T.y + T.h - h - W * 0.045))), bar = r2(W * 0.013), arts: AdArt[] = [{ r: { x: A.x, y: A.y, w: A.w, h: y - A.y }, pool: ['rays', 'arcs', 'rings', 'rays'], own: 78, hold: HALF }], bars: AdBar[] = [{ r: { x: A.x, y, w: A.w, h: bar }, role: 'ink', part: 'rule' }];
@@ -70,9 +72,10 @@ function sunrisePlan(x: Ctx): Built {
 /** Type first: the words in their frame, one small graphic on the axis over them, or none. */
 function marqueePlan(x: Ctx): Built {
   const { c, W, T, cx } = x, k = c.cand([0, 0.2, 0.26, 0.32], 0), cut = c.cand(['disc', 'octagon', 'arch'] as const, 'disc'), first = c.cand([true, false], true), on = c.cand(['ground', 'accent', 'ink'] as const, 'ground');
-  let d = even(W * (x.photo ? (x.H < W * 1.2 ? 0.29 : 0.42) : k));
+  let d = even(W * (x.photo ? (x.H < W * 1.2 ? 0.29 : 0.42) * x.k : k));
   const h = zoneH(x, T.w, T.h - (d ? d + W * 0.04 : 0), {}, 0);
-  if (h === null) { if (x.photo || !d) return null; d = 0; }
+  // the last resort has the words alone
+  if (h === null || (c.fallback && x.photo)) { if (!c.fallback && (x.photo || !d)) return null; d = 0; }
   const arts: AdArt[] = d ? [{ r: onAxis(cx, T.y, d, d), pool: ['rays', 'scallop', 'tri', 'squares', 'rings', 'disc'], own: 22, cut, on, photo: true, hold: cut === 'arch' ? HALF : ROUND }] : [], y = T.y + (d ? d + r2(W * 0.04) : 0);
   return { arts, zone: { ...T, y, h: T.y + T.h - y }, order: first ? ['title', 'subtitle', 'info'] : ['subtitle', 'title', 'info'] };
 }
@@ -80,7 +83,7 @@ function marqueePlan(x: Ctx): Built {
 /** A stepped tower rises from the foot, or hangs from the head; the words beside its top. */
 function towerPlan(x: Ctx): Built {
   const { c, W, A, T, cx } = x, hang = c.cand([false, false, true], false), wide = c.cand([0.72, 0.86, 1], 0.86), keep = c.cand([0.5, 0.42, 0.36], 0.36), g = r2(W * 0.045);
-  const h = zoneH(x, T.w, T.h - A.h * keep);
+  const h = zoneH(x, T.w, T.h - A.h * keep * x.k);
   if (h === null) return null;
   const y = hang ? A.y : r2(T.y + h + g), th = hang ? r2(T.y + T.h - h - g - A.y) : A.y + A.h - y, r = onAxis(cx, y, even(Math.min(A.w * wide, th * 1.7)), th);
   const arts: AdArt[] = [{ r, pool: ['ziggurat', 'steps', 'ziggurat', 'zigzag'], own: 82, hold: { ziggurat: { hang: hang ? 1 : 0 }, steps: { side: hang ? 2 : 0 } } }];
@@ -91,7 +94,7 @@ function towerPlan(x: Ctx): Built {
 
 /** A disc or an octagon in the upper half, in a ring; the title beneath, a pair of fans in the lower corners. */
 function medallionPlan(x: Ctx): Built {
-  const { c, W, A, T, cx } = x, k = c.cand([0.66, 0.58, 0.5], 0.5), cut = c.cand(['disc', 'octagon', 'disc'] as const, 'disc'), fans = c.cand([true, false], false) && !c.story && !c.keep, on = c.cand(['accent', 'ground', 'ink'] as const, 'ground'), inCap = words(c).cap && fans && [...c.tx.caption.v].length < 34 && !c.tx.caption.v.includes('\n'), s = r2(W * 0.17), least = W * (x.H < W * 1.2 ? 0.29 : 0.36);
+  const { c, W, A, T, cx } = x, k = c.cand([0.66, 0.58, 0.5], 0.5), cut = c.cand(['disc', 'octagon', 'disc'] as const, 'disc'), fans = c.cand([true, false], false) && !c.story && !c.keep, on = c.cand(['accent', 'ground', 'ink'] as const, 'ground'), inCap = words(c).cap && fans && [...c.tx.caption.v].length < 34 && !c.tx.caption.v.includes('\n'), s = r2(W * 0.17), least = W * (x.H < W * 1.2 ? 0.29 : 0.36) * x.k;
   const h = zoneH(x, T.w, T.h - least - W * 0.03 - (fans ? s * 0.8 : 0), { cap: inCap });
   if (h === null) return null;
   const foot = fans ? A.y + A.h - s - r2(W * 0.012) : T.y + T.h, d = even(Math.min(W * k, foot - T.y - h - W * 0.03));
@@ -105,7 +108,7 @@ function medallionPlan(x: Ctx): Built {
 
 /** A panel with a round or a stepped head; a pair of stepped bars at its sides; the words beneath. */
 function archPlan(x: Ctx): Built {
-  const { c, W, A, T, cx } = x, k = c.cand([0.52, 0.6, 0.46], 0.46), cut = c.cand(['arch', 'stepped', 'arch'] as const, 'arch'), on = c.cand(['accent', 'ink'] as const, 'accent'), side = c.cand([true, true, false], true), least = W * (x.H < W * 1.2 ? 0.27 : 0.34);
+  const { c, W, A, T, cx } = x, k = c.cand([0.52, 0.6, 0.46], 0.46), cut = c.cand(['arch', 'stepped', 'arch'] as const, 'arch'), on = c.cand(['accent', 'ink'] as const, 'accent'), side = c.cand([true, true, false], true), least = W * (x.H < W * 1.2 ? 0.27 : 0.34) * x.k;
   const h = zoneH(x, T.w, T.h - least - W * 0.05);
   if (h === null) return null;
   const base = even(T.y + T.h - h - r2(W * 0.045)), top = x.frame === 'none' ? T.y : A.y + r2(W * 0.012), ph = base - top, w = even(Math.min(W * k, ph * 0.95)), bar = r2(W * 0.013), g = r2(W * 0.022);
@@ -127,7 +130,7 @@ function chevronsPlan(x: Ctx): Built {
 
 /** A field of scallops in the lower half, the words over it, a pair of quarter fans in the upper corners. */
 function fanPlan(x: Ctx): Built {
-  const { c, W, A, T, cx } = x, sq = x.H < W * 1.2, keep = Math.max(c.cand([0.46, 0.4, 0.34], 0.34) * (sq ? 0.68 : 1), x.photo && sq ? 0.3 : 0), s = r2(W * c.cand([0.22, 0.26], 0.22) * (sq ? 0.72 : 1)), g = r2(W * (sq ? 0.026 : 0.04)), sub = words(c).sub && !c.tx.subtitle.v.includes('\n') && !c.story && [...c.tx.subtitle.v].length < 60;
+  const { c, W, A, T, cx } = x, sq = x.H < W * 1.2, keep = Math.max(c.cand([0.46, 0.4, 0.34], 0.34) * (sq ? 0.68 : 1), x.photo && sq ? 0.3 * x.k : 0), s = r2(W * c.cand([0.22, 0.26], 0.22) * (sq ? 0.72 : 1)), g = r2(W * (sq ? 0.026 : 0.04)), sub = words(c).sub && !c.tx.subtitle.v.includes('\n') && !c.story && [...c.tx.subtitle.v].length < 60;
   const y0 = Math.max(T.y, A.y + s + g), h = zoneH(x, T.w, T.y + T.h - y0 - A.h * (c.story ? 0.2 : keep), { sub });
   if (h === null) return null;
   const y = r2(y0 + h + g), arts: AdArt[] = [{ r: { x: A.x, y, w: A.w, h: A.y + A.h - y }, pool: ['scallop', 'quarter', 'arcs', 'scallop'], own: 82, hold: { ...HALF } }];
@@ -139,7 +142,7 @@ function fanPlan(x: Ctx): Built {
 /** Two stepped columns the height of the page, the words in one stack between them. */
 function pylonsPlan(x: Ctx): Built {
   const { c, W, A, T, cx } = x, k = c.cand([0.15, 0.18, 0.13], 0.13), g = r2(W * 0.045), w = r2(W * k), zone: Rect = { x: A.x + w + g, y: T.y, w: A.w - 2 * (w + g), h: T.h };
-  const d = x.photo ? even(Math.min(zone.w * 0.9, W * (x.H < W * 1.2 ? 0.28 : 0.5))) : 0, h = zoneH(x, zone.w, T.h - (d ? d * 1.05 + g : 0));
+  const d = x.photo ? even(Math.min(zone.w * 0.9, W * (x.H < W * 1.2 ? 0.28 : 0.5) * x.k)) : 0, h = zoneH(x, zone.w, T.h - (d ? d * 1.05 + g : 0));
   if (h === null) return null;
   const arts: AdArt[] = [{ r: { x: A.x, y: A.y, w, h: A.h }, pool: ['ziggurat', 'steps', 'zigzag', 'lines', 'bars'], own: 45, pair: true, hold: { ziggurat: { top: 0.3 }, steps: { side: 1 }, bars: { angle: 0, whole: 1 }, lines: { vertical: 1, count: 4, prog: 0 } } }];
   if (d) arts.push({ r: onAxis(cx, T.y, d, r2(d * 1.05)), pool: [], own: 0, cut: 'arch', photo: true });
@@ -163,15 +166,22 @@ export const artdecoLayout = {
     const a = frame === 'none' ? 0 : M + ART_IN[frame], t = M + TEXT_IN[frame], A: Rect = { x: a, y: a, w: W - 2 * a, h: H - 2 * a };
     // the words stand inside the frame, and in 9:16 inside the zone for text too
     const head = Math.max(t, c.top0 ?? c.top), end = Math.min(H - t, c.bot0 ?? c.bot), T: Rect = { x: t, y: head, w: W - 2 * t, h: end - head };
-    // the logo has a room of its own on the axis, at the head or the foot of the words
-    const lh = r2(logoHeight(spec, W, T.h * 0.24)), top = headLogo(spec), room: Rect | undefined = lh ? { x: T.x, y: top ? T.y : end - lh, w: T.w, h: lh } : undefined, gap = lh ? lh + r2(W * 0.03) : 0;
-    if (top) T.y += gap;
-    T.h -= gap;
-    const x: Ctx = { c, W, H, cx, frame, photo: !!photoOf(spec.photo?.id), A: { ...A }, T, cap: W * (size === 'oversize' ? 0.4 : 0.15) * c.cap, ease: size === 'oversize' ? 1 : 0.84 };
-    // where the logo stands on the side of the art, the art gives way to it
-    if (room) { const y0 = top ? T.y : A.y, y1 = top ? A.y + A.h : T.y + T.h; if (name !== 'pylons') x.A = { ...A, y: y0, h: y1 - y0 }; }
-    const b = PLANS[name](x);
-    if (!b || b.zone.h < (c.tx.title.on && !c.fallback ? 20 : 0)) return null;
+    // the logo has a room of its own on the axis, at the head or the foot of the words; where the page then has no room for its
+    // words or its photo, the logo is set smaller and then the photo too, before the page is given up. Each try reads the same rolls
+    const rolls: unknown[] = [], T0 = T, top = headLogo(spec), logos = logoHeights(spec, W, T0.h * 0.24).map(Math.ceil), tries = logos.length ? [1, 0.86, 0.72, 0.6].flatMap((k) => logos.map((lh) => ({ lh, k }))) : [{ lh: 0, k: 1 }];
+    let b: Built = null, room: Rect | undefined;
+    for (const { lh, k } of tries) {
+      let at = 0;
+      const again: PartCtx = { ...c, cand: <V,>(l: readonly V[], safe?: V): V => { if (at === rolls.length) rolls.push(c.cand(l, safe)); return rolls[at++] as V; } }, gap = lh ? lh + r2(W * 0.03) : 0, T: Rect = { ...T0, y: T0.y + (top ? gap : 0), h: T0.h - gap };
+      room = lh ? { x: T0.x, y: top ? T0.y : end - lh, w: T0.w, h: lh } : undefined;
+      const x: Ctx = { c: again, W, H, cx, frame, photo: !!photoOf(spec.photo?.id), A: { ...A }, T, cap: W * (size === 'oversize' ? 0.4 : 0.15) * c.cap, ease: size === 'oversize' ? 1 : 0.84, k };
+      // where the logo stands on the side of the art, the art gives way to it
+      if (room) { const y0 = top ? T.y : A.y, y1 = top ? A.y + A.h : T.y + T.h; if (name !== 'pylons') x.A = { ...A, y: y0, h: y1 - y0 }; }
+      b = PLANS[name](x);
+      if (b && b.zone.h >= (c.tx.title.on && !c.fallback ? 20 : 0)) break;
+      b = null;
+    }
+    if (!b) return null;
     const p = basePlan(name, { x: 0, y: 0, w: W, h: H }, M);
     p.size = size; p.gutter = r2(W * 0.018); p.module = (W - 2 * M) / 6;
     const zone = c.keep ? { ...b.zone, h: b.zone.h - c.keep } : b.zone, extra: Rect | undefined = c.keep ? { x: b.zone.x, y: b.zone.y + b.zone.h - c.keep + r2(W * 0.02), w: b.zone.w, h: c.keep - r2(W * 0.02) } : undefined, main = b.arts.find((q) => q.pool.length && !q.second);

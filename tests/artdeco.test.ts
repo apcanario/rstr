@@ -22,6 +22,7 @@ import { shapeBounds, type Prim } from '../src/engine/graphics/construct';
 import { scallopGeom } from '../src/engine/graphics/scallop';
 import { zigguratGeom } from '../src/engine/graphics/ziggurat';
 import { zigzagGeom } from '../src/engine/graphics/zigzag';
+import { check } from '../src/engine/invariants';
 import { solve } from '../src/engine/layout';
 import { registerLogo } from '../src/engine/logo';
 import { stubMeasure } from '../src/engine/measure';
@@ -34,10 +35,10 @@ import { defaultSpec, type Spec } from '../src/engine/spec';
 import { STYLES } from '../src/engine/styles';
 import { FULL, seeds } from './tier';
 
-const PHOTO = 'ad-photo', LOGO = 'ad-logo', TALL = 'ad-tall', photo = { id: PHOTO, treatment: null, place: null }, logo = { id: LOGO, colour: null, place: null, size: 'm' as const };
+const PHOTO = 'ad-photo', LOGO = 'ad-logo', TALL = 'ad-tall', SQUARE = 'ad-square', photo = { id: PHOTO, treatment: null, place: null }, logo = { id: LOGO, colour: null, place: null, size: 'm' as const };
 beforeAll(() => {
   registerPhoto(testPhoto(PHOTO, 3000, 4000, 9));
-  for (const [id, w, h] of [[LOGO, 340, 100], [TALL, 100, 300]] as const) registerLogo({ id, kind: 'png', w, h, colours: ['#E4002B', '#1F3FBF'], all: ['#E4002B', '#1F3FBF'], map: true, held: true });
+  for (const [id, w, h] of [[LOGO, 340, 100], [TALL, 100, 300], [SQUARE, 200, 200]] as const) registerLogo({ id, kind: 'png', w, h, colours: ['#E4002B', '#1F3FBF'], all: ['#E4002B', '#1F3FBF'], map: true, held: true });
 });
 const sc = (s: Spec): Scene => solve(s, stubMeasure).scene;
 const ad = (i: number, more: Partial<Spec> = {}, pick: Partial<Spec['pick']> = {}): Spec => { const d = defaultSpec(seedSet(i)); return { ...d, style: 'artdeco', format: FORMAT_LIST[i % 4], ...more, params: { ...drawsNow('artdeco'), ...more.params }, pick: { ...d.pick, ...pick } }; };
@@ -101,6 +102,15 @@ describe('R36: Art Deco passes 9.2 and its own rules (spec 8.16)', () => {
       const b = bounds(g.quad); for (const t of rows(S)) expect(place === 'corner' ? b.y < bounds(t.quad).y : b.y > bounds(t.quad).y, `${i} ${place}`).toBe(true);
     }
   });
+  test('a photo and a logo together, wide, square and tall, small and large, in each layout: the layout is drawn, with both (review R36 E1)', () => {
+    for (const id of [LOGO, SQUARE, TALL]) { clean({ n: seeds(60, 9), variants: 'cycle', logo: { ...logo, id }, photo }); clean({ n: seeds(6, 1), picks: 'each', variants: 'cycle', logo: { ...logo, id, size: 'l' }, photo }); clean({ n: seeds(6, 1), picks: 'each', variants: 'cycle', logo: { ...logo, id, size: 'l' } }); }
+    for (let i = 0; i < seeds(32, 16); i++) for (const id of [SQUARE, TALL]) for (const layout of AD_LAYOUTS) { const S = sc(ad(i, { photo, logo: { ...logo, id } }, { layout })); expect([S.layout === 'fallback', S.frame, S.logo?.drawn, S.items.some((g) => g.kind === 'graphic' && g.name === 'photo')], `${i} ${id} ${layout}`).toEqual([false, layout, true, true]); }
+  });
+  test('more words than a page holds: the last resort is legal too, and says what it cut', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ['plain', 'words', 'on', 'paper'][i % 4]).join(' ');
+    for (let i = 0; i < seeds(60, 24); i++) for (const [a, b] of [[40, 50], [90, 120]]) { const s = ad(i, i % 2 ? { photo, logo: { ...logo, id: SQUARE } } : {}); s.text = s.text.map((l) => (l.level === 'subhead' ? { ...l, v: many(a) } : l.level === 'caption' ? { ...l, v: many(b) } : l)); const S = sc(s); expect([...check(S), ...why(s, S)], `${i} ${a}`).toEqual([]); }
+  });
+  test('a title on a band stands as far from its ends as from its head and foot, or further (review R36 S4)', () => { let n = 0; for (let i = 0; i < seeds(300, 80); i++) { const S = sc(ad(i)); for (const b of S.items) if (b.kind === 'rect' && b.plate && b.part === 'form') for (const t of rows(S)) { n++; expect(bounds(t.quad).x - bounds(b.quad).x, `${i} ${S.frame}`).toBeGreaterThanOrEqual(35); } } expect(n).toBeGreaterThan(10); });
   test('nothing is turned, whatever the energy or the transform asked for', () => {
     for (const energy of ['soft', 'bold', 'wild'] as const) for (const t of [undefined, 'tilt', 'quarter']) for (let i = 0; i < seeds(60, 8); i++) { const s = ad(i, { params: t ? { 'layout.transform': t } : {} }, { mood: 'geometric', energy }), S = sc(s); expect(S.transform).toBe('none'); expect(why(s, S)).toEqual([]); }
   });

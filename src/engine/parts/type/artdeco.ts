@@ -105,7 +105,8 @@ const LINE = (b: CentredBlock) => (b.lines.length > 1 ? (b.h - b.size * b.lines.
 
 /** Plans whose title is the same in both shapes: one line, or lines of one width (Advanced shows no control for the shape). */
 const shapes = new WeakMap<Plan, boolean>();
-function set(c: PartCtx, plan: Plan): Item[] | null {
+/** `tight`: the last resort, where the words are more than the page holds: each layer keeps to a share of the room and is cut there. */
+function set(c: PartCtx, plan: Plan, tight = false): Item[] | null {
   const ad = plan.ad;
   if (!ad) return null;
   const { tx, T, W, spec } = c, Z = ad.zone, solo = !!plan.solo, out: Item[] = [], base = W * 0.03, has = (v: string) => !!v.trim(), wide = plan.size === 'oversize' ? 1 : 0.84;
@@ -119,24 +120,24 @@ function set(c: PartCtx, plan: Plan): Item[] | null {
   if (capAt && ad.cap && !solo) { const q = cap(ad.cap.w, ad.cap.h); if (q && !cut(q)) { out.push(...q.draw(ad.cap.y + ad.cap.h - q.h)); apart.cap = true; } }
   const parts = new Map<string, Piece>();
   let alike = true;
-  if (capAt && !apart.cap) { const q = cap(Z.w, Z.h); if (!q) return null; parts.set('caption', q); }
-  if (subAt && !apart.sub) { const q = sub(Z.w, Z.h); if (!q) return null; parts.set('subtitle', q); }
-  if (infoAt) { const q = info(c, ad, Z.w, Z.h); if (!q) return null; parts.set('info', q); }
+  if (capAt && !apart.cap) { const q = cap(Z.w, tight ? Z.h * 0.16 : Z.h); if (!q) return null; parts.set('caption', q); }
+  if (subAt && !apart.sub) { const q = sub(Z.w, tight ? Z.h * 0.16 : Z.h); if (!q) return null; parts.set('subtitle', q); }
+  if (infoAt) { const q = info(c, ad, Z.w, tight ? Z.h * 0.3 : Z.h); if (!q) return null; parts.set('info', q); }
   const order = ad.order.filter((k) => parts.has(k) || (k === 'title' && titleAt)), foot = parts.get('caption');
   // the caption stands at the foot of the room, where other words stand over it
   if (foot && order.length) { end -= foot.h; out.push(...foot.draw(end)); end -= base; } else if (foot) order.push('caption' as never);
   const g = GEMS[ad.gem === 'none' ? 'gem' : ad.gem], gems = (ad.gem === 'none' || solo ? [] : order.slice(0, -1).map((k, i) => (k === 'title' || order[i + 1] === 'title' ? i : -1)).filter((i) => i >= 0)).slice(0, 1), k = W / 1080, rest = [...order].filter((q) => q !== 'title').reduce((n, q) => n + parts.get(q)!.h, 0) + (order.length - 1) * base + gems.length * (g.h * k + base);
   if (titleAt) {
-    const room = end - Z.y - rest - (ad.band && !solo ? 2 * W * 0.034 : 0), t = trackOf(spec), o = { cap: W * (plan.size === 'oversize' ? 0.4 : 0.15) * c.cap, min: AD_MIN.title, shape: t.shape }, ink = inkOf(c.m, T.display);
+    const onBand = !!ad.band && !solo, tw = onBand ? Math.min(Z.w, ad.band!.w - 2 * W * 0.034) : Z.w, room = end - Z.y - rest - (onBand ? 2 * W * 0.034 : 0), t = trackOf(spec), o = { cap: W * (plan.size === 'oversize' ? 0.4 : 0.15) * c.cap, min: AD_MIN.title, shape: t.shape }, ink = inkOf(c.m, T.display);
     // a wide tracking gives way where it would make the words small, and the lines may be more than four then
-    let b = setCentred(tx.title.v, Z.w * wide, room, ink, { ...o, track: t.track });
-    if ((!b || b.size < 56) && typeof spec.params['type.track'] !== 'number') b = setCentred(tx.title.v, Z.w * wide, room, ink, { ...o, track: 0.06 }) ?? b;
-    if (!b || b.size < 44) { const q = setCentred(tx.title.v, Z.w, room, ink, { ...o, track: b && typeof spec.params['type.track'] === 'number' ? t.track : 0.06, most: 9 }); if (q && (!b || q.size > b.size)) b = q; }
+    let b = setCentred(tx.title.v, tw * wide, room, ink, { ...o, track: t.track });
+    if ((!b || b.size < 56) && typeof spec.params['type.track'] !== 'number') b = setCentred(tx.title.v, tw * wide, room, ink, { ...o, track: 0.06 }) ?? b;
+    if (!b || b.size < 44) { const q = setCentred(tx.title.v, tw, room, ink, { ...o, track: b && typeof spec.params['type.track'] === 'number' ? t.track : 0.06, most: 9 }); if (q && (!b || q.size > b.size)) b = q; }
     if (b) { alike = b.lines.length < 2 || Math.max(...b.lines.map((l) => widthAt(l.ink, t.track))) < 1.001 * Math.min(...b.lines.map((l) => widthAt(l.ink, t.track))); parts.set('title', titlePiece(c, ad, b, solo)); }
     else if (c.fallback) {
       // the last resort: shortened where it must be
-      const f = fit(c.m, { text: upper(tx.title.v), font: T.display, maxW: Z.w, maxH: Math.max(40, room), start: 120, min: AD_MIN.title, lh: 1.25, maxLines: 9, track: 0.06, force: true });
-      if (!f) return null;
+      const f = fit(c.m, { text: upper(tx.title.v), font: T.display, maxW: Z.w, maxH: Math.max(tight ? 40 : 1, room), start: 120, min: AD_MIN.title, lh: 1.25, maxLines: 9, track: 0.06, force: true });
+      if (!f) return tight ? null : set(c, plan, true);
       parts.set('title', { kind: 'title', h: f.height, draw: (y) => [mkText(c.m, { slot: 'title', part: 'line0', font: T.display, size: f.size, tracking: f.tracking, runs: f.lines.map((s, i) => ({ s, x: startOf(c.m, s, T.display, f.size, f.tracking, ad.cx), y: y + f.asc + i * f.size * 1.25 })), fill: c.P.ink, ink: [c.P.ink], min: AD_MIN.title })] });
     } else return null;
   }
@@ -145,7 +146,7 @@ function set(c: PartCtx, plan: Plan): Item[] | null {
   order.forEach((q, i) => { stack.push(parts.get(q)!); if (gems.includes(i)) stack.push({ kind: 'gem', h: g.h * k, draw: (y) => [{ ...mkRect({ x: ad.cx - (g.w * k) / 2, y, w: g.w * k, h: g.h * k }, gemHex(c.P), { part: 'gem' }), poly: g.poly } as RectItem] }); });
   if (stack.length) {
     const deep = stack.reduce((n, q) => n + q.h, 0), slack = end - Z.y - deep - (stack.length - 1) * base;
-    if (slack < -1 && !c.fallback) return null;
+    if (slack < -1) { if (!c.fallback) return null; if (!tight) return set(c, plan, true); }
     // the room left opens the gaps to twice their depth at most; the rest stands over and under the words
     const gap = base + Math.max(0, Math.min(base, slack / (stack.length + 1)));
     let y = Z.y + Math.max(0, (end - Z.y - deep - (stack.length - 1) * gap) / 2);

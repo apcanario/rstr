@@ -169,12 +169,12 @@ export function logoSafe(spec: Spec, W: number, H: number): Rect {
 
 /** Whether Art Deco sets the logo at the head of the page: `corner` is the head and `footer` the foot (spec 8.16), else the layout seed. */
 export const headLogo = (spec: Spec): boolean => (spec.logo?.place ? spec.logo.place === 'corner' : rng(mix(spec.seeds.layout, 0x1063))() < 0.5);
-/** The height of a logo's box at the size that the design asks for, or the largest size under it that a room of `h` holds. */
-export function logoHeight(spec: Spec, W: number, h: number): number {
+/** The heights of a logo's box that a room of `h` holds, from the size that the design asks for down; empty without a logo. */
+export function logoHeights(spec: Spec, W: number, h: number): number[] {
   const d = logoOf(spec.logo?.id);
-  if (!d || !spec.logo) return 0;
-  const want = LOGO_SIZES[spec.logo.size], hs = [want, ...SMALLER.filter((s) => s < want - 1e-9)].map((s) => boxAt(d, s, W).bh);
-  return hs.find((x) => x <= h) ?? 0;
+  if (!d || !spec.logo) return [];
+  const want = LOGO_SIZES[spec.logo.size];
+  return [want, ...SMALLER.filter((s) => s < want - 1e-9)].map((s) => boxAt(d, s, W).bh).filter((x) => x <= h);
 }
 
 /** The logo's own rect and the box round it (the plate's room, always kept) at a share of the width. */
