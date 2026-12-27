@@ -110,7 +110,7 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     const read = (s: Spec) => { const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'photo'), g = sc.items[at] as GraphicItem; return { sc, at, share: Number(g.params.share), role: String(g.params.role) }; };
     // only a photo in the ground that passed the floor by a water counted as half open moves, and it stays in the ground, over the water
     let hid = 0, stay = 0;
-    for (const s of now({ n: seeds(90, 45), modes: ['light'], layers: true, photo })) {
+    for (const s of now({ n: seeds(90, 45), start: 40, modes: ['light'], layers: true, photo })) {
       const a = read({ ...s, params: { ...s.params, [VP_SECOND.photo]: 0 } }), b = read(s), wet = (r: typeof a) => r.sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water');
       const place = (r: typeof a) => JSON.stringify([r.role, (r.sc.items[r.at] as GraphicItem).box, r.at]);
       if (wet(b) >= 0) expect((b.sc.items[wet(b)] as GraphicItem).covers).toEqual({ r: (b.sc.items[wet(b)] as GraphicItem).box, k: 1 });
