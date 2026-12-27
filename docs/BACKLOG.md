@@ -499,6 +499,12 @@ Found by the reader of R35 (M5), on the stub. The ink of the palette Agit, light
 
 Section: Carried
 
+### 170-the-portfolio-summary-says-seven-styles-the-app · The portfolio summary says seven styles, the app has eight (from RS-9) (S)
+
+`portfolio/case.toml`, `summary`: "A seven-style poster app with photos, Japanese text and A3 export." The app has eight since R35 (`STYLE_IDS`, `src/engine/spec.ts`); the first stat and `case.md` say eight. No check finds it: the fact gate of the portfolio does not read "seven-style" as a number. R34 changed this word with the count (278b6f4, six to seven); R35 did not. RS-9 left it, for that row changes no text.
+
+Section: Carried
+
 ## Done
 
 ### 165-retouch-from-rs-16-vaporwave-water-strokes-break · Retouch (from RS-16): Vaporwave, water strokes break both edges of the photo in the water (RS-18) (M · closed 2026-12-27)
