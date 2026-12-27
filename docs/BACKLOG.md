@@ -499,11 +499,17 @@ Found by the reader of R35 (M5), on the stub. The ink of the palette Agit, light
 
 Section: Carried
 
-### 170-the-poster-is-drawn-1080-px-wide-on-every-screen · The poster is drawn 1080 px wide on every screen: a large or sharp desktop screen shows it soft (from DT-1) (S)
+### 170-the-portfolio-summary-says-seven-styles-the-app · The portfolio summary says seven styles, the app has eight (from RS-9) (S)
+
+`portfolio/case.toml`, `summary`: "A seven-style poster app with photos, Japanese text and A3 export." The app has eight since R35 (`STYLE_IDS`, `src/engine/spec.ts`); the first stat and `case.md` say eight. No check finds it: the fact gate of the portfolio does not read "seven-style" as a number. R34 changed this word with the count (278b6f4, six to seven); R35 did not. RS-9 left it, for that row changes no text.
+
+Section: Carried
+
+### 171-the-poster-is-drawn-1080-px-wide-on-every-screen · The poster is drawn 1080 px wide on every screen: a large or sharp desktop screen shows it soft (from DT-1) (S)
 
 The stage draws the 1x export, 1080 px wide, and the browser scales it. On the desktop layout the poster is 639 px wide in a 1440 x 900 window: at a scale of 2 that is 1278 device pixels, so it is stretched by a fifth. On 2560 x 1440 a square poster stops at 1080 px in a stage of 1416. The engine can draw the visible part larger, as the preview does for its zoom (src/engine/preview.ts).
 
-### 171-give-the-proof-of-the-desktop-layout-its-line-in · Give the proof of the desktop layout its line in the gate list (from DT-1) (S)
+### 172-give-the-proof-of-the-desktop-layout-its-line-in · Give the proof of the desktop layout its line in the gate list (from DT-1) (S)
 
 A change of the app runs tests/desk.test.ts; a change of the proof alone, tests/front/desk.mjs, does not. .agent/gate.toml is a guarded file. The line, for a session that may change it, in [unit.map]: "tests/front/**" = ["tests/front.test.ts", "tests/ownapp.test.ts", "tests/desk.test.ts"]
 
