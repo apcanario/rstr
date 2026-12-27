@@ -12,6 +12,7 @@ import { mix } from '../../rng';
 import type { Item } from '../../scene';
 import type { PartCtx, Plan } from '../types';
 import { allowedOf } from '../../elements';
+import { secondDraw } from '../shared/second';
 import { VP_BODIES, VP_GRAPHICS, VP_HEROES, VP_PICTURES, type VpLayout } from '../shared/vapor-lists';
 
 /** The palette's roles as every graphic of this draw knows them. */
@@ -23,6 +24,13 @@ function colours(P: Form): Record<string, string> {
 const CITY: Record<string, number> = { drive: 0.32, shore: 0.12, leap: 0.28, idol: 0.24, desk: 0.24 };
 /** Where the foot of each body is, as a share of its box from the top. */
 const FOOT: Record<string, number> = { bust: 0.93, palm: 0.86, column: 0.97, computer: 0.77, car: 0.64, solid: 0.86 };
+/**
+ * What of a photo under them these hide, a share of their box (the sun: of the square round its disc), read on pixels over 56
+ * designs (RS-16): the most that was read, for the sun the middle. The deck by its kind: lines, tiles, both. What is not here
+ * was met too seldom, or hides about the half that every open graphic counts for.
+ */
+const HIDES: Record<string, number> = { water: 1, sun: 0.8, computer: 0.35, column: 0.27, bust: 0.26, solid: 0.26, palm: 0.14, dolphin: 0.12, neon: 0.07, tunnel: 0.05, trails: 0.04, blinds: 0, stars: 0, horizon: 0 };
+const DECK_HIDES = [0.37, 0.46, 0.69];
 const PICKED = (C: Record<string, string>, ...ks: string[]) => Object.fromEntries(ks.map((k) => [k, C[k]]));
 
 export function placeNow(c: PartCtx, plan: Plan): Item[] {
@@ -61,6 +69,10 @@ export function placeNow(c: PartCtx, plan: Plan): Item[] {
     it.layer = 'back';
     if (o.plate) it.plate = o.plate;
     if (o.lead) it.lead = true;
+    if (secondDraw(spec, 'photo')) {
+      const k = g === 'deck' ? DECK_HIDES[Math.round(Number(it.params.kind))] : HIDES[g], x = Number(fix.x), y = Number(fix.y), r = Number(fix.r);
+      if (k !== undefined) it.covers = { r: g === 'sun' ? clip({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, it.box) : it.box, k };
+    }
     it.knock = { glyphs: [], boxes: [], pad: 0 };
     it.joined = true;
     out.push(it);

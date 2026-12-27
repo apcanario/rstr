@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { DRAW } from '../src/engine/draws';
 import { newColours, markDraws, offersFor } from '../src/engine/mood';
+import { PHOTO_FLOOR, photoShare, registerPhoto, testPhoto } from '../src/engine/photo';
 import { formOf } from '../src/data/palettes';
 import { VAPOR_NOW } from '../src/data/palettes/vapor-now';
 import { VAPOR } from '../src/data/palettes/vapor';
@@ -11,7 +12,7 @@ import { check } from '../src/engine/invariants';
 import { choosePairing, choosePalette, solve } from '../src/engine/layout';
 import { stubMeasure } from '../src/engine/measure';
 import { specs } from '../src/engine/proof';
-import { VP_BODIES, VP_GRAPHICS, VP_LAYOUTS, VP_NOW, VP_WORLDS } from '../src/engine/parts/shared/vapor-lists';
+import { VP_BODIES, VP_GRAPHICS, VP_LAYOUTS, VP_NOW, VP_SECOND, VP_WORLDS } from '../src/engine/parts/shared/vapor-lists';
 import { VAPOR_LAYOUTS } from '../src/engine/parts/layout/vapor';
 import { VAPOR_GRAPHICS } from '../src/engine/parts/graphics/vapor';
 import { head } from '../src/engine/graphics/solid/bust';
@@ -92,7 +93,7 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     expect(VAPOR_LAYOUTS).toContain(solve(kept, stubMeasure).scene.frame);
     expect(markDraws(kept, { ...kept, seeds: { ...kept.seeds, graphic: 99 } }).params).toEqual({});
     const l = markDraws(kept, { ...kept, seeds: { ...kept.seeds, layout: 99 } });
-    expect(l.params).toEqual({ 'vapor.layout': 2, [DRAW.layout]: 2 });
+    expect(l.params).toEqual({ 'vapor.layout': 2, 'vapor.photo': 2, [DRAW.layout]: 2 });
     expect(VP_LAYOUTS as readonly string[]).toContain(solve(l, stubMeasure).scene.frame);
     // its palette has the same name, in the form made for the scene; its faces are the same, and the script comes with the scene
     expect(choosePalette(l).id).toBe(choosePalette(kept).id);
@@ -101,6 +102,35 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
     expect(markDraws({ ...kept, style: 'swiss' }, kept).params).toEqual(VP_NOW);
     // and another style carries none of them (the keys of every style stay, `DRAW`)
     expect(markDraws(l, { ...l, style: 'swiss' }).params).toEqual({ [DRAW.layout]: 2 });
+  });
+
+  test('a photo under the water does not show there: the share the Scene says leaves the water out (spec 8.9, RS-16)', () => {
+    registerPhoto(testPhoto('vapor-photo', 3000, 4000, 7));
+    const photo = { id: 'vapor-photo', treatment: null, place: null };
+    const read = (s: Spec) => { const sc = solve(s, stubMeasure).scene, at = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'photo'), g = sc.items[at] as GraphicItem; return { sc, at, share: Number(g.params.share), role: String(g.params.role) }; };
+    let under = 0, over = 0, moved = 0;
+    for (const s of now({ n: seeds(60, 30), formats: ['9:16'], modes: ['light'], pick: { motif: 'water' }, photo: { ...photo, place: { role: 'ground' } } })) {
+      const { sc, at, share } = read(s), W = sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water'), w = sc.items[W] as GraphicItem;
+      expect(w.covers, show(s, 'the water does not say that it covers')).toEqual({ r: w.box, k: 1 });
+      // under the water, or as its second placement over it, as over every field
+      if (W < at) { over++; continue; }
+      // the same page with a plate for the water: the Scene may not say more than that
+      const plate = sc.items.map((i, k) => (k === W ? { kind: 'rect' as const, r: w.box, fill: '#000000', quad: w.quad, plate: true } : i)) as Scene['items'];
+      expect(share, show(s, 'the water counts as open')).toBeCloseTo(photoShare(plate, at, sc.w, sc.h), 3);
+      under++;
+    }
+    expect(under).toBeGreaterThan(0); expect(over).toBeGreaterThan(0);
+    // the design of the nightly run of 26 Dec 2026: 0.24 of the page showed, the Scene said 0.39
+    const red = now({ n: 1, start: 70 + 1, formats: ['9:16'], modes: ['light'], layers: true, photo })[0];
+    expect(red.seeds.layout).toBe(3959981714);
+    const old = read({ ...red, params: Object.fromEntries(Object.entries(red.params).filter(([k]) => k !== VP_SECOND.photo)) });
+    expect(old.role, 'a design kept from before has its photo where it was').toBe('ground');
+    expect(old.share).toBeGreaterThan(PHOTO_FLOOR);
+    const { sc, at, share, role } = read(red); expect(share).toBeGreaterThanOrEqual(PHOTO_FLOOR); expect(role).toBe('ground');
+    expect(at, 'the photo lies over the water, and the dolphin over the photo').toBeGreaterThan(sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'water'));
+    expect(at).toBeLessThan(sc.items.findIndex((i) => i.kind === 'graphic' && i.name === 'dolphin'));
+    for (const s of now({ n: 40, formats: ['9:16'], modes: ['light'], photo })) if (read(s).role !== read({ ...s, params: { ...s.params, [VP_SECOND.photo]: 0 } }).role) moved++;
+    expect(moved, 'most photos stay where they were').toBeLessThan(8);
   });
 
   test('its own palettes: the eight names, under a mood too; the held library id is the palette on screen', () => {

@@ -129,6 +129,11 @@ export interface GraphicItem {
   mixed?: Record<string, Mix>;
   /** Depth (spec 8.0): ground, back graphics, front graphics. Text is the top layer. A mark (spec 7.2) sits in free space over all of them. */
   layer?: 'ground' | 'back' | 'front' | 'mark';
+  /**
+   * What it hides of a photo under it (`photoShare`, spec 8.9): `k` of the box `r`, for the graphics of Vaporwave's scene whose
+   * share is far from the half that an open graphic counts for (`HIDES`, parts/graphics/vapor-now.ts). 1: a field of colour.
+   */
+  covers?: { r: Rect; k: number };
   /** The first graphic of the design when it is drawn after the graphics cut into it (Swiss shapes): counted first. */
   lead?: boolean;
   /** What the variety tests count this graphic as, if not its name (a Postmodern shape counts as its shape). */

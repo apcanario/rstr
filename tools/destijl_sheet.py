@@ -18,7 +18,7 @@ from bauhaus_sheet import label, swatched
 from sheet_lib import img, strip
 
 FORMATS = ['1:1', '3:4', '9:16', 'A']
-BASE = 'x.style = "destijl"; x.params = {"destijl.layout": 2, "destijl.colour": 2, "destijl.type": 2, "destijl.graphic": 2}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.logo = undefined; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};'
+BASE = 'x.style = "destijl"; x.params = {"destijl.layout": 2, "destijl.colour": 2, "destijl.type": 2, "destijl.graphic": 2, "destijl.count": 2}; x.finish = "clean"; x.marks = "off"; x.photo = null; x.logo = undefined; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};'
 FULL = None
 LAYOUTS = ['lattice', 'cross', 'corner', 'column', 'band', 'frame', 'open', 'counter']
 

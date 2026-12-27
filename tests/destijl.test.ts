@@ -23,6 +23,7 @@ import { apart, planeGap, planes, planesGeom } from '../src/engine/graphics/plan
 import { bars } from '../src/engine/graphics/bars';
 import { clock } from '../src/engine/graphics/clock';
 import { choosePalette, solve } from '../src/engine/layout';
+import { check } from '../src/engine/invariants';
 import { firstMap, registerLogo } from '../src/engine/logo';
 import { stubMeasure } from '../src/engine/measure';
 import { editionOf, moodLayout, paletteOffers } from '../src/engine/mood';
@@ -327,6 +328,28 @@ describe('RS-3: the bars of `bars` stand whole in their box (spec 8.0, 8.14)', (
   });
 });
 
+describe('RS-16: a count of the graded grid set by hand stays (spec 8.14)', () => {
+  const at = (i: number, cols: number | null, params: Spec['params'] = DS_NOW) => { const s: Spec = { ...ds(i, {}, { motif: 'gradgrid' }), params: { ...params, ...(cols === null ? {} : { 'g.gradgrid.cols': cols }) } }, S = sc(s); return { s, S, g: S.items.find((q): q is GraphicItem => q.kind === 'graphic' && q.name === 'gradgrid') }; };
+  test('a new design draws the count that was set, in whole cells inside its field; in a field too low for them they are as high as the field', () => {
+    let low = 0;
+    for (let i = 0; i < seeds(240, 60); i++) for (const cols of [4, 7]) {
+      const { s, S, g } = at(i, cols), free = at(i, null).g; if (!g || !free) continue;
+      expect(g.params.cols, String(i)).toBe(cols);
+      const rows = g.box.h / (g.box.w / cols); expect(rows, String(i)).toBeCloseTo(Math.round(rows), 6); expect(rows).toBeGreaterThan(0.99);
+      // from the same corner as the free one, and inside its field
+      expect([g.box.x, g.box.y]).toEqual([free.box.x, free.box.y]); expect(g.box.w).toBeLessThanOrEqual(free.box.w + 1e-6);
+      if (g.box.w < free.box.w - 0.01) { low++; expect(Math.round(rows)).toBe(1); }
+      expect([...check(S), ...fieldFailures(s, S)], JSON.stringify(s)).toEqual([]);
+    }
+    expect(low, 'a field too low for a whole row was met').toBeGreaterThan(0);
+  });
+  test('a design kept from before draws as it did, with the count that its field raised; a new graphic seed brings the key', () => {
+    let raised = 0; const { [DS_SECOND.count]: _, ...before } = DS_NOW;
+    for (let i = 0; i < 60; i++) { const { s, g } = at(i, 4, before); if (!g) continue; if (g.params.cols !== 4) raised++; expect(reroll(s, 'layout').params[DS_SECOND.count]).toBeUndefined(); expect(reroll(s, 'graphic').params[DS_SECOND.count]).toBe(2); }
+    expect(raised).toBeGreaterThan(0);
+  });
+});
+
 describe('RSTR-8: the second draw (spec 8.14)', () => {
   const PIXEL = ['Silkscreen', 'Tiny5', 'Jersey 10', 'Pixelify Sans'], keys = Object.values(DS_SECOND), marks = (s: Spec) => keys.filter((k) => s.params[k] === 2), MOOD = { mood: 'geometric', energy: 'bold' } as const;
   const kept = (i: number, pick: Partial<Spec['pick']> = {}): Spec => ({ ...ds(i, {}, pick), params: {} });
@@ -346,13 +369,13 @@ describe('RSTR-8: the second draw (spec 8.14)', () => {
   });
   test('a design kept from before stays as it is; each facet that gets a new seed draws the new way, and no other', () => {
     const old = kept(5, MOOD), same = (a: Spec, b: Spec) => { expect(choosePalette(b).id).toBe(choosePalette(a).id); expect(choosePairing(b).id).toBe(choosePairing(a).id); };
-    expect(markDraws(old, old)).toEqual(old); same(old, reroll(old, 'graphic')); expect(marks(reroll(old, 'graphic'))).toEqual([DS_SECOND.graphic]);
+    expect(markDraws(old, old)).toEqual(old); same(old, reroll(old, 'graphic')); expect(marks(reroll(old, 'graphic'))).toEqual([DS_SECOND.graphic, DS_SECOND.count]);
     expect(marks(reroll(old, 'type'))).toEqual([DS_SECOND.type]); expect(choosePalette(reroll(old, 'type')).id).toBe(choosePalette(old).id);
     expect(marks(reroll(old, 'colour'))).toEqual([DS_SECOND.colour]); expect(choosePairing(reroll(old, 'colour')).id).toBe(choosePairing(old).id);
-    for (const f of ['type', 'colour'] as const) { const s = shuffle({ ...old, pick: { ...old.pick, mood: null } }, { ...NO_LOCKS, [f]: true }); expect(marks(s)).not.toContain(DS_SECOND[f]); expect(marks(s).length).toBe(3); }
+    for (const f of ['type', 'colour'] as const) { const s = shuffle({ ...old, pick: { ...old.pick, mood: null } }, { ...NO_LOCKS, [f]: true }); expect(marks(s)).not.toContain(DS_SECOND[f]); expect(marks(s).length).toBe(4); }
     // what a design has it keeps (review RSTR-8 S4): New graphic, a new energy or a logo take no mark away
     const now = ds(5, {}, MOOD); for (const s of [reroll(now, 'graphic'), reroll(now, 'type'), withEnergy(now, 'wild'), withMood(now, 'geometric')]) if (s.style === 'destijl') expect(marks(s)).toEqual(keys);
-    for (const f of ['layout', 'type', 'colour'] as const) { const one: Spec = { ...now, params: { [DS_SECOND[f]]: 2 } }; expect(marks(reroll(one, 'graphic'))).toEqual([DS_SECOND[f], DS_SECOND.graphic]); }
+    for (const f of ['layout', 'type', 'colour'] as const) { const one: Spec = { ...now, params: { [DS_SECOND[f]]: 2 } }; expect(marks(reroll(one, 'graphic'))).toEqual([DS_SECOND[f], DS_SECOND.graphic, DS_SECOND.count]); }
     // the first mood of a kept design gives it new colours, and only them
     const plain = kept(5), first = markDraws(plain, { ...plain, pick: { ...plain.pick, ...MOOD } }); expect(marks(first)).toEqual([DS_SECOND.colour]);
     // an energy brings no other palette to the new draw, so it takes away none that is picked (S1)

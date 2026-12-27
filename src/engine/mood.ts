@@ -15,7 +15,7 @@ import { mix, rng } from './rng';
 import { STYLES } from './styles';
 import type { Dialect, Energy, Mood, Spec, StyleId } from './spec';
 import { facetOfParam } from './controls';
-import { SECOND_KEYS, SECOND_NOW, secondDraw, type SecondFacet } from './parts/shared/second';
+import { SECOND_KEYS, SECOND_NOW, secondDraw, seedOf, type SecondFacet } from './parts/shared/second';
 import { ownList, ownPalette } from './own-palettes';
 import { DRAW, DRAW_NOW } from './draws';
 
@@ -44,7 +44,7 @@ export function markDraws(was: Spec, s0: Spec): Spec {
   const s = markEvery(was, s0);
   const own = SECOND_KEYS[s.style], keys = Object.values(SECOND_KEYS).flatMap((k) => Object.values(k!)), rest = Object.fromEntries(Object.entries(s.params).filter(([k]) => !keys.includes(k)));
   if (!own) return Object.keys(rest).length === Object.keys(s.params).length ? s : { ...s, params: rest };
-  const now = (Object.keys(own) as SecondFacet[]).filter((f) => was.style !== s.style || was.seeds[f] !== s.seeds[f] || secondDraw(was, f) || (f === 'colour' && !was.pick.mood && !!s.pick.mood));
+  const now = (Object.keys(own) as SecondFacet[]).filter((f) => was.style !== s.style || was.seeds[seedOf(f)] !== s.seeds[seedOf(f)] || secondDraw(was, f) || (f === 'colour' && !was.pick.mood && !!s.pick.mood));
   return { ...s, params: { ...rest, ...Object.fromEntries(now.map((f) => [own[f]!, SECOND_NOW[s.style]![own[f]!]])) } };
 }
 function markEvery(was: Spec, s: Spec): Spec {
