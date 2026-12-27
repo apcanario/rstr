@@ -12,8 +12,6 @@ import { mix } from '../../rng';
 import type { Item } from '../../scene';
 import type { PartCtx, Plan } from '../types';
 import { allowedOf } from '../../elements';
-import { photoOf } from '../../photo';
-import { secondDraw } from '../shared/second';
 import { VP_BODIES, VP_GRAPHICS, VP_HEROES, VP_PICTURES, type VpLayout } from '../shared/vapor-lists';
 
 /** The palette's roles as every graphic of this draw knows them. */
@@ -25,18 +23,10 @@ function colours(P: Form): Record<string, string> {
 const CITY: Record<string, number> = { drive: 0.32, shore: 0.12, leap: 0.28, idol: 0.24, desk: 0.24 };
 /** Where the foot of each body is, as a share of its box from the top. */
 const FOOT: Record<string, number> = { bust: 0.93, palm: 0.86, column: 0.97, computer: 0.77, car: 0.64, solid: 0.86 };
-/**
- * What of a photo under them these hide, a share of their box (the sun: of the square round its disc), read on pixels over 56
- * designs (RS-16): the middle of what was read. Written only in a scene on the water, the one graphic that paints all of its box;
- * what is not here counts for half, as every open graphic does.
- */
-const HIDES: Record<string, number> = { water: 1, sun: 0.78, city: 0.45, computer: 0.31, column: 0.23, solid: 0.18, bust: 0.15, palm: 0.1, dolphin: 0.08, blinds: 0, stars: 0, horizon: 0 };
 const PICKED = (C: Record<string, string>, ...ks: string[]) => Object.fromEntries(ks.map((k) => [k, C[k]]));
 
 export function placeNow(c: PartCtx, plan: Plan): Item[] {
   const { P, W, H, spec, rg } = c, vp = plan.vp!, f = plan.focus!, C = colours(P), dark = P.mode === 'dark', name = plan.frame as VpLayout, out: Item[] = [];
-  // what hides a photo is written only where there is one
-  const photo = !!photoOf(spec.photo?.id) && secondDraw(spec, 'photo');
   let n = 0;
   const page: Rect = { x: 0, y: 0, w: W, h: H }, open = !!plan.boxes.sky, hz = vp.hz;
   const allowed = allowedOf(spec.pick.elements, VP_GRAPHICS), ok = (x: string) => allowed.includes(x), motif = spec.pick.motif && VP_GRAPHICS.includes(spec.pick.motif) ? spec.pick.motif : null;
@@ -71,10 +61,6 @@ export function placeNow(c: PartCtx, plan: Plan): Item[] {
     it.layer = 'back';
     if (o.plate) it.plate = o.plate;
     if (o.lead) it.lead = true;
-    if (photo && sea && open) {
-      const k = HIDES[g], x = Number(fix.x), y = Number(fix.y), r = Number(fix.r);
-      if (k !== undefined) it.covers = { r: g === 'sun' ? clip({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, it.box) : it.box, k };
-    }
     it.knock = { glyphs: [], boxes: [], pad: 0 };
     it.joined = true;
     out.push(it);

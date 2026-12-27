@@ -292,11 +292,6 @@ describe('the spec and the controls', () => {
     expect(photoShare([ph, text, open], 0, 1000, 1000)).toBeCloseTo(0.25, 6);
     expect(photoShare([ph, text, plated], 0, 1000, 1000)).toBe(0);
     expect(photoShare([ph, pass], 0, 1000, 1000)).toBe(1);
-    // water over a photo in the ground hides it whole (RS-16), over one in a box half; the measured share never says more
-    const water = { ...open, covers: { r: { x: 50, y: 0, w: 50, h: 100 }, k: 1 } } as Item, sun = { ...open, covers: { r: { x: 0, y: 0, w: 50, h: 100 }, k: 0 } } as Item, as = (role: string) => ({ ...ph, params: { role } }) as Item;
-    expect(photoShare([as('ground'), water], 0, 1000, 1000)).toBeCloseTo(0.5, 6);
-    expect(photoShare([as('box'), water], 0, 1000, 1000)).toBeCloseTo(0.75, 6);
-    expect(photoShare([as('ground'), sun], 0, 1000, 1000)).toBeCloseTo(0.75, 6);
     // half of the box off the canvas
     expect(photoShare([ph], 0, 50, 1000)).toBeCloseTo(0.5, 6);
     // a disc: only its points count, so text over the box's corners hides nothing of it

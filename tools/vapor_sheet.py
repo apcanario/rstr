@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 from sheet_lib import img
 
 MAKE = '''([n, base]) => { const x = window.__rstr.spec(); x.style = "vapor"; x.format = "3:4"; x.mode = n % 2 ? "light" : "dark"; x.finish = "clean"; x.marks = "off"; x.photo = null; x.logo = undefined;
-  x.params = {"vapor.layout": 2, "vapor.colour": 2, "vapor.type": 2, "vapor.photo": 2}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};
+  x.params = {"vapor.layout": 2, "vapor.colour": 2, "vapor.type": 2}; x.pick = {palette: null, colours: null, pairing: null, motif: null, layout: null, dialect: null, elements: null, mood: null, energy: null};
   x.seeds = {layout: base + 1000 + n * 7919, colour: base + 2000 + n * 104729, graphic: base + 3000 + n * 1299709, type: base + 4000 + n * 15485863}; return x; }'''
 # each element alone, large: its name, its parameters
 ELEMENTS = [('dolphin', {'kind': 1, 'yaw': 0.35, 'pitch': 0.35, 'roll': 0.12}), ('dolphin', {'kind': 2, 'look': 3, 'yaw': 0.3, 'pitch': 0.35, 'roll': 0.2}), ('bust', {'kind': 0, 'look': 1, 'yaw': 0.5}), ('bust', {'kind': 2, 'look': 1, 'yaw': 0.6}), ('palm', {'kind': 1, 'look': 0, 'yaw': 0.4}), ('column', {'kind': 0, 'look': 1}),

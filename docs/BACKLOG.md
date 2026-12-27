@@ -434,9 +434,17 @@ and `"tests/icon.test.ts"` beside `"tests/literals.test.ts"` in the line of `ind
 
 Section: Carried
 
-### 163-retouch-from-rs-16-a-photo-in-the-ground-under-v · Retouch (from RS-16): a photo in the ground under Vaporwave's deck can show less than 35% (S)
+### 163-retouch-from-rs-16-a-photo-under-vaporwave-s-wat · Retouch (from RS-16): a photo under Vaporwave's water shows less than 35%, and the nightly check e5 is red for it (M)
 
-Found 27 Dec 2026 on pixels, over 480 designs (seeds 0 to 79 and 100 to 179, three formats, text layers): 4 designs, none of them on a nightly seed. void 1:1 0.34 (the Scene says 0.40), idol 1:1 0.28 (0.37), screen 9:16 0.32 (0.39), all in the ground over a page without water; and a disc in idol 9:16, 0.34 (0.37). The lit deck with tiles and lines hides up to 0.69 of its box and counts for half. RS-16 repaired the water only.
+**The nightly check stays red until this is done:** e5, 'photo shows layers vapor 9:16 ground', layout seed 3959981714, by day and by night: 0.24 of the photo's box shows on pixels, the Scene says 0.39, the floor is 0.35.
+
+**Cause** (27 Dec 2026, RS-16): `water` paints its whole box (54% of that page), and `photoShare` (`src/engine/photo.ts`) counts each graphic with no plate as half open. The water came with 705ec92. A photo in the ground so passes the floor that it does not reach.
+
+**Numbers:** over 540 designs with a photo (seeds 0 to 179, three formats, text layers) nine have their photo hidden by the water: four show 17 to 33% of it, five 35 to 39%. What each graphic hides was read on pixels: water 1.00, sun 0.78 of the square round its disc, city 0.45, deck 0.26 to 0.63 by kind (0.69 at the most), bodies 0.08 to 0.31, stars, blinds and the horizon's glow 0. With no water four designs of 480 also show less than the Scene says (void and idol 1:1, screen 9:16, a disc in idol 9:16: 0.28 to 0.34), because of the lit deck; none is on a nightly seed.
+
+**Tried and taken out:** the photo over the water, behind the creature. All nine then showed 67 to 78%, but the photo hid the sun, the skyline and the light of the blind, and Pedro called the look with these good on 25 Dec (the conductor, 27 Dec). A lower count for the bodies in every place moved photos that stood well in a box: do not do that. The code is commit a99fe62 (pull request 46, its history), with its pictures in `docs/plans/rs-16/photo.jpg` there.
+
+**Direction to try:** on these designs alone the photo in a box, a disc or a band, with the sun and the skyline kept; judged with a real photo and by Pedro's eye. A change needs a key of its own (`vapor.photo` in that commit), so no kept design changes.
 
 ## Done
 
@@ -453,7 +461,7 @@ The `app` part passed in this run; that it is red by chance was item 030.
 
 Section: Carried
 
-**Closed** (27 Dec 2026, RS-16, one chat): the three checks that were left are green at the full counts in a container; no limit changed. Causes: `gradgrid.cols` and the photo were faults of the engine, the spread was a check that read the first draw's facets (the scenes came with 705ec92). `docs/CHANGELOG.md`, RS-16; pictures in `docs/plans/rs-16/`. The first nightly run after the merge is the last proof.
+**Closed** (27 Dec 2026, RS-16, one chat): the columns of `gradgrid` (the engine was wrong) and the spread of Vaporwave (the check read the first draw's facets; the scenes came with 705ec92) are green at the full counts, no limit changed. The photo of Vaporwave at 9:16 is **not** repaired: it goes on as item 163, and `e5` stays red until then. `docs/CHANGELOG.md`, RS-16.
 
 ### 159-the-viewer-s-last-look-at-de-stijl-rs-3-bundle-1 · The viewer's last look at De Stijl (RS-3, bundle 16) (S · closed 2026-12-26)
 

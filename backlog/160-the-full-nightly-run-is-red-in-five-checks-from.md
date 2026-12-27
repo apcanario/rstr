@@ -26,4 +26,4 @@ The `app` part passed in this run; that it is red by chance was item 030.
 
 Section: Carried
 
-**Closed** (27 Dec 2026, RS-16, one chat): the three checks that were left are green at the full counts in a container; no limit changed. Causes: `gradgrid.cols` and the photo were faults of the engine, the spread was a check that read the first draw's facets (the scenes came with 705ec92). `docs/CHANGELOG.md`, RS-16; pictures in `docs/plans/rs-16/`. The first nightly run after the merge is the last proof.
+**Closed** (27 Dec 2026, RS-16, one chat): the columns of `gradgrid` (the engine was wrong) and the spread of Vaporwave (the check read the first draw's facets; the scenes came with 705ec92) are green at the full counts, no limit changed. The photo of Vaporwave at 9:16 is **not** repaired: it goes on as item 163, and `e5` stays red until then. `docs/CHANGELOG.md`, RS-16.
