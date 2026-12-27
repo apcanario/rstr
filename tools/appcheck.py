@@ -2784,8 +2784,8 @@ def run_artdeco(b, url, fail):
         if spec(pg)['style'] != 'artdeco':
             fail(f'{at}: the Art Deco tile did not write style')
         n = check_layout(pg, at, fail, ADV_TABS)
-        # a title of three words and a layout that both sizes change
-        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, layout: "marquee" }, text: x.text.map((l) => l.level === "headline" ? { ...l, v: "Signal and noise", on: true } : l) }); }')
+        # a title of three words, a layout that both sizes change, and fixed seeds: one start in some 200 sets the same title in both, and shows no control for it
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, format: "3:4", seeds: { layout: 31337, colour: 5, graphic: 77, type: 8 }, pick: { ...x.pick, layout: "marquee" }, text: x.text.map((l) => l.level === "headline" ? { ...l, v: "Signal and noise", on: true } : l) }); }')
         idle(pg)
         for tab, cid in [('layout', 'layout.frame'), ('layout', 'layout.size'), ('type', 'type.track'), ('type', 'type.shape')]:
             # a stepper has an arrow, a row of segments has none

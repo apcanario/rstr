@@ -20,6 +20,7 @@ What only his eye can say (spec 8.16 "As built", `docs/design/artdeco.md` 6):
 - Should a new design in this style start in the dark form? The dark forms carry the look (black or a deep colour, one metal); today the mode stays as it is set.
 - Under a mood its colours come from the whole library, so in Simple it is seldom black and gold. De Stijl got its own palettes there after he saw it.
 - Is it far enough from the wedding card and the hotel bar: strict enough, or too much ornament?
+- A photo and a logo on one square page: the photo can be as narrow as a sixth of the page. Is that still worth drawing?
 - The words "Art Deco", "Symmetry on one axis", "Frame", "Tracking" and "Lines" are drafts.
 
 Section: Carried

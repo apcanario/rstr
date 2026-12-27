@@ -52,6 +52,8 @@ export interface AdPlan {
   band?: { x: number; w: number; role: AdRole };
   /** The words on a framed plate over the art. */
   plate?: Rect;
+  /** A square page with a photo and a logo: its subtitle is set smaller, so that it stands on one line. */
+  full?: true;
   gem: 'gem' | 'chevrons' | 'rule' | 'none';
   /** The title in the accent, where that is read. */
   loud: boolean;

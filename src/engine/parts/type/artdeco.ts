@@ -112,7 +112,7 @@ function set(c: PartCtx, plan: Plan, tight = false): Item[] | null {
   const { tx, T, W, spec } = c, Z = ad.zone, solo = !!plan.solo, out: Item[] = [], base = W * 0.03, has = (v: string) => !!v.trim(), wide = plan.size === 'oversize' ? 1 : 0.84;
   const subAt = tx.subtitle.on && has(tx.subtitle.v), capAt = tx.caption.on && has(tx.caption.v), titleAt = tx.title.on && has(tx.title.v), infoAt = tx.info.on && tx.info.v.slice(0, 3).some((p) => has(p.k) || has(p.v));
   const put = (R: Rect, q: Piece | null) => { if (!q) return false; out.push(...q.draw(R.y + (R.h - q.h) / 2)); return true; };
-  const cap = (w: number, h: number) => lines(c, ad, { slot: 'caption', part: 'cap', v: tx.caption.v, font: T.text, px: W * 0.023, track: 0.16, lh: 1.35, w, h }), sub = (w: number, h: number, most = 10) => lines(c, ad, { most, slot: 'subtitle', part: 'sub', v: tx.subtitle.v, font: T.text, px: W * 0.036, track: 0.2, lh: 1.3, w, h });
+  const cap = (w: number, h: number) => lines(c, ad, { slot: 'caption', part: 'cap', v: tx.caption.v, font: T.text, px: W * 0.023, track: 0.16, lh: 1.35, w, h }), sub = (w: number, h: number, most = 10) => lines(c, ad, { most, slot: 'subtitle', part: 'sub', v: tx.subtitle.v, font: T.text, px: W * (ad.full ? 0.028 : 0.036), track: ad.full ? 0.12 : 0.2, lh: 1.3, w, h });
   // the rooms beside the main one: the subtitle between two fans, the caption at the foot of the frame
   let end = Z.y + Z.h;
   const apart = { sub: false, cap: false };
@@ -145,7 +145,10 @@ function set(c: PartCtx, plan: Plan, tight = false): Item[] | null {
   const stack: Piece[] = [];
   order.forEach((q, i) => { stack.push(parts.get(q)!); if (gems.includes(i)) stack.push({ kind: 'gem', h: g.h * k, draw: (y) => [{ ...mkRect({ x: ad.cx - (g.w * k) / 2, y, w: g.w * k, h: g.h * k }, gemHex(c.P), { part: 'gem' }), poly: g.poly } as RectItem] }); });
   if (stack.length) {
-    const deep = stack.reduce((n, q) => n + q.h, 0), slack = end - Z.y - deep - (stack.length - 1) * base;
+    const depth = () => stack.reduce((n, q) => n + q.h, 0), left = () => end - Z.y - depth() - (stack.length - 1) * base;
+    // what the last resort still has no room for is left out, from the foot up: its row says so (spec 8.6)
+    while (tight && stack.length > 1 && left() < -1) stack.pop();
+    const deep = depth(), slack = left();
     if (slack < -1) { if (!c.fallback) return null; if (!tight) return set(c, plan, true); }
     // the room left opens the gaps to twice their depth at most; the rest stands over and under the words
     const gap = base + Math.max(0, Math.min(base, slack / (stack.length + 1)));

@@ -208,13 +208,14 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /**
        * Register a test logo (held): 'svg' the red and blue SVG, 'dirty' the same holding a script, a foreignObject,
        * event attributes and outside references, cleaned as the app cleans an import; 'gradient' an SVG with a gradient;
-       * 'png' a flat red and blue PNG, kept and decoded as the app keeps one. Returns what the app would know of it.
+       * 'png' a flat red and blue PNG, kept and decoded as the app keeps one; 'square' the same, as wide as it is high. Returns what the app would know of it.
        */
-      async test(kind: 'svg' | 'dirty' | 'gradient' | 'png', id: string) {
+      async test(kind: 'svg' | 'dirty' | 'gradient' | 'png' | 'square', id: string) {
         const [a, b] = LOGO_TEST;
         let d;
         let cleaned: string | undefined;
-        if (kind === 'png') d = await pngFromPixels(id, 680, 200, testPngPixels(680, 200, parseHex(a), parseHex(b)));
+        if (kind === 'square') d = await pngFromPixels(id, 400, 400, testPngPixels(400, 400, parseHex(a), parseHex(b)));
+        else if (kind === 'png') d = await pngFromPixels(id, 680, 200, testPngPixels(680, 200, parseHex(a), parseHex(b)));
         else if (kind === 'dirty') { cleaned = cleanSvg(dirtySvg(a, b)).svg; d = svgLogo(id, cleaned); }
         else d = svgLogo(id, kind === 'gradient' ? gradientSvg(a, b) : cleanSvg(testSvg(a, b)).svg);
         registerLogo({ ...d, held: true });

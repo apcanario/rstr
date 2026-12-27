@@ -1604,8 +1604,9 @@ with served() as url, browser() as b:
                 ad_run(f'{fmt} marks {level}', {**one, 'n': few(max(20, N // 4), 7), 'marks': level})
             for kind in ['svg', 'png']:
                 ad_run(f'{fmt} logo {kind}', {**one, 'n': few(max(20, N // 4), 7), 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'm'}})
-            # a photo and a wide logo together in every layout; a square and a tall logo are in tests/artdeco.test.ts (review R36 E1)
-            for kind in ['svg', 'png']:
+            # a photo and a logo together in every layout, a wide one and a square one, which left no room at 1:1 (review R36 E1)
+            pg.evaluate('() => window.__rstr.logo.test("square", "test-logo-square")')
+            for kind in ['png', 'square']:
                 ad_run(f'{fmt} photo and logo {kind}', {**one, 'n': few(max(10, N // 10), 2), 'picks': 'each', **ph(None), 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'l'}})
             r = ad_run(f'{fmt} layers of every level', {**one, 'n': few(48, 12), 'layers': True})
             # eight layers of each level (spec 8.6): each drawn or flagged, the share under the ceiling measured with the real fonts
