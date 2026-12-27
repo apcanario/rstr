@@ -22,6 +22,7 @@ import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeeds, 
 import { STYLES } from '../engine/styles';
 import type { Scene } from '../engine/scene';
 import { FACETS, MODULE_MAX, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Energy, type Facet, type Finish, type Level, type Marks, type Mood, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
+import { DESK, DESK_ROWS } from './desk';
 import { fitAll } from './fit';
 import { Icon, type IconName } from './icons';
 import { FAMILY_ICON, optionIcon, TREAT_ICON } from './optionIcon';
@@ -304,7 +305,18 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const lastDrop = useRef({ t: 0, i: -1 });
   const [flash, setFlash] = useState<'' | 'copied' | 'copyfail' | 'kept'>('');
   const [saveNote, setSaveNote] = useState('');
-  const tall = useMedia(TALL);
+  const tall = useMedia(TALL), desk = useMedia(DESK), mouse = useMedia('(pointer: fine)'), deskRows = DESK_ROWS.map(([h]) => useMedia(`(min-height: ${h}px)`));
+  /** The rows that a page of the panel holds, and whether the tiles of a tab and the row under them stand on one page. */
+  const perPage = desk ? DESK_ROWS[deskRows.indexOf(true)]?.[1] ?? 4 : tall ? 4 : 2, roomy = desk || tall;
+  /** Bumped when a window of the desktop layout has its new size: the small pictures are drawn again for it. */
+  const [sized, setSized] = useState(0);
+  useEffect(() => {
+    if (!desk) return;
+    let t = 0;
+    const f = () => { clearTimeout(t); t = window.setTimeout(() => setSized((n) => n + 1), 200); };
+    addEventListener('resize', f);
+    return () => { clearTimeout(t); removeEventListener('resize', f); };
+  }, [desk]);
   const [busy, setBusy] = useState(false);
   /** Strips drawn of all, while a big export is made (review R16 M9). */
   const [making, setMaking] = useState<[number, number] | null>(null);
@@ -775,7 +787,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     const t = setTimeout(next, 150);
     return () => { stop = true; clearTimeout(t); };
   // the page too (R38: Tiles' tile is on the Style tab's second page)
-  }, [spec, loaded, tab, sheet, pages.style, ownAt]);
+  }, [spec, loaded, tab, sheet, pages.style, ownAt, desk, sized]);
 
   // mood tiles (spec 10.2, R30): each a small live render of the design in hand with that mood's draw written in, as a
   // tap would make it; drawn Clean, one per frame after the stage, as the style tiles are
@@ -797,7 +809,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     };
     const t = setTimeout(next, 150);
     return () => { stop = true; clearTimeout(t); };
-  }, [spec, loaded, tab, sheet, advanced, pages.mood, ownAt]);
+  }, [spec, loaded, tab, sheet, advanced, pages.mood, ownAt, desk, sized]);
 
   // Kept thumbnails of the page shown
   useEffect(() => {
@@ -826,7 +838,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       if (!stop) setKeptDrawn((n) => n + 1);
     })();
     return () => { stop = true; };
-  }, [sheet, kept, keptPage, loaded]);
+  }, [sheet, kept, keptPage, loaded, desk, sized]);
 
   const keptPages = Math.max(1, Math.ceil(kept.length / KEPT_PAGE));
   useEffect(() => { if (keptPage >= keptPages) setKeptPage(keptPages - 1); }, [keptPages]);
@@ -859,7 +871,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
 
   // four style tiles to a page (R38: Tiles, the fifth, on a page of its own: three rows did not fit the panel at 360 x 640)
   // a page is a choice of its own: a screen reader counts the tiles that are there
-  const stylePages = chunk([...STYLE_ORDER], 4).map((ids) => ({ ids, one: oneOf('Style', ids, spec.style, pickStyle, { again: true }) })).map(({ ids, one }) => (
+  // the desktop layout has room for eight
+  const stylePages = chunk([...STYLE_ORDER], desk ? 8 : 4).map((ids) => ({ ids, one: oneOf('Style', ids, spec.style, pickStyle, { again: true }) })).map(({ ids, one }) => (
     <div class="tiles" {...one.row}>
       {ids.map((id, i) => (
         <button class={spec.style === id ? 'tile on' : 'tile'} {...one.item(i)} data-style={id}>
@@ -932,7 +945,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
    *  the height of the rest (review bundle 7 M4: the Advanced Type tab's page 2 at 412 x 915). */
   const paged = (rows: PanelRow[]) => {
     // a row marked `span2` takes two rows' height and counts as two (review bundle 13 M5: the Focus pad)
-    const per = tall ? 4 : 2, out: ComponentChildren[][] = [];
+    const per = perPage, out: ComponentChildren[][] = [];
     let page: ComponentChildren[] = [], used = 0;
     const room = (n: number) => { if (used + n > per && page.length) { out.push(page); page = []; used = 0; } };
     for (const r of rows) {
@@ -950,7 +963,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     }
     if (page.length) out.push(page);
     const units = rows.reduce<number>((a, r) => a + (isSpan2(r) ? 2 : isTogether(r) ? r.together : 1), 0);
-    return out.map((r) => <div class="rows" style={out.length > 1 || rows.some(isSpan2) ? { gridTemplateRows: `repeat(${out.length > 1 ? per : units}, minmax(0, 1fr))` } : undefined}>{r}</div>);
+    return out.map((r) => <div class="rows" style={out.length > 1 || rows.some(isSpan2) ? { gridTemplateRows: `repeat(${out.length > 1 ? per : units}, minmax(0, ${desk ? 'var(--row)' : '1fr'}))` } : undefined}>{r}</div>);
   };
   const textPages = paged([...spec.text.map(textRow), addRow]);
   const modeRow = seg('Light or dark', MODES, spec.mode, (m) => set({ mode: m }), 'data-mode', true);
@@ -976,7 +989,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       {seg('Energy', ENERGY_LIST.map((e) => [e.id, e.name, ENERGY_ICON[e.id]] as Opt<Energy>), spec.pick.mood ? spec.pick.energy ?? 'bold' : ('' as Energy), (e) => commit((s) => withEnergy(s, e)), 'data-energy', true)}
     </div>
   );
-  const moodPages = tall ? [<div class="rows mood-page">{moodTileRow}{energyRow}</div>] : [moodTileRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{energyRow}</div>];
+  const moodPages = roomy ? [<div class="rows mood-page">{moodTileRow}{energyRow}</div>] : [moodTileRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{energyRow}</div>];
   // Colour: five proposed palettes as chips (a tap sets pick.palette), then Light/Dark and New palettes (a new colour
   // seed: five new offers, nothing else moves; Back steps through earlier offers)
   // a palette picked elsewhere that the offers lack is shown first and pressed (bundle 12 M2)
@@ -995,7 +1008,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   );
   const newPalettes = <button class="newpal" data-reroll="colour" data-testid="new-palettes" aria-label="New palettes" onClick={() => commit((s) => reroll(s, 'colour'))}><Icon n="newPalettes" /><L t="New palettes" /></button>;
   const paletteActions = <div class="slot" data-row="colour-actions">{modeRow}{newPalettes}</div>;
-  const colourPagesSimple = tall ? [<div class="rows colour-page">{offerRow}{paletteActions}</div>] : [offerRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{paletteActions}</div>];
+  const colourPagesSimple = roomy ? [<div class="rows colour-page">{offerRow}{paletteActions}</div>] : [offerRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{paletteActions}</div>];
   // Look: Finish, Marks and three rerolls (New colours is New palettes on the Colour tab)
   const lookPages = paged([
     // spec 7 (R7): every finish and marks level draws
@@ -1379,7 +1392,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     }),
   ];
   // the page of the row that speaks: a new weight or family can move the row to another page of the panel
-  const fontPage = Math.floor((tabRows('type').length + 1) / (tall ? 4 : 2));
+  const fontPage = Math.floor((tabRows('type').length + 1) / perPage);
 
   // the text rows of Advanced: each layer, and under it its place where it has one
   const placeOf = (l: TextLayer) => {
@@ -1389,7 +1402,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const advText = advanced ? spec.text.flatMap((l, i) => { const pos = placeOf(l); return [textRow(l, i), ...(pos ? [<Fragment key={`place ${l.id}`}>{ctlRow(pos)}</Fragment>] : [])]; }) : [];
   // the page of the layer just added
   const newAt = spec.text.findIndex((l) => l.id === newLayer);
-  const newPage = newAt < 0 ? -1 : Math.floor((newAt + (advanced ? spec.text.slice(0, newAt).filter(placeOf).length : 0)) / (tall ? 4 : 2));
+  const newPage = newAt < 0 ? -1 : Math.floor((newAt + (advanced ? spec.text.slice(0, newAt).filter(placeOf).length : 0)) / perPage);
   useEffect(() => { if (newPage >= 0) setPages((p) => (p.text === newPage ? p : { ...p, text: newPage })); }, [newPage]);
   useEffect(() => setNewLayer(null), [tab]);
 
@@ -1510,6 +1523,15 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   /** A tap on a choice clears the line of a failure, on the chosen one too, of which the library says nothing. */
   const clearNote = (e: Event) => { if ((e.target as Element).closest('button')) setExpNote(''); };
 
+  // under everything on a phone; on the desktop layout over the panel that it changes, for the eye and for the Tab key
+  const tabBar = (
+    <nav class="tabs" role="tablist" data-part="tabs" data-controlled {...onPart((d) => { if (fontShow) { setFontShow(false); setPages((p) => ({ ...p, type: fontPage })); } setTab(d.item.dataset.tab as Tab); })}>
+      {(advanced ? ADV_TABS : SIMPLE_TABS).map((t) => (
+        <button role="tab" data-el="tab" id={`tab-${t}`} aria-controls="panel" aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} class={tab === t ? 'on' : ''} data-tab={t}><Icon n={t} /><L t={human(t)} /></button>
+      ))}
+    </nav>
+  );
+
   return (
     // a button hears a held Enter one time: each repeat would be a tap (30 of them push each older design out of Back)
     <div class={sheet ? 'app sheeted' : 'app'} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter' && (e.target as Element).closest('button')) e.preventDefault(); }}>
@@ -1544,6 +1566,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
           </button>
         ))}
       </div>
+      {desk && tabBar}
       <Panel tab={tab} pages={panel} page={advanced && tab === 'type' && fontShow ? fontPage : tab === 'text' && newPage >= 0 ? newPage : pages[tab]} setPage={setPage} />
       <div class="actions">
         <button class="act" data-testid="back" aria-label="Back" disabled={!doc.back.length} onClick={goBack}><Icon n="back" /></button>
@@ -1551,13 +1574,9 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
         <button class={flash === 'kept' ? 'act done' : 'act'} data-testid="keep" aria-label="Keep" onClick={keep}><Icon n="keep" /></button>
         <button class="act" data-testid="export" aria-label="Export" disabled={!loaded} onClick={() => { beforePrint.current = null; setSizes([spec.format]); if (size === 'print' && spec.format !== 'A') setSize('3x'); setExpNote(''); setSheet('export'); }}><Icon n="save" /></button>
       </div>
-      <nav class="tabs" role="tablist" data-part="tabs" data-controlled {...onPart((d) => { if (fontShow) { setFontShow(false); setPages((p) => ({ ...p, type: fontPage })); } setTab(d.item.dataset.tab as Tab); })}>
-        {(advanced ? ADV_TABS : SIMPLE_TABS).map((t) => (
-          <button role="tab" data-el="tab" id={`tab-${t}`} aria-controls="panel" aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} class={tab === t ? 'on' : ''} data-tab={t}><Icon n={t} /><L t={human(t)} /></button>
-        ))}
-      </nav>
+      {!desk && tabBar}
       {preview && <Preview spec={spec} scene={scene} stage={cv} use={() => ({ pairing: drawn.current?.pairing })} idle={() => pending.current}
-        onShuffle={doShuffle} onBack={goBack} onClose={closePreview} hooks={previewHooks} />}
+        onShuffle={doShuffle} onBack={goBack} onClose={closePreview} mouse={desk && mouse} hooks={previewHooks} />}
       {/* the look of the scrim; the sheet over it is a modal dialog, so the library hears the tap (src/lib/sheet.js) */}
       {sheet && <div class="scrim" data-testid="scrim" />}
       {sheet === 'export' && (
@@ -1606,7 +1625,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
                 if (!kept[i]) return <span class="cell" />;
                 return (
                   <button class="cell" data-kept={i} aria-label={`${dropping ? 'Delete' : 'Kept'} design ${i + 1}: ${wordsOf(kept[i])}`}
-                    onPointerDown={() => { hold.current.fired = false; hold.current.on = kept[i]; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
+                    onPointerDown={(e) => { if (e.button) return; /* the right button of a mouse holds nothing */ hold.current.fired = false; hold.current.on = kept[i]; clearTimeout(hold.current.t); hold.current.t = window.setTimeout(() => { hold.current.fired = true; deleteKept(kept[i]); }, 600); }}
                     onPointerUp={() => clearTimeout(hold.current.t)} onPointerLeave={() => clearTimeout(hold.current.t)} onPointerCancel={() => clearTimeout(hold.current.t)}
                     onContextMenu={(e) => e.preventDefault()}
                     onClick={() => { if (!hold.current.fired) { const s = hold.current.on ?? kept[i]; if (dropping) dropKept(s, i); else openKept(s); } hold.current.fired = false; hold.current.on = undefined; }}>

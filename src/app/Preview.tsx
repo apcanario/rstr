@@ -12,7 +12,7 @@ import { mirror, renderZoom, zoomDims, zoomStep, type Zoomed } from '../engine/p
 import type { Use } from '../engine/layout';
 import type { Scene } from '../engine/scene';
 import type { Spec } from '../engine/spec';
-import { clamp, fitIn, gesture, home, NO_GESTURE, settleStep, visibleRows, zoomLabel, type Box, type Gesture, type PanZoom, type PointerIn } from './gesture';
+import { clamp, fitIn, gesture, home, NO_GESTURE, settleStep, previewKey, visibleRows, wheelZoom, zoomAbout, zoomLabel, type Box, type Gesture, type PanZoom, type PointerIn } from './gesture';
 import { Icon } from './icons';
 import { Sheet } from './Sheet';
 
@@ -37,10 +37,12 @@ interface Props {
   onShuffle: () => void;
   onBack: () => void;
   onClose: () => void;
+  /** The desktop layout with a mouse, and no tablet: the hint names what the mouse and the keys do. */
+  mouse: boolean;
   hooks: { current: PreviewHooks | null };
 }
 
-export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onClose, hooks }: Props) {
+export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onClose, mouse, hooks }: Props) {
   const boxEl = useRef<HTMLDivElement>(null);
   const closeEl = useRef<HTMLButtonElement>(null);
   const hintEl = useRef<HTMLDivElement>(null);
@@ -81,7 +83,8 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
     if (pz.z <= 1 || !box.w) { waiters.current.splice(0).forEach((f) => f(true)); return; }
     let stop = false;
     // the job is dropped when the view or the design changes, or a finger goes down (review R28 S3)
-    const alive = () => !stop && !dead.current && g.current.stroke.mode === 'none' && keyRef.current === key;
+    // (nor when the wheel turned since: the view of that turn is not drawn yet, and the step of the old one would take it back)
+    const alive = () => !stop && !dead.current && pzRef.current === pz && g.current.stroke.mode === 'none' && keyRef.current === key;
     const t = setTimeout(async () => {
       if (!alive()) return;
       const snap = settleStep(pz, g.current.mid, box, fit);
@@ -115,9 +118,10 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
     cancel: () => { dead.current = true; },
   };
 
-  const at = (e: PointerEvent): [number, number] => { const r = boxEl.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const at = (e: MouseEvent): [number, number] => { const r = boxEl.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   // every pointer event goes through the pure gesture reducer (./gesture, unit-tested)
   const on = (type: PointerIn['type']) => (e: PointerEvent) => {
+    if (type === 'down' && e.button) return; // the right button of a mouse is no finger
     if (type === 'down') (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     const o = gesture(g.current, pzRef.current, { type, id: e.pointerId, p: at(e) }, boxRef.current, fitRef.current);
     g.current = o.g;
@@ -127,18 +131,42 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
     else if (o.action === 'back') onBack();
   };
 
+  const show = (p: PanZoom) => { pzRef.current = p; setPz(p); };
+  // the wheel of a mouse and the pinch of a trackpad (which comes as a wheel with ctrlKey) do what two fingers do, at the pointer
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    if (g.current.stroke.mode !== 'none' || !e.deltaY) return;
+    const p = pzRef.current, dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1), z = wheelZoom(p.z, dy, e.ctrlKey), m = at(e);
+    if (z === p.z) return;
+    g.current = { ...g.current, mid: m };
+    show(z === 1 ? home(boxRef.current, fitRef.current) : zoomAbout(p, z, m[0], m[1], boxRef.current, fitRef.current));
+  };
+  // the same by the keys, heard from before the first painting
+  useLayoutEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || g.current.stroke.mode !== 'none') return;
+      const o = previewKey(e.key, pzRef.current, boxRef.current, fitRef.current);
+      if (!o) return;
+      e.preventDefault();
+      if ('pz' in o) { g.current = { ...g.current, mid: null }; show(o.pz); }
+      else if (!e.repeat) { if (o.action === 'shuffle') onShuffle(); else onBack(); }
+    };
+    addEventListener('keydown', f);
+    return () => removeEventListener('keydown', f);
+  }, [onShuffle, onBack]);
+
   const k = fit.h * pz.z;
   const showSharp = !!drawn && drawn.key === key && drawn.z === pz.z && pz.z > 1;
   return (
     <Sheet name="preview" label="Full-size preview" look="preview" onClose={onClose}>
-      <div class="pvbox" ref={boxEl} data-testid="preview-box" onPointerDown={on('down')} onPointerMove={on('move')} onPointerUp={on('up')} onPointerCancel={on('cancel')}>
+      <div class="pvbox" ref={boxEl} data-testid="preview-box" onPointerDown={on('down')} onPointerMove={on('move')} onPointerUp={on('up')} onPointerCancel={on('cancel')} onWheel={onWheel}>
         <canvas ref={base} data-testid="preview-base" style={{ left: `${pz.tx}px`, top: `${pz.ty}px`, width: `${fit.w * pz.z}px`, height: `${fit.h * pz.z}px` }} />
         <canvas ref={sharp} data-testid="preview-sharp" data-shown={showSharp ? '' : undefined}
           style={showSharp && drawn ? { left: `${pz.tx}px`, top: `${pz.ty + (drawn.y0 * k) / drawn.H}px`, width: `${fit.w * pz.z}px`, height: `${((drawn.y1 - drawn.y0) * k) / drawn.H}px` } : { display: 'none' }} />
       </div>
       <div class="pvzoom" data-testid="preview-zoom" aria-live="polite">{zoomLabel(pz.z)}</div>
       <button ref={closeEl} class="pvclose" data-testid="preview-close" aria-label="Close preview" onClick={onClose}><Icon n="close" /></button>
-      {pz.z <= 1 && <div ref={hintEl} class="pvhint" data-testid="preview-hint">Swipe to shuffle · pinch to zoom</div>}
+      {pz.z <= 1 && <div ref={hintEl} class="pvhint" data-testid="preview-hint">{mouse ? 'Drag or arrow keys to shuffle · wheel or + to zoom' : 'Swipe to shuffle · pinch to zoom'}</div>}
     </Sheet>
   );
 }

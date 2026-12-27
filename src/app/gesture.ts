@@ -92,6 +92,26 @@ export function settleStep(p: PanZoom, mid: [number, number] | null, box: Box, f
   return zoomAbout(p, zq, mx, my, box, fit);
 }
 
+/** The zoom after a turn of the wheel by dy (CSS px, up is closer): one notch of a mouse, 100 px, is a fifth. `fine`: the pinch of a trackpad, which comes as small turns. */
+export const wheelZoom = (z: number, dy: number, fine: boolean): number => {
+  const next = Math.min(ZOOM_MAX, Math.max(1, z * Math.exp(-dy * (fine ? 0.01 : 0.002))));
+  // near 1x it is 1x again, on the way out
+  return dy > 0 && next < 1.05 ? 1 : next;
+};
+
+/** What a key does in the preview: at 1x the arrows are the swipes (the right one is the next design); zoomed they move the view by a tenth of the box. */
+export type PreviewKey = { action: 'shuffle' | 'back' } | { pz: PanZoom } | null;
+export function previewKey(key: string, pz: PanZoom, box: Box, fit: Box): PreviewKey {
+  const zoom = (z: number) => ({ pz: z <= 1.05 ? home(box, fit) : zoomAbout(pz, zoomStep(z), box.w / 2, box.h / 2, box, fit) });
+  if (key === '+' || key === '=') return zoom(pz.z + 0.5);
+  if (key === '-') return zoom(pz.z - 0.5);
+  if (key === '0') return zoom(1);
+  const by = ({ ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, [number, number]>)[key];
+  if (!by) return null;
+  if (pz.z > 1) return { pz: pan(pz, (by[0] * box.w) / 10, (by[1] * box.h) / 10, box, fit) };
+  return key === 'ArrowRight' ? { action: 'shuffle' } : key === 'ArrowLeft' ? { action: 'back' } : null;
+}
+
 /** A stroke: none, one finger (where it went down, the view then, and the zoom it started at), or a pinch. */
 export type Stroke =
   | { mode: 'none' }

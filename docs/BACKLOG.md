@@ -505,6 +505,14 @@ Section: Carried
 
 Section: Carried
 
+### 171-the-poster-is-drawn-1080-px-wide-on-every-screen · The poster is drawn 1080 px wide on every screen: a large or sharp desktop screen shows it soft (from DT-1) (S)
+
+The stage draws the 1x export, 1080 px wide, and the browser scales it. On the desktop layout the poster is 639 px wide in a 1440 x 900 window: at a scale of 2 that is 1278 device pixels, so it is stretched by a fifth. On 2560 x 1440 a square poster stops at 1080 px in a stage of 1416. The engine can draw the visible part larger, as the preview does for its zoom (src/engine/preview.ts).
+
+### 172-give-the-proof-of-the-desktop-layout-its-line-in · Give the proof of the desktop layout its line in the gate list (from DT-1) (S)
+
+A change of the app runs tests/desk.test.ts; a change of the proof alone, tests/front/desk.mjs, does not. .agent/gate.toml is a guarded file. The line, for a session that may change it, in [unit.map]: "tests/front/**" = ["tests/front.test.ts", "tests/ownapp.test.ts", "tests/desk.test.ts"]
+
 ## Done
 
 ### 165-retouch-from-rs-16-vaporwave-water-strokes-break · Retouch (from RS-16): Vaporwave, water strokes break both edges of the photo in the water (RS-18) (M · closed 2026-12-27)
