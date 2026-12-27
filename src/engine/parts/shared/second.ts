@@ -2,9 +2,9 @@
 import { DS_NOW, DS_SECOND } from './destijl-lists';
 import { VP_NOW, VP_SECOND } from './vapor-lists';
 
-export type SecondFacet = 'layout' | 'colour' | 'type' | 'graphic' | 'count';
-/** The seed that a key comes with: its own name, but for the one that came later (RS-16). */
-export const seedOf = (f: SecondFacet): 'layout' | 'colour' | 'type' | 'graphic' => (f === 'count' ? 'graphic' : f);
+export type SecondFacet = 'layout' | 'colour' | 'type' | 'graphic' | 'count' | 'photo';
+/** The seed that a key comes with: its own name, but for the two that came later (RS-16). */
+export const seedOf = (f: SecondFacet): 'layout' | 'colour' | 'type' | 'graphic' => (f === 'count' ? 'graphic' : f === 'photo' ? 'layout' : f);
 export const SECOND_KEYS: Partial<Record<string, Partial<Record<SecondFacet, string>>>> = { destijl: DS_SECOND, vapor: VP_SECOND };
 export const SECOND_NOW: Partial<Record<string, Record<string, number>>> = { destijl: DS_NOW, vapor: VP_NOW };
 /**

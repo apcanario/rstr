@@ -464,6 +464,13 @@ Section: Carried
 
 **Direction to try:** on these designs alone the photo in a box, a disc or a band, with the sun and the skyline kept; judged with a real photo and by Pedro's eye. A change needs a key of its own (`vapor.photo` in that commit), so no kept design changes.
 
+**Built** (27 Dec 2026, RS-16, second part; the item stays open until Pedro has said yes to the pictures, `docs/plans/rs-16/photo-water.jpg` and `photo-water-auto.jpg`): where the water hides a photo in the ground, the photo is a band in the water, over it and under every body and its reflection. The sky, the sun and the skyline are as in the design with no photo. The key is `vapor.photo`, with a new layout seed; a kept design does not change. Tool: `docs/plans/rs-16/tools/photo.mjs`. The photo in the pictures is `tools/media/coffee.png`, from scikit-image's sample data, CC0.
+
+- The nightly design shows 82% of its photo now (24% before). The nine designs show 62 to 99% (17 to 39% before). Smoke `e5` at the full counts passed in the container.
+- Still open, and not of this item's nine: the few designs with no water that show less than the Scene says ("With no water" above).
+- **After the merge:** the next nightly run must have `e5` green. If it is not, this item is not done.
+- **Pedro looks at:** is a photo in the water right for this style?
+
 ### 164-what-vaporwave-keeps-after-a-drawing-16-drawn-so · What Vaporwave keeps after a drawing: 16 drawn solids and 24 meshes (from RS-17) (S)
 
 Neither is a leak: each has a ceiling. Measured on 27 Dec 2026 after 40 designs, one after the other, in the page at 390 px (`node docs/plans/rs-17/tools/solids.mjs kept . 40`, Chromium 153). An Export worker keeps its own set of both beside the page's; its count was not read, only its heap, which grows as the page's does.

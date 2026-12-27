@@ -5,8 +5,9 @@ import type { Rect } from '../../geom';
  * One key for each seed, as De Stijl has them (8.14): written with a new seed, or when a design becomes Vaporwave
  * (`markDraws`, src/engine/mood.ts). A design with none is drawn as it was before, so nobody's kept poster changes.
  * `layout` brings the scene with its bodies, `colour` the palettes of this draw, `type` the lockup with the script line.
+ * `photo` came later (RS-16), with a new layout seed: a photo in the ground that the water hides lies in the water (8.9).
  */
-export const VP_SECOND = { layout: 'vapor.layout', colour: 'vapor.colour', type: 'vapor.type' } as const;
+export const VP_SECOND = { layout: 'vapor.layout', colour: 'vapor.colour', type: 'vapor.type', photo: 'vapor.photo' } as const;
 export const VP_NOW: Record<string, number> = Object.fromEntries(Object.values(VP_SECOND).map((k) => [k, 2]));
 
 export const VP_LAYOUTS = ['leap', 'idol', 'desk', 'drive', 'screen', 'shore', 'warp', 'void'] as const;
@@ -34,6 +35,12 @@ export const VP_HEROES: Record<VpLayout, readonly string[]> = {
   warp: ['bust', 'dolphin', 'dolphin'],
   void: ['bust', 'dolphin'],
 };
+
+/**
+ * What of a photo under them these hide, a share of their box (the sun: of the square round its disc), read on pixels over 56
+ * designs (RS-16): the middle of what was read. What is not here counts for half, as every open graphic does.
+ */
+export const VP_HIDES: Record<string, number> = { water: 1, sun: 0.78, city: 0.45, computer: 0.31, column: 0.23, solid: 0.18, bust: 0.15, palm: 0.1, dolphin: 0.08, blinds: 0, stars: 0, horizon: 0 };
 
 /** What the layout decides for the scene (page px). */
 export interface VpPlan {

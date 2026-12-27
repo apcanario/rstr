@@ -6,7 +6,7 @@
 import { compose, xfQuad, type Xf } from '../geom';
 import type { GraphicItem, Item } from '../scene';
 import type { Parts, PartCtx, Plan } from '../parts/types';
-import { PHOTO_FLOOR, PHOTO_TRIES, photoChoice, photoItem, photoOf, photoShare, photoSpot, photoText, type PhotoRole } from '../photo';
+import { FIELD_BANDS, fieldHides, fieldSpot, PHOTO_FLOOR, PHOTO_TRIES, photoChoice, photoItem, photoOf, photoShare, photoSpot, photoText, type PhotoRole } from '../photo';
 import { COLOUR_ROLES, LEVEL_RANK, SLOT_LEVEL, SLOTS, extrasOf, flagWeight, hasContent, leadsOf } from '../spec';
 import { placeLayers } from '../parts/shared/layers';
 import { treatOf } from '../treat';
@@ -26,7 +26,9 @@ export interface Base { parts: Parts; c: PartCtx; plan: Plan; items: Item[]; bel
  * plate (ordinals among the text items after the photo) and the share of its box that shows. Chosen once for every
  * form of the style (`photoPick`), so neither the colour seed nor the mode moves it (spec 9.3, review R12 E1).
  */
-export interface PhotoPick { role: PhotoRole; k: number; plated: number[]; share: number; }
+export interface PhotoPick { role: PhotoRole;
+  /** From 0; -1, -2, ...: a place of the band in the field that hid the photo (`fieldSpot`, RS-16). */
+  k: number; plated: number[]; share: number; }
 
 export function compose5(parts: Parts, c: PartCtx): { items: Item[]; plan: Plan } | null {
   const b = composeBase(parts, c);
@@ -99,6 +101,7 @@ function withPhoto(b: Base, role: PhotoRole, k: number): { its: Item[]; at: numb
   const gxf = compose(plan.xf, plan.gframe);
   const fill = rolesOf(b) ? (plan.bh?.disc ? 'disc' as const : 'rect' as const) : undefined;
   let spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, 0, gxf, fill);
+  if (k < 0) spot = fieldSpot(b.below, parts.graphics.photoField!(c.spec)!, -k - 1);
   for (let j = 1; j <= k; j++) spot = photoSpot(role, b.below, b.nGround, c.W, c.H, plan.page, plan.xf, plan.boxes.graphic, r, j, gxf, fill);
   const its = b.items.slice();
   its.splice(spot.at, 0, photoItem(photo, spot, ch.scale, ch.x, ch.y, c.P.ground, treat, c.W / 1080));
@@ -117,35 +120,52 @@ function textOver(b: Base, its: Item[], at: number, force: ReadonlySet<number>):
  * first): each role in the stream's order, each placement of it in turn, until one shows PHOTO_FLOOR of its box; else
  * the placement that shows most. A placement is taken only where the text over it passes in every form; a text item
  * that needs a plate in one form gets it in all (the plate's colour is each form's own), so the plates and the
- * share are the same in every form. Null: no placement passes (the candidate fails; the fallback takes the first).
+ * share are the same in every form. A photo in the ground that the style's field hides (`photoField`, RS-16) goes into
+ * the field as a band, else to the next role. Null: no placement passes (the candidate fails; the fallback takes the first).
  */
 export function photoPick(bases: Base[]): PhotoPick | null {
-  const b0 = bases[0], ch = photoChoice(b0.c.spec, rolesOf(b0));
-  let best: PhotoPick | null = null, first: PhotoPick | null = null;
+  const b0 = bases[0], ch = photoChoice(b0.c.spec, rolesOf(b0)), pl = b0.c.spec.photo?.place, field = b0.parts.graphics.photoField?.(b0.c.spec);
+  // a pinned role is placed as the search placed it (`photoChoice`), and the search may have found the band in the field
+  if (field && pl?.role === 'band') {
+    const free = { ...b0.c.spec, photo: { ...b0.c.spec.photo!, place: { ...pl, role: undefined, held: undefined } } };
+    const p = photoPick(bases.map((b) => ({ ...b, c: { ...b.c, spec: free } })));
+    if (p && p.k < 0) return p;
+  }
+  let best: PhotoPick | null = null, first: PhotoPick | null = null, spare: PhotoPick | null = null;
+  /** One placement in every form: its plates and its share; `ok` false where some text over it fails. */
+  const tried = (role: PhotoRole, k: number): { pk: PhotoPick; ok: boolean; hidden: boolean } => {
+    // plates in one form are plates in all: repeat until no form adds one (a plate can sit under a neighbour)
+    const plated = new Set<number>();
+    let ok = true, stable = false, share = 0, hidden = false;
+    for (let round = 0; round < 6 && ok && !stable; round++) {
+      const n = plated.size;
+      for (const [q, b] of bases.entries()) {
+        const { its, at } = withPhoto(b, role, k);
+        const r = textOver(b, its, at, plated);
+        for (const o of r.plated) plated.add(o);
+        if (q === 0) { share = photoShare(its, at, b.c.W, b.c.H); hidden = !!field && role === 'ground' && fieldHides(its, at, b.c.W, b.c.H, field); }
+        if (!r.ok) { ok = false; break; }
+      }
+      stable = ok && plated.size === n;
+    }
+    return { pk: { role, k, plated: [...plated].sort((x, y) => x - y), share }, ok: ok && stable, hidden };
+  };
   for (const role of ch.order) {
     for (let k = 0; k < (role === 'ground' ? 2 : PHOTO_TRIES); k++) {
-      // plates in one form are plates in all: repeat until no form adds one (a plate can sit under a neighbour)
-      const plated = new Set<number>();
-      let ok = true, stable = false, share = 0;
-      for (let round = 0; round < 6 && ok && !stable; round++) {
-        const n = plated.size;
-        for (const [q, b] of bases.entries()) {
-          const { its, at } = withPhoto(b, role, k);
-          const r = textOver(b, its, at, plated);
-          for (const o of r.plated) plated.add(o);
-          if (q === 0) share = photoShare(its, at, b.c.W, b.c.H);
-          if (!r.ok) { ok = false; break; }
-        }
-        stable = ok && plated.size === n;
-      }
-      const pk: PhotoPick = { role, k, plated: [...plated].sort((x, y) => x - y), share };
+      const { pk, ok, hidden } = tried(role, k);
       first ??= pk;
-      if (!ok || !stable) continue;
-      if (!best || share > best.share + 1e-9) best = pk;
-      if (share >= PHOTO_FLOOR) return best;
+      if (!ok) continue;
+      // hidden by the field (RS-16): a band in the field, its places in turn, else the next role, and the hidden ground comes last; a pinned Ground, by hand or by a locked Layout, stays the ground
+      if (hidden && !pl?.role) {
+        for (let j = 1; j <= FIELD_BANDS.length; j++) { const f = tried('band', -j); if (f.ok && f.pk.share >= PHOTO_FLOOR) return f.pk; }
+        spare ??= pk;
+        continue;
+      }
+      if (!best || pk.share > best.share + 1e-9) best = pk;
+      if (pk.share >= PHOTO_FLOOR) return best;
     }
   }
-  return best ?? (b0.c.fallback ? first : null);
+  return best ?? spare ?? (b0.c.fallback ? first : null);
 }
 
 /** The candidate in the base's form with the photo where `pick` puts it (none: no photo), and the surface pass. */
