@@ -17,6 +17,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 /** Drop cached hashed assets that the page just stored does not name (the build has no lazy chunks; if it gets some, keep them here too). */
 async function prune(c, html) {
   const named = new Set([...html.matchAll(/assets\/[^"'\s)>]+/g)].map((m) => m[0]));
+  if (!named.size) return; // another page of the site (privacy.html): it says nothing of the app's files (PL-8)
   for (const k of await c.keys()) {
     const p = new URL(k.url).pathname;
     const i = p.indexOf('/assets/');

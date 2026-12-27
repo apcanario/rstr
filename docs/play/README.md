@@ -9,7 +9,7 @@ Everything that the store page needs, and what is missing. State of 26 December 
 | Feature graphic | `feature-graphic-1024x500.png` | there |
 | Pictures | `phone/`, `tablet-7/`, `tablet-10/` | there: 7 for phones (1080 x 1920), 2 for 7 inch (1296 x 2304), 2 for 10 inch (1620 x 2880), each in the frame of the Kuro Suite |
 | Answers for the forms | `forms.md` | there |
-| Privacy page | `public/privacy.html` | https://apcanario.github.io/rstr/privacy.html, live after the merge |
+| Privacy page | `public/privacy.html` | https://apcanario.github.io/rstr/privacy.html, live after the merge. In the app: Kept, then Privacy (row PL-8) |
 | Package name | | `com.apcanario.rstr`, a proposal. It can never change after the first upload, so say yes to it before that |
 | Android project, signed bundle | | **missing**, see below |
 
@@ -18,7 +18,6 @@ The pictures again: `python3 tools/fetch_fonts.py --from npm && npm run build &&
 ## Missing
 - On a tablet on its side the poster is small, because the page is made for a phone. The pictures show a tablet that stands.
 - `package.json` says version 0.0.0. The first release sets it.
-- **A way to the privacy page inside the app.** Google asks for it from every app. A line in the settings that opens the page is enough. It is not built: this kit changes nothing in the app.
 
 ## The Android project: what has to be made
 As in `apcanario/rdr`. The files under `.github/` are guarded, so they need a pull request with the label `guard-change`.

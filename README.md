@@ -8,6 +8,8 @@ A phone app in Simple and Advanced modes: pick a mood in Simple (row R30, below)
 
 **On the home screen** the icon says ks rstr (ks is Kuro Suite); in the page and on the tab the name stays as it was. The picture is the word rstr in white on near black, with one orange circle under it, and the tab has the same one; its one source is `public/icon.svg`, and `python3 docs/play/shots.py icons` makes the other files. Proved on no phone yet.
 
+**Privacy:** Kept, then Privacy, opens the privacy page (`public/privacy.html`).
+
 ## Where it is going
 
 - **Plug and play:** fonts, palettes and graphics are built in. Nothing to manage.
@@ -50,7 +52,7 @@ A phone app in Simple and Advanced modes: pick a mood in Simple (row R30, below)
 | 18 | Punk / Zine | Queued (R37). Specified 21 Dec 2026: spec 8.17, `docs/design/punkzine.md` |
 | 19 | Mix | Queued (R18; was bundle 7 until 27 Nov 2026, 11 until 29 Nov 2026, 13 until 7 Dec 2026, 14 until 10 Dec 2026, 15 until 17 Dec 2026) |
 
-Outside the bundles: the installed name is ks rstr since 26 Dec 2026 (row KS-NAME).
+Outside the bundles: the installed name is ks rstr since 26 Dec 2026 (row KS-NAME); the app has a link to its privacy page since 27 Dec 2026 (row PL-8).
 
 Bundles 7 to 12 were re-planned by a design chat on 27 Nov 2026 (`docs/CHANGELOG.md`); nothing in "What it does today" changed. Phase 2 (bundles 11, 12 and 15 to 18) was planned by a design chat on 29 Nov 2026; Mix and the carried engineering moved to 13 and 14; nothing in "What it does today" changed then either. Tiles (bundle 13, R38 and R39) was added by a design chat on 7 Dec 2026 and the bundles after it moved down one (the numbers in the sentence before are those of 29 Nov); nothing in "What it does today" changed. On 10 Dec 2026 Pedro dropped the signature-look redesign (R40) to focus on features; Japanese text moved up to 14, Mix and the carried engineering down to 15 and 16; nothing in "What it does today" changed. On 17 Dec 2026 Pedro moved Mix to the end: Mix is now 19, the carried engineering 15 and the three style bundles 16 to 18; nothing in "What it does today" changed. On 21 Dec 2026 a design chat specified the five phase 2 styles (bundles 16 to 18, R33 to R37); no bundle number changed and nothing in "What it does today" changed.
 
