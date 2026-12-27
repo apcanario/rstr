@@ -14,6 +14,7 @@
 import { contrast, luminance, needRatio, toHex } from './colour';
 import { apply, bounds, contains, overlaps, pad, rectQuad, unapply, xfQuad, type Quad, type Rect, type Xf } from './geom';
 import { haloOf, inkOf, lowContrast } from './invariants';
+import { swellAt, swellBand, swellOf } from './photoswell';
 import { mix, rng, type Rng } from './rng';
 import type { GraphicItem, Item, Scene, TextItem } from './scene';
 import type { Spec } from './spec';
@@ -187,6 +188,10 @@ export function measureUnder(p: PhotoData, g: GraphicItem, q: Quad): { lo: strin
   if (g.cut === 'disc') {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2;
     if (!local.every(([x, y]) => Math.hypot(x - cx, y - cy) <= r)) return null;
+  } else if (g.cut === 'swell') {
+    // only where no stroke lies in it
+    const [y0, y1] = swellOf(g).calm;
+    if (!local.every(([x, y]) => x >= b.x && x <= b.x + b.w && y >= y0 && y <= y1)) return null;
   } else if (!contains(rectQuad(b), local)) return null;
   const d = { x: Number(g.params.x), y: Number(g.params.y), w: Number(g.params.w), h: Number(g.params.h) };
   const B = bounds(local), G = p.grid;
@@ -218,7 +223,9 @@ function cutBox(role: 'disc' | 'column' | 'band', H: Rect, r: Rng): Rect {
 }
 
 /** Where the photo goes in one candidate: the box (local to `frame`), its clip, its layer and where it sits in the items. */
-export interface PhotoSpot { role: PhotoRole; box: Rect; frame?: Xf; cut?: 'rect' | 'disc'; layer: 'ground' | 'back' | 'front'; at: number; }
+export interface PhotoSpot { role: PhotoRole; box: Rect; frame?: Xf; cut?: 'rect' | 'disc'; layer: 'ground' | 'back' | 'front'; at: number;
+  /** The field that it lies in, where its strokes break the band's two edges (RS-18). */
+  swell?: GraphicItem; }
 
 /** A graphic or field that covers more than this share of the canvas: a ground photo lies over it (spec 8.9). */
 export const GROUND_OVER = 0.8;
@@ -275,8 +282,8 @@ function clippedArea(q: Quad, W: number, H: number): number {
  * stands or swims in it, so the field shows above and below, and what lies outside of the field (the sun, the skyline) is whole.
  */
 export function fieldSpot(below: Item[], f: PhotoField, attempt = 0): PhotoSpot {
-  const i = below.findIndex((it) => it.kind === 'graphic' && it.name === f.name), b = (below[i] as GraphicItem).box, [from, to] = FIELD_BANDS[attempt], top = Math.round(b.h * from);
-  return { role: 'band', box: { x: b.x, y: b.y + top, w: b.w, h: Math.round(b.h * to) - top }, cut: 'rect', layer: 'back', at: i + 1 };
+  const i = below.findIndex((it) => it.kind === 'graphic' && it.name === f.name), field = below[i] as GraphicItem, b = field.box, n = FIELD_BANDS.length, [from, to] = f.swell ? swellBand(attempt % n, Math.floor(attempt / n)) : FIELD_BANDS[attempt], top = Math.round(b.h * from);
+  return { role: 'band', box: { x: b.x, y: b.y + top, w: b.w, h: Math.round(b.h * to) - top }, cut: 'rect', layer: 'back', at: i + 1, ...(f.swell ? { swell: field } : {}) };
 }
 /** Where the band starts and ends in the field, shares of its height from the top: the first, then where text or a body hides too much of it. */
 export const FIELD_BANDS = [[0.14, 0.8], [0.3, 0.96], [0.5, 0.96], [0.06, 0.5]] as const;
@@ -311,7 +318,9 @@ const SHARE_N = 24;
 export const photoShare = (items: Item[], at: number, W: number, H: number): number => shareOf(items, at, W, H);
 
 /** A field that hides a photo under it (`GraphicsPart.photoField`): the graphic's name, and what each graphic hides of its box (absent: half). */
-export interface PhotoField { name: string; hides: Record<string, number>; }
+export interface PhotoField { name: string; hides: Record<string, number>;
+  /** The field's strokes break the edges of the band (RS-18); absent: straight edges, as a design kept from before has them. */
+  swell?: boolean; }
 /**
  * Whether a photo in the ground passes the floor only because the field over it counts as half open: read with what each graphic
  * was measured to hide, the same place is under it. Text with no plate hides half here. Pure.
@@ -330,11 +339,12 @@ function shareOf(items: Item[], at: number, W: number, H: number, hides?: Record
     })
     // what lies more than a pixel off the photo covers no point of it
     .filter((o) => o.b.x < on.x + on.w + 1 && o.b.x + o.b.w > on.x - 1 && o.b.y < on.y + on.h + 1 && o.b.y + o.b.h > on.y - 1);
-  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rad = Math.min(b.w, b.h) / 2;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rad = Math.min(b.w, b.h) / 2, swell = g.cut === 'swell' ? swellOf(g) : undefined;
   let n = 0, shown = 0;
   for (let i = 0; i < SHARE_N; i++) for (let j = 0; j < SHARE_N; j++) {
     const lx = b.x + ((i + 0.5) / SHARE_N) * b.w, ly = b.y + ((j + 0.5) / SHARE_N) * b.h;
     if (g.cut === 'disc' && Math.hypot(lx - cx, ly - cy) > rad) continue;
+    if (swell && !swellAt(swell, lx, ly)) continue;
     n++;
     const [x, y] = g.frame ? apply(g.frame, [lx, ly]) : [lx, ly];
     if (x < 0 || y < 0 || x > W || y > H) continue;
@@ -357,11 +367,11 @@ function shareOf(items: Item[], at: number, W: number, H: number, hides?: Record
 export function photoItem(p: PhotoData, s: PhotoSpot, scale: number, x: number, y: number, ground: string, treat?: Treat, k = 1): GraphicItem {
   const d = coverRect(s.box, p.w, p.h, scale, x, y);
   const quad = xfQuad(s.frame, rectQuad(s.box));
-  const T = treat ? treatFields(treat, k) : { params: {}, colours: {} };
+  const T = treat ? treatFields(treat, k) : { params: {}, colours: {} }, f = s.swell;
   return {
-    kind: 'graphic', name: 'photo', box: s.box, seed: 0, skip: 0, colours: { missing: ground, ...T.colours },
-    params: { id: p.id, x: d.x, y: d.y, w: d.w, h: d.h, role: s.role, scale: Math.max(SCALE_MIN, Math.min(SCALE_MAX, scale)), ...T.params },
-    fills: treat ? treatFills(treat.name, treat.colours) : [...ANY_COLOUR], quad, ...(s.frame ? { frame: s.frame } : {}), cut: s.cut ?? 'rect', layer: s.layer, tag: 'photo', regions: [],
+    kind: 'graphic', name: 'photo', box: s.box, seed: f?.seed ?? 0, skip: 0, colours: { missing: ground, ...T.colours },
+    params: { id: p.id, x: d.x, y: d.y, w: d.w, h: d.h, role: s.role, scale: Math.max(SCALE_MIN, Math.min(SCALE_MAX, scale)), ...T.params, ...(f ? { vx: Number(f.params.vx ?? 0.5) } : {}) },
+    fills: treat ? treatFills(treat.name, treat.colours) : [...ANY_COLOUR], quad, ...(s.frame ? { frame: s.frame } : {}), cut: f ? 'swell' : s.cut ?? 'rect', layer: s.layer, tag: 'photo', regions: [],
   };
 }
 

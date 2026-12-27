@@ -118,8 +118,8 @@ export interface GraphicItem {
   quad: Quad;                // world extent
   /** The composition transform (tilt, quarter turn): box, clip and xf are in its local frame. */
   frame?: Xf;
-  /** The clip: the box (default) or the disc inscribed in it, for a graphic cut into another (spec 8.0). */
-  cut?: 'rect' | 'disc';
+  /** The clip: the box (default), the disc inscribed in it, for a graphic cut into another (spec 8.0), or a photo's broken edges in the water (`photoswell.ts`, 8.9). */
+  cut?: 'rect' | 'disc' | 'swell';
   /** Filled inside the clip before the graphic draws: the plate a cut-in sits on. */
   plate?: string;
   /**

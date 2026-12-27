@@ -270,7 +270,12 @@ def strips(pg, fail):
     specs.append(turned)
     nstr = restored = 0
     # (in the row gate every second one: the guard case at 2 and the turned photo, the last, among them)
-    for i, s in enumerate(few_step(specs, 2)):
+    # RS-18: a photo in Vaporwave's water, its edges a clip of many strokes, at both counts
+    water = pg.evaluate('(o) => window.__rstr.specs(o)', {'styles': ['vapor'], 'formats': ['9:16'], 'modes': ['dark'], 'n': 1, 'start': 71, 'variants': 'cycle', 'layers': True, 'photo': {'id': 'test-portrait', 'treatment': None, 'place': None}})[0]
+    pg.evaluate('(s) => window.__rstr.fonts.ensureSpec(s)', water)
+    if not any(i.get('cut') == 'swell' for i in pg.evaluate('(s) => window.__rstr.scene(s)', water)['items']):
+        fail('strips: the case of the photo in the water has no broken edges', water)
+    for i, s in enumerate([*few_step(specs, 2), water]):
         if not mine(f'strips {i}'):
             continue
         r = pg.evaluate('([s]) => window.__rstr.export.stripsSame(s, "3x", 512)', [s])

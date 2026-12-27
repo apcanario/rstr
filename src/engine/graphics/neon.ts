@@ -3,6 +3,7 @@
  * light through a blind, water, a window dragged across the page, a figure in neon, and scraps of pattern. Each inside its box.
  */
 import { scaleOf } from '../view';
+import { stroke, swell } from '../photoswell';
 import { TAU } from './clock';
 import { val } from './params';
 import type { Ctx, Graphic } from './types';
@@ -173,6 +174,8 @@ export const water: Graphic = {
       lens(ctx, cx + (r() - 0.5) * path * 0.35 * chop, y, w, h * 0.8);
       if (r() < 0.5) lens(ctx, cx + (r() < 0.5 ? -1 : 1) * path * (0.9 + 0.6 * r()), y + h, w * 0.22, h * 0.5);
     }
+    // a photo lies in it (RS-18, `photoswell.ts`): its light in the gaps of the photo's two edges, flat
+    if (g.params.bandH) { ctx.globalAlpha = 1; for (const s of swell({ x: B.x, y: Number(g.params.bandY), w: B.w, h: Number(g.params.bandH) }, g.seed, Number(g.params.vx)).sun) { ctx.beginPath(); stroke(ctx, s); ctx.fill(); } }
     ctx.globalAlpha = 1;
   },
 };

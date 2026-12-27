@@ -4,6 +4,7 @@ import { GRAPHICS } from './graphics';
 import { drawMark } from './markdraw';
 import { drawLogo } from './logodraw';
 import { photoOf } from './photo';
+import { clipSwell } from './photoswell';
 import { isTreatment, treatColours, treatPixels, treatReach } from './treat';
 import { clock, type Time } from './graphics/clock';
 import type { Ctx } from './graphics/types';
@@ -311,10 +312,13 @@ function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, n
     c.save();
     place(c, it.frame);
     const b = it.box;
-    c.beginPath();
-    if (it.cut === 'disc') c.arc(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) / 2, 0, Math.PI * 2);
-    else c.rect(b.x, b.y, b.w, b.h);
-    c.clip();
+    if (it.cut === 'swell') clipSwell(c, it);
+    else {
+      c.beginPath();
+      if (it.cut === 'disc') c.arc(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) / 2, 0, Math.PI * 2);
+      else c.rect(b.x, b.y, b.w, b.h);
+      c.clip();
+    }
     if (it.plate) { c.fillStyle = it.plate; c.fillRect(b.x, b.y, b.w, b.h); }
     place(c, it.xf);
     G.draw(c, it, skip(rng(it.seed), it.skip), T);
