@@ -117,6 +117,7 @@ describe('Vaporwave, the second draw (spec 8.4)', () => {
       if (place(a) === place(b)) { stay++; continue; }
       hid++;
       expect(a.role, show(s, 'a photo that is not in the ground moved')).toBe('ground'); expect(wet(a), show(s, 'moved with no water over it')).toBeGreaterThan(a.at);
+      expect(b.role).toBe('ground'); expect(b.at, show(s, 'not over the water')).toBeGreaterThan(wet(b));
       expect(b.share, show(s, 'moved to a place that shows less')).toBeGreaterThanOrEqual(PHOTO_FLOOR);
     }
     expect(hid).toBeGreaterThan(0); expect(stay).toBeGreaterThan(hid * 10);

@@ -130,8 +130,8 @@ export interface GraphicItem {
   /** Depth (spec 8.0): ground, back graphics, front graphics. Text is the top layer. A mark (spec 7.2) sits in free space over all of them. */
   layer?: 'ground' | 'back' | 'front' | 'mark';
   /**
-   * What it hides of a photo under it (`photoShare`, spec 8.9): `k` of the box `r`, for the graphics of Vaporwave's scene whose
-   * share is far from the half that an open graphic counts for (`HIDES`, parts/graphics/vapor-now.ts). 1: a field of colour.
+   * What it hides of a photo under it (`photoShare`, spec 8.9): `k` of the box `r`, written in a scene of Vaporwave
+   * with water and a photo (`HIDES`, parts/graphics/vapor-now.ts), read only for a photo in the ground. 1: the water, a field.
    */
   covers?: { r: Rect; k: number };
   /** The first graphic of the design when it is drawn after the graphics cut into it (Swiss shapes): counted first. */

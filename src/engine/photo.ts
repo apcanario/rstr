@@ -295,7 +295,7 @@ const SHARE_N = 24;
  */
 export function photoShare(items: Item[], at: number, W: number, H: number): number {
   const half = shareOf(items, at, W, H, false);
-  return (items[at] as GraphicItem).params.role === 'ground' && items.some((i) => i.kind === 'graphic' && i.covers?.k === 1) ? Math.min(half, shareOf(items, at, W, H, true)) : half;
+  return items.some((i) => i.kind === 'graphic' && i.covers?.k === 1) && (items[at] as GraphicItem).params.role === 'ground' ? Math.min(half, shareOf(items, at, W, H, true)) : half;
 }
 /** A photo in the ground that would pass the floor, had the graphics over it hidden half: the water hides it, so it goes over the water. */
 export const waterHides = (items: Item[], at: number, W: number, H: number): boolean => photoShare(items, at, W, H) < PHOTO_FLOOR && shareOf(items, at, W, H, false) >= PHOTO_FLOOR;
