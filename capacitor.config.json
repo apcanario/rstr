@@ -1,0 +1,7 @@
+{
+  "appId": "com.apcanario.rstr",
+  "appName": "ks rstr",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0a0a0c" },
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}

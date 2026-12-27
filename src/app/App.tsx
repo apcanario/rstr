@@ -49,6 +49,7 @@ import { FAMILIES } from '../engine/elements';
 import { TREATMENT_LABEL, treatmentsFor, treatOffered, type Treatment } from '../engine/treat';
 import { focusAt, photoThumb } from '../engine/photothumb';
 import { canShare, save as saveFile } from '../engines/file-out.js';
+import { native } from '../native';
 
 /** What the stage drew: the pairing asked for, the one used, and the note (spec 6). */
 export interface Drawn {
@@ -566,12 +567,18 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     }, soon);
     return () => { on = false; clearTimeout(t); };
   }, [sheet, loaded, spec, sizes, size, bleed, kind, ownAt]);
+  /** The Android app round this page, which saves and shares for it; null in a browser. */
+  const app = native();
   const save = async () => {
     const s = docRef.current.spec, release = holdOwnFonts(); // from the tap on, not from the first file
     setBusy(true);
     await new Promise((r) => setTimeout(r, 30));
     try {
-      for (const file of await files(s)) {
+      const all = await files(s);
+      if (app) {
+        // no browser says here that a file has come, so the sheet does; before Android 10 the share sheet is open instead
+        try { if (await app.save(all)) setExpNote(all.length > 1 ? `${all.length} files saved to Downloads` : 'Saved to Downloads'); } catch { setExpNote('Not saved. Is the phone full?'); }
+      } else for (const file of all) {
         saveFile(file, 4000);
         await new Promise((r) => setTimeout(r, 150));
       }
@@ -580,7 +587,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   // Save and Share are off while they work, and an element that is off loses the focus: it comes back to Save, not to the page
   const saveBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (!busy && sheet === 'export' && document.activeElement === document.body) saveBtn.current?.focus(); }, [busy]);
-  const shares = canShare([new File([new Blob(['x'])], 'x.jpg', { type: 'image/jpeg' })]);
+  // a web view has no canShare, but the app has the share sheet
+  const shares = !!app || canShare([new File([new Blob(['x'])], 'x.jpg', { type: 'image/jpeg' })]);
   /** The design and the choices of the sheet as they are now, in one word. */
   const asked = useRef('');
   asked.current = JSON.stringify([spec, sizes, size, bleed, kind]);
@@ -593,6 +601,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       const all = late.current?.of === of ? late.current.files : await files(s);
       late.current = null;
       setExpNote('');
+      if (app) { try { await app.share(all); } catch { setExpNote('Not shared. Is the phone full?'); } return; }
       // not `share` of the engine file-out: it gives false both for a sheet that was closed and for a tap that came too late
       try { await navigator.share({ files: all }); } catch (e) {
         // the phone no longer took the tap for the share (Chrome: after about 5 s). The files are there for the next tap, but for

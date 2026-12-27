@@ -25,3 +25,5 @@ release = "no release path: a web app that deploys from main; the 0.1.0 of packa
 
 [release]
 enabled = false                  # why: [on_purpose]
+android = "android"              # the Gradle project
+build = "npm run build:android"  # what goes into it: the fonts, dist/, cap sync
