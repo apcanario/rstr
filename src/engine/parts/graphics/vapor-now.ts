@@ -12,6 +12,7 @@ import { mix } from '../../rng';
 import type { Item } from '../../scene';
 import type { PartCtx, Plan } from '../types';
 import { allowedOf } from '../../elements';
+import { photoOf } from '../../photo';
 import { secondDraw } from '../shared/second';
 import { VP_BODIES, VP_GRAPHICS, VP_HEROES, VP_PICTURES, type VpLayout } from '../shared/vapor-lists';
 
@@ -35,6 +36,8 @@ const PICKED = (C: Record<string, string>, ...ks: string[]) => Object.fromEntrie
 
 export function placeNow(c: PartCtx, plan: Plan): Item[] {
   const { P, W, H, spec, rg } = c, vp = plan.vp!, f = plan.focus!, C = colours(P), dark = P.mode === 'dark', name = plan.frame as VpLayout, out: Item[] = [];
+  // what hides a photo is written only where there is one
+  const photo = !!photoOf(spec.photo?.id) && secondDraw(spec, 'photo');
   let n = 0;
   const page: Rect = { x: 0, y: 0, w: W, h: H }, open = !!plan.boxes.sky, hz = vp.hz;
   const allowed = allowedOf(spec.pick.elements, VP_GRAPHICS), ok = (x: string) => allowed.includes(x), motif = spec.pick.motif && VP_GRAPHICS.includes(spec.pick.motif) ? spec.pick.motif : null;
@@ -69,7 +72,7 @@ export function placeNow(c: PartCtx, plan: Plan): Item[] {
     it.layer = 'back';
     if (o.plate) it.plate = o.plate;
     if (o.lead) it.lead = true;
-    if (secondDraw(spec, 'photo')) {
+    if (photo) {
       const k = g === 'deck' ? DECK_HIDES[Math.round(Number(it.params.kind))] : HIDES[g], x = Number(fix.x), y = Number(fix.y), r = Number(fix.r);
       if (k !== undefined) it.covers = { r: g === 'sun' ? clip({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, it.box) : it.box, k };
     }
