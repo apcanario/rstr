@@ -141,8 +141,8 @@ export function Preview({ spec, scene, stage, use, idle, onShuffle, onBack, onCl
     g.current = { ...g.current, mid: m };
     show(z === 1 ? home(boxRef.current, fitRef.current) : zoomAbout(p, z, m[0], m[1], boxRef.current, fitRef.current));
   };
-  // the same by the keys
-  useEffect(() => {
+  // the same by the keys, heard from before the first painting
+  useLayoutEffect(() => {
     const f = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || g.current.stroke.mode !== 'none') return;
       const o = previewKey(e.key, pzRef.current, boxRef.current, fitRef.current);

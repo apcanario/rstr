@@ -3,7 +3,7 @@
  * it while it is open; the library keeps the focus inside and says when the close button or the scrim is tapped.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { onPart } from './part';
 
 export function Sheet({ name, label, look = 'sheet', onClose, drawn, children }: { name: string; label: string; look?: 'sheet' | 'preview'; onClose: () => void; drawn?: number; children: ComponentChildren }) {
@@ -15,8 +15,9 @@ export function Sheet({ name, label, look = 'sheet', onClose, drawn, children }:
     d.showModal();
     return () => d.close();
   }, []);
-  // closedby="none" leaves Android's back gesture alone: it leaves the app, as before. Escape is then the app's to hear
-  useEffect(() => {
+  // closedby="none" leaves Android's back gesture alone: it leaves the app, as before. Escape is then the app's to hear,
+  // from before the sheet is painted: a key that came between the two was lost (DT-1)
+  useLayoutEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onClose(); };
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
