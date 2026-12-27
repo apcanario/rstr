@@ -256,7 +256,7 @@ export function runIndependence(m: Measure, o: Opts = {}, resolve?: Resolve): { 
 }
 
 /** One shuffle as the variety tests of spec 8.0 see it. */
-export interface VarietyRow { frame: string; transform: string; /** Constructivist (spec 8.15): the angle, in the place of the transform. */ angle?: number; graphics: string[]; palette: string; pairing: string;
+export interface VarietyRow { frame: string; transform: string; /** Constructivist (spec 8.15): the angle, where the page shows it, in the place of the transform. */ slant?: string; graphics: string[]; palette: string; pairing: string;
   /** Tiles (spec 8.12): its tile rectangles and the module in each, as `tilesSig` writes them. */
   tiles?: string;
   /** Vaporwave's second draw (spec 8.4): the way its scene looks and what is in it, as `sceneSig` writes them. */
@@ -293,9 +293,9 @@ export interface Variety {
 }
 
 /** What the 60-shuffle test of spec 8.0 compares: layout, transform, first graphic, second graphic, palette. */
-export const varietyKey = (r: { frame: string; transform: string; angle?: number; graphics: string[]; palette: string; tiles?: string | readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[] }): string =>
+export const varietyKey = (r: { frame: string; transform: string; slant?: string; graphics: string[]; palette: string; tiles?: string | readonly { r: { x: number; y: number; w: number; h: number }; kind: string }[] }): string =>
   // Tiles (spec 8.12) in place of 8.0's: the set of tile rectangles, the module in each, and the palette
-  r.tiles ? [r.frame, typeof r.tiles === 'string' ? r.tiles : tilesSig(r.tiles), r.palette].join('|') : [r.frame, r.angle ?? r.transform, r.graphics[0] ?? '-', r.graphics[1] ?? '-', r.palette].join('|');
+  r.tiles ? [r.frame, typeof r.tiles === 'string' ? r.tiles : tilesSig(r.tiles), r.palette].join('|') : [r.frame, r.slant ?? r.transform, r.graphics[0] ?? '-', r.graphics[1] ?? '-', r.palette].join('|');
 
 /** How many shuffles the 60-shuffle test spans, and how many times Shuffle redraws a design that repeats one of them. */
 export const VARIETY_WINDOW = 60, VARIETY_TRIES = 8;
@@ -358,7 +358,7 @@ export function runVariety(m: Measure, style: StyleId, format: Format, n = 300, 
     s.params = drawsNow(style, o.first);
     s.style = style; s.format = format; s.pick = { ...s.pick, ...pick };
     const sc = solve(s, m, resolve?.(s)).scene;
-    return { frame: sc.frame, transform: sc.transform, ...(sc.angle !== undefined ? { angle: sc.angle } : {}), graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}), ...(o.keyOf === sceneKey ? { scene: sceneSig(sc) } : {}) };
+    return { frame: sc.frame, transform: sc.transform, ...(sc.slant ? { slant: sc.slant } : {}), graphics: sc.graphics, palette: sc.palette, pairing: choosePairing(s).id, ...(sc.tiles ? { tiles: tilesSig(sc.tiles) } : sc.fields ? { tiles: fieldsSig(sc) } : {}), ...(o.keyOf === sceneKey ? { scene: sceneSig(sc) } : {}) };
   };
   for (let i = 0; i < n; i++) {
     const { value, key } = o.raw ? (() => { const v = draw(); return { value: v, key: varietyKey(v) }; })() : freshDraw(draw, varietyKey, recent);

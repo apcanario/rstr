@@ -18,7 +18,7 @@ import { fit, type Fit } from '../../text';
 import { lv, soloPlan } from '../shared/layers';
 import { upper } from '../shared/text';
 import type { LevelSets, PartCtx, Plan, TypePart } from '../types';
-import { CLASH, CV_MIN, gapOf, partsOf, setBlock, splitsOf, type CvPlan, type CvRole, type CvRow, type Ink } from '../shared/constructivist';
+import { CLASH, CV_MIN, LEAD, easeOf, gapOf, partsOf, setBlock, splitsOf, type CvPlan, type CvRole, type CvRow, type Ink } from '../shared/constructivist';
 
 export const CV_LEVELS: LevelSets = {
   headline: lv('display', true, 0.09, CV_MIN.title, 1, 3, 0),
@@ -60,8 +60,13 @@ function titleItems(c: PartCtx, plan: Plan, cv: CvPlan): Item[] | null {
       if (z < CV_MIN.title) return null;
       out.push({ s: r.s, big: r.big, size: z, x: at(r.r, k.w * z), y: r.r.y + (r.r.h - (k.up + k.down) * z) / 2 + k.up * z, on: r.on });
     }
+    // the rows of the fan close up toward its wide end, where the box of the next row is as wide as the words
+    if (t.centre) for (let i = out.length - 2; i >= 0; i--) {
+      const a = out[i], b = out[i + 1], ka = ink(a.s), kb = ink(b.s), y = b.y - kb.up * b.size - LEAD * 1.3 * Math.max(ka.up * a.size, kb.up * b.size) - ka.down * a.size;
+      if (y > a.y && ka.w * a.size <= t.rows[i + 1].r.w) a.y = y;
+    }
   } else {
-    const R = t.room!, can = splitsOf(c.tx.title.v), b = setBlock(partsOf(c.tx.title.v, cv.split ?? can[0] ?? null, cv.first ?? true), R.w, R.h, ink, cap, CV_MIN.title);
+    const R = t.room!, can = splitsOf(c.tx.title.v), b = setBlock(partsOf(c.tx.title.v, cv.split ?? can[0] ?? null, cv.first ?? true), R.w, R.h, ink, cap, CV_MIN.title, easeOf(plan.size));
     if (!b) return null;
     let y = t.foot ? R.y + R.h - b.h : t.on === 'ground' ? R.y : R.y + (R.h - b.h) / 2;
     b.rows.forEach((r, i) => {
@@ -92,7 +97,7 @@ function line(c: PartCtx, o: Line): Item | null {
   // a wide face closes up before a word is cut
   let f: Fit | null = null;
   for (const track of [o.track, o.track * 0.4, 0]) {
-    const q = fit(c.m, { text: upper(o.v.trim()), font: o.font, maxW: o.r.w, maxH: o.r.h, start: Math.max(22, Math.round(o.start)), min: 22, lh: o.lh, maxLines: o.lines, track, step: 1, force: true, pair: o.slot === 'subtitle' && drawsNew(c.spec, 'layout') });
+    const q = fit(c.m, { text: upper(o.slot === 'info' ? o.v.trim().replace(/\s+/g, ' ') : o.v.trim()), font: o.font, maxW: o.r.w, maxH: o.r.h, start: Math.max(22, Math.round(o.start)), min: 22, lh: o.lh, maxLines: o.lines, track, step: 1, force: true, pair: o.slot === 'subtitle' && drawsNew(c.spec, 'layout') });
     f = q ?? f;
     if (q && !q.shortened) break;
   }
@@ -106,10 +111,10 @@ function footItems(c: PartCtx, cv: CvPlan): Item[] | null {
   if (tx.subtitle.on && has(tx.subtitle.v)) {
     const q = { slot: 'subtitle' as const, part: 'sub', v: tx.subtitle.v, font: bold, track: 0.06, lh: 1.16 };
     if (cv.sub) out.push(line(c, { ...q, start: Math.min(W * 0.052, cv.sub.r.h * 0.95), r: cv.sub.r, xf: cv.sub.xf, on: cv.sub.on, lines: 2, middle: true }));
-    else if (F.sub) out.push(line(c, { ...q, start: W * 0.035, r: F.sub, on: F.on, lines: 8 }));
+    else if (F.sub) out.push(line(c, { ...q, start: W * 0.035, r: F.sub, on: F.on, lines: 10 }));
   }
   if (tx.caption.on && has(tx.caption.v)) {
-    const q = { slot: 'caption' as const, part: 'cap', v: tx.caption.v, font: T.text, start: W * 0.0215, track: 0.1, lh: 1.3, on: F.on, lines: 6 };
+    const q = { slot: 'caption' as const, part: 'cap', v: tx.caption.v, font: T.text, start: W * 0.0215, track: 0.1, lh: 1.3, on: F.on, lines: 10 };
     if (cv.cap) out.push(line(c, { ...q, r: cv.cap.r, xf: cv.cap.xf })); else if (F.cap) out.push(line(c, { ...q, r: F.cap }));
   }
   if (F.info) {

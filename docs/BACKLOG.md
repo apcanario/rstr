@@ -208,6 +208,8 @@ What only his eye can say (spec 8.15, `docs/design/constructivist.md` 6):
 - Is a title at 60 degrees still read on the phone?
 - Is it far enough from Swiss and from Bauhaus?
 - Under a mood its colours come from the whole library, so in Simple it is seldom red, black and paper. De Stijl got its own palettes there after he saw it.
+- A further headline is small and level at the foot, not on the angle beside the first (spec 8.15 asked for the angle, 8.6 for the lead's size).
+- Fewer than six designs in ten have a second graphic cut in, since a disc holds one.
 - The words "Constructivist" and "Wedges on one angle" on the tile, and "Angle" and "Split" on the Layout tab, are drafts.
 
 Section: Carried
@@ -488,6 +490,12 @@ The gate and the nightly do not know the smoke part `constructivist` of `tools/s
     "tools/constructivist_sheet.py" = []
     # in [split.seconds], measured in a container at the small counts
     constructivist = 25
+
+Section: Carried
+
+### 169-small-text-under-a-hand-edited-ink-can-fall-unde · Small text under a hand-edited ink can fall under 4.5 to 1: Constructivist, Swiss, Bauhaus (from R35) (S)
+
+Found by the reader of R35 (M5), on the stub. The ink of the palette Agit, light, set by hand to `#D22B1E`: small text stands at 4.12 to 1 where spec 5 asks for 4.5. It was so in 48 of 48 Constructivist designs, 31 of 48 Swiss, 25 of 48 Bauhaus and none of De Stijl, so it is older than R35. Look first if the design warns (`colourWarn`, spec 5: "If nothing passes, the text keeps its plate and the control shows a small warning"): the reader did not say. If it warns, close this item.
 
 Section: Carried
 

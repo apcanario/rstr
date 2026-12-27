@@ -2731,7 +2731,7 @@ def run_constructivist(b, url, fail):
             fail(f'{at}: the Constructivist tile did not write style')
         n = check_layout(pg, at, fail, ADV_TABS)
         # a title of three words and a layout that both sizes change
-        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, layout: "poster" }, text: x.text.map((l) => l.level === "headline" ? { ...l, v: "Signal and noise", on: true } : l) }); }')
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, pick: { ...x.pick, layout: "diagonal" }, text: x.text.map((l) => l.level === "headline" ? { ...l, v: "Signal and noise", on: true } : l) }); }')
         idle(pg)
         for cid, sel in [('layout.angle', '[data-ctl-next="layout.angle"]'), ('layout.split', '[data-ctl="layout.split"]'), ('layout.size', '[data-ctl="layout.size"]')]:
             if not find(pg, 'layout', sel):

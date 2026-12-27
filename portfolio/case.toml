@@ -30,14 +30,14 @@ label = "from the request to a working prototype with a live demo"
 source = "docs/PROCESS.md, design chat 1: request 18:40, spike and plan page with a live demo 18:54, 23 Nov 2026"
 
 [[stats]]
-value = "7"
+value = "8"
 label = "styles, with eleven dialects between them"
-source = "src/engine/spec.ts, STYLE_IDS and DIALECTS_OF, read on 25 Dec 2026 (R34): Swiss 4, Brutalist 3, Postmodern 2, Bauhaus 2; Vaporwave, Tiles and De Stijl have none"
+source = "src/engine/spec.ts, STYLE_IDS and DIALECTS_OF, read on 27 Dec 2026 (R35): Swiss 4, Brutalist 3, Postmodern 2, Bauhaus 2; Vaporwave, Tiles, De Stijl and Constructivist have none"
 
 [[stats]]
-value = "108"
+value = "119"
 label = "font pairings built in, with nothing to manage"
-source = "README.md, Font pairings, and src/data/pairings.json, read on 25 Dec 2026 (R34)"
+source = "README.md, Font pairings, and src/data/pairings.json, read on 27 Dec 2026 (R35)"
 
 [[stats]]
 value = "963"

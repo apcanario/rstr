@@ -69,11 +69,11 @@ describe('R35: Constructivist passes 9.2 and its own rules (spec 8.15)', () => {
   test('every slot on and each alone, 1, 3 and 8 title words, every format and mode', () => { clean({ n: seeds(200) }); clean({ n: seeds(300, 24), variants: 'cycle' }); });
   test('with a photo, plain and in each role it may be given', () => {
     clean({ n: seeds(200, 18), variants: 'cycle', photo });
-    for (const role of ['box', 'disc', 'band'] as const) clean({ n: seeds(40, 7), variants: 'cycle', photo: { ...photo, place: { role } } });
+    for (const role of ['box', 'disc', 'band'] as const) clean({ n: seeds(200, 7), variants: 'cycle', photo: { ...photo, place: { role } } });
     for (const treatment of ['duotone', 'mono', 'halftone', 'threshold']) clean({ n: seeds(20, 3), variants: 'cycle', photo: { ...photo, treatment } });
   });
   test('at every value of layout.angle, which is the angle drawn', () => {
-    for (const a of CV_ANGLE_VALUES) { const r = clean({ n: seeds(100, 7), variants: 'cycle', params: { ...drawsNow('constructivist'), 'layout.angle': a } }); expect(Object.keys(r.angles)).toEqual([String(a)]); }
+    for (const a of CV_ANGLE_VALUES) { const r = clean({ n: seeds(200, 7), variants: 'cycle', params: { ...drawsNow('constructivist'), 'layout.angle': a } }); expect(Object.keys(r.angles)).toEqual([String(a)]); }
   });
   test('unpinned the angle is 15, 30, 45 or 60 degrees either way, and each comes in 300 shuffles', () => {
     const seen = new Set<number>(); for (let i = 0; i < 300; i++) { const a = sc(cv(i)).angle!; expect([15, 30, 45, 60]).toContain(Math.abs(a)); seen.add(a); }
@@ -94,7 +94,7 @@ describe('R35: Constructivist passes 9.2 and its own rules (spec 8.15)', () => {
     clean({ n: seeds(12, 2), picks: 'each', variants: 'cycle' }); clean({ n: seeds(6, 1), picks: 'each', variants: 'cycle', photo });
     for (let i = 0; i < seeds(40, 8); i++) { for (const l of CV_LAYOUTS) expect(sc(cv(i, {}, { layout: l })).frame).toBe(l); for (const g of CV_GRAPHICS) expect(sc(cv(i, {}, { motif: g })).graphics, g).toContain(g); }
   });
-  test('marks light and full; a logo', () => { for (const marks of ['light', 'full'] as const) clean({ n: seeds(60, 7), variants: 'cycle', marks }); clean({ n: seeds(60, 7), variants: 'cycle', logo }); clean({ n: seeds(30, 7), variants: 'cycle', logo, photo }); expect(firstMap).toBeTypeOf('function'); });
+  test('marks light and full; a logo', () => { for (const marks of ['light', 'full'] as const) clean({ n: seeds(60, 7), variants: 'cycle', marks }); clean({ n: seeds(60, 7), variants: 'cycle', logo }); clean({ n: seeds(30, 7), variants: 'cycle', logo, photo }); for (let i = 0; i < seeds(200, 40); i++) expect(sc(cv(i, { logo: { ...logo, size: 'l' } })).logo?.drawn, `a large logo has room, ${i}`).toBe(true); expect(firstMap).toBeTypeOf('function'); });
 });
 
 describe('R35: how it sets its title (spec 8.15)', () => {
@@ -105,6 +105,9 @@ describe('R35: how it sets its title (spec 8.15)', () => {
       if (S.flagged?.length) { expect(k, 'only the thirty words or the long word may be cut').toBeOneOf([3, 5]); continue; }
       expect(rows(S).map((t) => t.runs.map((r) => r.s).join('')).join('').replace(/\s/g, ''), `${v.slice(0, 14)} ${i}`).toBe(v.toLocaleUpperCase('en').replace(/\s/g, ''));
     }
+  });
+  test('typed line breaks in the caption and the subtitle are set whole (review R35 E1)', () => {
+    for (const [level, v] of [['caption', 'a\nb'], ['caption', 'Doors at nine\nBring a friend\nNo dogs'], ['subhead', 'one\ntwo\nthree'], ['subhead', 'An evening of plain words\nand loud type']] as const) for (let i = 0; i < seeds(96, 32); i++) { const s = cv(i); s.text = s.text.map((l) => (l.level === level ? { ...l, v } : l)); const S = sc(s); expect(S.flagged ?? [], `${level} ${i} ${S.frame}`).toEqual([]); expect(angleFailures(s, S)).toEqual([]); }
   });
   test('in five layouts the title is on the angle, in three it is level; the other layers stand level, on the angle in a bar, or up an edge', () => {
     let up = 0, all = 0;
@@ -139,11 +142,8 @@ describe('R35: how it sets its title (spec 8.15)', () => {
 });
 
 describe('R35: the streams apart (spec 9.3)', () => {
-  test('the colour seed moves no box; the type seed no graphic, no bar and no photo', () => {
-    let logos = 0;
-    for (const o of [{}, { photo }, { logo }]) { const r = runIndependence(stubMeasure, { styles: ['constructivist'], n: seeds(40, 10), variants: 'cycle', ...o }); expect(r.failures.filter((f) => f.facet !== 'type moved the logo').slice(0, 3).map((f) => [f.facet, f.spec.seeds])).toEqual([]); logos += r.failures.length; expect(r.typeMoved).toBeGreaterThan(0); }
-    // the logo keeps off the words, which the pairing changes (8.10); its bound over 288 designs is in tests/logofix.test.ts
-    expect(logos).toBeLessThanOrEqual(FULL ? 90 : 30);
+  test('the colour seed moves no box; the type seed no graphic, no bar, no photo and no logo', () => {
+    for (const o of [{}, { photo }, { logo }]) { const r = runIndependence(stubMeasure, { styles: ['constructivist'], n: seeds(40, 10), variants: 'cycle', ...o }); expect(r.failures.slice(0, 3).map((f) => [f.facet, f.spec.seeds])).toEqual([]); expect(r.typeMoved).toBeGreaterThan(0); }
     const bars = (S: Scene) => JSON.stringify([S.angle, S.items.filter((i) => i.kind === 'rect' && !i.plate).map((i) => i.quad.map((q) => q.map(Math.round)))]);
     for (let i = 0; i < seeds(200, 40); i++) { const s = cv(i), a = bars(sc(s)); for (const f of ['type', 'colour', 'graphic'] as const) expect(bars(sc({ ...s, seeds: { ...s.seeds, [f]: s.seeds[f] + 9 } })), `${f} ${i}`).toBe(a); }
   });
@@ -152,7 +152,10 @@ describe('R35: the streams apart (spec 9.3)', () => {
 describe('R35: variety (spec 8.0, with the angle in the place of the transform)', () => {
   test('60 shuffles repeat no design; 300 show each layout, graphic, palette and pairing, no layout over 25%', () => {
     for (const f of FORMAT_LIST) { const v = runVariety(stubMeasure, 'constructivist', f, seeds(300, 60)); expect(v.repeats60, f).toBe(0); if (FULL) { expect(v.missing, f).toEqual({ layouts: [], graphics: [], palettes: [], pairings: [] }); expect(v.top.share, f).toBeLessThanOrEqual(0.25); } }
-    const one = { frame: 'bars', transform: 'none', graphics: ['dots'], palette: 'x' }; expect(varietyKey({ ...one, angle: 30 })).not.toBe(varietyKey({ ...one, angle: -30 }));
+    const one = { frame: 'bars', transform: 'none', graphics: ['dots'], palette: 'x' }; expect(varietyKey({ ...one, slant: '30' })).not.toBe(varietyKey({ ...one, slant: '-30' }));
+    // a page that shows nothing of its angle does not count it, and has no control for it (review R35 S1, S2)
+    let level = 0; for (let i = 0; i < 120; i++) { const s = cv(i, {}, { layout: i % 2 ? 'tower' : 'poster' }), S = sc(s); if (S.slant !== 'level') continue; level++; for (const a of [15, -60]) { const Z = sc({ ...s, params: { ...s.params, 'layout.angle': a } }); expect(Z.items.filter((q) => q.kind !== 'graphic' || q.layer !== 'mark')).toEqual(S.items); } if (level < 12) expect(Object.values(advancedOf(s, S).tabs).flat().map((c) => c.id)).not.toContain('layout.angle'); }
+    expect(level).toBeGreaterThan(20);
   });
 });
 
@@ -175,8 +178,11 @@ describe('R35: wedge and struts (spec 8.15, 8.0)', () => {
       for (const q of g.members) { const k = q.a / moduleOf(module); expect(Math.min(Math.abs(k - Math.round(k)), Math.abs((q.a - 90) / moduleOf(module) - Math.round((q.a - 90) / moduleOf(module)))), at).toBeLessThan(1e-6); }
     }
   });
-  test('no wedge and no frame of a design holds a text item but the field of the fan', () => {
-    for (let i = 0; i < seeds(200, 48); i++) { const S = sc(cv(i)); if (S.frame === 'fan') continue; for (const g of S.items) if (g.kind === 'graphic' && (g.name === 'wedge' || g.name === 'struts')) for (const t of rows(S)) expect(overlaps(g.quad, t.quad), `${i} ${S.frame} ${g.name}`).toBe(false); }
+  test('no wedge and no frame of a design holds a text item; the field of the fan, which is the place of the title, holds the title alone', () => {
+    for (let i = 0; i < seeds(200, 48); i++) {
+      const S = sc(cv(i)), panel = S.items.find((q): q is RectItem => q.kind === 'rect' && q.part === 'field');
+      for (const g of S.items) if (g.kind === 'graphic' && (g.name === 'wedge' || g.name === 'struts')) for (const t of S.items) if (t.kind === 'text' && !(panel && contains(panel.quad, t.quad)) && !(S.frame === 'fan' && t.slot === 'title')) expect(overlaps(g.quad, t.quad), `${i} ${S.frame} ${g.name} ${t.part}`).toBe(false);
+    }
   });
 });
 
@@ -209,12 +215,13 @@ describe('R35: moods, the photo and the controls', () => {
     expect(Math.abs(n / 6 - 10)).toBeLessThanOrEqual(6);
   });
   test('Angle, Split and Title write their keys and act; no turn, margin or columns', () => {
-    const s = cv(4, {}, { layout: 'poster' }), cs = Object.values(advancedOf(s, sc(s)).tabs).flat(), ids = cs.map((c) => c.id);
+    const s = cv(4, {}, { layout: 'diagonal' }), cs = Object.values(advancedOf(s, sc(s)).tabs).flat(), ids = cs.map((c) => c.id);
     expect(ids).toEqual(expect.arrayContaining(['pick.layout', 'layout.angle', 'layout.split'])); expect(ids.filter((i) => /transform|margin|columns/.test(i))).toEqual([]);
     const a = cs.find((c) => c.id === 'layout.angle')!; expect(a.kind === 'choice' && a.options.map((o) => o.v)).toEqual([null, ...CV_ANGLE_VALUES]); expect(read(s, a.where)).toBeNull(); expect(a.kind === 'choice' && a.drawn).toBe(sc(s).angle);
     // the split has no control where there is nothing to choose
     const t = titled(s, 'Night market'); expect(slotsOf(t.text).title.v).toBe('Night market'); expect(Object.values(advancedOf(t, sc(t)).tabs).flat().map((c) => c.id)).not.toContain('layout.split');
-    let moved = 0; for (let i = 0; i < 24; i++) { const q = (z: string) => Math.max(...rows(sc(cv(i, { params: { 'layout.size': z } }, { layout: 'poster' }))).map((x) => x.size)); expect(q('oversize')).toBeGreaterThanOrEqual(q('normal')); if (q('oversize') > q('normal')) moved++; } expect(moved).toBeGreaterThan(5);
+    // Title changes the title in each layout (review R35 S3)
+    for (const layout of CV_LAYOUTS) { let moved = 0; for (let i = 0; i < 24; i++) { const q = (z: string) => Math.max(...rows(sc(cv(i, { params: { 'layout.size': z } }, { layout }))).map((x) => x.size)); if (q('oversize') > q('normal')) moved++; } expect(moved, layout).toBeGreaterThan(8); }
   });
   test('the photo: duotone the favourite; in a disc where the layout has one, else a box, a disc or a band', () => {
     const by: Record<string, number> = {}, cut = new Set<string>();

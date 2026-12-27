@@ -257,7 +257,9 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   // what the logo keeps off: every text item, every mark, every plate under text (boxes only: 9.3)
   // read on their own quads, so a turned text item keeps only its own room, not its bounds' (a tilted page has room)
   const keep = sc.items.filter((it) => it.kind === 'text' || (it.kind === 'graphic' && it.layer === 'mark') || (it.kind === 'rect' && (it.plate || it.repair))).map((it) => it.quad);
-  const free = (b: Rect) => { const q = rectQuad(b); return !keep.some((k) => overlaps(q, k, -gap)); };
+  // Constructivist (spec 8.15): first off the rooms of the text too, which no face changes; then off the text alone
+  let rooms: readonly Quad[] = sc.rooms ?? [];
+  const free = (b: Rect) => { const q = rectQuad(b); return ![...keep, ...rooms].some((k) => overlaps(q, k, -gap)); };
   // clear: no field edge and no photo under it, so it most likely needs no plate. Read from what the graphic seed does
   // not move (review R31 E1: a spot chosen by the library graphics under it moved with the graphic seed in 28 of 320)
   const clear = (b: Rect) => {
@@ -279,8 +281,9 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   const want = LOGO_SIZES[L.size];
   const shares = [want, ...SMALLER.filter((s) => s < want - 1e-9)];
   // Tiles (spec 8.12, review R38 S2): a colour tile at any of the sizes before a tile that holds something
-  const passes = sc.tiles?.some((t) => t.kind === 'colour') ? [true, false] : [false];
+  const passes = sc.tiles?.some((t) => t.kind === 'colour') ? [true, false] : sc.rooms ? [true, false] : [false];
   for (const colourOnly of passes) for (const share of shares) {
+    if (sc.rooms) rooms = colourOnly ? sc.rooms : [];
     const g = boxAt(d, share, W);
     const list = (sc.fields ? fieldCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout) : sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout, colourOnly) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
       .map((c) => ({ ...c, b: { x: c.x, y: c.y, w: g.bw, h: g.bh } }));

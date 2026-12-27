@@ -815,7 +815,7 @@ One fixed angle, the wedge and the circle, red and black on paper, capitals in t
 - **`accent2`** is on the disc of `cross` alone. The arrow is left out where the Elements filter has no arrow; a layout whose own forms the filter leaves out is not drawn.
 - **The photo** fills the disc where the layout has one; else it is a box, a disc or a band in the design's frame. It has no role on the whole page and no level column.
 - **Under a mood** the palette comes from the whole library, as for every style but De Stijl (10.4).
-- The measured bounds of 9.3 over 288 designs: the photo 0, the logo LOGOMOVES (`PHOTO_TYPE_MOVES`, `LOGO_TYPE_MOVES`).
+- The measured bounds of 9.3 over 288 designs: the photo 0, the logo 0 (`PHOTO_TYPE_MOVES`, `LOGO_TYPE_MOVES`): the logo keeps off the rooms that the text was given (`Scene.rooms`), which no face changes.
 - No real poster could be opened in the session that built it (the picture hosts are closed there): the means are those of `constructivist.md`, with its sources.
 
 ### 8.16 Art Deco (row R36)

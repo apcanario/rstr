@@ -64,6 +64,8 @@ Starting values for the light forms; the chat's own, from the words of the sourc
 | `constructivist-orange` | Orange | `#EFE7D4` | `#15120F` | `#E3541C` | `#7A7468` | |
 | `constructivist-newsprint` | Newsprint | `#DDD3BC` | `#1B1815` | `#B9281C` | `#F2ECDD` | |
 
+The dark forms are R35's (27 Dec 2026): no light value was moved.
+
 ## 6. Left open, for Pedro after the first sheets (H16)
 
 - Whether the style joins the Raw mood. The backlog outline left it to this chat; the chat said no: Raw is photocopy, tape and rough edges (10.4), and these posters are flat lithographs. It joins Geometric only.

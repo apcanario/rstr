@@ -20,6 +20,8 @@ What only his eye can say (spec 8.15, `docs/design/constructivist.md` 6):
 - Is a title at 60 degrees still read on the phone?
 - Is it far enough from Swiss and from Bauhaus?
 - Under a mood its colours come from the whole library, so in Simple it is seldom red, black and paper. De Stijl got its own palettes there after he saw it.
+- A further headline is small and level at the foot, not on the angle beside the first (spec 8.15 asked for the angle, 8.6 for the lead's size).
+- Fewer than six designs in ten have a second graphic cut in, since a disc holds one.
 - The words "Constructivist" and "Wedges on one angle" on the tile, and "Angle" and "Split" on the Layout tab, are drafts.
 
 Section: Carried

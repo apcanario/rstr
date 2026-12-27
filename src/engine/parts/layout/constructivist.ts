@@ -15,7 +15,7 @@ import { photoOf } from '../../photo';
 import { slotsOf } from '../../spec';
 import {
   CV_ANGLES, CV_ANGLE_VALUES, CV_GRAPHICS, CV_LAYOUTS, CV_SIZES, angleOf, estInk, estW, linesOn, partsOf, setBlock, splitsOf, unitsOf,
-  type CvFoot, type CvPart, type CvPlan, type CvRole, type CvRow,
+  easeOf, type CvFoot, type CvPart, type CvPlan, type CvRole, type CvRow,
 } from '../shared/constructivist';
 
 const r2 = (v: number) => Math.round(v);
@@ -30,7 +30,7 @@ interface Ctx {
   c: PartCtx; W: number; H: number; M: number; G: number;
   /** Degrees, and the frame's turn (canvas angles run clockwise). */
   A: number; rot: number; up: boolean;
-  parts: CvPart[]; cap: number;
+  parts: CvPart[]; cap: number; ease: number;
   foot: Foot;
   /** Where a title may stand: inside the margins, above the foot. */
   S: { x0: number; x1: number; y0: number; y1: number };
@@ -44,21 +44,22 @@ const textOn = (c: PartCtx) => ({ sub: c.tx.subtitle.on && !!c.tx.subtitle.v.tri
 /** The level layers at the foot: the subtitle over the caption at the left, the table at the right; or the caption up the right edge. */
 function footOf(c: PartCtx, M: number, G: number, noSub: boolean, turn: boolean, dark: boolean): Foot & { cap?: CvPlan['cap'] } {
   const { W, H } = c, on = textOn(c), S = r2(W * 0.027), cs = r2(W * 0.0215), Wi = W - 2 * M, sub = on.sub && !noSub, n = on.info.length;
-  const subPx = r2(W * 0.035), lines = (s: string, px: number, w: number, em: number, most: number) => Math.min(most, Math.max(1, Math.ceil((estW(s.toUpperCase()) * em * px * 1.12) / Math.max(1, w))));
+  const subPx = r2(W * 0.035), lines = (s: string, px: number, w: number, em: number) => Math.min(10, s.split('\n').reduce((n, q) => n + Math.max(1, Math.ceil((estW(q.toUpperCase()) * em * px * 1.12) / Math.max(1, w))), 0));
   const row = r2(S * 2.05), infoH = n ? n * row : 0;
   const capLen = on.cap ? estW(c.tx.caption.v.toUpperCase()) * 1.55 * cs : 0;
   // the caption up the edge, where the other layers are deep enough to carry it on three lines
   const cols = (w: number) => { const two = n > 0 && (sub || (on.cap && !turn)); return { lw: two ? r2(w * 0.53) : w, iw: two ? w - r2(w * 0.53) - G : w }; };
-  const subH = (w: number) => (sub ? r2(lines(c.tx.subtitle.v, subPx, w, 1.22, 6) * subPx * 1.16) : 0);
+  const subH = (w: number) => (sub ? r2(lines(c.tx.subtitle.v, subPx, w, 1.22) * subPx * 1.16) : 0);
   let strip = 0, up = false;
-  if (turn && on.cap && (sub || n)) {
+  // (a caption with typed breaks stays level)
+  if (turn && on.cap && (sub || n) && !c.tx.caption.v.trim().includes('\n')) {
     for (const k of [1, 2, 3]) {
       const sw = r2(k * cs * 1.34), w = Wi - sw - G, h = Math.max(subH(cols(w).lw), infoH, r2(W * 0.17));
       if ((capLen * 1.12) / k <= h) { strip = sw; up = true; break; }
     }
   }
   const w = up ? Wi - strip - G : Wi, two = n > 0 && (sub || (on.cap && !up)), lw = two ? r2(w * 0.53) : w, iw = two ? w - lw - G : w;
-  const sh = subH(lw), ch = on.cap && !up ? r2(lines(c.tx.caption.v, cs, lw, 1.55, 5) * cs * 1.34) : 0, left = sh + (sh && ch ? r2(S * 0.8) : 0) + ch;
+  const sh = subH(lw), ch = on.cap && !up ? r2(lines(c.tx.caption.v, cs, lw, 1.55) * cs * 1.34) : 0, left = sh + (sh && ch ? r2(S * 0.8) : 0) + ch;
   const h = Math.max(left, infoH, up ? r2(W * 0.17) : 0);
   if (!h && !c.keep) return { y: c.bot, foot: { on: 'ground' }, panel: null };
   const y = c.bot - h, foot: CvFoot = { on: dark ? 'ink' : 'ground' };
@@ -77,7 +78,7 @@ function bestRoom<T extends { r: Rect }>(x: Ctx, rooms: T[]): (T & { size: numbe
   let best: (T & { size: number }) | null = null, most = 0;
   for (const q of rooms) {
     if (q.r.w < x.W * 0.16 || q.r.h < 40) continue;
-    const b = setBlock(x.parts, q.r.w, q.r.h, estInk, x.cap, PLAN_MIN);
+    const b = setBlock(x.parts, q.r.w, q.r.h, estInk, x.cap, PLAN_MIN, x.ease);
     if (b && b.w * b.h > most * 1.02) { most = b.w * b.h; best = { ...q, size: b.small || b.big }; }
   }
   return best;
@@ -181,7 +182,7 @@ function fanPlan(x: Ctx): Built {
     cv.title = { xf: F, rows: rows.map((r) => ({ ...r, on })), on, centre: true };
   }
   const params = { tip: 2 * half, depth: 0.5, length: 1, long: LONG / 2 / D, lean: 0, only: 1, ring: 0, dir: 6 }, B = wedgeBounds(params);
-  cv.forms.push({ name: 'wedge', r: { x: B.x * D, y: B.y * D, w: B.w * D, h: B.h * D }, xf: F, params, a: on, ink: 'ink', rows: rows.map((r) => r.r) });
+  cv.forms.push({ name: 'wedge', r: { x: B.x * D, y: B.y * D, w: B.w * D, h: B.h * D }, xf: F, params, a: on, ink: 'ink', rows: rows.map((r) => ({ ...r.r, h: rows[rows.length - 1].r.y + rows[rows.length - 1].r.h - r.r.y })) });
   cv.disc = { role: on === 'ink' ? 'accent' : 'ink' };
   cv.share = 0.6;
   return { cv, g: { x: -D / 2, y: -D / 2, w: D, h: D }, gframe: F };
@@ -251,7 +252,7 @@ function crossPlan(x: Ctx): Built {
     if (!x.parts.length) { best ??= { F, hA, D, r: arms[0], size: 0, left: false }; continue; }
     arms.forEach((r, i) => {
       if (r.w < W * 0.2) return;
-      const t = setBlock(x.parts, r.w, r.h, estInk, x.cap, PLAN_MIN);
+      const t = setBlock(x.parts, r.w, r.h, estInk, x.cap, PLAN_MIN, x.ease);
       if (t && t.w * t.h > most) { most = t.w * t.h; best = { F, hA, D, r, size: t.small || t.big, left: i === 1 }; }
     });
   }
@@ -328,7 +329,7 @@ function posterPlan(x: Ctx): Built {
   const th = r2(W * rk), D0 = r2(Math.max(c.fallback ? 0 : forPhoto(x), W * (c.fallback ? 0.2 : 0.31), Math.min(W * dk, deep * 0.46))), room = deep - D0 - 2 * th - 4 * G;
   let h = Math.max(60, room);
   if (x.parts.length) {
-    const b = setBlock(x.parts, W - 2 * M, room, estInk, x.cap, PLAN_MIN);
+    const b = setBlock(x.parts, W - 2 * M, room, estInk, x.cap, PLAN_MIN, x.ease);
     if (!b && !c.fallback) return null;
     if (b) h = Math.min(room, r2(b.h * 1.06));
   } else h = r2(W * 0.08);
@@ -355,7 +356,7 @@ function cornerPlan(x: Ctx): Built {
   const head = c.cand([false, true], false), right = c.cand([false, true], false), accent = c.cand([true, false], true), gk = c.cand([0.4, 0.46, 0.52], 0.4);
   let h = 0;
   if (x.parts.length) {
-    const b = setBlock(x.parts, W - 2 * M, deep * (1 - gk) - G, estInk, x.cap, PLAN_MIN);
+    const b = setBlock(x.parts, W - 2 * M, deep * (1 - gk) - G, estInk, x.cap, PLAN_MIN, x.ease);
     if (!b) return null;
     h = r2(b.h * 1.05);
   }
@@ -392,10 +393,11 @@ export const constructivistLayout = {
     /** One build with the subtitle at the foot, or in the composition where the layout has a bar for it. */
     const build = (noSub: boolean): { b: Built; foot: ReturnType<typeof footOf>; x: Ctx } => {
       const foot = footOf(c, M, G, noSub, turn, dark), y1 = foot.panel ? foot.y : c.story ? 1600 + M : H;
-      const x: Ctx = { c: noSub ? c : { ...c, tx: { ...c.tx, subtitle: { ...c.tx.subtitle, on: false } } }, W, H, M, G, A, rot: (-A * Math.PI) / 180, up: A > 0, parts, cap, foot, S: { x0: M, x1: W - M, y0: c.top, y1: foot.panel ? foot.y - G : c.bot }, y0: c.story ? 120 : 0, y1: foot.panel ? y1 : c.bot };
+      const x: Ctx = { c: noSub ? c : { ...c, tx: { ...c.tx, subtitle: { ...c.tx.subtitle, on: false } } }, W, H, M, G, A, rot: (-A * Math.PI) / 180, up: A > 0, parts, cap, ease: easeOf(size), foot, S: { x0: M, x1: W - M, y0: c.top, y1: foot.panel ? foot.y - G : c.bot }, y0: c.story ? 120 : 0, y1: foot.panel ? y1 : c.bot };
       return { b: PLANS[name](x), foot, x };
     };
-    const before = c.tx.subtitle.on && (name === 'bars' || name === 'cross');
+    // a subtitle with typed breaks needs its lines: it goes to the foot
+    const before = c.tx.subtitle.on && !c.tx.subtitle.v.trim().includes('\n') && (name === 'bars' || name === 'cross');
     // both builds read the same rolls: the second starts where the first did
     const rolls: unknown[] = [], c0 = c, take = <T,>(l: readonly T[], safe?: T): T => { const v = c0.cand(l, safe); rolls.push(v); return v; };
     c = { ...c0, cand: take };
@@ -404,7 +406,7 @@ export const constructivistLayout = {
     if (!r.b) return null;
     const { cv, g, gframe } = r.b, { foot } = r;
     const p = basePlan(name, { x: 0, y: 0, w: W, h: H }, M);
-    p.size = size; p.gutter = G; p.module = (W - 2 * M) / 6;
+    p.size = size; p.gutter = r2(W * 0.018); p.module = (W - 2 * M) / 6;
     p.boxes = { text: { x: M, y: c.top, w: W - 2 * M, h: c.bot - c.top }, ...(g ? { graphic: g } : {}), ...(cv.title?.room ? { title: cv.title.room } : cv.title?.rows ? { title: cv.title.rows[0].r } : {}) };
     if (gframe) p.gframe = gframe;
     if (foot.panel) {
@@ -417,7 +419,7 @@ export const constructivistLayout = {
       if (ink && !busy) cv.foot.on = 'ink';
       else if (busy || dark) cv.panel = { r: foot.panel, role: cv.foot.on };
       if (foot.cap) cv.cap = foot.cap;
-      if (c.keep) cv.extra = { x: M, y: c.bot + G * 0.5, w: W - 2 * M, h: c.keep - G * 0.5 };
+      if (c.keep) cv.extra = { x: M, y: c.bot + M * 0.5, w: W - 2 * M, h: c.keep - M * 0.5 };
     }
     p.cv = { ...cv, first, ...(split !== null ? { split } : {}) };
     const inert: string[] = [];

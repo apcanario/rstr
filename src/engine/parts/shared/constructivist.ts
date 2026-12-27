@@ -5,8 +5,9 @@
  * and no graphic (9.3): `estW` stands for the face where the layout needs a width. The type part sets the same rows with the
  * real face (`setBlock`).
  */
-import type { Rect, Xf } from '../../geom';
+import { rectQuad, xfQuad, type Quad, type Rect, type Xf } from '../../geom';
 import { bare, GLUE, hasJp, isJpChar, joinWords, softBreak, wholeOf } from '../../japanese';
+import type { Item } from '../../scene';
 import type { Spec } from '../../spec';
 import { upper } from './text';
 
@@ -73,6 +74,19 @@ export interface CvPlan {
   split?: number;
 }
 
+/** What a page shows of its angle (`Scene.slant`): a tower or a poster with nothing slanted in its disc is level at every angle. */
+export function slantOf(angle: number, frame: string, items: readonly Item[]): string {
+  const off = (q: Quad) => { const a = Math.abs((Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]) * 180) / Math.PI) % 90; return Math.min(a, 90 - a) > 0.1; };
+  const seen = items.some((i) => (i.kind === 'graphic' && i.layer === 'mark' ? false : off(i.quad) || (i.kind === 'graphic' && i.name === 'bars' && Number(i.params.angle) % 90 !== 0)));
+  return seen ? String(angle) : frame === 'corner' ? (angle > 0 ? 'right' : 'left') : 'level';
+}
+
+/** The rooms of the text of a plan, on the page. */
+export const textRooms = (p: CvPlan): Quad[] => {
+  const at = (r: Rect | undefined, xf?: Xf): Quad[] => (r ? [xfQuad(xf, rectQuad(r))] : []), t = p.title;
+  return [...(t?.rows ?? []).flatMap((r) => at(r.r, t!.xf)), ...at(t?.room, t?.xf), ...at(p.sub?.r, p.sub?.xf), ...at(p.cap?.r, p.cap?.xf), ...at(p.foot.sub), ...at(p.foot.info?.r), ...at(p.foot.cap)];
+};
+
 /** The angle that a design draws at: Advanced `layout.angle`, else the roll. */
 export function angleOf(spec: Pick<Spec, 'params'>, roll: number): number {
   const v = spec.params['layout.angle'];
@@ -124,6 +138,9 @@ function linesNow(units: string[], n: number): string[] | null {
   return at.slice(1).map((e, i) => bare(joinWords(units.slice(at[i], e))));
 }
 
+/** A normal title keeps off the edges of its room; an oversize one fills it. */
+export const easeOf = (size: string): number => (size === 'oversize' ? 1 : 0.82);
+
 /** What a setter must know of a row at one size: its width, and how far its ink goes above and below the line, all in ems. */
 export interface Ink { w: number; up: number; down: number; }
 export interface Block { rows: { s: string; big: boolean; ink: Ink }[]; big: number; small: number; w: number; h: number; }
@@ -133,7 +150,8 @@ export const LEAD = 0.13;
  * The title as large as a room holds it: every way to break its two parts over a few lines, each part at one size, the
  * large one 1.6 to 2.4 times the small one, and of these the one whose rows cover the most of the room. `cap`: the largest size.
  */
-export function setBlock(parts: CvPart[], w: number, h: number, ink: (s: string, big: boolean) => Ink, cap: number, min: number): Block | null {
+export function setBlock(parts: CvPart[], w: number, h: number, ink: (s: string, big: boolean) => Ink, cap: number, min: number, ease = 1): Block | null {
+  w *= ease; h *= ease;
   let best: Block | null = null, most = 0;
   const [p, q] = parts, N = parts.reduce((n, x) => n + x.units.length, 0) > 14 ? 8 : 5;
   for (let i = 1; i <= Math.min(N, p.units.length); i++) for (let j = q ? 1 : 0; j <= (q ? Math.min(N, q.units.length) : 0); j++) {
