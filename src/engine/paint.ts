@@ -5,6 +5,7 @@ import { drawMark } from './markdraw';
 import { drawLogo } from './logodraw';
 import { photoOf } from './photo';
 import { clipSwell } from './photoswell';
+import { isPanelCut, panelPath, panelPts } from './cuts';
 import { isTreatment, treatColours, treatPixels, treatReach } from './treat';
 import { clock, type Time } from './graphics/clock';
 import type { Ctx } from './graphics/types';
@@ -51,6 +52,14 @@ function paintRect(ctx: Ctx, it: RectItem) {
     ctx.fillStyle = style(ctx, it.fill);
     path(r.x, r.y); ctx.fill();
     if (it.stroke) { ctx.strokeStyle = it.stroke.colour; ctx.lineWidth = it.stroke.width; path(r.x, r.y); ctx.stroke(); }
+    ctx.restore();
+    return;
+  }
+  if (it.poly) {
+    ctx.fillStyle = style(ctx, it.fill);
+    ctx.beginPath();
+    for (const p of it.poly) panelPath(ctx, p.map((v, i) => (i % 2 ? r.y + v * r.h : r.x + v * r.w)));
+    ctx.fill();
     ctx.restore();
     return;
   }
@@ -309,13 +318,29 @@ function paintGraphic(ctx: Ctx, it: GraphicItem, scene: Scene, t: Time | null, n
   if (!G) return;
   const T = clock(t);
   const run = (c: Ctx) => {
+    if (!it.mirror && !it.flip) { half(c, 0); return; }
+    if (it.flip) { half(c, 2); return; }
+    half(c, 1);
+    half(c, 3);
+  };
+  // 0: as it is; 1: its left half; 2: reflected; 3: its left half reflected (spec 8.16, the centred family)
+  const half = (c: Ctx, as: 0 | 1 | 2 | 3) => {
     c.save();
     place(c, it.frame);
-    const b = it.box;
+    const b = it.box, mid = b.x + b.w / 2;
+    if (as) {
+      if (as > 1) { c.translate(2 * mid, 0); c.scale(-1, 1); }
+      if (as !== 2) {
+        // where the axis falls inside a pixel, each half reaches one pixel past it, or a light line would stand there
+        const m = c.getTransform(), k = Math.hypot(m.a, m.b) || 1, at = m.a * mid + m.e, over = Math.abs(at - Math.round(at)) < 1e-3 ? 0 : 1 / k;
+        c.beginPath(); c.rect(b.x - 2, b.y - 2, b.w / 2 + 2 + over, b.h + 4); c.clip();
+      }
+    }
     if (it.cut === 'swell') clipSwell(c, it);
     else {
       c.beginPath();
-      if (it.cut === 'disc') c.arc(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) / 2, 0, Math.PI * 2);
+      if (isPanelCut(it.cut)) panelPath(c, panelPts(it.cut, b));
+      else if (it.cut === 'disc') c.arc(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) / 2, 0, Math.PI * 2);
       else c.rect(b.x, b.y, b.w, b.h);
       c.clip();
     }

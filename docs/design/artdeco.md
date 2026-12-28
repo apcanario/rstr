@@ -69,6 +69,8 @@ Starting values for the light forms; the chat's own. No source gives a value; "g
 | `artdeco-ebony` | Ebony | `#F5F0E1` | `#0E0D0C` | `#8A6A3B` | `#C9B88E` |
 | `artdeco-plum` | Plum | `#F0E6E2` | `#24121F` | `#6B2D5C` | `#B8892B` |
 
+The dark forms are R36's (27 Dec 2026): a black or a deep colour with one metal, or the red of Lacquer. No light value was moved.
+
 ## 6. Left open, for Pedro after the first sheets (H16)
 
 - Whether a new design in this style should start in the dark form. The spec leaves the mode alone (3: Shuffle never changes it).

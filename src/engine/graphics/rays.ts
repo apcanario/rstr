@@ -27,7 +27,8 @@ export function raysGeom(R: Rect, p: Record<string, number>, r: () => number) {
   const ws = toTop(terms(s, n, P), wedge ? step * p.weight : Number(p.W) * 0.06 * p.weight);
   const angles: number[] = [], prims: Prim[] = [];
   ws.forEach((w, i) => {
-    const a = start + i * step;
+    // `even` (the placing part's own; Art Deco, spec 8.16): each wedge in the middle of its step, so none lies on the horizon
+    const a = start + i * step + (p.even ? (step - w) / 2 : 0);
     angles.push(a);
     const every = Math.round(p.inkEvery), c = every > 0 && i % every === every - 1 ? 'ink' : 'a';
     if (wedge) {

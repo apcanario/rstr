@@ -875,6 +875,23 @@ Symmetry on a centre axis: sunburst, stepped forms, chevrons, tall capitals set 
 
 **Proof of variety** (8.0, with the frame in the place of the transform): in 60 consecutive shuffles no two designs share layout, frame, first graphic, second graphic and palette. Moods (10.4): Geometric.
 
+**As built** (R36, row RS-7, 27 Dec 2026; readings of the rules above, for Pedro to veto).
+- **Words stand on clear ground.** No layout sets them over a graphic: under each lies the page, a flat band across the page, or the plate of `chevrons`, which hides what is behind it (tested). So `sunrise`, `tower`, `arch` and `fan` set the title beside the form; one in two of `sunrise`, `tower`, `medallion`, `arch` and `fan` sets it out of a band in ink or accent.
+- **The grid.** The frame stands 56 px in on every side; art and words keep one distance from it. With a frame the art stays inside it; without one it runs off the page. `marquee` is drawn with a frame, but where Advanced says None.
+- **The words are one block:** title, one ornament, subtitle, pairs, in the middle of their room, the caption at its foot. One kind of ornament a design, one place. The band, the ornament and the diamond of a pair move with the words; the frame and the graphics do not (9.3).
+- **The title in the accent** on one design in two, where the accent has 3:1 on the page and the title is 60 px or more. A gold on a light ground has not.
+- **A tracking that makes the words small gives way** to 0.06 em, where Advanced set none; the lines may then be more than four.
+- **Pairs too long for one line** stand on two: the label, then the value.
+- **Graphics.** Each place has its own list: `rays` lead in `sunrise`, `ziggurat` in `tower`, `tri` in `chevrons`, `scallop` in `fan`. A graphic picked by hand goes to any. Their ranges are held: few parts, even, centred. A second graphic is cut in as a disc on the axis, by the seed only in `medallion` and `arch` (about one in four of those), by hand in every layout but `pylons`; fewer than 8.0's six in ten, for few parts. Only round and even graphics go in that disc.
+- **The corner fans** are quarter discs of rays or arcs. In `medallion` they are drawn where there is no further layer and not in 9:16.
+- **The photo** fills a panel on the axis: a disc, an octagon, an arch, a stepped arch or a rectangle by the layout; in `chevrons` it takes the place of the chevrons. It has a crop and no role, as in De Stijl.
+- **The logo** has a room of its own at the head or the foot of the words, and the words and the art give way to it. So no face moves it. Where a page has no room for all, the logo is set smaller first, then the art. A square page with a photo and a logo has no ornament and a smaller subtitle and title; the photo is at the least 0.17 of the page wide there.
+- **Marks:** brackets in the four corners of the margin and one label on the axis under the frame; at full, the bar under the title too, and no card.
+- **A further headline** is small, centred, at the foot of the words, as in 8.15; body and label go through the shared placer, which centres them for this style.
+- **Pairings:** eleven. The three hairline faces are dropped by measurement (`design/pairings.md`).
+- The measured bounds of 9.3: the photo 0, the logo 0.
+- No real poster could be opened in the session that built it (the picture hosts are closed there): the means are those of `artdeco.md` and of the written descriptions that it names.
+
 ### 8.17 Punk / Zine (row R37)
 
 Scissors, glue and a photocopier: a title cut letter by letter from print, or scrawled; everything else typed; one colour, or a fluorescent sheet. One manner, no dialects. It takes the copier pass and the found graphics of Postmodern's photocopy dialect (8.2). That dialect stays in Postmodern until Pedro rules (H11); what separates the two while both exist is in `punkzine.md` 2.
@@ -953,7 +970,7 @@ Any failure prints the spec that caused it, so it can be opened in the app.
 
 - The same spec drawn twice gives identical pixels.
 - Changing only the colour seed leaves every box in the Scene where it was. The same for the type seed against graphics, and the graphic seed against text boxes.
-- Known exceptions to the type seed against graphics, each bounded per style by a test that fails past its count: the photo's "It shows" placement (review R12 E1; accepted as an exception on 25 Dec 2026 by the restructure run, item 022, with the limit that `PHOTO_TYPE_MOVES` in `tests/proof.test.ts` holds: of the designs that test reads, 12 in Brutalist, 2 in Swiss, Postmodern and Vaporwave, 0 in Tiles, Bauhaus, De Stijl and Constructivist) and the logo's spot (recorded in 8.10 at review R31 E1, `LOGO_TYPE_MOVES`). In Tiles the logo's spot moves with the type seed only where the design has no colour tile with room for it (8.12, review R38 S2); with the stream's counts that bound is 0.
+- Known exceptions to the type seed against graphics, each bounded per style by a test that fails past its count: the photo's "It shows" placement (review R12 E1; accepted as an exception on 25 Dec 2026 by the restructure run, item 022, with the limit that `PHOTO_TYPE_MOVES` in `tests/proof.test.ts` holds: of the designs that test reads, 12 in Brutalist, 2 in Swiss, Postmodern and Vaporwave, 0 in Tiles, Bauhaus, De Stijl, Constructivist and Art Deco) and the logo's spot (recorded in 8.10 at review R31 E1, `LOGO_TYPE_MOVES`). In Tiles the logo's spot moves with the type seed only where the design has no colour tile with room for it (8.12, review R38 S2); with the stream's counts that bound is 0.
 - Under a mood the layout seed changes no palette (10.4, R30). Known exception (review R39 S3, 10.4): with the colour seed's first palette one that does not serve Tiles, a layout seed that draws Tiles or leaves it changes the palette. It never happens to a held palette: a Shuffle with Colour locked and New layout pin the palette first, and a pinned palette that does not serve Tiles keeps the mood off Tiles (`runMoodIndependence` counts the unpinned cases as `tilesSwaps` and fails on any move of a pinned one). Pedro rules on this reading at H13.
 
 ### 9.4 Variety, photo, export

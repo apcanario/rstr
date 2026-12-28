@@ -8,11 +8,14 @@ import type { Measure } from './measure';
 import { mix, rng } from './rng';
 import type { GraphicItem, Item, RectItem, Scene, SceneField, TextItem } from './scene';
 import { coverOf } from './cover';
-import { contains, overlaps, rectQuad, type Quad, type Rect } from './geom';
+import { bounds, contains, overlaps, rectQuad, union, type Quad, type Rect } from './geom';
 import { contrast, parseHex } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
 import { accentsIn, DS_GRAPHICS, greyOf, isGrey, mirrored, shareBar } from './parts/shared/destijl';
+import { AD_FRAMES, AD_GRAPHICS } from './parts/shared/artdeco';
+import { isOnAxis, isPair, TRACK } from './parts/shared/centred';
+import { runInk } from './items';
 import { CV_GRAPHICS, CV_ANGLE_VALUES, CV_SLANTED, CLASH, splitsOf } from './parts/shared/constructivist';
 import { SECOND_NOW } from './parts/shared/second';
 import { DRAW_NOW } from './draws';
@@ -484,6 +487,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
   const byGraphic: Record<string, { designs: number; flagged: number }> = {}, byFrame: Record<string, { designs: number; flagged: number }> = {};
   const count = (o: Record<string, { designs: number; flagged: number }>, k: string, f: boolean) => { const x = (o[k] ??= { designs: 0, flagged: 0 }); x.designs++; if (f) x.flagged++; };
   let tl: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } | undefined;
+  let fr: { by: Record<string, number>; least: number } | undefined;
   let an: { by: Record<string, number>; rows: number; least: number; up: number } | undefined;
   let bh: { dialects: Record<string, number>; bars: number; turned: number; turnedTitles: number; neueBare: number } | undefined;
   for (let i = 0; i < n; i++) {
@@ -502,6 +506,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       tl.atMin += sc.items.filter((x) => x.kind === 'text' && x.px <= 24.5).length;
       tl.flagged += sc.flagged?.length ?? 0;
     }
+    if (style === 'artdeco') { fr ??= { by: {}, least: Infinity }; fr.by[String(sc.slant)] = (fr.by[String(sc.slant)] ?? 0) + 1; for (const t of sc.items) if (t.kind === 'text' && t.slot === 'title' && !t.extra) fr.least = Math.min(fr.least, t.px); }
     if (sc.angle !== undefined) {
       an ??= { by: {}, rows: 0, least: Infinity, up: 0 };
       an.by[String(sc.angle)] = (an.by[String(sc.angle)] ?? 0) + 1;
@@ -518,7 +523,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       if (d === 'neue') bh.neueBare = Math.min(bh.neueBare, bareOf(sc));
     }
   }
-  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}), ...(an ? { angles: an } : {}) };
+  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}), ...(an ? { angles: an } : {}), ...(fr ? { frames: fr } : {}) };
 }
 
 /** The share of the page no item covers (spec 8.13: Neue's bare ground; a photo counts as covered), on a 60-column grid. */
@@ -1090,6 +1095,60 @@ export function runAngles(m: Measure, o: Opts = {}, resolve?: Resolve): { count:
   return r;
 }
 
+/**
+ * R36 (spec 8.16): what holds in every Art Deco design, read on the Scene; `m` measures each line of a text. Each line stands with
+ * the middle of its ink on the axis (a pair of the data as one line, its diamond with it); each graphic, bar and mark is on the
+ * axis or one of a mirrored pair; nothing is turned; capitals in every level but body text; the tracking of the title.
+ */
+export function axisFailures(s: Spec, sc: Scene, m: Measure): string[] {
+  const out: string[] = [], cx = sc.w / 2, texts = sc.items.filter((i): i is TextItem => i.kind === 'text'), box = (i: Item) => bounds(i.quad);
+  if (sc.transform !== 'none') out.push('the page is turned');
+  if (!(AD_FRAMES as readonly unknown[]).includes(sc.slant)) out.push(`frame ${sc.slant}`);
+  for (const i of sc.items) if (Math.abs(i.quad[1][1] - i.quad[0][1]) > 0.01 || i.quad.some(([x, y]) => !Number.isFinite(x + y))) out.push(`${i.kind} ${i.kind === 'text' ? i.part : i.kind === 'graphic' ? i.name : ''} is turned`);
+  const lineOf = (t: TextItem) => t.runs.map((r) => runInk(m, t.font, t.size, t.tracking, r)), off = (r: Rect) => r.x + r.w / 2 - cx;
+  const level = (t: TextItem) => s.text.find((l) => l.id === t.lid)?.level, isPairText = (t: TextItem) => t.slot === 'info' && /(label|value)\d+$/.test(t.part), gems = sc.items.filter((i): i is RectItem => i.kind === 'rect' && i.part === 'gemrow');
+  for (const t of texts) {
+    if (level(t) !== 'body' && t.runs.some((r) => r.s !== r.s.toLocaleUpperCase('en'))) out.push(`${t.part} is not in capitals`);
+    // the label and the value of a pair on one line are read as that line
+    const mate = isPairText(t) ? texts.find((q) => q !== t && q.lid === t.lid && q.slot === 'info' && q.part.replace(/label|value/, '') === t.part.replace(/label|value/, '') && Math.abs(q.runs[0].y - t.runs[0].y) < 1) : undefined;
+    const rows = mate ? [union([lineOf(t)[0], lineOf(mate)[0]])] : lineOf(t);
+    for (const r of rows) if (Math.abs(off(r)) > 2) out.push(`a line of ${t.slot}.${t.part} is ${off(r).toFixed(1)} px off the axis`);
+    if (mate && /label/.test(t.part) && !gems.some((g) => { const b = box(g), a = lineOf(t)[0], z = lineOf(mate)[0]; return b.x > a.x + a.w && b.x + b.w < z.x && b.y + b.h > a.y && b.y < a.y + a.h; })) out.push(`no diamond between ${t.part} and its value`);
+  }
+  const pieces = sc.items.filter((i) => i.kind !== 'text' && !(i.kind === 'rect' && i.part === 'gemrow')), rows = texts.filter((t) => t.slot === 'title' && !t.extra);
+  for (const i of pieces) {
+    const b = box(i), name = i.kind === 'graphic' ? (i.layer === 'mark' ? `mark ${i.params.kind}` : i.name) : `${(i as RectItem).part ?? 'plate'}`;
+    const mate = pieces.find((q) => q !== i && q.kind === i.kind && isPair(b, box(q), cx) && (q.kind === 'graphic' && i.kind === 'graphic' ? q.name === i.name && q.seed === i.seed && !!q.flip !== !!i.flip && JSON.stringify(q.params) === JSON.stringify(i.params) && q.cut === i.cut : (q as RectItem).fill === (i as RectItem).fill)), on = isOnAxis(b, cx);
+    if (i.kind === 'graphic' && i.layer !== 'mark' && i.name !== 'photo' && i.name !== 'logo') {
+      if (!AD_GRAPHICS.includes(i.name)) out.push(`${name} is not in the list`);
+      if (!(i.mirror && on) && !mate) out.push(`${name} is not mirrored on the axis, nor one of a pair`);
+    } else if (i.kind === 'graphic' && i.layer === 'mark') { if (!on && !pieces.some((q) => q !== i && q.kind === 'graphic' && q.layer === 'mark' && isPair(b, box(q), cx))) out.push(`${name} is off the axis`); }
+    else if (!on && !mate) out.push(`${name} is off the axis`);
+  }
+  if (rows.length && sc.layout !== 'fallback') {
+    for (const t of rows) { const k = t.tracking / t.size; if (k < TRACK.min - 1e-6 || k > TRACK.max + 1e-6) out.push(`${t.part} of the title tracked ${k.toFixed(3)} em`); }
+    if (new Set(rows.map((t) => t.size)).size > 1) out.push('the title in more than one size');
+    const ks = rows.map((t) => t.tracking / t.size), wide = rows.map((t) => box(t).w), W1 = Math.max(...wide);
+    if (Math.max(...ks) - Math.min(...ks) > 1e-6 || s.params['type.shape'] === 'measure') rows.forEach((t, i) => { if (wide[i] < W1 * 0.98 && ks[i] < TRACK.max - 1e-6) out.push(`${t.part} of the title is ${(100 * wide[i] / W1).toFixed(0)}% of the widest line`); });
+  }
+  return out;
+}
+/** Art Deco's rules over a proof run (R36): 9.2 and `axisFailures` on each spec, the fallbacks and the flagged layers counted. */
+export function runAxis(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; layers: number; flagged: number; least: number; pairings: string[]; frames: Record<string, number>; failures: { spec: Spec; failures: string[] }[] } {
+  const r = { count: 0, fallbacks: 0, layers: 0, flagged: 0, least: Infinity, pairings: [] as string[], frames: {} as Record<string, number>, failures: [] as { spec: Spec; failures: string[] }[] };
+  for (const s of specs({ ...o, styles: ['artdeco'] })) {
+    const sc = solve(s, m, resolve?.(s)).scene;
+    r.count++; r.layers += s.text.filter(hasContent).length; r.flagged += sc.flagged?.length ?? 0;
+    if (sc.layout === 'fallback') r.fallbacks++;
+    if (!r.pairings.includes(sc.pairing)) r.pairings.push(sc.pairing);
+    r.frames[String(sc.slant)] = (r.frames[String(sc.slant)] ?? 0) + 1;
+    for (const t of sc.items) if (t.kind === 'text' && t.slot === 'title' && !t.extra) r.least = Math.min(r.least, t.size);
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.marks === 'off' ? [] : markOverlaps(sc)), ...axisFailures(s, sc, m)];
+    if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
+  }
+  return r;
+}
+
 /** De Stijl's rules over a proof run (R34): 9.2 and `fieldFailures` on each spec, the fallbacks and the flagged layers counted. */
 export function runFields(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; layers: number; flagged: number; pairings: string[]; failures: { spec: Spec; failures: string[] }[] } {
   const r = { count: 0, fallbacks: 0, layers: 0, flagged: 0, pairings: [] as string[], failures: [] as { spec: Spec; failures: string[] }[] };
@@ -1158,7 +1217,7 @@ export function runEightLayers(m: Measure, o: { format: Format; n?: number; star
     const drawn = new Set(sc.items.filter((x): x is TextItem => x.kind === 'text').map((x) => x.lid));
     r.neither += s.text.filter((L) => !drawn.has(L.id) && !sc.flagged?.includes(L.id)).length;
     for (const it of sc.items) if (it.kind === 'text') r.minPx = Math.min(r.minPx, it.px);
-    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.style === 'destijl' ? fieldFailures(s, sc) : s.style === 'constructivist' ? angleFailures(s, sc) : tileFailures(s, sc))];
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.style === 'destijl' ? fieldFailures(s, sc) : s.style === 'constructivist' ? angleFailures(s, sc) : s.style === 'artdeco' ? axisFailures(s, sc, m) : tileFailures(s, sc))];
     if (f.length && r.failures.length < 20) r.failures.push({ spec: s, failures: f });
   }
   return r;

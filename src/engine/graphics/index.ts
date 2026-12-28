@@ -65,12 +65,15 @@ import { partition } from './partition';
 import { planes } from './planes';
 import { wedge } from './wedge';
 import { struts } from './struts';
+import { scallop } from './scallop';
+import { ziggurat } from './ziggurat';
+import { zigzag } from './zigzag';
 import { dolphin, bust, palm, column, computer, car, solid } from './bodies';
 import { deck, city, trails, blinds, water, cascade, neon, scraps } from './neon';
 import type { Graphic } from './types';
 
 export const GRAPHICS: Record<string, Graphic> = Object.fromEntries(
-  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst, network, loop, nest, plot, trio, elbow, partition, planes, wedge, struts, dolphin, bust, palm, column, computer, car, solid, deck, city, trails, blinds, water, cascade, neon, scraps].map((g) => [g.name, g]),
+  [topo, blocks, bars, dots, disc, lines, rules, numeral, crosshairs, lattice, rings, waves, barcode, slab, asterisks, arrow, pattern, shape, stars, sun, grid, horizon, scribble, tape, xmarks, torn, register, redact, copier, sphere, checker, windows, gradbars, mountains, tunnel, gradgrid, shade, arcs, rays, quarter, tri, steps, squares, moire, overprint, ridges, flow, relief, sections, glyph, form, rulings, hazard, cells, placeholder, burst, network, loop, nest, plot, trio, elbow, partition, planes, wedge, struts, scallop, ziggurat, zigzag, dolphin, bust, palm, column, computer, car, solid, deck, city, trails, blinds, water, cascade, neon, scraps].map((g) => [g.name, g]),
 );
 export type { Graphic } from './types';
 /** The ten constructed graphics of spec 8.0 (R22), in the spec's order. */

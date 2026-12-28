@@ -17,6 +17,7 @@ import type { TilePlan } from './shared/tiles';
 import type { BhPlan } from './shared/bauhaus';
 import type { DsPlan } from './shared/destijl';
 import type { CvPlan } from './shared/constructivist';
+import type { AdPlan } from './shared/artdeco';
 import type { VpPlan } from './shared/vapor-lists';
 import type { PhotoField, PhotoRole } from '../photo';
 
@@ -211,6 +212,8 @@ export interface Plan {
   ds?: DsPlan;
   /** Constructivist (spec 8.15): its angle, its bars and forms, the title's rows or room, the level text at the foot. */
   cv?: CvPlan;
+  /** Art Deco (spec 8.16): its frame, its art on the axis and in pairs, the rooms of its text. */
+  ad?: AdPlan;
   /** Vaporwave's second draw (spec 8.4): the scene, which its ground, graphics and type read. */
   vp?: VpPlan;
 }

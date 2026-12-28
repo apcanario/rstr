@@ -23,6 +23,10 @@ with served() as url, browser() as b:
     if r.get('bauhaus'):
         t = r['bauhaus']
         print(f'  bauhaus: dialects {json.dumps(t["dialects"], sort_keys=True)}; {t["bars"]} bars; {t["turned"]} items turned, {t["turnedTitles"]} titles turned (column); least Neue bare ground {100 * t["neueBare"]:.0f}%')
+    # R36: Art Deco counted (spec 8.16): designs per frame, the least title
+    if r.get('frames'):
+        t = r['frames']
+        print(f'  artdeco: frames {json.dumps(t["by"], sort_keys=True)}; title lines at the least {t["least"]:.0f} px')
     # R35: Constructivist counted (spec 8.15): designs per angle, title rows and their least size, captions up an edge
     if r.get('angles'):
         t = r['angles']

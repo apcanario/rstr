@@ -167,6 +167,16 @@ export function logoSafe(spec: Spec, W: number, H: number): Rect {
   return { x: M, y: top, w: W - 2 * M, h: bot - top };
 }
 
+/** Whether Art Deco sets the logo at the head of the page: `corner` is the head and `footer` the foot (spec 8.16), else the layout seed. */
+export const headLogo = (spec: Spec): boolean => (spec.logo?.place ? spec.logo.place === 'corner' : rng(mix(spec.seeds.layout, 0x1063))() < 0.5);
+/** The heights of a logo's box that a room of `h` holds, from the size that the design asks for down; empty without a logo. */
+export function logoHeights(spec: Spec, W: number, h: number): number[] {
+  const d = logoOf(spec.logo?.id);
+  if (!d || !spec.logo) return [];
+  const want = LOGO_SIZES[spec.logo.size];
+  return [want, ...SMALLER.filter((s) => s < want - 1e-9)].map((s) => boxAt(d, s, W).bh).filter((x) => x <= h);
+}
+
 /** The logo's own rect and the box round it (the plate's room, always kept) at a share of the width. */
 function boxAt(d: LogoData, share: number, W: number): { lw: number; lh: number; pad: number; bw: number; bh: number } {
   const long = share * W, a = d.w / d.h;
@@ -242,6 +252,11 @@ function fieldCandidates(sc: Scene, place: LogoPlace | null, bw: number, bh: num
   return bare.length ? bare : out;
 }
 
+/** Art Deco (spec 8.16): on the axis, in the room that the page keeps for it at the head or the foot of its words, and no other place. */
+function axisCandidates(R: Rect, W: number, at: LogoPlace, bw: number, bh: number): { x: number; y: number; at: string; safe: Rect }[] {
+  return bw <= R.w + 1e-6 && bh <= R.h + 1e-6 ? [{ x: (W - bw) / 2, y: at === 'footer' ? R.y + R.h - bh : R.y, at, safe: R }] : [];
+}
+
 /** What the Scene says of its logo (the Logo page): where it went, at what share, on a plate or not, and why if moved. */
 export interface LogoNote { drawn: boolean; at: string; share: number; plate: boolean; note?: string; }
 
@@ -285,7 +300,7 @@ export function addLogo(sc: Scene, spec: Spec, E: Form): Scene {
   for (const colourOnly of passes) for (const share of shares) {
     if (sc.rooms) rooms = colourOnly ? sc.rooms : [];
     const g = boxAt(d, share, W);
-    const list = (sc.fields ? fieldCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout) : sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout, colourOnly) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
+    const list = (sc.logoRoom ? axisCandidates(sc.logoRoom, W, headLogo(spec) ? 'corner' : 'footer', g.bw, g.bh) : sc.fields ? fieldCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout) : sc.tiles ? tileCandidates(sc, L.place, g.bw, g.bh, spec.seeds.layout, colourOnly) : candidates(L.place, safe, g.bw, g.bh, spec.seeds.layout).map((c) => ({ ...c, safe })))
       .map((c) => ({ ...c, b: { x: c.x, y: c.y, w: g.bw, h: g.bh } }));
     const ok = list.filter((c) => free(c.b) && shows(c.b));
     if (!ok.length) continue;

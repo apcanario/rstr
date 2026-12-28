@@ -33,6 +33,7 @@ export class Raster {
   scale(x: number, y: number) { const m = this.m; m[0] *= x; m[1] *= x; m[2] *= y; m[3] *= y; }
   rotate(a: number) { const m = this.m, c = Math.cos(a), s = Math.sin(a); this.m = [m[0] * c + m[2] * s, m[1] * c + m[3] * s, -m[0] * s + m[2] * c, -m[1] * s + m[3] * c, m[4], m[5]]; }
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number) { this.m = [a, b, c, d, e, f]; }
+  getTransform() { const [a, b, c, d, e, f] = this.m; return { a, b, c, d, e, f }; }
   beginPath() { this.paths = []; }
   moveTo(x: number, y: number) { this.paths.push([this.tf(x, y)]); }
   lineTo(x: number, y: number) { if (!this.paths.length) this.paths.push([]); this.paths[this.paths.length - 1].push(this.tf(x, y)); }

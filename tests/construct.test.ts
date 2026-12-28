@@ -362,8 +362,8 @@ describe('bundle 8 E1: a constructed graphic paints on every Swiss palette form,
     return out;
   };
   test('every constructed graphic, every Swiss palette, both forms, every plate: at least 0.9 of the pixels a distinct accent paints', () => {
-    // R26: Brutalist's own four are constructed too; elbow (R33); wedge and struts (R35)
-    expect(ALL.length).toBe(CONSTRUCTED.length + TOPO_FAMILY.length + BRUTAL_OWN.length + 3);
+    // R26: Brutalist's own four are constructed too; elbow (R33); wedge and struts (R35); scallop, ziggurat and zigzag (R36)
+    expect(ALL.length).toBe(CONSTRUCTED.length + TOPO_FAMILY.length + BRUTAL_OWN.length + 6);
     const low: string[] = [];
     let n = 0, eq = 0;
     for (const name of ALL) {

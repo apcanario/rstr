@@ -82,8 +82,9 @@ describe('parts (spec 8.7)', () => {
     // (never a face, so the type seed moves no bar, 9.3). It is pure and reads nothing of any part.
     // R34 adds the fourth: shared/destijl.ts holds De Stijl's lattice, what each field is and holds, and the accent of each
     // colour field, which every part of the style reads (`DsPlan`). It is pure and reads nothing of any part.
+    // R36 adds the sixth: shared/artdeco.ts holds the frame, the art on the axis and in pairs, the rooms of the text (`ad`)
     // R35 adds the fifth: shared/constructivist.ts holds the angle, the bars and forms, the title's rows or room, the foot (`cv`)
-    expect(owned.sort()).toEqual(['bauhaus.ts', 'brutal.ts', 'constructivist.ts', 'destijl.ts', 'tiles.ts']);
+    expect(owned.sort()).toEqual(['artdeco.ts', 'bauhaus.ts', 'brutal.ts', 'constructivist.ts', 'destijl.ts', 'tiles.ts']);
   });
   test('every layout composes with every type, ground and graphics part (spec 8.8)', () => {
     // parts meet only through the Plan's shared vocabulary and the Scene (review R13 S1): any mix runs, and

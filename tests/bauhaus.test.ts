@@ -436,7 +436,7 @@ describe('R33: moods (spec 10.4)', () => {
   const moodSpec = (mood: Mood, i: number): Spec => { const d = defaultSpec(seedSet(i)); return moodLayout({ ...d, pick: { ...d.pick, mood, energy: 'bold' } }); };
   test('the recipes as the table of 10.4 scales them', () => {
     // (Geometric as R34 scales it: De Stijl joins at 10)
-    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 22.4], ['swiss', 'now', 11.2], ['swiss', 'basel', 11.2], ['brutal', 'heavy', 11.2], ['tiles', null, 14], ['bauhaus', 'dessau', 10], ['destijl', null, 10], ['constructivist', null, 10]]);
+    expect(recipeOf('geometric').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 19.2], ['swiss', 'now', 9.6], ['swiss', 'basel', 9.6], ['brutal', 'heavy', 9.6], ['tiles', null, 12], ['bauhaus', 'dessau', 10], ['destijl', null, 10], ['constructivist', null, 10], ['artdeco', null, 10]]);
     expect(recipeOf('clean').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['swiss', 'zurich', 40], ['swiss', 'programme', 24], ['swiss', 'basel', 16], ['bauhaus', 'neue', 20]]);
     expect(recipeOf('textonly').lines.map((l) => [l.style, l.dialect, l.w, l.layouts?.length ?? null])).toEqual([['brutal', 'heavy', 38.25, 10], ['swiss', 'zurich', 34, 7], ['brutal', 'raw', 12.75, null], ['bauhaus', 'neue', 15, 3]]);
   });

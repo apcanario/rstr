@@ -35,6 +35,8 @@ export const MARKS_OF: Record<StyleId, MarkKind[]> = {
   destijl: ['status', 'label'],
   // Constructivist (spec 8.15)
   constructivist: ['slashes', 'brackets', 'ruler', 'label'],
+  // Art Deco (spec 8.16): brackets in the four corners and one label on the axis at the foot, in the margin round the frame
+  artdeco: ['brackets', 'label'],
 };
 
 /** The params key that takes one free mark out of the design (spec 10.3, Advanced: which marks are allowed). */
@@ -270,6 +272,14 @@ function spots(c: Ctx, w: number, h: number, where: 'corner' | 'edge' | 'any', f
 /** One mark of the light set, or null where it finds no free place. */
 function place(c: Ctx, kind: MarkKind): GraphicItem[] {
   const { r } = c;
+  if (c.spec.style === 'artdeco') {
+    if (kind === 'brackets') {
+      const g = 24, L = 32, t = 3, arms: Rect[] = [{ x: g, y: g, w: L, h: t }, { x: g, y: g, w: t, h: L }].flatMap((a) => [a, { ...a, x: c.W - a.x - a.w }]).flatMap((a) => [a, { ...a, y: c.H - a.y - a.h }]);
+      return arms.every((a) => free(c, a, 6)) ? arms.map((a) => item(c, 'bar', a, { tone: 0 })) : [];
+    }
+    const src = LABEL_SETS[Math.floor(r() * LABEL_SETS.length)], w = 2 * Math.ceil((labelW(c, src) + 2) / 2), b = { x: (c.W - w) / 2, y: c.H - 39, w, h: 20 };
+    return free(c, b) && flat(c, b) ? [item(c, 'label', b, { label: labelOf(src, c.spec, c.sc.palette), src: src.join(','), centre: true })] : [];
+  }
   switch (kind) {
     case 'grid': {
       const cols = 3 + Math.floor(r() * 3), rows = 3 + Math.floor(r() * 3), b = choose(c, spots(c, cols * 54 + 1, rows * 54 + 1, 'any'));
@@ -356,7 +366,7 @@ function containers(c: Ctx): { card: GraphicItem | null; rest: GraphicItem[] } {
   const rest: GraphicItem[] = [];
   const info = c.texts.filter((t) => t.slot === 'info' && !t.extra);
   // De Stijl (spec 8.14) takes the underline bar alone: the card's cut corners are at 45 degrees
-  if (info.length && !c.sc.lattice) {
+  if (info.length && !c.sc.lattice && c.spec.style !== 'artdeco') {
     // the card frames the info text and any plate it sits on (a window, a label), so it never cuts across one
     let U = union(info.map((t) => bounds(t.quad)));
     for (const it of c.sc.items) if (it.kind === 'rect' && it.plate && info.some((t) => overlaps(it.quad, t.quad))) U = union([U, bounds(it.quad)]);
@@ -377,7 +387,9 @@ function containers(c: Ctx): { card: GraphicItem | null; rest: GraphicItem[] } {
     const at = (x: number) => Math.max(M, Math.min(x, c.W - len - M));
     const left = c.spec.style === 'swiss' || !!home;
     c.under = !!home;
-    const spots = left ? [[at(T.x), T.y + T.h + 16], [at(T.x), T.y - 20]] : [[at(T.x), T.y + T.h + 16], [at(T.x + T.w - len), T.y + T.h + 16], [at(T.x), T.y - 20], [at(T.x + T.w - len), T.y - 20]];
+    // Art Deco (spec 8.16): on the axis, with no label beside it
+    const axis = c.spec.style === 'artdeco', mid = (c.W - len) / 2;
+    const spots = axis ? [[mid, T.y + T.h + 16], [mid, T.y - 20]] : left ? [[at(T.x), T.y + T.h + 16], [at(T.x), T.y - 20]] : [[at(T.x), T.y + T.h + 16], [at(T.x + T.w - len), T.y + T.h + 16], [at(T.x), T.y - 20], [at(T.x + T.w - len), T.y - 20]];
     for (const [x, y] of spots) {
       const bar = { x, y, w: len, h: 4 };
       const down = y > T.y, away = down ? { x: bar.x, y, w: len, h: 24 } : { x: bar.x, y: y - 20, w: len, h: 24 };
@@ -399,6 +411,7 @@ function containers(c: Ctx): { card: GraphicItem | null; rest: GraphicItem[] } {
       if (!free(c, bar, 8) || !free(c, away, 8, c.texts) || c.busy.some(slit)) continue;
       const src = LABEL_SETS[Math.floor(c.r() * LABEL_SETS.length)], lab = labelOf(src, c.spec, c.sc.palette), lw = labelW(c, src) + 2;
       rest.push(item(c, 'bar', bar, { tone: 0 }));
+      if (axis) break;
       // the label beside the bar on the free side (spec 7.2), else under it
       for (const L of [{ x: bar.x + len + 14, y: y - 8, w: lw, h: 20 }, { x: bar.x - 14 - lw, y: y - 8, w: lw, h: 20 }, { x: bar.x, y: y + 12, w: lw, h: 20 }]) {
         if (free(c, L, 8) && flat(c, L) && (!home || contains(rectQuad(pad(home.r, -8)), rectQuad(L)))) { rest.push(item(c, 'label', L, { label: lab, src: src.join(',') })); break; }

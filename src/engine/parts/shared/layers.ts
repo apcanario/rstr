@@ -164,7 +164,8 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   const sets = setsOf(type, plan);
   const G = Math.max(plan.gutter, W * 0.018), pad = Math.round(W * 0.012);
   // Constructivist (spec 8.15): the room it keeps at its foot, and none without it; what slants past the room is not in the way
-  const cvRoom = plan.cv ? plan.cv.extra ?? { x: plan.margin, y: c.bot, w: c.W - 2 * plan.margin, h: 0 } : null, off = (it: Item) => !!cvRoom && !overlaps(it.quad, rectQuad(cvRoom));
+  // Art Deco (spec 8.16) keeps such a room too, on the axis
+  const foot = plan.cv ?? plan.ad, cvRoom = foot ? foot.extra ?? { x: plan.margin, y: c.bot, w: c.W - 2 * plan.margin, h: 0 } : null, off = (it: Item) => !!cvRoom && !overlaps(it.quad, rectQuad(cvRoom));
   const R0 = cvRoom ?? regionOf(c, plan), lim = now && plan.dialect === 'now' ? plan.inner : undefined;
   // inside Now's frame, a gutter off it, in a new design (the region is the style's, and reached the frame's line)
   const inset = (a: number, w: number, side: number): [number, number] => { const s = Math.max(a, lim!); return [s, Math.max(0, Math.min(a + w, side - lim!) - s)]; };
@@ -189,7 +190,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
   const leadQ = text.filter((i) => i.kind === 'text').map((i) => xfQuad(plan.xf, i.quad));
   for (const it of below) {
     // on Constructivist's foot field nothing of the page is seen
-    if (cvRoom && (off(it) || plan.cv!.panel)) continue;
+    if (cvRoom && (off(it) || plan.cv?.panel)) continue;
     // a Neo graphic card (spec 8.3, R27), its shadow with it, is in the way as a graphic is
     if (it.kind === 'rect' && it.part === 'card') { soft.push(toLocal(it.shadowQuad ? [...it.quad, ...it.shadowQuad] : it.quad)); continue; }
     // a Bauhaus bar (spec 8.13, R33) is in the way as a text block is: a layer never sits on one
@@ -291,7 +292,7 @@ export function placeLayers(c: PartCtx, plan0: Plan, below: Item[], text: Item[]
           if (r < 0.8) return 'small';
         }
         // Constructivist (spec 8.15): a further layer is as small as it must be, but never over the first of its level
-        if (plan.cv && lead && maxPx(out) > lead) return 'big';
+        if (foot && lead && maxPx(out) > lead) return 'big';
         return legal(out) ? 'ok' : 'hit';
       };
       for (const clear of [true, false]) {

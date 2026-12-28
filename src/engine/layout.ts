@@ -180,6 +180,7 @@ function sceneOf(spec: Spec, items: Item[], P: Form, T: Pairing, layoutName: str
   if (fl.length) sc.flagged = fl;
   Object.assign(sc, tilesOf(plan, items, P, spec.seeds.colour));
   if (plan?.cv) { sc.angle = plan.cv.angle; sc.slant = slantOf(plan.cv.angle, plan.frame, items); if (sc.slant === 'level') sc.inert = [...new Set([...(sc.inert ?? []), 'layout.angle'])].sort(); if (plan.cv.split !== undefined) sc.split = plan.cv.split; if (logoOf(spec.logo?.id)) sc.rooms = textRooms(plan.cv); }
+  if (plan?.ad) { sc.slant = plan.ad.frame; if (plan.ad.logo) sc.logoRoom = plan.ad.logo; }
   if (plan?.ds) {
     const acc = fieldFills(plan.ds, P, spec.seeds.colour);
     sc.fields = plan.ds.fields.map((f, i) => ({ r: f.r, kind: f.kind, hold: f.hold, lids: f.lids, ...(f.lead ? { lead: true } : {}), accent: acc[i].accent, fill: acc[i].fill }));

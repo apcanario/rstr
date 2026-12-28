@@ -135,8 +135,10 @@ const logoOfScene = (sc: Scene) => logoItem(sc);
 
 /** The room that holds the logo: the page inside its margins; in De Stijl (spec 8.14) one ground or grey field inside its padding. */
 const roomOf = (s: Spec, sc: Scene, g: GraphicItem) => {
-  if (!sc.fields) return logoSafe(s, sc.w, sc.h);
   const p = g.params as Record<string, number>, room = { x: p.sx, y: p.sy, w: p.sw, h: p.sh };
+  // R36: Art Deco keeps a room for it on the axis, inside the frame and the margins
+  if (sc.logoRoom) { expect(room).toEqual(sc.logoRoom); expect(contains(rectQuad(logoSafe(s, sc.w, sc.h)), rectQuad(room))).toBe(true); return room; }
+  if (!sc.fields) return logoSafe(s, sc.w, sc.h);
   expect(sc.fields.filter((f) => f.kind !== 'colour' && room.x - f.r.x >= sc.lattice!.pad - 0.01 && f.r.x + f.r.w - room.x - room.w >= sc.lattice!.pad - 0.01 && room.y - f.r.y >= sc.lattice!.pad - 0.01 && f.r.y + f.r.h - room.y - room.h >= sc.lattice!.pad - 0.01).length).toBe(1);
   return room;
 };

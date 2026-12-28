@@ -33,6 +33,8 @@ const NEEDS: Record<StyleId, (P: Form) => [string, number][]> = {
   // R35: Constructivist sets small text in ink on the page, or the page's colour on ink (spec 8.15); a title on the accent is
   // large text, 3:1 (tests/constructivist.test.ts)
   constructivist: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
+  // R36: Art Deco likewise (spec 8.16); a title in or on the accent is large text, 3:1 (tests/artdeco.test.ts)
+  artdeco: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
 };
 
 describe('palettes (spec 5)', () => {

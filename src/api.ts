@@ -16,14 +16,14 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, runAngles, runFields, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
+import { clumsyOf, runAngles, runAxis, runFields, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
 import { moodLayout, offersFor } from './engine/mood';
 import { HIDDEN_NAMES, RECIPES, hiddenIn } from './data/moods';
 import { STYLES } from './engine/styles';
 import type { Format } from './engine/formats';
 import { bench, outlineProof, copierProof, photoCopier, photoPixels, photoShows, treatBench, finishProof, chromeProof, ghostShows, graphicLeak, knockLeak, pixelHash } from './engine/pixels';
 import { labelsOf, markOverlaps } from './engine/marks';
-import { clearTreated } from './engine/paint';
+import { clearTreated, paint } from './engine/paint';
 import { thumb } from './engine';
 import { withStyle } from './app/state';
 import { migrate, type Spec, type StyleId } from './engine/spec';
@@ -83,6 +83,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
     drawn: () => view.drawn(),
     app: view.app,
     migrate: (raw: unknown) => migrate(raw),
+    /** Paint a Scene as it is, at 1x (R36: the mirror of the centred family, read on pixels). */
+    paintScene: (ctx: CanvasRenderingContext2D, sc: Scene) => paint(ctx, sc),
     scene: (raw: unknown) => { const s = migrate(raw); return scene(s, browserMeasure(), useOf(s)); },
     solve: (raw: unknown) => { const s = migrate(raw); const r = solve(s, browserMeasure(), useOf(s)); return { layout: r.scene.layout, pairing: r.scene.pairing, tried: r.tried, failures: r.failures }; },
     /** One candidate of solve alone (review R27 S6): the frame it built and the failures that stopped it. */
@@ -206,13 +208,14 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /**
        * Register a test logo (held): 'svg' the red and blue SVG, 'dirty' the same holding a script, a foreignObject,
        * event attributes and outside references, cleaned as the app cleans an import; 'gradient' an SVG with a gradient;
-       * 'png' a flat red and blue PNG, kept and decoded as the app keeps one. Returns what the app would know of it.
+       * 'png' a flat red and blue PNG, kept and decoded as the app keeps one; 'square' the same, as wide as it is high. Returns what the app would know of it.
        */
-      async test(kind: 'svg' | 'dirty' | 'gradient' | 'png', id: string) {
+      async test(kind: 'svg' | 'dirty' | 'gradient' | 'png' | 'square', id: string) {
         const [a, b] = LOGO_TEST;
         let d;
         let cleaned: string | undefined;
-        if (kind === 'png') d = await pngFromPixels(id, 680, 200, testPngPixels(680, 200, parseHex(a), parseHex(b)));
+        if (kind === 'square') d = await pngFromPixels(id, 400, 400, testPngPixels(400, 400, parseHex(a), parseHex(b)));
+        else if (kind === 'png') d = await pngFromPixels(id, 680, 200, testPngPixels(680, 200, parseHex(a), parseHex(b)));
         else if (kind === 'dirty') { cleaned = cleanSvg(dirtySvg(a, b)).svg; d = svgLogo(id, cleaned); }
         else d = svgLogo(id, kind === 'gradient' ? gradientSvg(a, b) : cleanSvg(testSvg(a, b)).svg);
         registerLogo({ ...d, held: true });
@@ -316,6 +319,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       fields: (o: Opts) => runFields(browserMeasure(), o, resolve),
       /** R35: 9.2 and Constructivist's own rules (spec 8.15) over a proof run. */
       angles: (o: Opts) => runAngles(browserMeasure(), o, resolve),
+      /** R36: 9.2 and Art Deco's own rules (spec 8.16) over a proof run. */
+      axis: (o: Opts) => runAxis(browserMeasure(), o, resolve),
       /** R38: 9.2 and Tiles' own rules (spec 8.12) over a proof run. */
       tiles: (o: Opts) => runTiles(browserMeasure(), o, resolve),
       eightLayers: (o: Parameters<typeof runEightLayers>[1]) => runEightLayers(browserMeasure(), o, resolve),
