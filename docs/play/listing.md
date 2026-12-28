@@ -27,7 +27,7 @@ The app has rules for the grid, the fonts and the colours, and it puts them toge
 KEEP WHAT YOU LIKE
 Lock the layout, the colours, the graphic or the type, and Shuffle only changes the rest. Keep a poster and come back to it later, or go back a step.
 
-TEN STYLES
+SEVEN STYLES
 Swiss, Brutalist, Postmodern, Vaporwave, Tiles, Bauhaus, De Stijl, Constructivist, Art Deco and Punk. In Simple you only pick a mood: clean, geometric, raw, quirky, dreamy or text only.
 
 YOUR PHOTO, YOUR LOGO, YOUR FONT

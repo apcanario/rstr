@@ -510,6 +510,12 @@ The gate and the nightly do not know the smoke part `punk` of `tools/smoke.py`: 
 
 Section: Carried
 
+### 178-the-store-pictures-say-seven-styles-the-app-has · The store pictures say Seven styles, the app has ten (from R37) (S)
+
+Found by the reader of R37 (M9). `docs/play/listing.md` has the heading SEVEN STYLES over a list of ten. The caption "Seven styles" is drawn into two pictures of the store kit (`docs/play/shots.py`), and `tests/icon.test.ts` holds the caption to a word of the listing, so the heading and the pictures change together: `python3 docs/play/shots.py` after a build makes the whole kit again. Best done once, when the kit is made for the store, for the pictures show the style tiles too.
+
+Section: Carried
+
 ## Done
 
 ### 165-retouch-from-rs-16-vaporwave-water-strokes-break · Retouch (from RS-16): Vaporwave, water strokes break both edges of the photo in the water (RS-18) (M · closed 2026-12-27)
