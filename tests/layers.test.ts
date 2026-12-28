@@ -106,7 +106,7 @@ describe('migration (spec 8.6): every v1 design in Kept opens and draws the same
 // level's least size and flags what does not fit there: 20 of 900 (2.2%, 14 Dec 2026). Review R38 M9: the ceiling sits
 // near the measurement, so growth shows. R33: Bauhaus flagged 6 of 900 (0.7%, 21 Dec 2026); its ceiling 2%. R35: Constructivist flagged
 // 15 of 900 (1.7%, 27 Dec 2026)
-const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.03, bauhaus: 0.02, destijl: 0.02, constructivist: 0.03, artdeco: 0.05 };
+const FLAG_CEILING: Record<string, number> = { swiss: 0.09, pomo: 0.08, brutal: 0.1, vapor: 0.09, tiles: 0.03, bauhaus: 0.02, destijl: 0.02, constructivist: 0.03, artdeco: 0.05, punk: 0.05 };
 const texts = (sc: Scene, id: string) => sc.items.filter((i): i is TextItem => i.kind === 'text' && i.lid === id);
 const maxPx = (ts: TextItem[]) => Math.max(0, ...ts.map((t) => t.px));
 

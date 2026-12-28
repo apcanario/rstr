@@ -120,10 +120,12 @@ export function rowsOf(words: PkWord[], size: (from: number, to: number) => { w:
     cuts.push(cut); prev = cur;
     if (!Number.isFinite(cur[n]) || (o.min && k < Math.min(o.min, n))) continue;
     const rows: PkRows['rows'] = []; for (let j = n, q = k; q > 0; q--) { const a = cuts[q - 1][j], s = at(a, j); rows.unshift({ from: a, to: j, size: Math.min(o.cap, o.w / s.w), w: s.w, h: s.h }); j = a; }
-    const all = rows.reduce((t, r) => t + r.h * r.size, 0) + o.gap * (k - 1), f = Math.min(1, (o.h - o.gap * (k - 1)) / (all - o.gap * (k - 1)));
-    if (f <= 0) continue;
-    rows.forEach((r) => { r.size *= f; });
-    const lo = Math.min(...rows.map((r) => r.size)), hi = Math.max(...rows.map((r) => r.size)), area = rows.reduce((t, r) => t + r.w * r.h * r.size * r.size, 0), score = area * Math.pow(lo / hi, 0.3) * (f < 0.75 ? 0.7 + 0.4 * f : 1);
+    const room = o.h - o.gap * (k - 1), deep = (c: number) => rows.reduce((t, r) => t + r.h * Math.min(c, r.size), 0);
+    if (room <= 0) continue;
+    // where the rows are deeper than the room the largest give way first, so that a long row still fills the measure
+    if (deep(Infinity) > room) { let a = 0, z = o.cap; for (let i = 0; i < 24; i++) { const c = (a + z) / 2; if (deep(c) > room) z = c; else a = c; } rows.forEach((r) => { r.size = Math.min(a, r.size); }); }
+    const f = Math.min(1, ...rows.map((r) => (r.w * r.size) / o.w));
+    const lo = Math.min(...rows.map((r) => r.size)), hi = Math.max(...rows.map((r) => r.size)), area = rows.reduce((t, r) => t + r.w * r.h * r.size * r.size, 0), score = area * Math.pow(lo / hi, 0.3) * (f < 0.7 ? 0.65 + 0.5 * f : 1);
     if (score > top) { top = score; best = { rows, h: rows.reduce((t, r) => t + r.h * r.size, 0) + o.gap * (k - 1) }; }
   }
   return best;

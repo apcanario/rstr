@@ -317,7 +317,6 @@ PINS = {
     '@fontsource/courier-prime': ('5.3.1', 'sha512-IsBDcWOzJV5BeOjIN/kv0/DMTLWgRNidVXoR6lceeKNnUzQxQQ3vPgituqXqCAjts3iicyE9KT/hWBV6+JwdAw=='),
     '@fontsource/cousine': ('5.3.1', 'sha512-uwmubVPWWAgbwvanGrzApCdO51/jZeoHZ54rS7AFMXPgqYA+OD3Atq3IzT8UOoB6IsdzrwltX7Dsc59X+L5AiA=='),
     '@fontsource/covered-by-your-grace': ('5.3.1', 'sha512-4Mp9Dzd6MQVZhyI02KBf58O6uoI4M1VjS+79lSGsxZJpGQXR62cYEYGuHmY2DwdT3bJx5ZqGYQmedOyXf9KTEw=='),
-    '@fontsource/cutive-mono': ('5.3.1', 'sha512-VasEAblpdzG9HgPwzZ4P/ZtUAmD7WaSRrfVBRaB0kdf2WFG88BKr7QXfmP6+zCbys6d4HyBEIeGlqFWyRN4sPg=='),
     '@fontsource/damion': ('5.3.1', 'sha512-r0RowTTs3h1ur+K0FIvOn39k9VYqL1F6fpVtbj6FskHKHJrBR/wulGvqS+Be0ckf8wKSXDYmM/Zm4txfQYMUag=='),
     '@fontsource/darker-grotesque': ('5.3.1', 'sha512-WVQzm4GD7M3xKii2PJF0UNObt+gfuetfYzJuevyNVEkaTh4mzv6P65YbXnrD79RZob/EJglUnUrDliZFq3wh/Q=='),
     '@fontsource/dela-gothic-one': ('5.3.1', 'sha512-jJ64Gbz6Ta946h746y+zgSHZob1IShyQXSMaggWLtWVtFO2A7sffWSgDrPOID/+fhjO/erLjcxNM+4OW1sfeMQ=='),

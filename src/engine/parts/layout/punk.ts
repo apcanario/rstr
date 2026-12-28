@@ -23,6 +23,8 @@ interface X {
   g: number; cap: number; ease: number; photo: boolean;
   /** A page not much deeper than wide: things stand beside one another. */
   sq: boolean;
+  /** Where a picture may start and end: on a phone's screen past the zone of the words, where nothing else stands there. */
+  up: number; low: number;
 }
 type Built = Pick<PkPlan, 'forms' | 'arts' | 'rooms' | 'typed' | 'tv'> | null;
 
@@ -39,6 +41,13 @@ function typedH(x: X, w: number): number {
 /** How deep a title of these words is in a room, of at most `most`; 0 without a title. */
 function ask(x: X, w: number, most: number, part?: 0 | 1, minRows?: number): number {
   if (!on(x.c).title) return 0;
+  // the same words are asked for once for every form of every palette: read once
+  const key = `${w * x.ease}|${most}|${x.cap}|${x.W}|${part}|${minRows}|${x.c.tx.title.v}`, had = asked.get(key); if (had !== undefined) return had;
+  const v = askNow(x, w, most, part, minRows); if (asked.size > 4000) asked.clear(); asked.set(key, v);
+  return v;
+}
+const asked = new Map<string, number>();
+function askNow(x: X, w: number, most: number, part?: 0 | 1, minRows?: number): number {
   const ws = wordsIn(x.c.tx.title.v, wordsOf, minRows ? 4 : 12), at = part === undefined ? ws : part ? ws.slice(Math.ceil(ws.length / 2)) : ws.slice(0, Math.ceil(ws.length / 2)); if (!at.length) return 0;
   const q = rowsOf(at, guessRow(at), { w: w * x.ease, h: most, cap: x.cap, gap: x.W * 0.012, most: 9, min: minRows });
   return q ? Math.min(most, q.h * 1.06 + x.W * 0.012) : most;
@@ -63,12 +72,12 @@ function flyer(x: X): Built {
   if (low < need * 0.9 && !c.fallback) return null;
   const title = h ? [room({ x: T.x, y: T.y, w: T.w, h }, 'ground', 'top')] : [];
   if (side) {
-    const ph = Math.min(low, pw * (x.photo ? 1.5 : 1.7)), out = bleeds ? W * 0.12 : 0, r: Rect = { x: right ? T.x + tw + g : T.x - out, y, w: pw + out, h: ph };
+    const ph = Math.min(low + (bleeds ? x.low - T.y - T.h : 0), pw * 1.8), out = bleeds ? W * 0.12 : 0, r: Rect = { x: right ? T.x + tw + g : T.x - out, y, w: pw + out, h: ph };
     const typed: Rect = { x: right ? T.x : T.x + pw + g, y, w: tw, h: low };
     return { forms: [], arts: [...small(x, { x: right ? T.x : typed.x + tw * 0.4, y: y + low - W * 0.3, w: W * 0.26, h: W * 0.26 }, two && low - typedH(x, tw) > W * 0.36), picture(x, r)], rooms: title, typed, tv: two && low - typedH(x, tw) > W * 0.36 ? 'top' : 'bot' };
   }
   const th = typedH(x, T.w), ph = low - th - g * 1.2, r: Rect = { x: T.x + (right ? T.w * (1 - wide) : 0), y, w: T.w * wide, h: ph };
-  return { forms: [], arts: [...small(x, { x: right ? T.x - W * 0.02 : T.x + T.w * wide - W * 0.06, y: y + ph - W * 0.26, w: W * 0.3, h: W * 0.3 }, two && wide < 1), picture(x, r)], rooms: title, typed: { ...T, y: y + ph + g * 1.2, h: th }, tv: 'bot' };
+  return { forms: [], arts: [picture(x, r)], rooms: title, typed: { ...T, y: y + ph + g * 1.2, h: th }, tv: 'bot' };
 }
 
 /** One flat colour over the whole page: half the title at the head, half at the foot, the typed words between. */
@@ -103,7 +112,7 @@ function torn(x: X): Built {
   const lipped = rimPts.map((v, i) => (i % 2 ? v : v)), sheet = (q: number[]): Omit<PkForm, 'role' | 'part'> => { const far = foot ? B.y + B.h : B.y, ys = q.filter((_, i) => i % 2), box: Rect = { x: B.x, y: Math.min(far, ...ys), w: B.w, h: 0 }; box.h = Math.max(far, ...ys) - box.y; return { r: box, poly: [...q, B.x + B.w, far, B.x, far].map((v, i) => (i % 2 ? (v - box.y) / box.h : (v - box.x) / box.w)) }; };
   const R: Rect = foot ? { x: T.x, y: T.y + at, w: T.w, h: 0 } : T, title: Rect = foot ? { x: T.x, y: y + edge, w: T.w, h: T.y + T.h - y - edge } : { x: T.x, y: R.y, w: T.w, h: y - edge - R.y };
   // the picture runs on under the torn sheet
-  const run = edge + W * 0.05, art = picture(x, { x: left ? T.x + tw + g : T.x, y: foot ? low.y : low.y - run, w: pw, h: low.h + run }, { rot: c.cand([-2, 2, 0], 0) * DEG, tape: 0 });
+  const run = edge + W * 0.05, art = picture(x, { x: left ? T.x + tw + g : T.x, y: foot ? x.up : low.y - run, w: pw, h: foot ? low.y + low.h + run - x.up : x.low - low.y + run }, { rot: c.cand([-2, 2, 0], 0) * DEG, tape: 0 });
   return { forms: [{ ...sheet(lipped), role: 'paper', part: 'form', over: true }, { ...sheet(pts), role, part: 'form', over: true }], arts: [art], rooms: h ? [room(title, role, 'mid')] : [], typed: { x: left ? T.x : T.x + pw + g, y: low.y, w: tw, h: low.h }, tv: foot ? 'top' : 'bot' };
 }
 
@@ -136,10 +145,11 @@ function banner(x: X): Built {
   const { c, W, T, B, g } = x, role = c.cand(['ink', 'accent', 'ink'] as const, 'ink'), deg = c.cand([-7, -5, 5, 7, -8, 4], -5), left = c.cand([true, false], true), wide = c.cand([1, 0.62, 0.8], 1), two = c.cand([true, false], false), rot = deg * DEG, rise = Math.abs(Math.tan(rot)) * T.w * 0.5, w = T.w * Math.cos(rot) * 0.98, th = typedH(x, T.w * 0.86), pad = W * 0.03;
   const above = W * (x.sq ? 0.26 : 0.4), h = ask(x, w, Math.max(W * 0.1, Math.min(T.h * 0.4, T.h - th - 2 * rise - above - 2 * pad - g))), bh = (h || W * 0.08) + 2 * pad, y1 = T.y + T.h - th - (th ? g : 0) - rise, cy = Math.min(y1 - bh / 2 - (th ? 0 : W * 0.04), T.y + T.h * 0.62), free = cy - bh / 2 - rise - T.y;
   if (free < W * 0.16 && !c.fallback) return null;
-  const band: Rect = { x: x.pg.w / 2 - (B.w + B.h) / 2, y: cy - bh / 2, w: B.w + B.h, h: bh }, pw = T.w * wide, pr: Rect = { x: left ? T.x : T.x + T.w - pw, y: T.y, w: pw, h: Math.max(W * 0.12, cy - bh * 0.3 - T.y) };
+  const band: Rect = { x: x.pg.w / 2 - (B.w + B.h) / 2, y: cy - bh / 2, w: B.w + B.h, h: bh }, pw = T.w * wide, pr: Rect = { x: left ? T.x : T.x + T.w - pw, y: x.up, w: pw, h: Math.max(W * 0.12, cy - bh * 0.3 - x.up) };
   const typed: Rect = { x: left ? T.x : T.x + T.w * 0.14, y: cy + bh / 2 + rise + g * 0.6, w: T.w * 0.86, h: 0 }; typed.h = Math.max(th, T.y + T.h - typed.y); if (typed.y + typed.h > T.y + T.h) typed.y = T.y + T.h - typed.h;
-  // the picture runs on under the band
-  return { forms: [{ r: band, rot, role, part: 'form', over: true }], arts: [...small(x, { x: left ? T.x + T.w - W * 0.3 : T.x, y: T.y + T.h - W * 0.34, w: W * 0.32, h: W * 0.32 }, two && T.y + T.h - typed.y > W * 0.3), picture(x, pr, { rot: 0, tape: 0 })], rooms: h ? [room({ x: x.pg.w / 2 - w / 2, y: cy - h / 2, w, h }, role, 'mid', { rot })] : [], typed, tv: 'top' };
+  // the picture runs on under the band; a small thing stands under the typed words where there is room
+  const under = Math.min(W * 0.36, x.low - typed.y - th - g);
+  return { forms: [{ r: band, rot, role, part: 'form', over: true }], arts: [...small(x, { x: left ? T.x + T.w - under : T.x, y: x.low - under, w: under, h: under }, two && under > W * 0.17), picture(x, pr, { rot: 0, tape: 0 })], rooms: h ? [room({ x: x.pg.w / 2 - w / 2, y: cy - h / 2, w, h }, role, 'mid', { rot })] : [], typed, tv: 'top' };
 }
 
 const PLANS: Record<string, (x: X) => Built> = { flyer, sleeve, page, torn, strips, blackmail, collage, banner };
@@ -164,7 +174,7 @@ export const punkLayout = {
       let i = 0;
       const again: PartCtx = { ...c, cand: <V,>(l: readonly V[], safe?: V): V => { if (i === rolls.length) rolls.push(c.cand(l, safe)); return rolls[i++] as V; } }, gap = lh ? lh + R0(W * 0.022) : 0, T: Rect = { ...T0, y: T0.y + (head ? gap : 0), h: T0.h - gap };
       at = lh ? { x: T0.x, y: head ? T0.y : T0.y + T0.h - lh, w: T0.w, h: lh } : undefined;
-      xx = { c: again, W, H, name, pg, B: { x: fr.canvas.x - e, y: fr.canvas.y - e, w: fr.canvas.w + 2 * e, h: fr.canvas.h + 2 * e }, T, g: R0(W * 0.032), cap: W * (name === 'blackmail' ? 0.6 : size === 'oversize' ? 0.4 : 0.24) * c.cap, ease: size === 'oversize' ? 1 : 0.92, photo, sq: T.h < T.w * 1.2 };
+      xx = { c: again, W, H, name, pg, B: { x: fr.canvas.x - e, y: fr.canvas.y - e, w: fr.canvas.w + 2 * e, h: fr.canvas.h + 2 * e }, T, g: R0(W * 0.032), cap: W * (name === 'blackmail' ? 0.6 : size === 'oversize' ? 0.4 : 0.24) * c.cap, ease: size === 'oversize' ? 1 : 0.92, photo, sq: T.h < T.w * 1.2, up: c.story && !(lh && head) ? W * 0.12 : T.y, low: c.story && !c.keep && !(lh && !head) ? H - W * 0.12 : T.y + T.h };
       b = PLANS[name](xx);
       if (b) break;
     }

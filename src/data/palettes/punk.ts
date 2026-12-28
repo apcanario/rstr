@@ -17,7 +17,7 @@ export const PUNK: Palette[] = [
     dark: { ground: '#111111', ink: '#F7F1F3', accent: '#FF4FA3', accent2: '#2BD67B', paper: '#F7F1F3' } },
   { id: 'punk-newsprint', name: 'Newsprint',
     light: { ground: '#CDC5B2', ink: '#1A1917', accent: '#C81F15', accent2: '#1A1917', paper: '#F3EFE4' },
-    dark: { ground: '#1A1917', ink: '#E6DFCF', accent: '#EE3A2D', accent2: '#8E8778', paper: '#E6DFCF' } },
+    dark: { ground: '#1A1917', ink: '#E6DFCF', accent: '#F5483B', accent2: '#8E8778', paper: '#E6DFCF' } },
   { id: 'punk-fluoro-pink', name: 'Fluoro pink',
     light: { ground: '#DFDCD4', ink: '#121212', accent: '#FF2E93', accent2: '#121212', paper: '#FAF9F5' },
     dark: { ground: '#121212', ink: '#F2F0EA', accent: '#FF2E93', accent2: '#8A8A86', paper: '#F2F0EA' } },
@@ -28,6 +28,6 @@ export const PUNK: Palette[] = [
     light: { ground: '#E0DBCF', ink: '#131313', accent: '#FF5A1F', accent2: '#131313', paper: '#FAF7F0' },
     dark: { ground: '#131313', ink: '#F1EEE6', accent: '#FF5A1F', accent2: '#8A8780', paper: '#F1EEE6' } },
   { id: 'punk-red', name: 'Red',
-    light: { ground: '#DBD6CB', ink: '#141414', accent: '#E01E1E', accent2: '#F7D417', paper: '#F8F5EE' },
-    dark: { ground: '#141414', ink: '#EDE9E0', accent: '#EF2B2B', accent2: '#F7D417', paper: '#EDE9E0' } },
+    light: { ground: '#DBD6CB', ink: '#141414', accent: '#D91A1A', accent2: '#F7D417', paper: '#F8F5EE' },
+    dark: { ground: '#141414', ink: '#EDE9E0', accent: '#F53A35', accent2: '#F7D417', paper: '#EDE9E0' } },
 ];

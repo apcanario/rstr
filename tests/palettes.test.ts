@@ -35,6 +35,8 @@ const NEEDS: Record<StyleId, (P: Form) => [string, number][]> = {
   constructivist: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
   // R36: Art Deco likewise (spec 8.16); a title in or on the accent is large text, 3:1 (tests/artdeco.test.ts)
   artdeco: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
+  // R37: Punk's typed words lie on its paper, its black or its spot (spec 8.17, tests/punk.test.ts)
+  punk: (P) => [['ink on ground', contrast(P.ink, P.ground)]],
 };
 
 describe('palettes (spec 5)', () => {

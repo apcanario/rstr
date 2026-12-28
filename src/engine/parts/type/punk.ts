@@ -74,34 +74,48 @@ function scrapRoles(on: PkRole, P: PartCtx['P']): PkRole[] {
   return all.filter((r) => r !== under || on === 'ground');
 }
 
-interface Set1 { plates: RectItem[]; texts: TextItem[]; }
-/** The rows of a title in its room, in the page. */
-function title(c: PartCtx, plan: Plan, pk: PkPlan, rm: PkRoom, words: PkWord[], seed: number, lettering: 'ransom' | 'scrawl'): Set1 {
-  const { m, P, T, spec } = c, out: Set1 = { plates: [], texts: [] }, r = rng(mix(seed, 0x51)), R = rm.r, ease = plan.size === 'oversize' ? 1 : 0.92, strips = rm.strips === 'all' || (rm.strips === 'scrawl' && lettering === 'scrawl'), turned = rm.strips === 'all';
-  const ransom = lettering === 'ransom', faces = ransom ? T.cut ?? [T.display] : [], align = r() < 0.75 ? 0 : 1, gap = c.W * (ransom ? 0.01 : 0.022), pad = strips ? c.W * 0.02 : 0, W0 = R.w * ease * (turned ? 0.88 : 1) - 2 * pad;
+/** The rows of a title and its cuttings: geometry alone, the same in every form of every palette, so it is found once for a measure. */
+interface Found { rows: ReturnType<typeof rowsOf>; use: PkWord[]; cuts: Cut[][]; lays: { x: number[]; w: number }[]; line: (a: number, b: number) => { w: number; up: number; down: number; s: string }; }
+const found = new WeakMap<Measure, Map<string, Found>>();
+function findRows(c: PartCtx, o: { words: PkWord[]; ransom: boolean; faces: FontRef[]; seed: number; flip: number; W0: number; h: number; cap: number; gap: number; pad: number; strips: boolean; turned: boolean; rot: boolean; min?: number }): Found {
+  let of = found.get(c.m); if (!of) found.set(c.m, of = new Map());
+  const key = JSON.stringify([o, c.T.id, c.T.display]); let f = of.get(key);
+  if (!f) { if (of.size > 400) of.clear(); of.set(key, f = findNow(c, o)); }
+  return f;
+}
+function findNow(c: PartCtx, { words, ransom, faces, seed, flip, W0, h: H, cap, gap, pad, strips, turned, rot, min }: Parameters<typeof findRows>[1]): Found {
+  const { m, T } = c, upW = new Map<number, { w: number; up: number; down: number; s: string }>();
   let use = words, cuts: Cut[][] = [], lays: { x: number[]; w: number }[] = [];
-  const dir = r() < 0.5 ? -1 : 1, turns = Array.from({ length: 24 }, () => r()), upW = new Map<number, { w: number; up: number; down: number; s: string }>();
-  // how far a row is turned, whatever it says: a strip 2 to 7 degrees, less where it is long and there are many; a scrawled row at most 3
   const line = (a: number, b: number) => { const k = a * 512 + b; let v = upW.get(k); if (!v) { const s = use.slice(a, b).reduce((q, w, i) => q + (i && !w.glue ? ' ' : '') + w.cells.join(''), ''), q = m(s, T.display, 100); upW.set(k, v = { s, w: (q.left + q.right) / 100, up: q.ascent / 100, down: q.descent / 100 }); } return v; };
   const rowInk = (a: number, b: number) => {
-    if (!ransom) { const q = line(a, b); return { w: q.w, h: q.up + q.down + (rm.rot ? 0 : 0.05 * q.w) }; }
+    if (!ransom) { const q = line(a, b); return { w: q.w, h: q.up + q.down + (rot ? 0 : 0.05 * q.w) }; }
     let w = 0, h = 0; for (let i = a; i < b; i++) { w += lays[i].w + (i > a && !use[i].glue ? SPACE : 0); for (const k of cuts[i]) h = Math.max(h, k.eh + 2 * Math.abs(k.dy)); }
     return { w, h };
   };
   let rows: ReturnType<typeof rowsOf> = null, less = 0;
   for (;;) {
     upW.clear();
-    if (ransom) { cuts = cutsOf(m, use, faces, seed, flipOf(spec)); lays = cuts.map(lay); }
+    if (ransom) { cuts = cutsOf(m, use, faces, seed, flip); lays = cuts.map(lay); }
     const tilt = turned ? 0.055 * W0 : 0;
     rows = null;
-    for (const most of [5, 9]) { rows = rowsOf(use, (a, b) => { const q = rowInk(a, b); return { w: q.w, h: q.h }; }, { w: W0, h: R.h - (strips ? 2 * pad : 0), cap: pk.cap * (ransom ? 1 : 1.25), gap: gap + (strips ? 1.6 * pad + tilt : 0), most, min: rm.minRows }) ?? rows; if (rows && Math.min(...rows.rows.map((q) => q.size)) >= (most === 5 ? 60 : LETTER_LEAST)) break; }
+    for (const most of [5, 9]) { rows = rowsOf(use, (a, b) => { const q = rowInk(a, b); return { w: q.w, h: q.h }; }, { w: W0, h: H - (strips ? 2 * pad : 0), cap, gap: gap + (strips ? 1.6 * pad + tilt : 0), most, min }) ?? rows; if (rows && Math.min(...rows.rows.map((q) => q.size)) >= (most === 5 ? 60 : LETTER_LEAST)) break; }
     if (rows && Math.min(...rows.rows.map((q) => q.size)) >= LETTER_LEAST) break;
     // more words than the room holds: the last ones go, and the row of the layer says so
     if (++less >= 60 || (use.length <= 1 && use[0].cells.length < 3)) break;
     use = use.length > 1 ? use.slice(0, -1) : [{ cells: use[0].cells.filter((q) => q !== '…').slice(0, -1) }];
     const z = use[use.length - 1]; use = [...use.slice(0, -1), { ...z, cells: [...z.cells.filter((q) => q !== '…'), '…'] }];
   }
-  if (!rows || rows.rows.some((q) => q.size * 0.8 < PK_MIN.title)) return out;
+  return { rows: rows && !rows.rows.some((q) => q.size * 0.8 < PK_MIN.title) ? rows : null, use, cuts, lays, line };
+}
+
+interface Set1 { plates: RectItem[]; texts: TextItem[]; }
+/** The rows of a title in its room, in the page. */
+function title(c: PartCtx, plan: Plan, pk: PkPlan, rm: PkRoom, words: PkWord[], seed: number, lettering: 'ransom' | 'scrawl'): Set1 {
+  const { m, P, T, spec } = c, out: Set1 = { plates: [], texts: [] }, r = rng(mix(seed, 0x51)), R = rm.r, ease = plan.size === 'oversize' ? 1 : 0.92, strips = rm.strips === 'all' || (rm.strips === 'scrawl' && lettering === 'scrawl'), turned = rm.strips === 'all';
+  const ransom = lettering === 'ransom', faces = ransom ? T.cut ?? [T.display] : [], align = r() < 0.75 ? 0 : 1, gap = c.W * (ransom ? 0.01 : 0.022), pad = strips ? c.W * 0.02 : 0, W0 = R.w * ease * (turned ? 0.88 : 1) - 2 * pad;
+  const dir = r() < 0.5 ? -1 : 1, turns = Array.from({ length: 24 }, () => r()), { rows, use, cuts, lays, line } = findRows(c, { words, ransom, faces, seed, flip: flipOf(spec), W0, h: R.h, cap: pk.cap * (ransom ? 1 : 1.25), gap, pad, strips, turned, rot: !!rm.rot, min: rm.minRows });
+  if (!rows) return out;
+  // how far a row is turned, whatever it says: a strip 2 to 7 degrees, less where it is long and there are many; a scrawled row at most 3
   const roles = scrapRoles(strips ? 'ground' : rm.on, P), ends: PkRole[] = (['black', 'accent', 'paper'] as PkRole[]), k0 = Math.floor(r() * 3);
   let n = Math.floor(r() * roles.length), y = 0; const deep: { y: number; h: number }[] = [], tiltOf = (i: number) => (turned ? dir * (2 + 1.6 * turns[i % 24]) : (turns[i % 24] * 2 - 1) * 2.4) * DEG;
   const rects: Item[][] = [], sets: Item[][] = [];
@@ -117,13 +131,13 @@ function title(c: PartCtx, plan: Plan, pk: PkPlan, rm: PkRoom, words: PkWord[], 
           const role = mine[n], cx = x + lays[j].x[z] * S, cy = k.dy * S, px = Math.max(1, Math.floor(S * k.f)), spot = role === 'black' && k.u < 0.4 ? pkSpot(P, role, px) : null, fill = spot ?? pkInk(P, role, px), v = px / (k.f * 100) * 100;
           const sw = k.w * S, sh = k.h * S;
           plates.push(...moveItems([pkRect(P, { x: -sw / 2, y: -sh / 2, w: sw, h: sh }, role, { poly: k.poly, plate: true, part: 'scrap' })], { x: cx, y: cy, rot: k.rot }));
-          texts.push(...moveItems([mkText(m, { slot: 'title', part: `r${i}w${j}c${z}`, font: k.font, size: px, runs: [{ s: k.s, x: ((k.ink.l - k.ink.r) / 2) * v, y: ((k.ink.a - k.ink.d) / 2 + k.dip) * v }], fill, ink: [fill], min: PK_MIN.title, group: 'title' })], { x: cx, y: cy, rot: k.rot }));
+          texts.push(...moveItems([mkText(m, { slot: 'title', part: `r${i + (rm.part ? 10 : 0)}w${j}c${z}`, font: k.font, size: px, runs: [{ s: k.s, x: ((k.ink.l - k.ink.r) / 2) * v, y: ((k.ink.a - k.ink.d) / 2 + k.dip) * v }], fill, ink: [fill], min: PK_MIN.title, group: 'title' })], { x: cx, y: cy, rot: k.rot }));
         });
         x += lays[j].w * S;
       }
     } else {
       const L = line(q.from, q.to), px = Math.floor(S), z = m(L.s, T.display, px), loud = turns[(i + 9) % 24] < 0.3 && !strips ? pkSpot(P, rm.on, px) : null, fill = loud ?? pkInk(P, on, px);
-      texts.push(mkText(m, { slot: 'title', part: 'line' + i, font: T.display, size: px, runs: [{ s: L.s, x: (z.left - z.right) / 2, y: (z.ascent - z.descent) / 2 }], fill, ink: [fill], min: PK_MIN.title, group: 'title' }));
+      texts.push(mkText(m, { slot: 'title', part: 'line' + (i + (rm.part ? 10 : 0)), font: T.display, size: px, runs: [{ s: L.s, x: (z.left - z.right) / 2, y: (z.ascent - z.descent) / 2 }], fill, ink: [fill], min: PK_MIN.title, group: 'title' }));
     }
     if (strips) { const inkH = ransom ? h : (line(q.from, q.to).up + line(q.from, q.to).down) * S, sw = w + 2 * pad, sh = inkH + 1.5 * pad; plates.unshift(pkRect(P, { x: -sw / 2, y: -sh / 2, w: sw, h: sh }, on, { poly: piecePoly(rng(mix(seed, 77 + i)), 0.012, { left: 0.016, right: 0.02 }), plate: true, part: 'strip' })); }
     // the turn a scrawled row has room for: 5 in 100 of its width were kept for it

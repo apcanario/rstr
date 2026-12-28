@@ -7,6 +7,6 @@ export const punkGround: GroundPart = {
   id: 'punk', uses: ['copier'],
   controls: (q) => libraryControls(q, ['copier']),
   ground: () => [],
-  // a clean copy: finer grain, no dark edges but by hand, and the greys pushed out
-  pass: (c, _plan, items) => copierPass(c, items, { grain: 0.55, streaks: 0.012, edges: 0, contrast: 1.2 }),
+  // a clean copy: finer grain, no dark edges but by hand, a little harder
+  pass: (c, _plan, items) => copierPass(c, items, { grain: 0.55, streaks: 0.012, edges: 0, contrast: 1.08 }),
 };

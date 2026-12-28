@@ -4164,17 +4164,17 @@
    },
    {
     "id": "pk-rocksalt",
-    "name": "Rock Salt + Cutive Mono",
+    "name": "Rock Salt + Special Elite",
     "display": {
      "family": "Rock Salt",
      "weight": 400
     },
     "text": {
-     "family": "Cutive Mono",
+     "family": "Special Elite",
      "weight": 400
     },
     "mono": {
-     "family": "Cutive Mono",
+     "family": "Special Elite",
      "weight": 400
     },
     "cut": [
@@ -4299,17 +4299,17 @@
    },
    {
     "id": "pk-reenie",
-    "name": "Reenie Beanie + Cutive Mono",
+    "name": "Reenie Beanie + Courier Prime",
     "display": {
      "family": "Reenie Beanie",
      "weight": 400
     },
     "text": {
-     "family": "Cutive Mono",
+     "family": "Courier Prime",
      "weight": 400
     },
     "mono": {
-     "family": "Cutive Mono",
+     "family": "Courier Prime",
      "weight": 400
     },
     "cut": [
@@ -4479,17 +4479,17 @@
    },
    {
     "id": "pk-blackops",
-    "name": "Black Ops One + Cutive Mono",
+    "name": "Black Ops One + Space Mono",
     "display": {
      "family": "Black Ops One",
      "weight": 400
     },
     "text": {
-     "family": "Cutive Mono",
+     "family": "Space Mono",
      "weight": 400
     },
     "mono": {
-     "family": "Cutive Mono",
+     "family": "Space Mono",
      "weight": 400
     },
     "cut": [
