@@ -120,9 +120,10 @@ CONSTRUCTIVIST_FLAGGED = 0.3
 # R36, the same for Art Deco: measured with the real fonts over 150 designs a format 16.9% at 1:1 and 4 to 6% in the others (27 Dec 2026)
 ARTDECO_TYPE_MOVES = {'photo': 0, 'logo': 0}
 ARTDECO_FLAGGED = 0.22
-# R37, the same for Punk / Zine: PUNK_FLAGGED measured with the real fonts over 150 designs a format
+# R37, the same for Punk / Zine: measured with the real fonts over 150 designs a format 28.4% at 1:1, where eight headlines or eight texts of
+# three lines have no room, and 9% at 3:4 (28 Dec 2026)
 PUNK_TYPE_MOVES = {'photo': 0, 'logo': 0}
-PUNK_FLAGGED = 0.22
+PUNK_FLAGGED = 0.33
 # R36 (spec 8.16): the share of pixels of a design's left half that are its right half reflected, the least over n designs; and
 # over the first few that have a graphic on the axis, the share with the mirror taken out of the Scene (what a broken mirror gives)
 MIRROR_JS = """([format, n]) => { let least = 1, plain = 1, spec = null;
