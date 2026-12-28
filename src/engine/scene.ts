@@ -101,7 +101,7 @@ export interface RectItem {
    * shadow), a window's title bar or one of its squares, a Raw table or frame cell, the title's underline, a full rule;
    * a Bauhaus bar (spec 8.13, R33: the layout's own geometry); a De Stijl bar or field (spec 8.14, R34).
    */
-  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field' | 'bar' | 'frame' | 'gem' | 'gemrow' | 'form';
+  part?: 'card' | 'pill' | 'winbar' | 'winbox' | 'cell' | 'underline' | 'rule' | 'field' | 'bar' | 'frame' | 'gem' | 'gemrow' | 'form' | 'scrap' | 'strip' | 'tape' | 'leader';
   /** What is filled of the rect, in shares of it (Art Deco, spec 8.16): polygons, flat x, y; absent: all of it. */
   poly?: number[][];
   /** Tiles (spec 8.12): the tile it is the field of, or drawn in. */
@@ -205,7 +205,7 @@ export interface Scene {
   fields?: SceneField[];
   /** Constructivist (spec 8.15): the design's angle, as `layout.angle` counts it, and after which word its title is split. */
   angle?: number;
-  /** Art Deco (spec 8.16): the room on the axis that is kept for the logo. */
+  /** Art Deco (spec 8.16): the room on the axis that is kept for the logo; Punk / Zine (8.17): on the left margin. */
   logoRoom?: import('./geom').Rect;
   /** What of that angle the page shows: the angle itself, only its side (`corner`: which corner the rays grow from), or `level` for nothing; Art Deco: the frame. */
   slant?: string;

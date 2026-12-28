@@ -181,7 +181,7 @@ describe('R36: palettes and pairings (spec 5, 6, 8.16)', () => {
     const r = clean({ n: seeds(6, 1), pairings: true, variants: 'cycle' }); expect(r.pairings.sort()).toEqual(PAIRINGS.artdeco.map((p) => p.id).sort());
   });
   test('any palette of the library: the text is repaired from its own colours', () => { for (const [i, p] of LIBRARY.filter((x) => x.style !== 'artdeco').filter((_, k) => FULL || k % 20 === 0).entries()) for (const mode of ['light', 'dark'] as const) { const S = sc(ad(i, { mode }, { palette: p.id })); expect(S.palette).toBe(p.id); expect(S.layout, `${p.id} ${mode}`).not.toBe('fallback'); } });
-  test('a design from before draws none of its palettes: they are the fourth edition of the library', () => { expect(LIBRARY_EDITION).toBe(4); let mine = 0; for (let i = 0; i < 1500; i++) { for (const e of [1, 2, 3]) expect(paletteOffers(i, 'soft', 1, 'swiss', e)[0].style).not.toBe('artdeco'); for (const e of ['soft', 'bold', 'wild'] as const) if (paletteOffers(i, e, 1, 'swiss')[0].style === 'artdeco') mine++; } expect(mine).toBeGreaterThan(0); });
+  test('a design from before draws none of its palettes: they are the fourth edition of the library', () => { expect(LIBRARY_EDITION).toBeGreaterThanOrEqual(4); let mine = 0; for (let i = 0; i < 1500; i++) { for (const e of [1, 2, 3]) expect(paletteOffers(i, 'soft', 1, 'swiss', e)[0].style).not.toBe('artdeco'); for (const e of ['soft', 'bold', 'wild'] as const) if (paletteOffers(i, e, 1, 'swiss')[0].style === 'artdeco') mine++; } expect(mine).toBeGreaterThan(0); });
 });
 
 describe('R36: moods, the photo and the controls', () => {

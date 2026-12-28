@@ -16,7 +16,7 @@ import type { Scene } from './engine/scene';
 import { check } from './engine/invariants';
 import { candidate, solve, unloadedFaces } from './engine/layout';
 import { browserMeasure } from './engine';
-import { clumsyOf, runAngles, runAxis, runFields, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
+import { clumsyOf, runAngles, runAxis, runPunk, runFields, runTiles, runEightLayers, runLibrary, layerMix, runLayers, pickForGraphic, picksOf, runAdvanced, runBrutalWidth, runCropped, runIndependence, runNeoLines, runInvariants, runTune, runVariety, runWeights, specs, type Opts, runMoods, runMoodIndependence, moodSpecs, type MoodOpts } from './engine/proof';
 import { moodLayout, offersFor } from './engine/mood';
 import { HIDDEN_NAMES, RECIPES, hiddenIn } from './data/moods';
 import { STYLES } from './engine/styles';
@@ -321,6 +321,8 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       angles: (o: Opts) => runAngles(browserMeasure(), o, resolve),
       /** R36: 9.2 and Art Deco's own rules (spec 8.16) over a proof run. */
       axis: (o: Opts) => runAxis(browserMeasure(), o, resolve),
+      /** R37: Punk / Zine's rules and 9.2 (spec 8.17), real fonts. */
+      punk: (o: Opts) => runPunk(browserMeasure(), o, resolve),
       /** R38: 9.2 and Tiles' own rules (spec 8.12) over a proof run. */
       tiles: (o: Opts) => runTiles(browserMeasure(), o, resolve),
       eightLayers: (o: Parameters<typeof runEightLayers>[1]) => runEightLayers(browserMeasure(), o, resolve),
@@ -366,7 +368,7 @@ export function installApi(ready: Promise<void>, current: () => Spec, view: { id
       /** Wait for a pairing's fonts (at most ms): true if they all loaded. */
       // with every role a dialect may draw (R25: Programme's and Now's labels, Now's narrow and wide), so the tools load
       // what any dialect asks for and no design is drawn with the default for want of one of them
-      ensure: (id: string, ms?: number) => { const p = pairingById(id)!; return ensure({ ...p, draws: (['labels', 'narrow', 'wide', 'plain', 'plainBold', 'script'] as const).filter((r) => p[r]) }, ms); },
+      ensure: (id: string, ms?: number) => { const p = pairingById(id)!; return ensure({ ...p, draws: (['labels', 'narrow', 'wide', 'plain', 'plainBold', 'script', 'cut'] as const).filter((r) => p[r]) }, ms); },
       available: (id: string) => available(pairingById(id)!),
       /** R21: wait for a pairing's fonts at every title weight its family offers; the weights that did not load. */
       ensureWeights: async (id: string, ms?: number) => {

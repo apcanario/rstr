@@ -44,6 +44,9 @@
   "Alfa Slab One": [
    400
   ],
+  "Allerta Stencil": [
+   400
+  ],
   "Anton": [
    400
   ],
@@ -176,6 +179,9 @@
    800,
    900
   ],
+  "Black Ops One": [
+   400
+  ],
   "Bodoni Moda": [
    400,
    500,
@@ -238,6 +244,9 @@
    500,
    600,
    700
+  ],
+  "Covered By Your Grace": [
+   400
   ],
   "DM Sans": [
    100,
@@ -305,6 +314,9 @@
    700,
    800,
    900
+  ],
+  "Gochi Hand": [
+   400
   ],
   "Golos Text": [
    400,
@@ -516,6 +528,9 @@
    700,
    900
   ],
+  "Permanent Marker": [
+   400
+  ],
   "Pixelify Sans": [
    400,
    500,
@@ -575,6 +590,9 @@
    800,
    900
   ],
+  "Reenie Beanie": [
+   400
+  ],
   "Rethink Sans": [
    400,
    500,
@@ -593,6 +611,9 @@
    800,
    900
   ],
+  "Rock Salt": [
+   400
+  ],
   "Rubik": [
    300,
    400,
@@ -603,6 +624,9 @@
    900
   ],
   "Rubik Mono One": [
+   400
+  ],
+  "Rubik Spray Paint": [
    400
   ],
   "Russo One": [
@@ -629,6 +653,9 @@
    700,
    800,
    900
+  ],
+  "Sedgwick Ave Display": [
+   400
   ],
   "Silkscreen": [
    400,
@@ -4042,6 +4069,548 @@
     "from": "R36 (spec 8.16 candidates)",
     "notes": "Very tall condensed capitals.",
     "jp": "mincho"
+   }
+  ],
+  "punk": [
+   {
+    "id": "pk-core",
+    "name": "Anton + DM Mono",
+    "display": {
+     "family": "Anton",
+     "weight": 400
+    },
+    "text": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "mono": {
+     "family": "DM Mono",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Anton",
+      "weight": 400
+     },
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "Instrument Serif",
+      "weight": 400
+     },
+     {
+      "family": "Bricolage Grotesque",
+      "weight": 800
+     },
+     {
+      "family": "Unbounded",
+      "weight": 800
+     },
+     {
+      "family": "DM Mono",
+      "weight": 400
+     }
+    ],
+    "from": "Spec 8.17 default",
+    "notes": "Default. Core fonts only.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-marker",
+    "name": "Permanent Marker + Special Elite",
+    "display": {
+     "family": "Permanent Marker",
+     "weight": 400
+    },
+    "text": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Anton",
+      "weight": 400
+     },
+     {
+      "family": "Alfa Slab One",
+      "weight": 400
+     },
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "Playfair Display",
+      "weight": 900
+     },
+     {
+      "family": "Oswald",
+      "weight": 700
+     },
+     {
+      "family": "Courier Prime",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A broad marker.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-rocksalt",
+    "name": "Rock Salt + Special Elite",
+    "display": {
+     "family": "Rock Salt",
+     "weight": 400
+    },
+    "text": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Bowlby One",
+      "weight": 400
+     },
+     {
+      "family": "Abril Fatface",
+      "weight": 400
+     },
+     {
+      "family": "League Gothic",
+      "weight": 400
+     },
+     {
+      "family": "Libre Baskerville",
+      "weight": 700
+     },
+     {
+      "family": "Rubik Mono One",
+      "weight": 400
+     },
+     {
+      "family": "Courier Prime",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A thin, nervous pen.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-grace",
+    "name": "Covered By Your Grace + Courier Prime",
+    "display": {
+     "family": "Covered By Your Grace",
+     "weight": 400
+    },
+    "text": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Ultra",
+      "weight": 400
+     },
+     {
+      "family": "Anton",
+      "weight": 400
+     },
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "Tinos",
+      "weight": 700
+     },
+     {
+      "family": "Oswald",
+      "weight": 700
+     },
+     {
+      "family": "Space Mono",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A narrow pen in capitals.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-gochi",
+    "name": "Gochi Hand + Special Elite",
+    "display": {
+     "family": "Gochi Hand",
+     "weight": 400
+    },
+    "text": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Alfa Slab One",
+      "weight": 400
+     },
+     {
+      "family": "Abril Fatface",
+      "weight": 400
+     },
+     {
+      "family": "League Gothic",
+      "weight": 400
+     },
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "Tinos",
+      "weight": 700
+     },
+     {
+      "family": "Cousine",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A round felt pen.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-reenie",
+    "name": "Reenie Beanie + Courier Prime",
+    "display": {
+     "family": "Reenie Beanie",
+     "weight": 400
+    },
+    "text": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Bowlby One",
+      "weight": 400
+     },
+     {
+      "family": "Ultra",
+      "weight": 400
+     },
+     {
+      "family": "Oswald",
+      "weight": 700
+     },
+     {
+      "family": "Playfair Display",
+      "weight": 900
+     },
+     {
+      "family": "Anton",
+      "weight": 400
+     },
+     {
+      "family": "Courier Prime",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A ballpoint; the thinnest hand of the list.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-sedgwick",
+    "name": "Sedgwick Ave Display + Space Mono",
+    "display": {
+     "family": "Sedgwick Ave Display",
+     "weight": 400
+    },
+    "text": {
+     "family": "Space Mono",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Space Mono",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "Abril Fatface",
+      "weight": 400
+     },
+     {
+      "family": "Anton",
+      "weight": 400
+     },
+     {
+      "family": "Rubik Mono One",
+      "weight": 400
+     },
+     {
+      "family": "Libre Baskerville",
+      "weight": 700
+     },
+     {
+      "family": "Space Mono",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A wide marker.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-stardos",
+    "name": "Stardos Stencil + Courier Prime",
+    "display": {
+     "family": "Stardos Stencil",
+     "weight": 700
+    },
+    "text": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Ultra",
+      "weight": 400
+     },
+     {
+      "family": "League Gothic",
+      "weight": 400
+     },
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "Playfair Display",
+      "weight": 900
+     },
+     {
+      "family": "Alfa Slab One",
+      "weight": 400
+     },
+     {
+      "family": "Cousine",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A stencil with serifs.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-allerta",
+    "name": "Allerta Stencil + Special Elite",
+    "display": {
+     "family": "Allerta Stencil",
+     "weight": 400
+    },
+    "text": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Special Elite",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Anton",
+      "weight": 400
+     },
+     {
+      "family": "Bowlby One",
+      "weight": 400
+     },
+     {
+      "family": "Abril Fatface",
+      "weight": 400
+     },
+     {
+      "family": "Oswald",
+      "weight": 700
+     },
+     {
+      "family": "Tinos",
+      "weight": 700
+     },
+     {
+      "family": "Courier Prime",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A plain stencil.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-blackops",
+    "name": "Black Ops One + Space Mono",
+    "display": {
+     "family": "Black Ops One",
+     "weight": 400
+    },
+    "text": {
+     "family": "Space Mono",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Space Mono",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Alfa Slab One",
+      "weight": 400
+     },
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "League Gothic",
+      "weight": 400
+     },
+     {
+      "family": "Libre Baskerville",
+      "weight": 700
+     },
+     {
+      "family": "Bowlby One",
+      "weight": 400
+     },
+     {
+      "family": "Space Mono",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A heavy stencil.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-saira",
+    "name": "Saira Stencil One + Cousine",
+    "display": {
+     "family": "Saira Stencil One",
+     "weight": 400
+    },
+    "text": {
+     "family": "Cousine",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Cousine",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Ultra",
+      "weight": 400
+     },
+     {
+      "family": "Anton",
+      "weight": 400
+     },
+     {
+      "family": "Rubik Mono One",
+      "weight": 400
+     },
+     {
+      "family": "Playfair Display",
+      "weight": 900
+     },
+     {
+      "family": "Oswald",
+      "weight": 700
+     },
+     {
+      "family": "Cousine",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "A wide stencil.",
+    "jp": "heavy"
+   },
+   {
+    "id": "pk-spray",
+    "name": "Rubik Spray Paint + Courier Prime",
+    "display": {
+     "family": "Rubik Spray Paint",
+     "weight": 400
+    },
+    "text": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "mono": {
+     "family": "Courier Prime",
+     "weight": 400
+    },
+    "cut": [
+     {
+      "family": "Archivo Black",
+      "weight": 400
+     },
+     {
+      "family": "Alfa Slab One",
+      "weight": 400
+     },
+     {
+      "family": "Abril Fatface",
+      "weight": 400
+     },
+     {
+      "family": "League Gothic",
+      "weight": 400
+     },
+     {
+      "family": "Tinos",
+      "weight": 700
+     },
+     {
+      "family": "Courier Prime",
+      "weight": 700
+     }
+    ],
+    "from": "R37 (spec 8.17 candidates)",
+    "notes": "Sprayed letters.",
+    "jp": "heavy"
    }
   ]
  }

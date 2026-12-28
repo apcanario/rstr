@@ -44,7 +44,8 @@ export const RECIPES: Recipe[] = [
     { style: 'bauhaus', dialect: 'neue', w: 15, layouts: ['axis', 'rule', 'list'] },
   ], elements: 'none', draws: 'Type and colour' },
   { id: 'quirky', name: 'Quirky', lines: [{ style: 'pomo', dialect: 'icecream', w: 48 }, { style: 'brutal', dialect: 'neo', w: 32 }, { style: 'tiles', dialect: null, w: 20 }], elements: 'own', draws: 'Scattered shapes, odd colour' },
-  { id: 'raw', name: 'Raw', lines: [{ style: 'pomo', dialect: 'photocopy', w: 60 }, { style: 'brutal', dialect: 'raw', w: 25 }, { style: 'brutal', dialect: 'heavy', w: 15 }], elements: 'own', draws: 'Photocopy, tape, rough edges' },
+  // R37: Punk / Zine joins Raw at 30, beside the photocopy dialect; the R39 lines times 0.7
+  { id: 'raw', name: 'Raw', lines: [{ style: 'pomo', dialect: 'photocopy', w: 42 }, { style: 'brutal', dialect: 'raw', w: 17.5 }, { style: 'brutal', dialect: 'heavy', w: 10.5 }, { style: 'punk', dialect: null, w: 30 }], elements: 'own', draws: 'Photocopy, tape, rough edges' },
   { id: 'dreamy', name: 'Dreamy', lines: [{ style: 'vapor', dialect: null, w: 60 }, { style: 'swiss', dialect: 'now', w: 40 }], elements: 'own', draws: 'Gradients, glow, a soft horizon' },
 ];
 

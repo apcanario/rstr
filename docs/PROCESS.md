@@ -816,3 +816,12 @@ Pedro's words, as the conductor gives them, 21:39 UTC: "To be honest looks shitt
 - The reader found what no test had: a photo and a square or tall logo on one page. Two repairs of it: the first left the photo as small as 132 px, found by the same reader. After the second repair the gate ran again in full (1,533 s) and was green at the first go.
 - The app check was red once by chance: it started from a random design. Cause confirmed with 200 designs before the change; its seeds are fixed now.
 - The conductor's side asked at 00:03 UTC on 28 Dec for a push of the unfinished branch; the gate was running, and the branch was pushed nine minutes later, when it was green.
+
+### 28 Dec 2026 · RS-8, R37 Punk / Zine (bundle 18)
+
+- One worker session, one fresh agent as reader. Its verdict and what was done: `docs/reviews/R37.md`.
+- The row asked for written sources of the time first. The hosts of the V&A, the University of the Arts London and Penn State are closed to this container, so neither a picture nor an essay was opened; what was read are the results of four searches that quote them, and `docs/design/punkzine.md`. What was taken from them is in its section 7.
+- Failures on the way: the first sheet showed every pairing as the default, for the new packages were pinned at version 6, which has no metadata, and are at 5.3.1 now; a piece of tape under the subtitle sent most layouts to the last resort; the style's first test run took more than two minutes, for the rows of a title were searched again for each form of each palette, and is found once now; a role named "black" is a colour word to the test of literals and is called toner now; a script that took the pictures hung on a button that is not there and was stopped.
+- The small counts were green when the reader began. The full counts then found four faults more, and a fifth in the repair of the reader's S2.
+- The page proof needed new rules for the library's fifth edition, the mood Raw and the tenth tile.
+

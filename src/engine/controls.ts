@@ -22,6 +22,7 @@ import { QUARTER_RULES } from './graphics/quarter';
 import { SHADE_RENDERS, SHADE_SHAPES } from './graphics/shade';
 import { STEP_FORMS } from './graphics/steps';
 import { STRUT_FORMS } from './graphics/struts';
+import { SPRAY_SHAPES } from './graphics/spray';
 import { ZIGGURAT_RENDERS } from './graphics/ziggurat';
 import { TRI_FORMS } from './graphics/tri';
 import { TRIO_ARRANGEMENTS } from './graphics/trio';
@@ -296,6 +297,9 @@ export const VALUE_NAMES: Record<string, Record<string, string[]>> = {
   // R36: Art Deco's own three
   scallop: { hang: ['Domes', 'Hanging'] },
   ziggurat: { ...shared('ziggurat'), render: ZIGGURAT_RENDERS.map((x) => (x === 'outline' ? 'Outline' : x === 'lines' ? 'With lines' : 'Solid')), hang: ['Rising', 'Hanging'] },
+  // R37: Punk / Zine's own two
+  cutouts: { torn: ['Cut', 'Torn'] },
+  spray: { shape: SPRAY_SHAPES.map(human) },
   // R33: Bauhaus's own two
   // R34: De Stijl's own two
   planes: shared('planes'),
@@ -405,8 +409,8 @@ export function photoControls(q: ControlQuery, form?: Form): Control[] {
   // Constructivist (spec 8.15): a box, a disc or a band, never the whole page or a level column
   const role = withDrawn(choice('photo.role', 'Role', { at: 'photo', key: 'role' }, 'layout', q.spec.style === 'constructivist' ? ['box', 'disc', 'band'] : ['ground', 'box', 'disc', 'column', 'band'],
     (v) => ({ ground: 'Ground', box: 'In box', disc: 'Disc', column: 'Column', band: 'Band' })[String(v)] ?? String(v)), String(P.role));
-  // De Stijl (spec 8.14) and Art Deco (8.16): the photo fills its field or its panel, so it has a crop and no role
-  const inField = q.spec.style === 'destijl' || q.spec.style === 'artdeco';
+  // De Stijl (spec 8.14), Art Deco (8.16) and Punk (8.17): the photo fills its field, its panel or its print, so it has a crop and no role
+  const inField = q.spec.style === 'destijl' || q.spec.style === 'artdeco' || q.spec.style === 'punk';
   const range = (key: 'scale' | 'x' | 'y', label: string, min: number, max: number, shown: number | undefined, log = false): Ranged =>
     ({ kind: 'range', id: 'photo.' + key, label, where: { at: 'photo', key }, facet: 'layout', min, max, step: (max - min) / 100, ...(shown !== undefined && Number.isFinite(shown) ? { shown: Math.max(min, Math.min(max, shown)) } : {}), ...(log ? { log: true } : {}) });
   return [...(inField ? [] : [role]), range('scale', 'Scale', 1, 2.5, Number(P.scale), true), range('x', 'Across', 0, 1, sx), range('y', 'Down', 0, 1, sy),

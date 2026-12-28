@@ -37,6 +37,8 @@ export const MARKS_OF: Record<StyleId, MarkKind[]> = {
   constructivist: ['slashes', 'brackets', 'ruler', 'label'],
   // Art Deco (spec 8.16): brackets in the four corners and one label on the axis at the foot, in the margin round the frame
   artdeco: ['brackets', 'label'],
+  // Punk / Zine (spec 8.17): all of them
+  punk: MARK_KINDS,
 };
 
 /** The params key that takes one free mark out of the design (spec 10.3, Advanced: which marks are allowed). */

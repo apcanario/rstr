@@ -82,6 +82,8 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
         constructivist: ['layout.angle', 'graphics.second', 'graphics.cutShape'],
         // R36: Art Deco's frame in the place of the transform (spec 8.16)
         artdeco: ['layout.frame', 'type.track', 'type.shape', 'graphics.second'],
+        // R37: Punk's lettering and the share of its lower case (spec 8.17)
+        punk: ['type.lettering', 'type.flip', 'graphics.second'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }
@@ -115,6 +117,7 @@ describe('Advanced controls (spec 10.3): generated from the parts, each changes 
         destijl: ['pick.palette', 'pick.pairing'],
         constructivist: ['pick.palette', 'pick.pairing', 'layout.angle', 'layout.split'],
         artdeco: ['pick.palette', 'pick.pairing', 'layout.frame', 'type.track'],
+        punk: ['pick.palette', 'pick.pairing', 'type.flip'],
       } as Record<StyleId, string[]>)[style]));
     }, 900000);
   }

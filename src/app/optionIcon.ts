@@ -14,6 +14,8 @@ export const PLACE_ICON: Record<string, IconName> = { top: 'posTop', low: 'posLo
 export const CUT_ICON: Record<string, IconName> = { disc: 'famCircles', column: 'cutColumn', band: 'cutBand', block: 'cutBlock', strip: 'cutStrip' };
 /** How the lines of Art Deco's title stand (`type.shape`, spec 8.16): each as wide as its words, or all of one width. */
 export const SHAPE_ICON: Record<string, IconName> = { centred: 'setAcross', measure: 'famLines' };
+/** Punk's two letterings (`type.lettering`, spec 8.17): letters cut out, or written on a line. */
+export const LETTERING_ICON: Record<string, IconName> = { ransom: 'cutBlock', scrawl: 'underline' };
 /** Brutalist Heavy's line fills (`type.fill`, spec 8.3): review R30 S4. */
 export const FILL_ICON: Record<string, IconName> = { solid: 'fillSolid', outline: 'fillOutline', split: 'fillSplit' };
 /** A count or a column (`graphics.cut` 0 to 2, `layout.axis` columns 1 to 3, `vapor.extras` 0, Raw's `layout.cols` 2 to 4): review R30 S4. */
@@ -36,6 +38,7 @@ export function optionIcon(id: string, v: unknown, label?: string): IconName {
   if ((id.startsWith('pos.') || id.startsWith('layer.')) && typeof v === 'string' && PLACE_ICON[v]) return PLACE_ICON[v];
   if (id === 'graphics.cutShape' && typeof v === 'string' && CUT_ICON[v]) return CUT_ICON[v];
   if (id === 'type.shape' && typeof v === 'string' && SHAPE_ICON[v]) return SHAPE_ICON[v];
+  if (id === 'type.lettering' && typeof v === 'string' && LETTERING_ICON[v]) return LETTERING_ICON[v];
   if (id === 'type.fill' && typeof v === 'string' && FILL_ICON[v]) return FILL_ICON[v];
   if ((id === 'graphics.cut' || id === 'vapor.extras') && typeof v === 'number' && COUNT_ICON[v]) return COUNT_ICON[v];
   // Vaporwave's floor (spec 8.4, the second draw): lit lines, or water

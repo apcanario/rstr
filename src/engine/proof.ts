@@ -8,7 +8,7 @@ import type { Measure } from './measure';
 import { mix, rng } from './rng';
 import type { GraphicItem, Item, RectItem, Scene, SceneField, TextItem } from './scene';
 import { coverOf } from './cover';
-import { bounds, contains, overlaps, rectQuad, union, type Quad, type Rect } from './geom';
+import { apply as onCanvas, bounds, contains, overlaps, rectQuad, union, type Quad, type Rect } from './geom';
 import { contrast, parseHex } from './colour';
 import { FORMATS, STORY_TEXT_BOTTOM, STORY_TEXT_TOP } from './formats';
 import { gridRect, TILE_COLS, TILE_ROWS } from './parts/shared/tiles';
@@ -17,6 +17,7 @@ import { AD_FRAMES, AD_GRAPHICS } from './parts/shared/artdeco';
 import { isOnAxis, isPair, TRACK } from './parts/shared/centred';
 import { runInk } from './items';
 import { CV_GRAPHICS, CV_ANGLE_VALUES, CV_SLANTED, CLASH, splitsOf } from './parts/shared/constructivist';
+import { PK_GRAPHICS, PK_LETTERS, PK_LEVEL } from './parts/shared/punk';
 import { SECOND_NOW } from './parts/shared/second';
 import { DRAW_NOW } from './draws';
 import { photoIdsOf, photoOf } from './photo';
@@ -488,6 +489,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
   const count = (o: Record<string, { designs: number; flagged: number }>, k: string, f: boolean) => { const x = (o[k] ??= { designs: 0, flagged: 0 }); x.designs++; if (f) x.flagged++; };
   let tl: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } | undefined;
   let fr: { by: Record<string, number>; least: number } | undefined;
+  let pu: { letterings: Record<string, number>; tilted: number; least: number; scraps: number } | undefined;
   let an: { by: Record<string, number>; rows: number; least: number; up: number } | undefined;
   let bh: { dialects: Record<string, number>; bars: number; turned: number; turnedTitles: number; neueBare: number } | undefined;
   for (let i = 0; i < n; i++) {
@@ -507,6 +509,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       tl.flagged += sc.flagged?.length ?? 0;
     }
     if (style === 'artdeco') { fr ??= { by: {}, least: Infinity }; fr.by[String(sc.slant)] = (fr.by[String(sc.slant)] ?? 0) + 1; for (const t of sc.items) if (t.kind === 'text' && t.slot === 'title' && !t.extra) fr.least = Math.min(fr.least, t.px); }
+    if (style === 'punk') { pu ??= { letterings: {}, tilted: 0, least: Infinity, scraps: 0 }; const lead = sc.items.filter((x): x is TextItem => x.kind === 'text' && x.slot === 'title' && !x.extra), k = !lead.length ? 'none' : /^r\d/.test(lead[0].part) ? 'ransom' : 'scrawl'; pu.letterings[k] = (pu.letterings[k] ?? 0) + 1; if (sc.transform === 'tilt') pu.tilted++; for (const x of lead) pu.least = Math.min(pu.least, x.px); pu.scraps += sc.items.filter((x) => x.kind === 'rect' && x.part === 'scrap').length; }
     if (sc.angle !== undefined) {
       an ??= { by: {}, rows: 0, least: Infinity, up: 0 };
       an.by[String(sc.angle)] = (an.by[String(sc.angle)] ?? 0) + 1;
@@ -523,7 +526,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       if (d === 'neue') bh.neueBare = Math.min(bh.neueBare, bareOf(sc));
     }
   }
-  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}), ...(an ? { angles: an } : {}), ...(fr ? { frames: fr } : {}) };
+  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}), ...(an ? { angles: an } : {}), ...(fr ? { frames: fr } : {}), ...(pu ? { punk: pu } : {}) };
 }
 
 /** The share of the page no item covers (spec 8.13: Neue's bare ground; a photo counts as covered), on a 60-column grid. */
@@ -1149,6 +1152,61 @@ export function runAxis(m: Measure, o: Opts = {}, resolve?: Resolve): { count: n
   return r;
 }
 
+/** What is filled of a rect, on the canvas: its polygon where it has one (Punk's scraps), else its quad. */
+const drawnQuad = (it: RectItem): Quad => (it.poly ? Array.from({ length: it.poly[0].length / 2 }, (_, i) => onCanvas(it.xf, [it.r.x + it.poly![0][2 * i] * it.r.w, it.r.y + it.poly![0][2 * i + 1] * it.r.h])) : it.quad);
+/**
+ * R37 (spec 8.17): what holds in every Punk / Zine design, read on the Scene. A ransom title: each letter on a scrap of its own, no two
+ * neighbours in one face, the sizes of a row within 0.8 to 1.25 of its own, no scrap over another letter's ink, two neighbours over one
+ * another by 15 in 100 of the narrower at the most. The lettering is one that the layout takes; `page` and `blackmail` stand level and
+ * nothing is turned by a quarter; every typed layer lies on paper; no tape or dot comes under a word.
+ */
+export function punkFailures(s: Spec, sc: Scene): string[] {
+  const out: string[] = [], texts = sc.items.filter((i): i is TextItem => i.kind === 'text'), rects = sc.items.filter((i): i is RectItem => i.kind === 'rect');
+  if (sc.transform === 'quarter' || (PK_LEVEL.includes(sc.frame) && sc.transform !== 'none')) out.push(`${sc.frame} is turned: ${sc.transform}`);
+  for (const g of sc.items) if (g.kind === 'graphic' && g.layer !== 'mark' && !g.pass && g.name !== 'photo' && g.name !== 'logo' && !PK_GRAPHICS.includes(g.name)) out.push(`${g.name} is not in the list`);
+  const plates = rects.filter((i) => i.plate);
+  const byLayer = new Map<string, TextItem[]>(); for (const t of texts) if (t.slot === 'title' && /(^|\.)r\d+w\d+c\d+$/.test(t.part)) { const k = `${t.lid}|${t.part.split('w')[0]}`; byLayer.set(k, [...(byLayer.get(k) ?? []), t]); }
+  const cut = [...byLayer.values()].flat(), scraps = rects.filter((i) => i.part === 'scrap'), lead = texts.filter((t) => t.slot === 'title' && !t.extra);
+  if (lead.length && !(PK_LETTERS[sc.frame] ?? []).includes(lead.some((t) => cut.includes(t)) ? 'ransom' : 'scrawl')) out.push(`${sc.frame} does not take this lettering`);
+  if (cut.length !== scraps.length) out.push(`${cut.length} letters on ${scraps.length} scraps`);
+  const home = new Map<TextItem, RectItem>(), D = new Map(scraps.map((q) => [q, drawnQuad(q)]));
+  for (const t of cut) {
+    const mid = bounds(t.quad), c: [number, number] = [mid.x + mid.w / 2, mid.y + mid.h / 2], own = scraps.filter((q) => contains(D.get(q)!, t.quad, 0.6)).sort((a, b) => Math.hypot(bounds(a.quad).x + bounds(a.quad).w / 2 - c[0], bounds(a.quad).y + bounds(a.quad).h / 2 - c[1]) - Math.hypot(bounds(b.quad).x + bounds(b.quad).w / 2 - c[0], bounds(b.quad).y + bounds(b.quad).h / 2 - c[1]))[0];
+    if (!own) { out.push(`${t.part} "${t.runs[0].s}" has no scrap that holds it`); continue; }
+    home.set(t, own);
+    for (const q of scraps) if (q !== own && overlaps(D.get(q)!, t.quad, 0.5)) out.push(`a scrap lies on the ink of ${t.part}`);
+  }
+  for (const row of byLayer.values()) {
+    const px = row.map((t) => t.size); if (Math.max(...px) / Math.min(...px) > 1.25 / 0.8 + 0.06) out.push(`the letters of a row run from ${Math.min(...px)} to ${Math.max(...px)} px`);
+    for (let i = 1; i < row.length; i++) {
+      const a = row[i - 1], b = row[i], p = home.get(a), q = home.get(b);
+      if (a.font.family === b.font.family && a.font.weight === b.font.weight) out.push(`${a.part} and ${b.part} are both in ${a.font.family}`);
+      // how far one of them would have to move to part from the other
+      if (p && q) { const A = D.get(p)!, B = D.get(q)!; let over = Infinity; for (const of of [A, B]) for (let k = 0; k < 4; k++) { const [x0, y0] = of[k], [x1, y1] = of[(k + 1) % 4], L = Math.hypot(x1 - x0, y1 - y0) || 1, on = (v: Quad) => v.map(([X, Y]) => (X * (y1 - y0) - Y * (x1 - x0)) / L), u = on(A), w = on(B); over = Math.min(over, Math.max(...u) - Math.min(...w), Math.max(...w) - Math.min(...u)); } if (over > 0.15 * Math.min(p.r.w, q.r.w) + 0.5) out.push(`two scraps lie over one another by ${over.toFixed(1)} px at ${b.part}`); }
+    }
+  }
+  for (const t of texts) {
+    if (t.slot !== 'title' && !plates.some((q) => contains(q.quad, t.quad))) out.push(`${t.slot}.${t.part} lies on no paper`);
+    for (const q of rects) if ((q.part === 'tape' || q.part === 'leader') && overlaps(q.quad, t.quad, 0.5) && !plates.some((o) => o.part !== 'tape' && sc.items.indexOf(o) > sc.items.indexOf(q) && contains(o.quad, t.quad))) out.push(`${q.part} under ${t.slot}.${t.part}`);
+  }
+  return out;
+}
+/** Punk's rules over a proof run (R37): 9.2 and `punkFailures` on each spec, the fallbacks and the flagged layers counted. */
+export function runPunk(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; layers: number; flagged: number; least: number; pairings: string[]; letterings: Record<string, number>; failures: { spec: Spec; failures: string[] }[] } {
+  const r = { count: 0, fallbacks: 0, layers: 0, flagged: 0, least: Infinity, pairings: [] as string[], letterings: {} as Record<string, number>, failures: [] as { spec: Spec; failures: string[] }[] };
+  for (const s of specs({ ...o, styles: ['punk'] })) {
+    const sc = solve(s, m, resolve?.(s)).scene, lead = sc.items.filter((t): t is TextItem => t.kind === 'text' && t.slot === 'title' && !t.extra);
+    r.count++; r.layers += s.text.filter(hasContent).length; r.flagged += sc.flagged?.length ?? 0;
+    if (sc.layout === 'fallback') r.fallbacks++;
+    if (!r.pairings.includes(sc.pairing)) r.pairings.push(sc.pairing);
+    if (lead.length) { const k = /^r\d/.test(lead[0].part) ? 'ransom' : 'scrawl'; r.letterings[k] = (r.letterings[k] ?? 0) + 1; }
+    for (const t of lead) r.least = Math.min(r.least, t.size);
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.marks === 'off' ? [] : markOverlaps(sc)), ...punkFailures(s, sc)];
+    if (f.length && r.failures.length < 50) r.failures.push({ spec: s, failures: f });
+  }
+  return r;
+}
+
 /** De Stijl's rules over a proof run (R34): 9.2 and `fieldFailures` on each spec, the fallbacks and the flagged layers counted. */
 export function runFields(m: Measure, o: Opts = {}, resolve?: Resolve): { count: number; fallbacks: number; layers: number; flagged: number; pairings: string[]; failures: { spec: Spec; failures: string[] }[] } {
   const r = { count: 0, fallbacks: 0, layers: 0, flagged: 0, pairings: [] as string[], failures: [] as { spec: Spec; failures: string[] }[] };
@@ -1217,7 +1275,7 @@ export function runEightLayers(m: Measure, o: { format: Format; n?: number; star
     const drawn = new Set(sc.items.filter((x): x is TextItem => x.kind === 'text').map((x) => x.lid));
     r.neither += s.text.filter((L) => !drawn.has(L.id) && !sc.flagged?.includes(L.id)).length;
     for (const it of sc.items) if (it.kind === 'text') r.minPx = Math.min(r.minPx, it.px);
-    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.style === 'destijl' ? fieldFailures(s, sc) : s.style === 'constructivist' ? angleFailures(s, sc) : s.style === 'artdeco' ? axisFailures(s, sc, m) : tileFailures(s, sc))];
+    const f = [...check(sc).map((x) => `rule ${x.rule} ${x.part}: ${x.msg}`), ...(s.style === 'destijl' ? fieldFailures(s, sc) : s.style === 'constructivist' ? angleFailures(s, sc) : s.style === 'artdeco' ? axisFailures(s, sc, m) : s.style === 'punk' ? punkFailures(s, sc) : tileFailures(s, sc))];
     if (f.length && r.failures.length < 20) r.failures.push({ spec: s, failures: f });
   }
   return r;

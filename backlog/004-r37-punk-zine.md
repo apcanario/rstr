@@ -2,7 +2,7 @@
 id: 004-r37-punk-zine
 type: code
 size: M
-state: ready
+state: done
 blocked_by: [003-r36-art-deco]
 touches: src/engine/, src/data/, tests/, tools/
 needs_pedro:
@@ -10,6 +10,7 @@ place: C-cloud
 model:
 done_when: each "Done when" line of this row is true, npm run gate passes, docs/reviews/R37.md is written and its findings are applied
 claim:
+closed: 2026-12-28
 ---
 
 # R37. Punk / Zine

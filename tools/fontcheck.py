@@ -21,8 +21,8 @@ import json, os, re, time, urllib.parse
 from common import ROOT, few, first_draw, open_app, over
 
 CSS_HOST = 'https://fonts.googleapis.com'
-# every style's pairings (R38: Tiles' too, R33: Bauhaus' too, R34: De Stijl's too, R35: Constructivist's too, R36: Art Deco's too, measured with their real files as R21 measured the rest)
-ALL_STYLES = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco']
+# every style's pairings (R38: Tiles' too, R33: Bauhaus' too, R34: De Stijl's too, R35: Constructivist's too, R36: Art Deco's too, R37: Punk's too, measured with their real files as R21 measured the rest)
+ALL_STYLES = ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco', 'punk']
 FILE_HOST = 'https://fonts.gstatic.com'
 FONTS = os.path.join(ROOT, 'public', 'fonts')
 STUB_FILES = {400: 'inter-tight-latin-400-normal.woff2', 500: 'inter-tight-latin-500-normal.woff2',
@@ -154,7 +154,7 @@ def never_fallback(pg, fail):
     """Layout never runs with a fallback face: every face a Scene measured or drew is loaded (by face, not family)."""
     r = pg.evaluate('''() => {
         const api = window.__rstr, out = {count: 0, bad: [], drawnAsked: 0, drawnDefault: 0};
-        for (const style of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco']) {
+        for (const style of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco', 'punk']) {
             const ids = api.fonts.pairings(style);
             for (const id of [null, ...ids]) for (const format of ['1:1', '3:4', '9:16']) for (let i = 0; i < 3; i++) {
                 const s = api.spec(); s.style = style; s.format = format; s.pick.pairing = id;
@@ -277,6 +277,45 @@ def wait_four_seconds(b, url, fail):
         except Exception:
             pass
     ctx.close()
+
+
+def ransom_waits(b, url, fail):
+    """R37 (spec 6, 8.17): a ransom title asks for its six cut faces and waits for them; from hosts that never answer the
+    default draws after about 4 s with the note. A scrawled one asks for the pairing's own two and for none of the six."""
+    probe = b.new_page()
+    probe.goto(url)
+    probe.wait_for_function('window.__rstr !== undefined')
+    q = lambda l: '?s=' + urllib.parse.quote(json.dumps(probe.evaluate('(l) => { const x = window.__rstr.spec(); x.style = "punk"; x.format = "3:4"; x.pick.pairing = "pk-marker"; x.pick.layout = "flyer"; x.params = {"type.lettering": l}; x.seeds = {layout: 5, colour: 6, graphic: 7, type: 8}; return x; }', l)))
+    CUT = ['Alfa Slab One', 'Playfair Display', 'Oswald', 'Courier Prime']
+    asked = {}
+    for l in ['ransom', 'scrawl']:
+        ctx = b.new_context(viewport={'width': 412, 'height': 915})
+        hide_bundle(ctx)
+        held = []
+        for h in (CSS_HOST, FILE_HOST):
+            ctx.route(h + '/**', lambda r: held.append(r))
+        pg = ctx.new_page()
+        def start():
+            t0 = time.time()
+            pg.goto(url + q(l))
+            pg.wait_for_function('window.__rstr !== undefined')
+            return drawn(pg), time.time() - t0
+        d, dt = start()
+        n = note(pg)
+        asked[l] = sorted({urllib.parse.unquote_plus(r.request.url.split('family=')[1].split(':')[0]) for r in held if 'family=' in r.request.url})
+        if d['pairing'] != 'pk-core' or not n or dt < 3.8 or over(dt, 7, lambda: start()[1]):
+            fail(f'fonts: punk {l} from hosts that hang: drew {d} after {dt:.1f} s, note {n!r} (want the default after about 4 s)')
+        for r in held:
+            try:
+                r.abort()
+            except Exception:
+                pass
+        ctx.close()
+    probe.close()
+    if not all(f in asked['ransom'] for f in CUT) or any(f in asked['scrawl'] for f in CUT) or 'Permanent Marker' not in asked['scrawl']:
+        fail(f'fonts: punk asked for {asked}: a ransom title wants the cut faces, a scrawled one none of them')
+    else:
+        print(f'fonts: punk: a ransom title asked for {len(asked["ransom"])} families and drew the default with the note after about 4 s; a scrawled one asked for {len(asked["scrawl"])}, none of them a cut face')
 
 
 def weight_wait(b, url, fail):

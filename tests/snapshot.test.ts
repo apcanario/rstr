@@ -53,13 +53,15 @@ const SNAPSHOT: Partial<Record<StyleId, string>> = {
   constructivist: '463079a7',
   // R36: Art Deco as it was built (27 Dec 2026)
   artdeco: '7c17fe1b',
+  // R37: Punk / Zine as it was built (28 Dec 2026)
+  punk: 'e9b19f1b',
 };
 /** The same designs under a mood: a kept one has its palette of the library (recorded on 7b3057c). */
 const SNAPSHOT_DESTIJL_MOOD = 'e4b1bcb9';
 /** R34: designs of each mood and energy that name no palette, as the build before R34 drew them (recorded on d184f36): the palettes of De Stijl join the library, and a design that is kept draws none of them (`editionOf`). */
 const SNAPSHOT_MOODS = '872db93e';
 /** RSTR-9: the same designs as a new one draws them (`DRAW`): a style whose hash is the one above draws them as before. Vaporwave: its second draw (RSTR-VAPOR). */
-const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: 'de4a7c9d', vapor: '262b16b7', tiles: '854049d1', bauhaus: '2b66e0e1', destijl: 'df615260', constructivist: '28393edd', artdeco: '7c17fe1b' };
+const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: 'de4a7c9d', vapor: '262b16b7', tiles: '854049d1', bauhaus: '2b66e0e1', destijl: 'df615260', constructivist: '28393edd', artdeco: '7c17fe1b', punk: 'e9b19f1b' };
 /** RS-3: a De Stijl design made after its second draw and before its bars stood whole (recorded on 2ab32d8, where it was the hash of a new one). */
 const SNAPSHOT_DESTIJL_THREE = '74329ae0';
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */
@@ -84,7 +86,7 @@ export function sceneHash(style: StyleId, pick: Partial<Spec['pick']> = {}, now 
 export function moodHash(): string {
   let h = 2166136261, k = 0;
   for (const mood of MOODS) for (const energy of ENERGIES) for (const s0 of specs({ styles: ['swiss'], formats: ['3:4'], modes: ['light'], n: 7, variants: 'cycle' })) {
-    const ls = recipeOf(mood).lines.filter((l) => l.style !== 'destijl' && l.style !== 'constructivist' && l.style !== 'artdeco'), l = ls[k % ls.length], s: Spec = { ...s0, params: {}, style: l.style, mode: k++ % 2 ? 'dark' : 'light', pick: { ...s0.pick, dialect: l.dialect, mood, energy } };
+    const ls = recipeOf(mood).lines.filter((l) => l.style !== 'destijl' && l.style !== 'constructivist' && l.style !== 'artdeco' && l.style !== 'punk'), l = ls[k % ls.length], s: Spec = { ...s0, params: {}, style: l.style, mode: k++ % 2 ? 'dark' : 'light', pick: { ...s0.pick, dialect: l.dialect, mood, energy } };
     const sc = solve(s, stubMeasure).scene, str = JSON.stringify([sc.layout, sc.frame, sc.palette, sc.pairing, sc.items], round);
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   }
@@ -109,7 +111,7 @@ describe('unchanged styles (snapshot on the stub measure)', () => {
     expect(sceneHash('destijl', { mood: 'geometric', energy: 'bold' }), 'a kept De Stijl design under a mood changed').toBe(SNAPSHOT_DESTIJL_MOOD);
   }, 240000);
   test.skipIf(!process.env.RSTR_SNAPSHOT_ALL)('print every style\'s hash', () => {
-    for (const s of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
+    for (const s of ['swiss', 'pomo', 'brutal', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco', 'punk'] as StyleId[]) console.log('snapshot', s, sceneHash(s));
     console.log('snapshot moods', moodHash());
   }, 120000);
 });

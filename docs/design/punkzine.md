@@ -72,9 +72,20 @@ Starting values for the light forms; the chat's own. The sources name the colour
 | `punk-fluoro-orange` | Fluoro orange | `#F1EEE6` | `#131313` | `#FF5A1F` | `#131313` |
 | `punk-red` | Red | `#EDE9E0` | `#141414` | `#E01E1E` | `#F7D417` |
 
+As built (R37, 28 Dec 2026): a `paper` role was added to each palette, the light grounds went a step darker so that a scrap is seen on them, and the reds moved a little for small type on them. The dark forms are R37's. The values are in `src/data/palettes/punk.ts`.
+
 ## 6. Left open, for Pedro (H11, H16)
 
 - Whether Postmodern keeps its photocopy dialect (H11, after bundle 18).
 - Whether the Raw mood should then draw Punk in the dialect's place. The spec gives Punk 30 in 100 beside it for now.
 - Whether a scrawled title is wanted at all, or only the ransom note.
 - The name on the Style tile: "Punk". The files and the backlog say Punk / Zine.
+
+## 7. What was read for the build (R37, 28 Dec 2026)
+
+Read through a search, not opened: the hosts of the V&A, of the University of the Arts London and of Penn State are closed to the container that built it. No picture was seen.
+
+- V&A on a flyer of December 1977: a black and white photocopy with "ransom note style text", its title written "NEVER MIND THE BANS / SeX PiSTOLS WILL PLAY". https://collections.vam.ac.uk/item/O1154693 So: capitals with a few small letters among them, and black on white as the ground of the style.
+- The lettering first stood on a flyer for the 100 Club, 31 August 1976. https://collections.vam.ac.uk/item/O1153675
+- Reid cut letters out because Letraset cost too much; one study finds that size and weight of his letters are set "to create harmony" (Bestley and Burgess, 1 above). So: a row of letters of one size within narrow limits, on one line, not a scatter.
+- Mark Perry had "a felt-tip pen and a very old typewriter" when he began Sniffin' Glue; the essay of 2006 names capitals by hand, crossings-out, and photographs over two thirds of the cover of issue 5 (November 1976) (Triggs, 1 above). So: the scrawled head over typed columns, and one large picture.

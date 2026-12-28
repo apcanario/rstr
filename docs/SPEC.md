@@ -944,6 +944,23 @@ Scissors, glue and a photocopier: a title cut letter by letter from print, or sc
 
 **Proof.** The tests of 8.0. Moods (10.4): Raw.
 
+**As built** (R37, row RS-8, 28 Dec 2026; readings of the rules above, for Pedro to veto).
+- **Apart from Postmodern.** The row asks that the two do not look like one style. So Punk is few, large, flat pieces on one margin, not many small ones scattered: one picture on a print of its own, one small thing beside it at the most. This takes the place of "four to six found graphics". Of the ten found graphics it keeps `dots`, `lines`, `torn`, `tape`, `scribble` and `redact`; `topo`, `xmarks`, `register` and `slab` stay Postmodern's, and `burst`, `arrow`, `hazard` and `disc` of the library take their places, so the list is twelve. No word has a halo, a ghost or a slice, no strips step across, nothing is turned a quarter, and the copier leaves no dark edge.
+- **The sheet and the paper.** Each palette has a `paper` beside its ground: what is cut out is lighter than the sheet that it lies on. The light grounds are a step darker than in `punkzine.md` 5 for that, and the two reds were moved until small type is read on them. The dark form is a black sheet with pale scraps and one loud colour. A palette of the library has no paper: in its light form it is the ground, more than half way to white, in its dark form the ink.
+- **Case.** A ransom title is set in capitals, one letter in four in lower case (the V&A writes the flyer of 1977 "SeX PiSTOLS"), not "as typed". `type.flip` is that share.
+- **Scraps** take paper, toner and spot in turn, so that no two neighbours are alike (tested in every palette; where two of the three are one colour, as on Xerox, the others alone). On a black sheet the toner is the sheet's own colour, and such a letter stands on the sheet with no edge round it. On toner a letter is now and then in the spot. A capital I is cut from a face with serifs: without them it is a bare bar. A small mark is cut with the room of a letter round it. A word whose script joins its letters (Arabic, Hebrew, the scripts of India) is one cutting, and a title that is read from the right has its first word there (tested).
+- **Rows.** A word is cut in two only where it is longer than 13 letters, or in `blackmail` where the page asks for more rows than there are words. A title may take up to nine rows where five would leave its letters under 60 px; with more typed line breaks than that the last are cut, and its row says so. `blackmail` has three rows or more, on a square page two.
+- **The typed words are one block** on one left edge: the subtitle on strips, the data on one slip with a row of dots, the caption on a slip. The caption is always level. Tape holds the pictures, not the strips.
+- **The scrawled title** lies straight on a flat sheet with nothing under it (tested), or on strips; it is not underlined by a scribble.
+- **Tilt.** 4 to 7 degrees, less than 8.0's 9 to 14, to keep away from Postmodern's tilt and quarter turn. A page with a logo or with layers beyond the four slots is level, for both have a level room of their own.
+- **The photo** takes the print of the picture; in `strips` and `blackmail` it fills the page. It has a crop and no role, as in De Stijl.
+- **The logo** has a room of its own on the left margin at the head or the foot, and gives way in size before the page does.
+- **A further headline** takes the lettering of the first, not the other one, so that a design with no ransom title fetches no cut face; it stands small at the foot, as in 8.15 and 8.16.
+- **`scraps` is named `cutouts`:** Vaporwave's second draw has a graphic `scraps` already.
+- **Pairings:** twelve; Cutive Mono is left out for its hairlines (`design/pairings.md`).
+- The measured bounds of 9.3: the photo 0, the logo 0.
+- No picture of a flyer or a fanzine could be opened in the session that built it, nor the essays themselves: the hosts are closed there. The means are those of `punkzine.md` and of what a search tells of its sources.
+
 ## 9. Proof
 
 ### 9.1 Scripts
@@ -970,7 +987,7 @@ Any failure prints the spec that caused it, so it can be opened in the app.
 
 - The same spec drawn twice gives identical pixels.
 - Changing only the colour seed leaves every box in the Scene where it was. The same for the type seed against graphics, and the graphic seed against text boxes.
-- Known exceptions to the type seed against graphics, each bounded per style by a test that fails past its count: the photo's "It shows" placement (review R12 E1; accepted as an exception on 25 Dec 2026 by the restructure run, item 022, with the limit that `PHOTO_TYPE_MOVES` in `tests/proof.test.ts` holds: of the designs that test reads, 12 in Brutalist, 2 in Swiss, Postmodern and Vaporwave, 0 in Tiles, Bauhaus, De Stijl, Constructivist and Art Deco) and the logo's spot (recorded in 8.10 at review R31 E1, `LOGO_TYPE_MOVES`). In Tiles the logo's spot moves with the type seed only where the design has no colour tile with room for it (8.12, review R38 S2); with the stream's counts that bound is 0.
+- Known exceptions to the type seed against graphics, each bounded per style by a test that fails past its count: the photo's "It shows" placement (review R12 E1; accepted as an exception on 25 Dec 2026 by the restructure run, item 022, with the limit that `PHOTO_TYPE_MOVES` in `tests/proof.test.ts` holds: of the designs that test reads, 12 in Brutalist, 2 in Swiss, Postmodern and Vaporwave, 0 in Tiles, Bauhaus, De Stijl, Constructivist, Art Deco and Punk) and the logo's spot (recorded in 8.10 at review R31 E1, `LOGO_TYPE_MOVES`). In Tiles the logo's spot moves with the type seed only where the design has no colour tile with room for it (8.12, review R38 S2); with the stream's counts that bound is 0.
 - Under a mood the layout seed changes no palette (10.4, R30). Known exception (review R39 S3, 10.4): with the colour seed's first palette one that does not serve Tiles, a layout seed that draws Tiles or leaves it changes the palette. It never happens to a held palette: a Shuffle with Colour locked and New layout pin the palette first, and a pinned palette that does not serve Tiles keeps the mood off Tiles (`runMoodIndependence` counts the unpinned cases as `tilesSwaps` and fails on any move of a pinned one). Pedro rules on this reading at H13.
 
 ### 9.4 Variety, photo, export

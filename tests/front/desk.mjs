@@ -66,7 +66,7 @@ async function proof(from = ROOT, plant = {}, quick = false) {
 
   const CASES = { ...Object.fromEntries(quick ? [looks[0]] : looks),
     // the rows of Advanced are those of the style: each style, on the least window with a photo and in the largest without one
-    ...(quick ? {} : Object.fromEntries(['brutal', 'pomo', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco'].map((style, i) => [`style ${style}`, async at => {
+    ...(quick ? {} : Object.fromEntries(['brutal', 'pomo', 'vapor', 'tiles', 'bauhaus', 'destijl', 'constructivist', 'artdeco', 'punk'].map((style, i) => [`style ${style}`, async at => {
       const [w, h] = WINDOWS[i % 2 ? 0 : 3], [c, p] = await open(w, h, design(7 + i, { style }), { advanced: true }), look = async what => { await later(p, 40); for (const f of await faults(p)) bad.push(`${at}, ${what}: ${f}`); };
       await photo(p); await tabs(p, 'advanced', look); await c.close();
     }]))),
