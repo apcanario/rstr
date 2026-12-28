@@ -53,13 +53,15 @@ const SNAPSHOT: Partial<Record<StyleId, string>> = {
   constructivist: '463079a7',
   // R36: Art Deco as it was built (27 Dec 2026)
   artdeco: '7c17fe1b',
+  // R37: Punk / Zine as it was built (28 Dec 2026)
+  punk: 'deaf4602',
 };
 /** The same designs under a mood: a kept one has its palette of the library (recorded on 7b3057c). */
 const SNAPSHOT_DESTIJL_MOOD = 'e4b1bcb9';
 /** R34: designs of each mood and energy that name no palette, as the build before R34 drew them (recorded on d184f36): the palettes of De Stijl join the library, and a design that is kept draws none of them (`editionOf`). */
 const SNAPSHOT_MOODS = '872db93e';
 /** RSTR-9: the same designs as a new one draws them (`DRAW`): a style whose hash is the one above draws them as before. Vaporwave: its second draw (RSTR-VAPOR). */
-const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: 'de4a7c9d', vapor: '262b16b7', tiles: '854049d1', bauhaus: '2b66e0e1', destijl: 'df615260', constructivist: '28393edd', artdeco: '7c17fe1b' };
+const SNAPSHOT_NOW: Partial<Record<StyleId, string>> = { swiss: '46366457', pomo: '1a873d7d', brutal: 'de4a7c9d', vapor: '262b16b7', tiles: '854049d1', bauhaus: '2b66e0e1', destijl: 'df615260', constructivist: '28393edd', artdeco: '7c17fe1b', punk: 'deaf4602' };
 /** RS-3: a De Stijl design made after its second draw and before its bars stood whole (recorded on 2ab32d8, where it was the hash of a new one). */
 const SNAPSHOT_DESTIJL_THREE = '74329ae0';
 /** Brutalist with `pick.dialect` set to Heavy: R26's hash (review R27 S4). */

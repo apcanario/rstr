@@ -23,10 +23,10 @@ import { PK_GRAPHICS, pkHex, pkRect, type PkArt, type PkRole } from '../shared/p
 const TREATMENTS: TreatList = { allow: ['threshold', 'halftone', 'dither', 'mono'], favourite: 'threshold' };
 /** A graphic's colours on a role: `a` the loud one that is seen there, `ink` the next, `bg` the paper that prints lie on. */
 function tones(P: Form, on: PkRole, name: string, r: () => number): Record<string, string> {
-  const B = pkHex(P, on), seen = (h: string) => contrast(h, B) >= 1.35, black = pkHex(P, 'black'), paper = pkHex(P, 'paper'), order = r() < 0.62 ? [P.accent, black, paper] : [black, P.accent, paper], a = order.find(seen) ?? P.ink;
+  const B = pkHex(P, on), seen = (h: string) => contrast(h, B) >= 1.35, toner = pkHex(P, 'toner'), paper = pkHex(P, 'paper'), order = r() < 0.62 ? [P.accent, toner, paper] : [toner, P.accent, paper], a = order.find(seen) ?? P.ink;
   // print is black on paper, whatever it lies on, with one piece in the spot
-  if (name === 'cutouts') return { a: contrast(P.accent, B) >= 1.2 && P.accent !== black ? P.accent : contrast(paper, B) >= 1.2 ? pkHex(P, 'tape') : P.accent, ink: black, bg: paper };
-  const k = [black, paper, P.accent].filter((h) => h !== a).find(seen) ?? a;
+  if (name === 'cutouts') return { a: contrast(P.accent, B) >= 1.2 && P.accent !== toner ? P.accent : contrast(paper, B) >= 1.2 ? pkHex(P, 'tape') : P.accent, ink: toner, bg: paper };
+  const k = [toner, paper, P.accent].filter((h) => h !== a).find(seen) ?? a;
   return name === 'arrow' ? { ink: a } : { a, ink: k };
 }
 /** The drawn values held to the manner: few parts, coarse, even. */

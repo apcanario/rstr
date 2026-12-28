@@ -489,6 +489,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
   const count = (o: Record<string, { designs: number; flagged: number }>, k: string, f: boolean) => { const x = (o[k] ??= { designs: 0, flagged: 0 }); x.designs++; if (f) x.flagged++; };
   let tl: { modules: Record<string, number>; perDesign: [number, number]; atMin: number; flagged: number } | undefined;
   let fr: { by: Record<string, number>; least: number } | undefined;
+  let pu: { letterings: Record<string, number>; tilted: number; least: number; scraps: number } | undefined;
   let an: { by: Record<string, number>; rows: number; least: number; up: number } | undefined;
   let bh: { dialects: Record<string, number>; bars: number; turned: number; turnedTitles: number; neueBare: number } | undefined;
   for (let i = 0; i < n; i++) {
@@ -508,6 +509,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       tl.flagged += sc.flagged?.length ?? 0;
     }
     if (style === 'artdeco') { fr ??= { by: {}, least: Infinity }; fr.by[String(sc.slant)] = (fr.by[String(sc.slant)] ?? 0) + 1; for (const t of sc.items) if (t.kind === 'text' && t.slot === 'title' && !t.extra) fr.least = Math.min(fr.least, t.px); }
+    if (style === 'punk') { pu ??= { letterings: {}, tilted: 0, least: Infinity, scraps: 0 }; const lead = sc.items.filter((x): x is TextItem => x.kind === 'text' && x.slot === 'title' && !x.extra), k = !lead.length ? 'none' : /^r\d/.test(lead[0].part) ? 'ransom' : 'scrawl'; pu.letterings[k] = (pu.letterings[k] ?? 0) + 1; if (sc.transform === 'tilt') pu.tilted++; for (const x of lead) pu.least = Math.min(pu.least, x.px); pu.scraps += sc.items.filter((x) => x.kind === 'rect' && x.part === 'scrap').length; }
     if (sc.angle !== undefined) {
       an ??= { by: {}, rows: 0, least: Infinity, up: 0 };
       an.by[String(sc.angle)] = (an.by[String(sc.angle)] ?? 0) + 1;
@@ -524,7 +526,7 @@ export function runTune(m: Measure, style: StyleId, n = 300, resolve?: Resolve):
       if (d === 'neue') bh.neueBare = Math.min(bh.neueBare, bareOf(sc));
     }
   }
-  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}), ...(an ? { angles: an } : {}), ...(fr ? { frames: fr } : {}) };
+  return { count: n, flagged, byRule, byGraphic, byFrame, ...(tl ? { tiles: tl } : {}), ...(bh ? { bauhaus: bh } : {}), ...(an ? { angles: an } : {}), ...(fr ? { frames: fr } : {}), ...(pu ? { punk: pu } : {}) };
 }
 
 /** The share of the page no item covers (spec 8.13: Neue's bare ground; a photo counts as covered), on a 60-column grid. */
@@ -1163,7 +1165,7 @@ export function punkFailures(s: Spec, sc: Scene): string[] {
   if (sc.transform === 'quarter' || (PK_LEVEL.includes(sc.frame) && sc.transform !== 'none')) out.push(`${sc.frame} is turned: ${sc.transform}`);
   for (const g of sc.items) if (g.kind === 'graphic' && g.layer !== 'mark' && !g.pass && g.name !== 'photo' && g.name !== 'logo' && !PK_GRAPHICS.includes(g.name)) out.push(`${g.name} is not in the list`);
   const plates = rects.filter((i) => i.plate);
-  const byLayer = new Map<string, TextItem[]>(); for (const t of texts) if (t.slot === 'title' && /^r\d+w\d+c\d+$/.test(t.part)) { const k = `${t.lid}|${t.part.split('w')[0]}`; byLayer.set(k, [...(byLayer.get(k) ?? []), t]); }
+  const byLayer = new Map<string, TextItem[]>(); for (const t of texts) if (t.slot === 'title' && /(^|\.)r\d+w\d+c\d+$/.test(t.part)) { const k = `${t.lid}|${t.part.split('w')[0]}`; byLayer.set(k, [...(byLayer.get(k) ?? []), t]); }
   const cut = [...byLayer.values()].flat(), scraps = rects.filter((i) => i.part === 'scrap'), lead = texts.filter((t) => t.slot === 'title' && !t.extra);
   if (lead.length && !(PK_LETTERS[sc.frame] ?? []).includes(lead.some((t) => cut.includes(t)) ? 'ransom' : 'scrawl')) out.push(`${sc.frame} does not take this lettering`);
   if (cut.length !== scraps.length) out.push(`${cut.length} letters on ${scraps.length} scraps`);

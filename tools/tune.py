@@ -27,6 +27,10 @@ with served() as url, browser() as b:
     if r.get('frames'):
         t = r['frames']
         print(f'  artdeco: frames {json.dumps(t["by"], sort_keys=True)}; title lines at the least {t["least"]:.0f} px')
+    # R37: Punk counted (spec 8.17): designs per lettering, those tilted, the least letter, the cuttings
+    if r.get('punk'):
+        t = r['punk']
+        print(f'  punk: letterings {json.dumps(t["letterings"], sort_keys=True)}; {t["tilted"]} tilted; letters at the least {t["least"]:.0f} px; {t["scraps"]} cuttings')
     # R35: Constructivist counted (spec 8.15): designs per angle, title rows and their least size, captions up an edge
     if r.get('angles'):
         t = r['angles']

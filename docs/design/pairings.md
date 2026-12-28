@@ -243,6 +243,27 @@ Dropped, the three hairline faces that `artdeco.md` 4 doubted: the upright of th
 | ad-monoton | Monoton 400 | Josefin Sans 400 | Josefin Sans 700 | 8.16 |
 | ad-sixcaps | Six Caps 400 | Josefin Sans 400 | Josefin Sans 700 | 8.16 |
 
+## Punk / Zine (row R37)
+
+Spec 8.17: a hand for the scrawled title (a marker, a pen, a stencil or a sprayed face), a typewriter for everything else, and six faces that a ransom title is cut from: different in kind (a fat face, a slab, a heavy grotesque, a condensed face, a serif, a typewriter). The default uses core faces alone, the six too. All twelve candidates are kept. Permanent Marker, Rock Salt, Covered By Your Grace, Gochi Hand, Reenie Beanie, Sedgwick Ave Display, Allerta Stencil, Black Ops One, Rubik Spray Paint and Special Elite are new here, `type: google` on npm (28 Dec 2026); Permanent Marker, Rock Salt and Special Elite are Apache-2.0, the rest OFL-1.1. Each pairing passes 9.2 with its real files in every format, light and dark (the smoke part `punk`).
+
+Changed from the candidates: Cutive Mono is not used. Its lines are hairlines, and typed at 23 px under the copier's grain it came out grey on the first sheets; `pk-rocksalt` types in Special Elite, `pk-reenie` in Courier Prime, `pk-blackops` in Space Mono.
+
+| Id | Display (scrawl) | Text (typed) | Cut (ransom) | From |
+|---|---|---|---|---|
+| pk-core | Anton 400 | DM Mono 400 | Anton 400, Archivo Black 400, Instrument Serif 400, Bricolage Grotesque 800, Unbounded 800, DM Mono 400 | Spec 8.17 default |
+| pk-marker | Permanent Marker 400 | Special Elite 400 | Anton 400, Alfa Slab One 400, Archivo Black 400, Playfair Display 900, Oswald 700, Courier Prime 700 | 8.17 |
+| pk-rocksalt | Rock Salt 400 | Special Elite 400 | Bowlby One 400, Abril Fatface 400, League Gothic 400, Libre Baskerville 700, Rubik Mono One 400, Courier Prime 700 | 8.17 |
+| pk-grace | Covered By Your Grace 400 | Courier Prime 400 | Ultra 400, Anton 400, Archivo Black 400, Tinos 700, Oswald 700, Space Mono 700 | 8.17 |
+| pk-gochi | Gochi Hand 400 | Special Elite 400 | Alfa Slab One 400, Abril Fatface 400, League Gothic 400, Archivo Black 400, Tinos 700, Cousine 700 | 8.17 |
+| pk-reenie | Reenie Beanie 400 | Courier Prime 400 | Bowlby One 400, Ultra 400, Oswald 700, Playfair Display 900, Anton 400, Courier Prime 700 | 8.17 |
+| pk-sedgwick | Sedgwick Ave Display 400 | Space Mono 400 | Archivo Black 400, Abril Fatface 400, Anton 400, Rubik Mono One 400, Libre Baskerville 700, Space Mono 700 | 8.17 |
+| pk-stardos | Stardos Stencil 700 | Courier Prime 400 | Ultra 400, League Gothic 400, Archivo Black 400, Playfair Display 900, Alfa Slab One 400, Cousine 700 | 8.17 |
+| pk-allerta | Allerta Stencil 400 | Special Elite 400 | Anton 400, Bowlby One 400, Abril Fatface 400, Oswald 700, Tinos 700, Courier Prime 700 | 8.17 |
+| pk-blackops | Black Ops One 400 | Space Mono 400 | Alfa Slab One 400, Archivo Black 400, League Gothic 400, Libre Baskerville 700, Bowlby One 400, Space Mono 700 | 8.17 |
+| pk-saira | Saira Stencil One 400 | Cousine 400 | Ultra 400, Anton 400, Rubik Mono One 400, Playfair Display 900, Oswald 700, Cousine 700 | 8.17 |
+| pk-spray | Rubik Spray Paint 400 | Courier Prime 400 | Archivo Black 400, Alfa Slab One 400, Abril Fatface 400, League Gothic 400, Tinos 700, Courier Prime 700 | 8.17 |
+
 ## Japanese voices (R32, spec 8.11)
 
 Each pairing names one of four voices in `pairings.json` (`jp`); a design with Japanese sets its Japanese characters in it.
@@ -250,6 +271,6 @@ Each pairing names one of four voices in `pairings.json` (`jp`); a design with J
 | Voice | Family | Weights | Pairings |
 |---|---|---|---|
 | gothic | Noto Sans JP | 400, 700, 900 | every Swiss pairing; every Bauhaus pairing; every De Stijl pairing; Postmodern pm-syne-fraunces, pm-familjen-gloock, pm-darker-playfair; Vaporwave vp-krona, vp-syncopate, vp-orbitron; Tiles ti-bebas, ti-oswald, ti-antonio |
-| heavy | Dela Gothic One | 400 | every Brutalist pairing; every Constructivist pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
+| heavy | Dela Gothic One | 400 | every Brutalist pairing; every Constructivist pairing; every Punk pairing; pm-rubikmono-cormorant; vp-unbounded; ti-anton, ti-barlow, ti-sofia, ti-shoulders, ti-archivo |
 | mincho | Shippori Mincho | 400, 800 | pm-eczar-gentium; vp-playfair, vp-cormorant-proza; ti-league, ti-fjalla; every Art Deco pairing |
 | rounded | M PLUS Rounded 1c | 400, 800 | pm-bricolage, pm-rubik-trirong, pm-unbounded-young; vp-audiowide, vp-monoton |

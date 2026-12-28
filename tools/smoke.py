@@ -120,6 +120,9 @@ CONSTRUCTIVIST_FLAGGED = 0.3
 # R36, the same for Art Deco: measured with the real fonts over 150 designs a format 16.9% at 1:1 and 4 to 6% in the others (27 Dec 2026)
 ARTDECO_TYPE_MOVES = {'photo': 0, 'logo': 0}
 ARTDECO_FLAGGED = 0.22
+# R37, the same for Punk / Zine: PUNK_FLAGGED measured with the real fonts over 150 designs a format
+PUNK_TYPE_MOVES = {'photo': 0, 'logo': 0}
+PUNK_FLAGGED = 0.22
 # R36 (spec 8.16): the share of pixels of a design's left half that are its right half reflected, the least over n designs; and
 # over the first few that have a graphic on the axis, the share with the mirror taken out of the Scene (what a broken mirror gives)
 MIRROR_JS = """([format, n]) => { let least = 1, plain = 1, spec = null;
@@ -1638,6 +1641,104 @@ with served() as url, browser() as b:
         print(f'artdeco mood share: Geometric {share:.1f} in 100 (10); {shown[0]} of {shown[1]} layers flagged over the part; {time.time() - tc:.0f} s')
         if abs(share - 10) > 6:
             fail(f'artdeco mood Geometric: {share:.1f} in 100, want 10 within 6')
+
+    if part_on('punk'):
+        # row R37 (spec 8.17, 9.2 to 9.4): Punk / Zine with the real fonts, the six cut faces with them; proof.punk reads 9.2 and the style's own rules
+        tc = time.time()
+        pg.evaluate('([i, w, h, s]) => window.__rstr.photo.test(i, w, h, s)', ['test-portrait', 3000, 4000, 7])
+        for kind in ['svg', 'png', 'square']:
+            pg.evaluate('([k, i]) => window.__rstr.logo.test(k, i)', [kind, 'test-logo-' + kind])
+        shown, NOW = [0, 0], {'draw.layout': 2, 'draw.paper': 2}
+
+        def pk_run(label, o):
+            r = pg.evaluate('(o) => window.__rstr.proof.punk(o)', o)
+            shown[0] += r['flagged']
+            shown[1] += r['layers']
+            print(f'punk {label}: {r["count"]} designs ({json.dumps(r["letterings"])}), {r["fallbacks"]} fallbacks, {r["flagged"]} of {r["layers"]} layers flagged, {len(r["failures"])} failing')
+            if r['fallbacks']:
+                fail(f'punk {label}: {r["fallbacks"]} fallbacks')
+            for f in r['failures'][:5]:
+                fail(f'punk {label}: ' + '; '.join(f['failures'][:4]), f['spec'])
+            return r
+        ph = lambda tr: {'photo': {'id': 'test-portrait', 'treatment': tr, 'place': None}}
+        pk_spec = '([f, n, fin, l]) => { const x = window.__rstr.spec(); x.style = "punk"; x.format = f; x.mode = n % 2 ? "dark" : "light"; x.finish = fin; x.marks = "off"; x.photo = null; x.logo = undefined; x.params = {"draw.layout": 2, "draw.paper": 2, "type.lettering": l}; x.pick = {...x.pick, mood: null, palette: null, layout: null, motif: null, elements: null, pairing: null, dialect: null}; x.seeds = {layout: 4100 + n * 7919, colour: 4200 + n * 104729, graphic: 4300 + n * 1299709, type: 4400 + n * 15485863}; return x; }'
+        for fi, fmt in enumerate(FORMATS):
+            one = {'formats': [fmt], 'variants': 'cycle'}
+            pk_run(fmt, {'formats': [fmt], 'n': N})
+            for l in ['ransom', 'scrawl']:
+                pk_run(f'{fmt} {l}', {**one, 'n': few(max(20, N // 4), 7), 'params': {**NOW, 'type.lettering': l}})
+            for tr in ['threshold', 'halftone', 'dither', 'mono', None]:
+                pk_run(f'{fmt} photo {tr or "as drawn"}', {**one, 'n': few(max(10, N // 10), 2), **ph(tr)})
+            for t in ['none', 'tilt']:
+                pk_run(f'{fmt} turn {t}', {**one, 'n': few(max(10, N // 10), 7), 'params': {**NOW, 'layout.transform': t}})
+            for v in few_of([0, 0.15, 0.25, 0.4, 0.5], fi):
+                pk_run(f'{fmt} lower case {v}', {**one, 'n': few(max(10, N // 10), 7), 'params': {**NOW, 'type.flip': v}})
+            pk_run(f'{fmt} picked', {**one, 'n': few(max(10, N // 10), 2), 'picks': 'each'})
+            pk_run(f'{fmt} each palette', {**one, 'n': few(max(10, N // 10), 1), 'palettes': True})
+            r = pk_run(f'{fmt} each pairing, real fonts', {'formats': [fmt], 'n': few(max(4, N // 10), 1), 'pairings': True})
+            if len(r['pairings']) != len(pg.evaluate('() => window.__rstr.fonts.pairings("punk")')):
+                fail(f'punk {fmt}: not every pairing drew with its own fonts: {r["pairings"]}')
+            for level in ['light', 'full']:
+                pk_run(f'{fmt} marks {level}', {**one, 'n': few(max(20, N // 4), 7), 'marks': level})
+            for kind in ['svg', 'png']:
+                pk_run(f'{fmt} logo {kind}', {**one, 'n': few(max(20, N // 4), 7), 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'm'}})
+            for kind in ['png', 'square']:
+                pk_run(f'{fmt} photo and logo {kind}', {**one, 'n': few(max(10, N // 10), 2), 'picks': 'each', **ph(None), 'logo': {'id': 'test-logo-' + kind, 'colour': None, 'place': None, 'size': 'l'}})
+            pk_run(f'{fmt} layers of every level', {**one, 'n': few(48, 12), 'layers': True})
+            e = pg.evaluate('(o) => window.__rstr.proof.eightLayers(o)', {'format': fmt, 'n': few(25, 3), 'style': 'punk'})
+            share = e['flagged'] / e['layers']
+            print(f'punk {fmt} eight layers of a level: {e["designs"]} designs, {e["flagged"]} of {e["layers"]} layers flagged ({100 * share:.1f}%, ceiling {100 * PUNK_FLAGGED:.0f}%), least text {e["minPx"]:.1f} px')
+            if e['neither'] or e['minPx'] < 22 - 1e-6 or share > PUNK_FLAGGED:
+                fail(f'punk {fmt} eight layers: {e["neither"]} neither drawn nor flagged, least {e["minPx"]:.1f} px, {100 * share:.1f}% flagged')
+            for f in e['failures'][:3]:
+                fail(f'punk {fmt} eight layers: ' + '; '.join(f['failures'][:4]), f['spec'])
+            v = pg.evaluate('([f, n]) => window.__rstr.proof.variety("punk", f, n)', [fmt, few(300, 60)])
+            print(f'punk {fmt} variety: repeats in 60 {v["repeats60"]}; missing {json.dumps(v["missing"])}; top layout {v["top"]["layout"]} {100 * v["top"]["share"]:.0f}%')
+            if not variety_ok(v):
+                fail(f'punk {fmt} variety: {json.dumps(v["pass"])} missing {json.dumps(v["missing"])}')
+            # the copier's pass takes no word under its contrast (as 8.2); the finishes, with what the guard put back
+            words = under = 0
+            for n in range(few(30, 3)):
+                spec = pg.evaluate(pk_spec, [fmt, n, 'clean', ['ransom', 'scrawl'][n % 2]])
+                r = pg.evaluate('(s) => window.__rstr.copierProof(s)', spec)
+                words += r['words']
+                # 8.17: the pass takes no text item under 3:1
+                bad = [q for q in r['low'] if q['ratio'] < 3]
+                under += len(r['low'])
+                if bad:
+                    fail(f'punk {fmt} copier: under 3:1 with the pass {bad[:3]}', spec)
+            print(f'punk {fmt} copier: {words} text items read with the pass and without it; none under 3:1; {under} cells under the ratio of spec 5 with the pass alone')
+            back = {}
+            for fin in ['grain', 'grunge', 'vhs', 'glitch']:
+                back[fin] = [0, 0]
+                for n in range(few(25, 2)):
+                    spec = pg.evaluate(pk_spec, [fmt, n, fin, ['ransom', 'scrawl'][n % 2]])
+                    r = pg.evaluate('(s) => window.__rstr.finishProof(s)', spec)
+                    back[fin][0] += r['restored']
+                    back[fin][1] += r['items']
+                    if r['low']:
+                        fail(f'punk {fmt} {fin}: too low after the finish: {r["low"][:3]}', spec)
+            print(f'punk {fmt} finishes: the guard put back ' + ', '.join(f'{k} {a} of {z} ({100 * a / max(1, z):.1f}%)' for k, (a, z) in back.items()))
+            for k, (a, z) in back.items():
+                if not SMALL and a >= 0.05 * z:
+                    fail(f'punk {fmt} {k}: the guard put back {a} of {z} text items (5% or more)')
+        # 9.3, light and dark: plain, with the photo and with the logo
+        for what, o in [('', {}), ('photo', ph(None)), ('logo', {'logo': {'id': 'test-logo-svg', 'colour': None, 'place': None, 'size': 'm'}})]:
+            r = pg.evaluate('(o) => window.__rstr.proof.independence(o)', {'styles': ['punk'], 'n': few(max(20, N // 4), 7), 'variants': 'cycle', **o})
+            moves = {k: [f for f in r['failures'] if f['facet'] == f'type moved the {k}'] for k in PUNK_TYPE_MOVES}
+            other = [f for f in r['failures'] if f['facet'] not in [f'type moved the {k}' for k in moves]]
+            print(f'9.3 punk {what + " " if what else ""}streams, light and dark: {r["count"]} designs, {len(other)} failing; the type seed moved the photo in {len(moves["photo"])}, the logo in {len(moves["logo"])}, text in {r["typeMoved"]}')
+            for f in other[:5]:
+                fail(f'9.3 punk {what}: {f["facet"]}', f['spec'])
+            for k, fs in moves.items():
+                if len(fs) > PUNK_TYPE_MOVES[k]:
+                    fail(f'9.3 punk {what}: the type seed moved the {k} in {len(fs)} of {r["count"]}, over the bound of {PUNK_TYPE_MOVES[k]}', fs[0]['spec'])
+        # the mood's share (spec 10.4) over 600 shuffles
+        share = pg.evaluate("""() => { let t = 0; for (let i = 0; i < 600; i++) { const x = window.__rstr.spec(); x.style = 'swiss'; x.seeds = { layout: 77000 + i * 7919, colour: 1, graphic: 2, type: 3 }; x.pick = { ...x.pick, mood: 'raw', energy: 'bold', dialect: null, layout: null, elements: null };
+              if (window.__rstr.moods.layout(x).style === 'punk') t++; } return t / 6; }""")
+        print(f'punk mood share: Raw {share:.1f} in 100 (30); {shown[0]} of {shown[1]} layers flagged over the part; {time.time() - tc:.0f} s')
+        if abs(share - 30) > 6:
+            fail(f'punk mood Raw: {share:.1f} in 100, want 30 within 6')
     if part_on('export'):
         exportcheck.run(pg, fail)
     if part_on('strips'):
@@ -1667,7 +1768,7 @@ with served() as url, browser() as b:
         appcheck.run_preview(b, url, fail)
         # the parts of `run` that need nothing of the rest: each on a page of its own
         appcheck.run_apart(b, url, fail)
-        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_destijl, appcheck.run_constructivist, appcheck.run_artdeco, appcheck.run_limits):
+        for f in (appcheck.run_photo, appcheck.run_fullest, appcheck.run_bauhaus, appcheck.run_destijl, appcheck.run_constructivist, appcheck.run_artdeco, appcheck.run_punk, appcheck.run_limits):
             if mine(f.__name__):
                 f(b, url, fail)
         # bundle 11 E1: widths measured before a face loaded are not kept
@@ -1693,6 +1794,10 @@ with served() as url, browser() as b:
     # row R36: the Art Deco tile and its four controls; no name of it in Simple
     if part_on('artdeco') and mine('artdeco in the app') and not part_on('app'):
         appcheck.run_artdeco(b, url, fail)
+    # row R37: the Punk tile and its four controls, no name of it in Simple; a ransom title waits for its six faces
+    if part_on('punk') and mine('punk in the app') and not part_on('app'):
+        appcheck.run_punk(b, url, fail)
+        fontcheck.ransom_waits(b, url, fail)
 
 done()
 # the summary carries the skipped online checks, so a reader of the last line alone sees the gap (review R3 S1)

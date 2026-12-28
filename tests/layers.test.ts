@@ -4,6 +4,7 @@
  * cannot fit is flagged, never dropped; and the state functions the Text tab calls. (The Text tab fitting without
  * scrolling at 8 layers is tested in the browser by tools/appcheck.py, run by `npm run smoke`.)
  */
+import { pairingOf } from '../src/data/pairings';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { solve } from '../src/engine/layout';
@@ -299,12 +300,14 @@ describe('review R17: a second layer of a slot\'s level is set like the lead (sp
         n++;
         expect(A.every((t) => !t.extra) && B.every((t) => t.extra)).toBe(true);
         // the photocopy title takes a face per word from the pairing's three (8.2): the second's are among the lead's
-        const fa = new Set(A.map((t) => t.font.family));
+        // R37: a ransom title of Punk takes them from the pairing's six (8.17), so the second's are among those, each letter in a case of its own
+        const cut = style === 'punk' && p.level === 'headline' && A.every((t) => /^r\d/.test(t.part)), fa = new Set(cut ? pairingOf('punk', sc.pairing)!.cut!.map((f) => f.family) : A.map((t) => t.font.family));
+        if (cut) expect(A.every((t) => fa.has(t.font.family)) && B.every((t) => /\.r\d/.test(t.part))).toBe(true);
         for (const t of B) expect(fa.has(t.font.family), `${style} ${p.level} ${t.font.family} not in ${[...fa]}`).toBe(true);
-        if (!(style === 'pomo' && sc.frame.startsWith('copy-') && p.level === 'headline')) expect(caseOf(B)).toBe(caseOf(A));
+        if (!cut && !(style === 'pomo' && sc.frame.startsWith('copy-') && p.level === 'headline')) expect(caseOf(B)).toBe(caseOf(A));
         if (style === 'brutal' && dialect !== 'heavy' && p.level === 'headline') continue;
-        // R36: Art Deco the same (8.16). R35: Constructivist's lead title is up to half the page wide a letter, a further headline stands small at the foot (spec 8.15, "As built")
-        if ((style === 'constructivist' || style === 'artdeco') && p.level === 'headline') { expect(maxPx(B)).toBeLessThanOrEqual(maxPx(A) * 1.25); expect(maxPx(B)).toBeGreaterThanOrEqual(40); continue; }
+        // R36: Art Deco the same (8.16), R37: Punk too (8.17). R35: Constructivist's lead title is up to half the page wide a letter, a further headline stands small at the foot (spec 8.15, "As built")
+        if ((style === 'constructivist' || style === 'artdeco' || style === 'punk') && p.level === 'headline') { expect(maxPx(B)).toBeLessThanOrEqual(maxPx(A) * 1.25); expect(maxPx(B)).toBeGreaterThanOrEqual(40); continue; }
         if (style === 'brutal' && p.level === 'headline') {
           // every line of the second block at the full width of the rows, as the lead's are (8.3)
           const w = (t: TextItem) => { const r = t.runs[0], mt = stubMeasure(r.s, t.font, t.size); return (mt.left + mt.right) * (r.sx ?? 1); };

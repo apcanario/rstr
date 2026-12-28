@@ -2822,3 +2822,59 @@ def run_artdeco(b, url, fail):
             fail(f'{at}: page errors {errors[:2]}')
         print(f'{at}: {n} screens checked; the tile, layout.frame, layout.size, type.track and type.shape at 48 px or more write their keys; {len(bad)} hidden names in Simple')
         pg.close()
+
+
+def run_punk(b, url, fail):
+    """Row R37 (spec 8.17, 10.2, 10.3): the Punk Style tile writes `style`; `type.lettering`, `type.flip`, `layout.transform` and `layout.size`
+    are at least 48 px tall and write their keys, and the design they give is legal; the Layout tab has no margin or columns; LAYOUT_JS on every
+    Advanced screen; and no name of the style in Simple."""
+    for w, h in few_of(PHONES, 1):
+        at = f'app {w}x{h} punk'
+        pg, errors = open_app(b, url, w, h)
+        to_mode(pg, True)
+        find(pg, 'style', 'button[data-style="punk"]')
+        box = pg.evaluate('() => { const r = document.querySelector(\'button[data-style="punk"]\').getBoundingClientRect(); return [r.width, r.height]; }')
+        if min(box) < 48:
+            fail(f'{at}: the Punk tile is {box[0]:.0f} x {box[1]:.0f} px')
+        tap(pg, 'button[data-style="punk"]')
+        if spec(pg)['style'] != 'punk':
+            fail(f'{at}: the Punk tile did not write style')
+        n = check_layout(pg, at, fail, ADV_TABS)
+        # a title of three words, a layout that both sizes change, and fixed seeds: one start in some 200 sets the same title in both, and shows no control for it
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, format: "3:4", params: {}, seeds: { layout: 31337, colour: 5, graphic: 77, type: 11 }, pick: { ...x.pick, layout: "flyer" }, text: x.text.map((l) => l.level === "headline" ? { ...l, v: "Signal and noise", on: true } : l) }); }')
+        idle(pg)
+        for tab, cid in [('layout', 'layout.transform'), ('layout', 'layout.size'), ('type', 'type.flip'), ('type', 'type.lettering')]:
+            # a stepper has an arrow, a row of segments has none
+            sel = next((q for q in [f'[data-ctl-next="{cid}"]', f'[data-ctl="{cid}"]'] if find(pg, tab, q)), None)
+            if not sel:
+                fail(f'{at}: no {cid} control on the {tab} tab')
+                continue
+            row = pg.evaluate('(s) => { const e = document.querySelector(s); return e.getBoundingClientRect().height; }', sel)
+            if row < 48:
+                fail(f'{at}: {cid} is {row:.0f} px tall')
+            # a stepper by its arrow; a row of segments by its last one
+            tap(pg, sel if 'next' in sel else pg.evaluate('(s) => { const e = document.querySelector(s), all = [...(e.matches("button") ? e.parentElement : e).querySelectorAll("button")]; all[all.length - 1].setAttribute("data-last", s); return `[data-last=\'${s}\']`; }', sel))
+            got = spec(pg)['params'].get(cid)
+            if got is None:
+                fail(f'{at}: {cid} wrote nothing')
+            f = pg.evaluate('(s) => window.__rstr.check(s)', spec(pg))
+            if f:
+                fail(f'{at}: {cid} set: {f[:3]}', spec(pg))
+            if cid == 'layout.transform' and pg.evaluate('(s) => window.__rstr.scene(s).transform', spec(pg)) != got:
+                fail(f'{at}: the turn asked for, {got}, is not the one drawn')
+        for cid in ['layout.margin', 'layout.columns']:
+            if find(pg, 'layout', f'[data-ctl="{cid}"]'):
+                fail(f'{at}: the Layout tab shows {cid}')
+        to_mode(pg, False)
+        bad = set()
+        pg.evaluate('() => { const x = window.__rstr.spec(); window.__rstr.app.load({ ...x, style: "punk", pick: { ...x.pick, layout: null, mood: null } }); }')
+        idle(pg)
+        for v in views(pg, TABS):
+            for wd, hits in hidden_words(pg):
+                bad |= {f'{hit!r} in {wd[:40]!r} ({v})' for hit in hits}
+        for x in sorted(bad)[:8]:
+            fail(f'{at}: Simple shows {x}')
+        if errors:
+            fail(f'{at}: page errors {errors[:2]}')
+        print(f'{at}: {n} screens checked; the tile, layout.transform, layout.size, type.flip and type.lettering at 48 px or more write their keys; {len(bad)} hidden names in Simple')
+        pg.close()

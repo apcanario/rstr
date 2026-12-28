@@ -70,7 +70,7 @@ const SPACE = 0.38;
 
 /** The role of each scrap in turn: never the one it lies on, never the one before. */
 function scrapRoles(on: PkRole, P: PartCtx['P']): PkRole[] {
-  const dark = luminance(P.ground) < luminance(P.ink), all: PkRole[] = ['paper', 'black', 'accent'], under = on === 'ink' ? (dark ? 'paper' : 'black') : on;
+  const dark = luminance(P.ground) < luminance(P.ink), all: PkRole[] = ['paper', 'toner', 'accent'], under = on === 'ink' ? (dark ? 'paper' : 'toner') : on;
   return all.filter((r) => r !== under || on === 'ground');
 }
 
@@ -112,11 +112,11 @@ interface Set1 { plates: RectItem[]; texts: TextItem[]; }
 /** The rows of a title in its room, in the page. */
 function title(c: PartCtx, plan: Plan, pk: PkPlan, rm: PkRoom, words: PkWord[], seed: number, lettering: 'ransom' | 'scrawl'): Set1 {
   const { m, P, T, spec } = c, out: Set1 = { plates: [], texts: [] }, r = rng(mix(seed, 0x51)), R = rm.r, ease = plan.size === 'oversize' ? 1 : 0.92, strips = rm.strips === 'all' || (rm.strips === 'scrawl' && lettering === 'scrawl'), turned = rm.strips === 'all';
-  const ransom = lettering === 'ransom', faces = ransom ? T.cut ?? [T.display] : [], align = r() < 0.75 ? 0 : 1, gap = c.W * (ransom ? 0.01 : 0.022), pad = strips ? c.W * 0.02 : 0, W0 = R.w * ease * (turned ? 0.88 : 1) - 2 * pad;
+  const ransom = lettering === 'ransom', faces = ransom ? T.cut ?? [T.display] : [], align = r() < 0.75 ? 0 : 1, gap = c.W * (ransom ? 0.01 : 0.022), pad = strips ? c.W * 0.02 : 0, W0 = R.w * ease * (turned ? 0.94 : 1) - 2 * pad;
   const dir = r() < 0.5 ? -1 : 1, turns = Array.from({ length: 24 }, () => r()), { rows, use, cuts, lays, line } = findRows(c, { words, ransom, faces, seed, flip: flipOf(spec), W0, h: R.h, cap: pk.cap * (ransom ? 1 : 1.25), gap, pad, strips, turned, rot: !!rm.rot, min: rm.minRows });
   if (!rows) return out;
   // how far a row is turned, whatever it says: a strip 2 to 7 degrees, less where it is long and there are many; a scrawled row at most 3
-  const roles = scrapRoles(strips ? 'ground' : rm.on, P), ends: PkRole[] = (['black', 'accent', 'paper'] as PkRole[]), k0 = Math.floor(r() * 3);
+  const roles = scrapRoles(strips ? 'ground' : rm.on, P), ends: PkRole[] = (['toner', 'accent', 'paper'] as PkRole[]), k0 = Math.floor(r() * 3);
   let n = Math.floor(r() * roles.length), y = 0; const deep: { y: number; h: number }[] = [], tiltOf = (i: number) => (turned ? dir * (2 + 1.6 * turns[i % 24]) : (turns[i % 24] * 2 - 1) * 2.4) * DEG;
   const rects: Item[][] = [], sets: Item[][] = [];
   rows.rows.forEach((q, i) => {
@@ -128,7 +128,7 @@ function title(c: PartCtx, plan: Plan, pk: PkPlan, rm: PkRoom, words: PkWord[], 
         cuts[j].forEach((k, z) => {
           // three roles in turn, now and then the other way round: never the same twice in a row
           n = (n + (mine.length > 2 && k.u > 0.62 ? 2 : 1)) % mine.length;
-          const role = mine[n], cx = x + lays[j].x[z] * S, cy = k.dy * S, px = Math.max(1, Math.floor(S * k.f)), spot = role === 'black' && k.u < 0.4 ? pkSpot(P, role, px) : null, fill = spot ?? pkInk(P, role, px), v = px / (k.f * 100) * 100;
+          const role = mine[n], cx = x + lays[j].x[z] * S, cy = k.dy * S, px = Math.max(1, Math.floor(S * k.f)), spot = role === 'toner' && k.u < 0.4 ? pkSpot(P, role, px) : null, fill = spot ?? pkInk(P, role, px), v = px / (k.f * 100) * 100;
           const sw = k.w * S, sh = k.h * S;
           plates.push(...moveItems([pkRect(P, { x: -sw / 2, y: -sh / 2, w: sw, h: sh }, role, { poly: k.poly, plate: true, part: 'scrap' })], { x: cx, y: cy, rot: k.rot }));
           texts.push(...moveItems([mkText(m, { slot: 'title', part: `r${i + (rm.part ? 10 : 0)}w${j}c${z}`, font: k.font, size: px, runs: [{ s: k.s, x: ((k.ink.l - k.ink.r) / 2) * v, y: ((k.ink.a - k.ink.d) / 2 + k.dip) * v }], fill, ink: [fill], min: PK_MIN.title, group: 'title' })], { x: cx, y: cy, rot: k.rot }));
@@ -180,7 +180,9 @@ function subtitle(c: PartCtx, x: number, w: number, h: number, k: number, role: 
 }
 /** The data: a row a pair on one slip, the label, a row of dots, the value; a pair too long for its row stands on two. */
 function info(c: PartCtx, x: number, w: number, h: number, k: number, role: PkRole, seed: number): Piece | null {
-  const { m } = c, font = c.T.text, p = typedPx(c.W, c.story), pairs = c.tx.info.v.slice(0, 3).filter((q) => q.k.trim() || q.v.trim()), px = Math.max(22, R0(p.info * k)), in1 = w - 2 * p.pad, one = (s: string) => upper(s.trim().replace(/\s+/g, ' '));
+  const { m } = c, font = c.T.text, p = typedPx(c.W, c.story), pairs = c.tx.info.v.slice(0, 3).filter((q) => q.k.trim() || q.v.trim()), in1 = w - 2 * p.pad, one = (s: string) => upper(s.trim().replace(/\s+/g, ' '));
+  // a little smaller before a pair stands on two rows beside others that stand on one
+  const start = Math.max(22, R0(p.info * k)), wide = (px: number) => pairs.every((q) => !q.k.trim() || !q.v.trim() || m(one(q.k), font, px).width + m(one(q.v), font, px).width + px * 2.4 <= in1), px = [1, 0.94, 0.88, 0.82, 0.76].map((z) => Math.max(22, R0(start * z))).find(wide) ?? start;
   if (!pairs.length) return null;
   const rows: { kind: 'pair' | 'line'; part: string; a: string; b?: string }[] = [], room = Math.floor(h / (px * 1.5));
   for (const [i, q] of pairs.entries()) {
@@ -216,7 +218,7 @@ function typed(c: PartCtx, pk: PkPlan, R: Rect, v: 'top' | 'mid' | 'bot', seed: 
   const { tx } = c, has = (s: string) => !!s.trim(), gap = typedPx(c.W, c.story).gap, want = { sub: tx.subtitle.on && has(tx.subtitle.v), info: tx.info.on && tx.info.v.slice(0, 3).some((q) => has(q.k) || has(q.v)), cap: tx.caption.on && has(tx.caption.v) }, n = +want.sub + +want.info + +want.cap;
   if (!n) return { plates: [], texts: [] };
   // the subtitle on another paper than the rest
-  const main: PkRole = 'paper', other: PkRole = pk.slip === main ? 'black' : pk.slip, build = (k: number, share: boolean): (Piece | null)[] => [
+  const main: PkRole = 'paper', other: PkRole = pk.slip === main ? 'toner' : pk.slip, build = (k: number, share: boolean): (Piece | null)[] => [
     ...(want.sub ? [subtitle(c, R.x, R.w, share ? R.h * 0.34 : 1e5, k, other, seed)] : []), ...(want.info ? [info(c, R.x, R.w, share ? R.h * 0.4 : 1e5, k, main, seed)] : []), ...(want.cap ? [caption(c, R.x, R.w, share ? R.h * 0.2 : 1e5, k, main, seed)] : [])];
   let q: (Piece | null)[] = [], g = gap; const depth = () => q.reduce((t, z) => t + (z?.h ?? 1e6), 0) + (q.length - 1) * g;
   for (const k of [1, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64, 0.58]) { q = build(k, false); g = gap * Math.max(0.4, k * k); if (depth() <= R.h + 0.5) break; }

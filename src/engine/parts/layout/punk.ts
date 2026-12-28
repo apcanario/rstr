@@ -25,6 +25,8 @@ interface X {
   sq: boolean;
   /** Where a picture may start and end: on a phone's screen past the zone of the words, where nothing else stands there. */
   up: number; low: number;
+  /** Whether the logo has its room at the head or the foot. */
+  logo?: 'head' | 'foot';
 }
 type Built = Pick<PkPlan, 'forms' | 'arts' | 'rooms' | 'typed' | 'tv'> | null;
 
@@ -36,7 +38,8 @@ function typedH(x: X, w: number): number {
   if (o.sub) { h += lines(c.tx.subtitle.v, p.sub) * p.sub * 1.5; n++; }
   if (o.info.length) { h += 2 * p.pad + o.info.reduce((k, q) => k + ((q.k.length + q.v.length + 4) * 0.62 * p.info > w - 2 * p.pad ? 2.9 : 1.5), 0) * p.info; n++; }
   if (o.cap) { h += p.pad + lines(c.tx.caption.v, p.cap) * p.cap * 1.35; n++; }
-  return n ? h * 1.04 + (n - 1) * p.gap : 0;
+  // more words than this are set smaller, and cut at the least size
+  return n ? Math.min(x.T.h * 0.58, h * 1.04 + (n - 1) * p.gap) : 0;
 }
 /** How deep a title of these words is in a room, of at most `most`; 0 without a title. */
 function ask(x: X, w: number, most: number, part?: 0 | 1, minRows?: number): number {
@@ -56,7 +59,7 @@ function askNow(x: X, w: number, most: number, part?: 0 | 1, minRows?: number): 
 const PICTURE = ['cutouts', 'dots', 'spray', 'lines', 'burst', 'hazard', 'arrow', 'disc'], SMALL = ['spray', 'scribble', 'burst', 'tape', 'arrow', 'redact', 'disc'], WHOLE = ['dots', 'lines', 'cutouts', 'hazard', 'torn'];
 /** The picture of a page: a print with a rim of paper, turned a little, taped at its corners; the photo goes here. */
 const picture = (x: X, r: Rect, o: Partial<PkArt> = {}): PkArt => {
-  const c = x.c, turned = c.cand([-3, -2, 2, 3, 1.5, -1.5], 2) * DEG, tape = c.cand([1, 2, 2, 0], 2), plate = c.cand(['paper', 'accent', 'black', 'paper'] as const, 'paper'), rim = c.cand([true, true, false], true);
+  const c = x.c, turned = c.cand([-3, -2, 2, 3, 1.5, -1.5], 2) * DEG, tape = c.cand([1, 2, 2, 0], 2), plate = c.cand(['paper', 'accent', 'toner', 'paper'] as const, 'paper'), rim = c.cand([true, true, false], true);
   // a long side is turned less, so that it stays off its neighbours
   const rot = turned * Math.min(1, (x.W * 0.5) / Math.max(r.w, r.h));
   return { r: { x: R0(r.x), y: R0(r.y), w: R0(r.w), h: R0(r.h) }, rot, pool: PICTURE, own: 46, on: plate, photo: true, ...(tape ? { tape } : {}), ...(rim ? { rim: { role: 'paper' as PkRole, w: R0(x.W * 0.014) } } : {}), ...o };
@@ -82,13 +85,13 @@ function flyer(x: X): Built {
 
 /** One flat colour over the whole page: half the title at the head, half at the foot, the typed words between. */
 function sleeve(x: X): Built {
-  const { c, W, T, g } = x, field = c.cand(['accent', 'accent', 'black'] as const, 'accent'), left = c.cand([true, false], true), art = c.cand([true, true, false], false), tw = T.w * (x.sq ? 0.56 : 0.62), th = typedH(x, tw), need = Math.max(th, x.photo ? W * 0.32 : 0) + 2 * g;
+  const { c, W, T, g } = x, field = c.cand(['accent', 'accent', 'toner'] as const, 'accent'), left = c.cand([true, false], true), art = c.cand([true, true, false], false), tw = T.w * (x.sq ? 0.56 : 0.62), th = typedH(x, tw), need = Math.max(th, x.photo ? W * 0.32 : 0) + 2 * g;
   const h1 = ask(x, T.w, (T.h - need) * 0.5, 0), h2 = ask(x, T.w, (T.h - need) * 0.5, 1), y = T.y + h1 + g, h = T.h - h1 - h2 - 2 * g;
   if (h < need - 2 * g - 1 && !c.fallback) return null;
   const forms: PkForm[] = [{ r: x.B, role: field, part: 'form' }], rooms = [...(h1 ? [room({ x: T.x, y: T.y, w: T.w, h: h1 }, field, 'top', { part: 0 })] : []), ...(h2 ? [room({ x: T.x, y: T.y + T.h - h2, w: T.w, h: h2 }, field, 'bot', { part: 1 })] : [])];
   // beside the typed words a picture, or nothing: the flat colour is the picture
   const over = h - th > W * 0.42, pw = over ? T.w * 0.7 : T.w - tw - g, r: Rect = over ? { x: left ? T.x + T.w - pw : T.x, y, w: pw, h: h - th - g } : { x: left ? T.x + tw + g : T.x, y, w: pw, h };
-  const arts = (x.photo || art) && Math.min(r.w, r.h) > W * 0.2 ? [picture(x, r, { on: field === 'accent' ? 'black' : 'accent', own: 40 })] : [];
+  const arts = (x.photo || art) && Math.min(r.w, r.h) > W * 0.2 ? [picture(x, r, { on: field === 'accent' ? 'toner' : 'accent', own: 40 })] : [];
   return { forms, arts, rooms, typed: { x: left ? T.x : T.x + T.w - tw, y: over && arts.length ? y + h - th : y, w: tw, h: over && arts.length ? th : h }, tv: arts.length ? 'bot' : 'mid' };
 }
 
@@ -124,10 +127,10 @@ function strips(x: X): Built {
 
 /** The letters fill the page; everything else is one typed block in a corner. */
 function blackmail(x: X): Built {
-  const { c, W, T, B, g } = x, base = c.cand([null, 'black', 'accent', null] as const, null), left = c.cand([true, false], false), foot = c.cand([true, true, false], true), M = 24, tw = T.w * (x.sq ? 0.66 : 0.74), th = typedH(x, tw), y0 = Math.max(M, c.story ? T.y : M), y1 = c.story ? T.y + T.h : Math.max(T.y + T.h, c.keep ? 0 : T.y + T.h + (T.x - M)), h = y1 - y0 - (th ? th + g : 0);
+  const { c, W, T, B, g } = x, roll = c.cand([null, 'toner', 'accent', null] as const, null), base = on(c).title ? roll : null, left = c.cand([true, false], false), foot = c.cand([true, true, false], true), M = 24, tw = T.w * (x.sq ? 0.66 : 0.74), th = typedH(x, tw), y0 = c.story || x.logo === 'head' ? T.y : M, y1 = c.story || c.keep || x.logo === 'foot' ? T.y + T.h : T.y + T.h + (T.x - M), h = y1 - y0 - (th ? th + g : 0);
   if (h < W * 0.2 && !c.fallback) return null;
   const ty = foot ? y1 - th : y0;
-  return { forms: base && !x.photo ? [{ r: B, role: base, part: 'form' }] : [], arts: x.photo || !base ? [{ r: B, pool: ['dots', 'lines', 'torn', 'hazard'], own: 40, full: true, photo: true }] : [], rooms: on(c).title ? [room({ x: M, y: foot ? y0 : y0 + th + g, w: x.pg.w - 2 * M, h }, base && !x.photo ? base : 'ground', 'mid', { minRows: 3 })] : [], typed: { x: left ? M : x.pg.w - M - tw, y: th ? ty : y0, w: tw, h: th }, tv: 'bot' };
+  return { forms: base && !x.photo ? [{ r: B, role: base, part: 'form' }] : [], arts: x.photo || !base ? [{ r: B, pool: ['dots', 'lines', 'torn', 'hazard'], own: 40, full: true, photo: true }] : [], rooms: on(c).title ? [room({ x: M, y: foot ? y0 : y0 + th + g, w: x.pg.w - 2 * M, h }, base && !x.photo ? base : 'ground', 'mid', { minRows: x.sq ? 2 : 3 })] : [], typed: { x: left ? M : x.pg.w - M - tw, y: th ? ty : y0, w: tw, h: th }, tv: 'bot' };
 }
 
 /** Pieces of print over the page, a picture taped among them; the title across the largest clear part. */
@@ -143,10 +146,10 @@ function collage(x: X): Built {
 /** One band across the page, off level, the title out of it; a picture over it, the typed words under it. */
 function banner(x: X): Built {
   const { c, W, T, B, g } = x, role = c.cand(['ink', 'accent', 'ink'] as const, 'ink'), deg = c.cand([-7, -5, 5, 7, -8, 4], -5), left = c.cand([true, false], true), wide = c.cand([1, 0.62, 0.8], 1), two = c.cand([true, false], false), rot = deg * DEG, rise = Math.abs(Math.tan(rot)) * T.w * 0.5, w = T.w * Math.cos(rot) * 0.98, th = typedH(x, T.w * 0.86), pad = W * 0.03;
-  const above = W * (x.sq ? 0.26 : 0.4), h = ask(x, w, Math.max(W * 0.1, Math.min(T.h * 0.4, T.h - th - 2 * rise - above - 2 * pad - g))), bh = (h || W * 0.08) + 2 * pad, y1 = T.y + T.h - th - (th ? g : 0) - rise, cy = Math.min(y1 - bh / 2 - (th ? 0 : W * 0.04), T.y + T.h * 0.62), free = cy - bh / 2 - rise - T.y;
+  const above = W * (x.sq ? 0.26 : 0.4), h = ask(x, w, Math.max(W * 0.1, Math.min(T.h * 0.4, T.h - th - 2 * rise - above - 2 * pad - g))), bh = (h || W * 0.08) + 2 * pad, y1 = T.y + T.h - th - (th ? g : 0) - rise, cy = Math.max(T.y + bh / 2 + rise, Math.min(y1 - bh / 2 - (th ? 0 : W * 0.04), T.y + T.h * 0.62)), free = cy - bh / 2 - rise - T.y;
   if (free < W * 0.16 && !c.fallback) return null;
   const band: Rect = { x: x.pg.w / 2 - (B.w + B.h) / 2, y: cy - bh / 2, w: B.w + B.h, h: bh }, pw = T.w * wide, pr: Rect = { x: left ? T.x : T.x + T.w - pw, y: x.up, w: pw, h: Math.max(W * 0.12, cy - bh * 0.3 - x.up) };
-  const typed: Rect = { x: left ? T.x : T.x + T.w * 0.14, y: cy + bh / 2 + rise + g * 0.6, w: T.w * 0.86, h: 0 }; typed.h = Math.max(th, T.y + T.h - typed.y); if (typed.y + typed.h > T.y + T.h) typed.y = T.y + T.h - typed.h;
+  const typed: Rect = { x: left ? T.x : T.x + T.w * 0.14, y: cy + bh / 2 + rise + g * 0.6, w: T.w * 0.86, h: 0 }; typed.h = Math.max(W * 0.04, T.y + T.h - typed.y);
   // the picture runs on under the band; a small thing stands under the typed words where there is room
   const under = Math.min(W * 0.36, x.low - typed.y - th - g);
   return { forms: [{ r: band, rot, role, part: 'form', over: true }], arts: [...small(x, { x: left ? T.x + T.w - under : T.x, y: x.low - under, w: under, h: under }, two && under > W * 0.17), picture(x, pr, { rot: 0, tape: 0 })], rooms: h ? [room({ x: x.pg.w / 2 - w / 2, y: cy - h / 2, w, h }, role, 'mid', { rot })] : [], typed, tv: 'top' };
@@ -166,7 +169,7 @@ export const punkLayout = {
     if (still) turn = 'none';
     const fr = frameFor(turn, (ua < 0.5 ? -1 : 1) * (4 + 3 * ((ua * 2) % 1)), W, H, c.story), pg = fr.page, M = PK_MARGIN, e = 4;
     const szv = spec.params['layout.size'], sz = c.cand(['normal', 'oversize', 'oversize'] as const, 'normal'), size: SizeClass = name === 'blackmail' ? 'oversize' : (PK_SIZES as readonly unknown[]).includes(szv) ? (szv as SizeClass) : sz;
-    const slip = c.cand(['paper', 'paper', 'black', 'accent'] as const, 'paper');
+    const slip = c.cand(['paper', 'paper', 'toner', 'accent'] as const, 'paper');
     const T0: Rect = turn === 'none' ? { x: M, y: c.top, w: W - 2 * M, h: c.bot - c.top } : { x: M * 0.7, y: M * 0.7, w: pg.w - 1.4 * M, h: pg.h - 1.4 * M }, head = logos.length > 0 && headLogo(spec), rolls: unknown[] = [];
     let b: Built = null, at: Rect | undefined, xx: X | null = null;
     // a logo is set smaller before the page is given up; each try reads the same rolls
@@ -174,7 +177,7 @@ export const punkLayout = {
       let i = 0;
       const again: PartCtx = { ...c, cand: <V,>(l: readonly V[], safe?: V): V => { if (i === rolls.length) rolls.push(c.cand(l, safe)); return rolls[i++] as V; } }, gap = lh ? lh + R0(W * 0.022) : 0, T: Rect = { ...T0, y: T0.y + (head ? gap : 0), h: T0.h - gap };
       at = lh ? { x: T0.x, y: head ? T0.y : T0.y + T0.h - lh, w: T0.w, h: lh } : undefined;
-      xx = { c: again, W, H, name, pg, B: { x: fr.canvas.x - e, y: fr.canvas.y - e, w: fr.canvas.w + 2 * e, h: fr.canvas.h + 2 * e }, T, g: R0(W * 0.032), cap: W * (name === 'blackmail' ? 0.6 : size === 'oversize' ? 0.4 : 0.24) * c.cap, ease: size === 'oversize' ? 1 : 0.92, photo, sq: T.h < T.w * 1.2, up: c.story && !(lh && head) ? W * 0.12 : T.y, low: c.story && !c.keep && !(lh && !head) ? H - W * 0.12 : T.y + T.h };
+      xx = { c: again, W, H, name, pg, B: { x: fr.canvas.x - e, y: fr.canvas.y - e, w: fr.canvas.w + 2 * e, h: fr.canvas.h + 2 * e }, T, g: R0(W * 0.032), cap: W * (name === 'blackmail' ? 0.6 : size === 'oversize' ? 0.4 : 0.24) * c.cap, ease: size === 'oversize' ? 1 : 0.92, photo, sq: T.h < T.w * 1.2, up: c.story && !(lh && head) ? W * 0.12 : T.y, ...(lh ? { logo: head ? 'head' as const : 'foot' as const } : {}), low: c.story && !c.keep && !(lh && !head) ? H - W * 0.12 : T.y + T.h };
       b = PLANS[name](xx);
       if (b) break;
     }

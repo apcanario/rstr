@@ -41,12 +41,12 @@ export function letteringOf(spec: Spec): PkLetter {
 }
 export const flipOf = (spec: Spec): number => { const v = spec.params['type.flip']; return typeof v === 'number' ? Math.max(0, Math.min(0.5, v)) : PK_FLIP; };
 
-/** `black` is the toner, the darker of ground and ink in either form; `ink` stands against the sheet; `paper` is what is cut out. */
-export type PkRole = 'ground' | 'ink' | 'black' | 'paper' | 'accent' | 'accent2' | 'tape';
+/** `toner` is the black, the darker of ground and ink in either form; `ink` stands against the sheet; `paper` is what is cut out. */
+export type PkRole = 'ground' | 'ink' | 'toner' | 'paper' | 'accent' | 'accent2' | 'tape';
 /** A role's colour, and the mix it is where the palette has none (a library palette has no paper): a colour edit mixes it again. */
 export function pkPaint(P: Form, r: PkRole): { hex: string; mix?: Mix } {
   const dark = luminance(P.ground) < luminance(P.ink);
-  if (r === 'black') return { hex: dark ? P.ground : P.ink };
+  if (r === 'toner') return { hex: dark ? P.ground : P.ink };
   if (r === 'paper') { if (P.paper) return { hex: P.paper }; if (dark) return { hex: P.ink }; const m = { a: P.ground, b: P.ink, k: 0.14 }; return { hex: mixOf(m), mix: m }; }
   if (r === 'tape') { const m = { a: P.paper ?? P.ground, b: P.accent2 ?? P.ink, k: 0.3 }; return { hex: mixOf(m), mix: m }; }
   return { hex: P[r] ?? P.accent };
