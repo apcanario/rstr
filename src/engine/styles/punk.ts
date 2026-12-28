@@ -6,4 +6,4 @@ import { punkPalette } from '../parts/palette/punk';
 import { punkType } from '../parts/type/punk';
 import { style } from './types';
 
-export const punk = style('punk', 'Punk', 'Cut letters, typed words', { ground: punkGround, layout: punkLayout, type: punkType, graphics: punkGraphics, palette: punkPalette });
+export const punk = style('punk', 'Punk', 'Cut out and typed', { ground: punkGround, layout: punkLayout, type: punkType, graphics: punkGraphics, palette: punkPalette });

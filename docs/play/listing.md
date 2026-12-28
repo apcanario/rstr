@@ -28,7 +28,7 @@ KEEP WHAT YOU LIKE
 Lock the layout, the colours, the graphic or the type, and Shuffle only changes the rest. Keep a poster and come back to it later, or go back a step.
 
 SEVEN STYLES
-Swiss, Brutalist, Postmodern, Vaporwave, Tiles, Bauhaus, De Stijl, Constructivist and Art Deco. In Simple you only pick a mood: clean, geometric, raw, quirky, dreamy or text only.
+Swiss, Brutalist, Postmodern, Vaporwave, Tiles, Bauhaus, De Stijl, Constructivist, Art Deco and Punk. In Simple you only pick a mood: clean, geometric, raw, quirky, dreamy or text only.
 
 YOUR PHOTO, YOUR LOGO, YOUR FONT
 Put in a photo and Shuffle crops it for you. You can also bring a logo, and a font file of your own.

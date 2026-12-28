@@ -26,6 +26,7 @@ import { stubMeasure } from '../src/engine/measure';
 import { moodLayout, paletteOffers } from '../src/engine/mood';
 import { registerPhoto, testPhoto } from '../src/engine/photo';
 import { PK_FLIPS, PK_GRAPHICS, PK_LAYOUTS, PK_LETTERS, letteringOf, pkInk, type PkRole, pkHex } from '../src/engine/parts/shared/punk';
+import { SERIFED } from '../src/engine/parts/type/punk';
 import { drawsNow, punkFailures, runEightLayers, runIndependence, runPunk, runVariety, seedSet, type Opts } from '../src/engine/proof';
 import { rng } from '../src/engine/rng';
 import type { GraphicItem, RectItem, Scene, TextItem } from '../src/engine/scene';
@@ -114,6 +115,7 @@ describe('R37: the two letterings (spec 8.17)', () => {
     for (let i = 0; i < seeds(300, 90); i++) { for (const t of rows(sc(pk(i))).filter(isCut)) { const c = t.runs[0].s; if (c.toLocaleUpperCase('en') === c.toLocaleLowerCase('en')) continue; all++; if (c !== c.toLocaleUpperCase('en')) low++; } for (const t of rows(sc(pk(i, { params: { 'type.flip': 0 } }))).filter(isCut)) expect(t.runs[0].s).toBe(t.runs[0].s.toLocaleUpperCase('en')); }
     expect(all).toBeGreaterThan(300); expect(low / all).toBeGreaterThan(0.1); expect(low / all).toBeLessThan(0.4);
   });
+  test('a capital I is cut from a face with serifs, or it is a bare bar', () => { let n = 0; for (const p of PAIRINGS.punk) for (let i = 0; i < seeds(24, 6); i++) for (const t of rows(sc(titled(pk(i, { params: { 'type.lettering': 'ransom', 'type.flip': 0 } }, { pairing: p.id }), 'Lisbon in light')))) if (isCut(t) && t.runs[0].s === 'I') { n++; expect(SERIFED, `${p.id} ${i}`).toContain(t.font.family); } expect(n).toBeGreaterThan(30); });
   test('no two neighbouring scraps in one colour; the space between two words is 0.35 of the size of the row at least', () => {
     let n = 0; for (let i = 0; i < seeds(300, 80); i++) { const S = sc(titled(pk(i, { params: { 'type.lettering': 'ransom' } }, { palette: 'punk-dayglo' }), 'It is on now')), t = rows(S), q = scraps(S); if (!t.every(isCut)) continue; t.forEach((x, k) => { if (!k || x.part.split('w')[0] !== t[k - 1].part.split('w')[0]) return; n++; expect(q[k].fill, `${i} ${x.part}`).not.toBe(q[k - 1].fill); if (x.part.split('c')[0] !== t[k - 1].part.split('c')[0]) { const a = q[k - 1], b = q[k], gap = Math.hypot(b.xf!.x - a.xf!.x, b.xf!.y - a.xf!.y) - (a.r.w + b.r.w) / 2; expect(gap / (Math.max(x.size, t[k - 1].size) / 1.25), `${i} ${x.part}`).toBeGreaterThan(0.28); } }); } expect(n).toBeGreaterThan(100);
   });
@@ -170,7 +172,7 @@ describe('R37: palettes, moods and controls', () => {
     expect(recipeOf('raw').lines.map((l) => [l.style, l.dialect, l.w])).toEqual([['pomo', 'photocopy', 42], ['brutal', 'raw', 17.5], ['brutal', 'heavy', 10.5], ['punk', null, 30]]); for (const r of RECIPES) expect(r.lines.some((l) => l.style === 'punk'), r.id).toBe(r.id === 'raw');
     let s = moodLayout(pk(3, {}, { mood: 'raw', energy: 'bold' })), n = 0, k = 1000; for (let i = 0; i < 600; i++) { s = shuffle(s, NO_LOCKS, () => ++k * 7919); if (s.style === 'punk') n++; } expect(Math.abs(n / 6 - 30)).toBeLessThanOrEqual(6);
   });
-  test('Title, Lower case, Turn and the size write their keys where the design has them', () => {
+  test('Title, Case, Turn and the size write their keys where the design has them', () => {
     const ids = (s: Spec) => Object.values(advancedOf(s, sc(s)).tabs).flat().map((c) => c.id), on = (layout: string, l: string) => ids(pk(4, { format: '3:4', params: { 'type.lettering': l } }, { layout }));
     expect(on('flyer', 'ransom')).toEqual(expect.arrayContaining(['pick.layout', 'layout.transform', 'layout.size', 'type.lettering', 'type.flip'])); expect(on('flyer', 'scrawl')).not.toContain('type.flip'); expect(on('banner', 'ransom')).not.toContain('type.lettering');
     expect(on('blackmail', 'ransom').filter((x) => x === 'layout.size' || x === 'layout.transform')).toEqual([]); expect(ids(pk(4, { photo }))).not.toContain('photo.role');

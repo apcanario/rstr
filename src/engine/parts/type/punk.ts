@@ -40,13 +40,17 @@ const OUT_OF_SQUARE = 0.055;
 /** A small mark (a full stop, a hyphen) is cut with the room of a letter round it, where it stands on the line. */
 const LOW = 0.42;
 
+/** The faces of the cut lists whose capital I has feet. */
+export const SERIFED = ['Alfa Slab One', 'Playfair Display', 'Abril Fatface', 'Ultra', 'Libre Baskerville', 'Courier Prime', 'Tinos', 'Instrument Serif', 'DM Mono', 'Cousine', 'Space Mono'];
 function cutsOf(m: Measure, words: PkWord[], faces: FontRef[], seed: number, flip: number): Cut[][] {
   const r = rng(seed); let last = -1;
   return words.map((w) => w.cells.map((g) => {
     const uf = r(), ff = r(), us = r(), ur = r(), ud = r(), ux = r(), uy = r(), uo = r(), u = r(), pr = rng(mix(seed, Math.floor(r() * 1e9)));
-    // no face twice in a row
-    const at = last < 0 ? Math.floor(uf * faces.length) : (last + 1 + Math.floor(uf * (faces.length - 1))) % faces.length; last = at;
-    const font = faces[at], s = ff < flip ? g.toLocaleLowerCase('en') : g, f = 0.8 + 0.45 * us, q = m(s, font, 100), k = f / 100;
+    // no face twice in a row; a capital I is a bare bar in a face without serifs, and is cut from one that has them
+    const s = ff < flip ? g.toLocaleLowerCase('en') : g, first = last < 0 ? Math.floor(uf * faces.length) : (last + 1 + Math.floor(uf * (faces.length - 1))) % faces.length;
+    let at = first; if (/^[Il|]$/.test(s)) for (let i = 0; i < faces.length; i++) { const j = (first + i) % faces.length; if (j !== last && SERIFED.includes(faces[j].family)) { at = j; break; } }
+    last = at;
+    const font = faces[at], f = 0.8 + 0.45 * us, q = m(s, font, 100), k = f / 100;
     const ink = { l: q.left * k, r: q.right * k, a: q.ascent * k, d: q.descent * k }, iw = Math.max(0.02, ink.l + ink.r), ih = Math.max(0.02, ink.a + ink.d), low = ih < LOW * f;
     const h0 = low ? Math.max(0.72 * f, ih) : ih, w0 = Math.max(iw, 0.26), px = 0.07 + 0.075 * ux + 0.045 * w0, py = 0.07 + 0.07 * uy + 0.045 * h0;
     const sw = w0 + 2 * px, sh = h0 + 2 * py, rot = (ur * 2 - 1) * 5.6 * DEG, c = Math.cos(rot), n = Math.abs(Math.sin(rot));
@@ -262,6 +266,6 @@ export const punkType: TypePart = {
   id: 'punk', min: PK_MIN, levels: PK_LEVELS,
   solo: (plan, slot, room) => soloPlan(plan, slot, room),
   soloFree: ['title', 'subtitle', 'info', 'caption'],
-  controls: (q) => { const l = letteringOf(q.spec); return [...((PK_LETTERS[q.scene.frame] ?? []).length > 1 ? [withDrawn(paramChoice('type.lettering', 'Title', PK_LETTERINGS, letteringName), l)] : []), ...(l === 'ransom' ? [withDrawn(paramChoice('type.flip', 'Lower case', PK_FLIPS, (v) => `${Math.round(Number(v) * 100)}%`), flipOf(q.spec))] : []), capControl()]; },
+  controls: (q) => { const l = letteringOf(q.spec); return [...((PK_LETTERS[q.scene.frame] ?? []).length > 1 ? [withDrawn(paramChoice('type.lettering', 'Title', PK_LETTERINGS, letteringName), l)] : []), ...(l === 'ransom' ? [withDrawn(paramChoice('type.flip', 'Case', PK_FLIPS, (v) => (Number(v) ? `${Math.round(Number(v) * 100)}% small` : 'Capitals')), flipOf(q.spec))] : []), capControl()]; },
   set: (c, plan) => (plan.solo ? solo(c, plan) : set(c, plan)),
 };
