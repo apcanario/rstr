@@ -137,18 +137,22 @@ function title(c: PartCtx, plan: Plan, pk: PkPlan, rm: PkRoom, words: PkWord[], 
       const mine = strips ? scrapRoles(on, P) : roles, order = Array.from({ length: q.to - q.from }, (_, j) => q.from + j); let x = -w / 2;
       // a script that is read from the right has its first word there
       if (rtl) order.reverse();
+      // (the items stay in the order that they are read in)
+      const words: [Item[], Item[]][] = [];
       for (const [o, j] of order.entries()) {
         if (o && !use[rtl ? order[o - 1] : j].glue) x += SPACE * S;
+        const ps: Item[] = [], ts: Item[] = []; words.push([ps, ts]);
         cuts[j].forEach((k, z) => {
           // three roles in turn, now and then the other way round: never the same twice in a row
           n = (n + (mine.length > 2 && k.u > 0.62 ? 2 : 1)) % mine.length;
           const role = mine[n], cx = x + lays[j].x[z] * S, cy = k.dy * S, px = Math.max(1, Math.floor(S * k.f)), spot = role === 'toner' && k.u < 0.4 ? pkSpot(P, role, px) : null, fill = spot ?? pkInk(P, role, px), v = px / (k.f * 100) * 100;
           const sw = k.w * S, sh = k.h * S;
-          plates.push(...moveItems([pkRect(P, { x: -sw / 2, y: -sh / 2, w: sw, h: sh }, role, { poly: k.poly, plate: true, part: 'scrap' })], { x: cx, y: cy, rot: k.rot }));
-          texts.push(...moveItems([mkText(m, { slot: 'title', part: `r${i + (rm.part ? 10 : 0)}w${j}c${z}`, font: k.font, size: px, runs: [{ s: k.s, x: ((k.ink.l - k.ink.r) / 2) * v, y: ((k.ink.a - k.ink.d) / 2 + k.dip) * v }], fill, ink: [fill], min: PK_MIN.title, group: 'title' })], { x: cx, y: cy, rot: k.rot }));
+          ps.push(...moveItems([pkRect(P, { x: -sw / 2, y: -sh / 2, w: sw, h: sh }, role, { poly: k.poly, plate: true, part: 'scrap' })], { x: cx, y: cy, rot: k.rot }));
+          ts.push(...moveItems([mkText(m, { slot: 'title', part: `r${i + (rm.part ? 10 : 0)}w${j}c${z}`, font: k.font, size: px, runs: [{ s: k.s, x: ((k.ink.l - k.ink.r) / 2) * v, y: ((k.ink.a - k.ink.d) / 2 + k.dip) * v }], fill, ink: [fill], min: PK_MIN.title, group: 'title' })], { x: cx, y: cy, rot: k.rot }));
         });
         x += lays[j].w * S;
       }
+      for (const [ps, ts] of rtl ? words.reverse() : words) { plates.push(...ps); texts.push(...ts); }
     } else {
       const L = line(q.from, q.to), px = Math.floor(S), z = m(L.s, T.display, px), loud = turns[(i + 9) % 24] < 0.3 && !strips ? pkSpot(P, rm.on, px) : null, fill = loud ?? pkInk(P, on, px);
       texts.push(mkText(m, { slot: 'title', part: 'line' + (i + (rm.part ? 10 : 0)), font: T.display, size: px, runs: [{ s: L.s, x: (z.left - z.right) / 2, y: (z.ascent - z.descent) / 2 }], fill, ink: [fill], min: PK_MIN.title, group: 'title' }));
