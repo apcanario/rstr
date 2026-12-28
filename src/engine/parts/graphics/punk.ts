@@ -65,7 +65,7 @@ export const punkGraphics: GraphicsPart = {
       const print = () => {
         if (art.rim) out.push(pkRect(P, inset(R, art.rim.w), art.rim.role, { rot: art.rot, part: 'frame' }));
       }, tape = () => {
-        const n = art.tape ?? 0, q = rng(mix(spec.seeds.layout, 0x7a9e)), w = W * 0.15, h = W * 0.048, d = art.rim?.w ?? 0;
+        const n = art.tape ?? 0, q = rng(mix(spec.seeds.layout, 0x7a9e)), w = W * 0.125, h = W * 0.044, d = art.rim?.w ?? 0;
         // over the upper corners, at 45 degrees or nearly
         for (const s of n === 2 ? [-1, 1] : n === 1 ? [q() < 0.5 ? -1 : 1] : []) {
           const u = s * (R.w / 2 + d - W * 0.012), v = -R.h / 2 - d + W * 0.012, co = Math.cos(art.rot ?? 0), si = Math.sin(art.rot ?? 0), end = (e: number, z: number) => Array.from({ length: 7 }, (_, j) => [e + (j % 2 ? z : 0) * (0.6 + 0.4 * q()), j / 6]);

@@ -4,6 +4,7 @@
  * seed moves no form and no graphic (9.3).
  */
 import { contrast, firstInk, luminance, needRatio, type Mix, mixOf } from '../../colour';
+import { LOGO_WHITE } from '../../../data/palettes/system';
 import type { Form } from '../../../data/palettes/types';
 import type { Rect } from '../../geom';
 import { mkRect } from '../../items';
@@ -43,11 +44,11 @@ export const flipOf = (spec: Spec): number => { const v = spec.params['type.flip
 
 /** `toner` is the black, the darker of ground and ink in either form; `ink` stands against the sheet; `paper` is what is cut out. */
 export type PkRole = 'ground' | 'ink' | 'toner' | 'paper' | 'accent' | 'accent2' | 'tape';
-/** A role's colour, and the mix it is where the palette has none (a library palette has no paper): a colour edit mixes it again. */
+/** A role's colour, and the mix it is where the palette has none (a library palette has no paper: it is its ground, lighter): a colour edit mixes it again. */
 export function pkPaint(P: Form, r: PkRole): { hex: string; mix?: Mix } {
   const dark = luminance(P.ground) < luminance(P.ink);
   if (r === 'toner') return { hex: dark ? P.ground : P.ink };
-  if (r === 'paper') { if (P.paper) return { hex: P.paper }; if (dark) return { hex: P.ink }; const m = { a: P.ground, b: P.ink, k: 0.14 }; return { hex: mixOf(m), mix: m }; }
+  if (r === 'paper') { if (P.paper) return { hex: P.paper }; if (dark) return { hex: P.ink }; const m = { a: P.ground, b: LOGO_WHITE, k: 0.6 }; return { hex: mixOf(m), mix: m }; }
   if (r === 'tape') { const m = { a: P.paper ?? P.ground, b: P.accent2 ?? P.ink, k: 0.3 }; return { hex: mixOf(m), mix: m }; }
   return { hex: P[r] ?? P.accent };
 }
@@ -81,9 +82,11 @@ export interface PkRoom { r: Rect; part?: 0 | 1; rot?: number; on: PkRole; v: 't
 export interface PkPlan {
   forms: PkForm[]; arts: PkArt[]; rooms: PkRoom[];
   /** The room of the typed text, where it stands in it, and at which side of it. */
-  typed: Rect; tv: 'top' | 'mid' | 'bot'; 
-  /** Which of the typed layers stand in it from the head. */
-  cap: number; slip: PkRole; extra?: Rect; logo?: Rect;
+  typed: Rect; tv: 'top' | 'mid' | 'bot';
+  /** The largest a row of the title may be, px, and the paper of the subtitle. */
+  cap: number; slip: PkRole;
+  /** The rooms of the layers beyond the four slots, and of the logo. */
+  extra?: Rect; logo?: Rect;
 }
 
 // ---- the words of a title and their rows -----------------------------------------------------------------------
@@ -93,6 +96,8 @@ export interface PkWord { cells: string[]; br?: true; glue?: true; }
 const JOINED = /[\u0590-\u08FF\u0900-\u0DFF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
 const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
 export const lettersOf = (s: string): string[] => (JOINED.test(s) ? [s] : seg ? [...seg.segment(s)].map((x) => x.segment) : [...s]);
+/** Whether a title is read from the right: its first letter that has a side is of such a script. */
+export const isRtl = (s: string): boolean => /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/u.test(s);
 /** The words of a title in capitals; a run of Japanese is cut at its characters (8.11 allows a break between most of them). */
 export function wordsIn(title: string, units: (s: string) => string[], longest = Infinity): PkWord[] {
   const out: PkWord[] = [];

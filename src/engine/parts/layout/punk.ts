@@ -56,7 +56,7 @@ function askNow(x: X, w: number, most: number, part?: 0 | 1, minRows?: number): 
   return q ? Math.min(most, q.h * 1.06 + x.W * 0.012) : most;
 }
 
-const PICTURE = ['cutouts', 'dots', 'spray', 'lines', 'burst', 'hazard', 'arrow', 'disc'], SMALL = ['spray', 'scribble', 'burst', 'tape', 'arrow', 'redact', 'disc'], WHOLE = ['dots', 'lines', 'cutouts', 'hazard', 'torn'];
+const PICTURE = ['cutouts', 'dots', 'spray', 'lines', 'burst', 'hazard', 'arrow', 'disc', 'redact'], SMALL = ['spray', 'scribble', 'burst', 'tape', 'arrow', 'redact', 'disc'], WHOLE = ['dots', 'lines', 'cutouts', 'hazard', 'torn'];
 /** The picture of a page: a print with a rim of paper, turned a little, taped at its corners; the photo goes here. */
 const picture = (x: X, r: Rect, o: Partial<PkArt> = {}): PkArt => {
   const c = x.c, turned = c.cand([-3, -2, 2, 3, 1.5, -1.5], 2) * DEG, tape = c.cand([1, 2, 2, 0], 2), plate = c.cand(['paper', 'accent', 'toner', 'paper'] as const, 'paper'), rim = c.cand([true, true, false], true);
@@ -68,10 +68,10 @@ const picture = (x: X, r: Rect, o: Partial<PkArt> = {}): PkArt => {
 const small = (x: X, r: Rect, take: boolean): PkArt[] => (take && Math.min(r.w, r.h) > x.W * 0.09 ? [{ r: { x: R0(r.x), y: R0(r.y), w: R0(r.w), h: R0(r.h) }, rot: x.c.cand([-8, 6, 0, 10], 0) * DEG, pool: SMALL, own: 26, second: true }] : (x.c.cand([0, 1], 0), []));
 const room = (r: Rect, over: PkRole, v: PkRoom['v'], o: Partial<PkRoom> = {}): PkRoom => ({ r, on: over, v, ...o });
 
-/** The title at the head, a taped picture under it, the typed words beside it or at the foot. */
+/** The title at the head, a taped picture under it with room for the tape, the typed words beside it or at the foot. */
 function flyer(x: X): Built {
   const { c, W, T, g } = x, side = c.cand([true, false], true) || x.sq, right = c.cand([true, false], true), bleeds = c.cand([true, false], false), wide = c.cand([1, 0.86, 0.74], 1), two = c.cand([true, false], false);
-  const pw = R0(T.w * 0.5), tw = T.w - pw - g, need = side ? Math.max(typedH(x, tw), W * 0.36) : typedH(x, T.w) + g * 1.2 + W * 0.3, h = ask(x, T.w, Math.max(W * 0.12, Math.min(T.h * (x.sq ? 0.5 : 0.52), T.h - need - g))), y = T.y + h + (h ? g * 1.3 : 0), low = T.y + T.h - y;
+  const pw = R0(T.w * 0.5), tw = T.w - pw - g, need = side ? Math.max(typedH(x, tw), W * 0.36) : typedH(x, T.w) + g * 1.2 + W * 0.3, h = ask(x, T.w, Math.max(W * 0.12, Math.min(T.h * (x.sq ? 0.5 : 0.52), T.h - need - 2 * g))), y = T.y + h + (h ? g * 2 : 0), low = T.y + T.h - y;
   if (low < need * 0.9 && !c.fallback) return null;
   const title = h ? [room({ x: T.x, y: T.y, w: T.w, h }, 'ground', 'top')] : [];
   if (side) {
@@ -107,16 +107,16 @@ function page(x: X): Built {
 /** The page is torn in two: the title on the one part, the typed words on the other; a picture looks out from under the tear. */
 function torn(x: X): Built {
   const { c, W, T, B, g } = x, foot = c.cand([false, false, true], false), role = c.cand(['ink', 'ink', 'accent'] as const, 'ink'), left = c.cand([true, false], true), deep = R0(W * 0.024), rim = R0(W * 0.011), seed = c.cand([1, 2, 3, 4, 5], 1), slope = c.cand([-1, 0, 1, 1], 0) * W * 0.03;
-  const pw = T.w * 0.44, tw = T.w - pw - g, need = Math.max(typedH(x, tw), W * 0.34), edge = deep + rim + Math.abs(slope) + g * 0.7, h = ask(x, T.w, Math.max(W * 0.12, T.h - need - 2 * edge)), least = (foot ? B.y + B.h - (T.y + T.h) : T.y - B.y) + h + edge;
+  const pw = T.w * 0.44, tw = T.w - pw - g, need = Math.max(typedH(x, tw), W * 0.34), edge = deep + rim + Math.abs(slope) + g * 0.7, off = foot ? B.y + B.h - (T.y + T.h) : T.y - B.y, h = ask(x, T.w, Math.max(W * 0.12, Math.min(T.h - need - 2 * edge, x.H * 0.65 - off - edge))), least = off + h + edge;
   const at = Math.max(x.H * 0.35, Math.min(x.H * 0.65, least)), y = foot ? B.y + B.h - at : B.y + at, r = rng(mix(c.spec.seeds.layout, 0x7e42 + seed)), low: Rect = foot ? { ...T, h: y - edge - T.y } : { ...T, y: y + edge, h: T.y + T.h - y - edge };
   if ((low.h < need * 0.9 || least > x.H * 0.66) && !c.fallback) return null;
   const pts = tornLine(r, B.x, y - slope, B.x + B.w, y + slope, deep, W * 0.011), rimPts = tornLine(r, B.x, y - slope + (foot ? -rim : rim), B.x + B.w, y + slope + (foot ? -rim : rim), deep * 0.9, W * 0.014);
-  // the core of the paper shows as a pale edge along the tear, never less than nothing
-  const lipped = rimPts.map((v, i) => (i % 2 ? v : v)), sheet = (q: number[]): Omit<PkForm, 'role' | 'part'> => { const far = foot ? B.y + B.h : B.y, ys = q.filter((_, i) => i % 2), box: Rect = { x: B.x, y: Math.min(far, ...ys), w: B.w, h: 0 }; box.h = Math.max(far, ...ys) - box.y; return { r: box, poly: [...q, B.x + B.w, far, B.x, far].map((v, i) => (i % 2 ? (v - box.y) / box.h : (v - box.x) / box.w)) }; };
+  // the core of the paper shows as a pale edge along the tear
+  const sheet = (q: number[]): Omit<PkForm, 'role' | 'part'> => { const far = foot ? B.y + B.h : B.y, ys = q.filter((_, i) => i % 2), box: Rect = { x: B.x, y: Math.min(far, ...ys), w: B.w, h: 0 }; box.h = Math.max(far, ...ys) - box.y; return { r: box, poly: [...q, B.x + B.w, far, B.x, far].map((v, i) => (i % 2 ? (v - box.y) / box.h : (v - box.x) / box.w)) }; };
   const R: Rect = foot ? { x: T.x, y: T.y + at, w: T.w, h: 0 } : T, title: Rect = foot ? { x: T.x, y: y + edge, w: T.w, h: T.y + T.h - y - edge } : { x: T.x, y: R.y, w: T.w, h: y - edge - R.y };
   // the picture runs on under the torn sheet
   const run = edge + W * 0.05, art = picture(x, { x: left ? T.x + tw + g : T.x, y: foot ? x.up : low.y - run, w: pw, h: foot ? low.y + low.h + run - x.up : x.low - low.y + run }, { rot: c.cand([-2, 2, 0], 0) * DEG, tape: 0 });
-  return { forms: [{ ...sheet(lipped), role: 'paper', part: 'form', over: true }, { ...sheet(pts), role, part: 'form', over: true }], arts: [art], rooms: h ? [room(title, role, 'mid')] : [], typed: { x: left ? T.x : T.x + pw + g, y: low.y, w: tw, h: low.h }, tv: foot ? 'top' : 'bot' };
+  return { forms: [{ ...sheet(rimPts), role: 'paper', part: 'form', over: true }, { ...sheet(pts), role, part: 'form', over: true }], arts: [art], rooms: h ? [room(title, role, 'mid')] : [], typed: { x: left ? T.x : T.x + pw + g, y: low.y, w: tw, h: low.h }, tv: foot ? 'top' : 'bot' };
 }
 
 /** Each row of the title on a torn strip of its own, the strips stepping down over a picture that fills the page. */
