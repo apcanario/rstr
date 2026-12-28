@@ -56,6 +56,8 @@ def pairing_families(data):
             for r in ROLES:
                 if p.get(r):
                     out.add(p[r]['family'])
+            for f in p.get('cut', []):
+                out.add(f['family'])
     return out
 
 
@@ -69,6 +71,9 @@ def families(data):
                 f = p.get(r)
                 if f:
                     out.setdefault(f['family'], set()).add((f['weight'], bool(f.get('italic'))))
+            # the six faces a ransom title of Punk / Zine is cut from (spec 8.17)
+            for f in p.get('cut', []):
+                out.setdefault(f['family'], set()).add((f['weight'], False))
             if style in WEIGHT_STYLES:
                 fam = p['display']['family']
                 for w in data.get('weights', {}).get(fam, []):

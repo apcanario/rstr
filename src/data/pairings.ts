@@ -26,6 +26,7 @@ export interface Pairing {
   wide?: FontRef;       // Swiss: a second, wider width (Now, R25)
   plain?: FontRef;      // Brutalist: the Raw dialect's face (R27)
   plainBold?: FontRef;  // Brutalist: its bold, where it has one
+  cut?: FontRef[];      // Punk / Zine: the six faces a ransom title is cut from (spec 8.17); drawn only where `draws` says so
   script?: FontRef;     // Vaporwave: the brush script of the second line (spec 8.4, the second draw)
   from: string;
   notes: string;
@@ -33,7 +34,7 @@ export interface Pairing {
    * The roles beyond ROLES the design drawn with this pairing sets text in (spec 6, R25: the Swiss dialect's `labels`,
    * `narrow`, `wide`), set by the engine on the pairing it chooses; their faces are fetched and loaded with the rest.
    */
-  draws?: ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold' | 'script')[];
+  draws?: ('labels' | 'narrow' | 'wide' | 'plain' | 'plainBold' | 'script' | 'cut')[];
   /** The Japanese voice it takes (spec 8.11, R32): a Swiss grotesque the gothic, a Brutalist display the heavy one. */
   jp: Voice;
   /**
@@ -102,13 +103,14 @@ export function withJp(p: Pairing, chars: string): Pairing {
     const f = p[r];
     if (f) (out as unknown as Record<string, FontRef>)[r] = { ...f, jp: voiceFace(p.jp, f.weight) };
   }
+  if (p.cut) out.cut = p.cut.map((f) => ({ ...f, jp: voiceFace(p.jp, f.weight) }));
   return out;
 }
 /** The Japanese faces a pairing draws with (spec 8.11): none unless `withJp` gave it some. */
 export function jpFacesOf(p: Pairing): JpRef[] {
   const out = new Map<string, JpRef>();
   if (!p.jpChars) return [];
-  for (const r of [...ROLES, ...(p.draws ?? [])]) { const j = p[r]?.jp; if (j) out.set(jpKey(j), j); }
+  for (const f of drawnRefs(p)) if (f.jp) out.set(jpKey(f.jp), f.jp);
   return [...out.values()];
 }
 /**
@@ -163,12 +165,13 @@ export const ROLES = ['display', 'text', 'label', 'serif', 'mono', 'pixel', 'hea
 /** Roles that are data until R25 and R27 (spec 6): the app fetches a role's faces only when a dialect draws with them. */
 export const DATA_ROLES = ['labels', 'narrow', 'wide', 'plain', 'plainBold', 'script'] as const;
 
+/** The faces of the roles a pairing draws with, as they stand in it. */
+const drawnRefs = (p: Pairing): FontRef[] => [...ROLES, ...(p.draws ?? [])].flatMap((r) => p[r] ?? []);
 /** Every face a pairing draws with, once each: its ROLES, and the data roles its `draws` names (a dialect's). */
 export function facesOf(p: Pairing): FontRef[] {
   const out = new Map<string, FontRef>();
-  for (const r of [...ROLES, ...(p.draws ?? [])]) {
-    const f = p[r];
-    if (f) out.set(faceKey(f), { family: f.family, weight: f.weight, ...(f.italic ? { italic: true } : {}) });
+  for (const f of drawnRefs(p)) {
+    out.set(faceKey(f), { family: f.family, weight: f.weight, ...(f.italic ? { italic: true } : {}) });
   }
   return [...out.values()];
 }
@@ -177,6 +180,7 @@ export function facesOf(p: Pairing): FontRef[] {
 export function namedFaces(p: Pairing): string[] {
   const out = new Set<string>();
   for (const r of [...ROLES, ...DATA_ROLES]) { const f = p[r]; if (f) out.add(faceKey(f)); }
+  for (const f of p.cut ?? []) out.add(faceKey(f));
   return [...out].sort();
 }
 

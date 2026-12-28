@@ -18,6 +18,7 @@ import type { BhPlan } from './shared/bauhaus';
 import type { DsPlan } from './shared/destijl';
 import type { CvPlan } from './shared/constructivist';
 import type { AdPlan } from './shared/artdeco';
+import type { PkPlan } from './shared/punk';
 import type { VpPlan } from './shared/vapor-lists';
 import type { PhotoField, PhotoRole } from '../photo';
 
@@ -214,6 +215,8 @@ export interface Plan {
   cv?: CvPlan;
   /** Art Deco (spec 8.16): its frame, its art on the axis and in pairs, the rooms of its text. */
   ad?: AdPlan;
+  /** Punk / Zine (spec 8.17): its flat forms, its pictures, the rooms of its title and of its typed text. */
+  pk?: PkPlan;
   /** Vaporwave's second draw (spec 8.4): the scene, which its ground, graphics and type read. */
   vp?: VpPlan;
 }
