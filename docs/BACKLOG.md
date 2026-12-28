@@ -452,6 +452,8 @@ Section: Carried
 
 RS-7 (27 Dec 2026) wrote "nine-style", with the ninth style. The check of `apcanario/portfolio` was not run: that repo is out of its reach. Close this item when it passes.
 
+RS-8 (28 Dec 2026): ten styles, with Punk; `summary` says "ten-style". The store listing says less: `docs/play/listing.md` has the heading SEVEN STYLES and does not name Punk, and the caption "Seven styles" is drawn into two pictures of the kit (`docs/play/shots.py`), which `tests/icon.test.ts` holds to the listing. The listing is a public text of Pedro, so RS-8 changed neither; the heading, the list and the pictures change together, when he says so.
+
 Section: Carried
 
 ### 171-the-poster-is-drawn-1080-px-wide-on-every-screen · The poster is drawn 1080 px wide on every screen: a large or sharp desktop screen shows it soft (from DT-1) (S)
@@ -507,12 +509,6 @@ The gate and the nightly do not know the smoke part `punk` of `tools/smoke.py`: 
     "tools/punk_sheet.py" = []
     # in [split.seconds], measured in a container at the small counts
     punk = 60
-
-Section: Carried
-
-### 178-the-store-pictures-say-seven-styles-the-app-has · The store pictures say Seven styles, the app has ten (from R37) (S)
-
-Found by the reader of R37 (M9). `docs/play/listing.md` has the heading SEVEN STYLES over a list of ten. The caption "Seven styles" is drawn into two pictures of the store kit (`docs/play/shots.py`), and `tests/icon.test.ts` holds the caption to a word of the listing, so the heading and the pictures change together: `python3 docs/play/shots.py` after a build makes the whole kit again. Best done once, when the kit is made for the store, for the pictures show the style tiles too.
 
 Section: Carried
 
