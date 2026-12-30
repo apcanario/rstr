@@ -3,6 +3,8 @@
  * are the outlined Material icons as packaged by Material Design Icons (Apache 2.0), taken from a local copy
  * because the Material Symbols files could not be fetched in the build workspace.
  */
+import { LOOK } from '../look';
+
 export const ICONS = {
   shuffle: { box: '0 -960 960 960', d: 'M560-160v-80h104L537-367l57-57 126 126v-102h80v240H560Zm-344 0-56-56 504-504H560v-80h240v240h-80v-104L216-160Zm151-377L160-744l56-56 207 207-56 56Z' },
   save: { box: '0 -960 960 960', d: 'M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z' },
@@ -29,6 +31,8 @@ export const ICONS = {
   // Material's image (outlined), for the Photo tab
   more: { d: 'M16 12a2 2 0 0 1 2-2 2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2 2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2m-6 0a2 2 0 0 1 2-2 2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2' },
   add: { d: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z' },
+  // Material's menu: only a look with a menu shows it (src/look.ts)
+  menu: { d: 'M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z' },
   check: { d: 'M21 7 9 19l-5.5-5.5 1.41-1.41L9 16.17 19.59 5.59z' },
   photo: { d: 'M19 5v14H5V5zm0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m-4.86 8.86-3 3.87L9 13.14 6 17h12z' },
   // R30 (spec 10.1: every tab, action button and segmented option carries an icon). Taken from the npm package
@@ -209,7 +213,10 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-export const Icon = ({ n }: { n: IconName }) => {
+/** `of`: what it stands for, where a theme can have a sign for that one alone. */
+export const Icon = ({ n, of }: { n: IconName; of?: string }) => {
+  const own = LOOK.icons[`${n} ${of}`] ?? LOOK.icons[n];
+  if (own !== undefined) return <span class="sign" data-sign={n} aria-hidden="true" dangerouslySetInnerHTML={{ __html: own }} />;
   const i = ICONS[n] as { box?: string; d: string };
   return <svg viewBox={i.box ?? '0 0 24 24'} aria-hidden="true"><path d={i.d} /></svg>;
 };

@@ -1030,6 +1030,16 @@ Same on every tab, both modes, nothing scrolls:
 - Controls at least 48 px. Text on a tile or button never wraps and never overflows: it shrinks to fit, then shortens.
 - Look of the app: dark and quiet so the poster is the only colour on screen. `docs/design/refs/ui-*.jpg` is the reference. DM Sans only, bundled. Material Symbols outlined as SVG for icons. From R30 (Pedro, 28 Nov 2026: "The interface itself is all text, can't we have more icons to guide? In the bottom bar, options, etc"): every tab, every button of the action row and every option of a segmented row carries an icon; a label is never the only cue. A light line round a control shows that the keys are on it; it never comes after a tap (RSTR-3; Pedro can turn it round). Back, Keep and Export may be an icon alone, with an accessible name. A row whose options are names, Advanced's layouts and dialects, gives every option its control's icon, and the name is the cue; every other segmented row gives each option an icon of its own (review R30 S4, 12 Dec 2026; tested).
 
+**A second theme (row HK-57)**
+
+Pedro, 29 Dec 2026: "I update the app and both the standalone and hikite get the ui updated".
+
+- The app is one, with one engine and one markup; a theme says where a part stands and how it looks. All that it can say, with the answer of rstr for each: `src/look.ts`. The theme of rstr is empty, and this section describes that page.
+- `node tools/build.mjs --theme <folder> --out <folder> --name <name>` builds the app with another theme. The folder has `tokens.css`, `front/parts.css` and `style.css`, which take the place of `app.css`, and `front/theme.js`; a folder `public` is laid over the app's.
+- A theme with a `key` has names of its own for all that is saved, so it never writes into what rstr saved.
+- Where a theme has no place for Format, the formats of Export change the format of the design.
+- A new control of the panel gets a name (`named` in `App.tsx`), a new name in the storage goes through `stored()`, and a rule that the page needs to work goes into `src/app/base.css`.
+
 **The desktop layout (row DT-1)**
 
 Pedro, 27 Dec 2026: "add desktop layouts for each app to the plan"; "The ux is the same always, the ui adapts".

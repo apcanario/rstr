@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "files": ["index.html", "src", "public", "!public/fonts/gf", "tools/build.mjs", "tools/outdir.mjs", "vite.config.ts", "tsconfig.json"],
   "scripts": {
     "dev": "vite",
     "build": "vite build",

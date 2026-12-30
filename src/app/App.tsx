@@ -22,7 +22,9 @@ import { exportName, ExportError, KIND_LABEL, makeExport, logoNeed, photoNeeds, 
 import { STYLES } from '../engine/styles';
 import type { Scene } from '../engine/scene';
 import { FACETS, MODULE_MAX, migrate, newSeed, newSeeds, seedCode, STYLE_ORDER, type Energy, type Facet, type Finish, type Level, type Marks, type Mood, type Spec, type StyleId, type TextLayer, LEVELS, MAX_LAYERS, leadsOf, LEVEL_SLOT } from '../engine/spec';
+import { LOOK, NAME, type Door, type Part, type Place } from '../look';
 import { DESK, DESK_ROWS } from './desk';
+import { Lane } from './Lane';
 import { fitAll } from './fit';
 import { Icon, type IconName } from './icons';
 import { FAMILY_ICON, optionIcon, TREAT_ICON } from './optionIcon';
@@ -64,7 +66,7 @@ type Tab = 'mood' | 'style' | 'text' | 'look' | 'layout' | 'graphic' | 'type' | 
 /** Simple's five tabs (spec 10.2, R30) and Advanced's seven (10.3). */
 const SIMPLE_TABS: Tab[] = ['mood', 'text', 'photo', 'colour', 'look'];
 const ADV_TABS: Tab[] = ['style', 'layout', 'graphic', 'type', 'colour', 'text', 'photo'];
-type Sheet = null | 'kept' | 'export';
+type Sheet = null | Door;
 type Kind = FileKind;
 
 const FACET_LABEL: Record<Facet, string> = { layout: 'Layout', colour: 'Colour', graphic: 'Graphic', type: 'Type' };
@@ -91,7 +93,13 @@ const isSpan2 = (r: unknown): r is Span2 => typeof r === 'object' && r !== null 
 /** The rows of one choice (row 4 of docs/plans/rstr-1/map.md): one choice has one parent, so `paged` keeps them on one page. `of` draws the rows from `from` up to `to`, with that parent round them. */
 interface Together { together: number; of: (from: number, to: number) => ComponentChildren }
 const isTogether = (r: unknown): r is Together => typeof r === 'object' && r !== null && typeof (r as Together).together === 'number';
-type PanelRow = ComponentChildren | Span2 | Together;
+/** A control of the panel with its name, for a look that shows the names (src/look.ts, `panel`). Rows with one `id` are one control. The pages show the row alone. */
+interface Named { id: string; name: string; row: ComponentChildren | Span2 | Together }
+const named = (id: string, name: string, row: Named['row']): Named => ({ id, name, row });
+const isNamed = (r: unknown): r is Named => typeof r === 'object' && r !== null && 'row' in r && 'id' in r;
+type PanelRow = ComponentChildren | Span2 | Together | Named;
+/** What a part is called in the menu. */
+const MENU_WORD: Partial<Record<Part, string>> = { mode: 'Mode', advanced: 'Mode', kept: 'Kept', full: 'Look at it in full', seed: 'Seed', fonts: 'Your own fonts', privacy: 'Privacy policy', keep: 'Keep', export: 'Export', back: 'Back', shuffle: 'Shuffle' };
 /** Screens this tall hold four 48 px rows in the panel; the same query sets the panel's height in app.css. */
 const TALL = '(min-height: 760px)';
 
@@ -108,7 +116,7 @@ const num = (v: number, step: number) => (step >= 1 ? String(Math.round(v)) : St
 const LOG_STEPS = 1000;
 const same = (a: Spec, b: Spec) => JSON.stringify(a) === JSON.stringify(b);
 /** Names of spec 10.1: rstr-<seed>-<format>-<width>.<ext>, the width the file's own (bleed included). */
-export const fileName = (s: Spec, f: Format, size: Size, bleed: boolean, k: Kind) => exportName(seedCode(s.seeds), f, exportDims(f, size, bleed && size === 'print').w, k);
+export const fileName = (s: Spec, f: Format, size: Size, bleed: boolean, k: Kind) => exportName(seedCode(s.seeds), f, exportDims(f, size, bleed && size === 'print').w, k, NAME.replace(/[^\w-]+/g, '-'));
 const KINDS: Opt<Kind>[] = (['jpeg', 'png', 'webp'] as Kind[]).map((k) => [k, KIND_LABEL[k], KIND_ICON[k]]);
 /**
  * The tools act as a phone with a canvas limit (spec 10.1, the honest failure): ?maxpx=<pixels>; or one whose
@@ -133,7 +141,7 @@ const TARGET_LABEL: Record<LogoTarget, string> = { ink: 'Ink', accent: 'Accent',
 const wordsOf = (s: Spec): string => s.text.filter((l) => l.on).map(layerText).filter(Boolean).join('. ') || 'no text';
 
 /** A label that shrinks to fit (to `min` px at the least, if given), then shortens (spec 10.1). Its text is set by fitAll, never by Preact. */
-const L = ({ t, c, min }: { t: string; c?: string; min?: number }) => <span class={c ? `fit ${c}` : 'fit'} data-fit={t} data-fit-min={min} />;
+const L = ({ t, c, min }: { t: string; c?: string; min?: number }) => <span class={c ? `fit ${c}` : 'fit'} data-fit={Object.hasOwn(LOOK.words, t) ? LOOK.words[t] : t} data-fit-min={min} />;
 
 /**
  * Spec 6: layout waits for the pairing's fonts; if they have not arrived in 4 s, the style's default pairing
@@ -250,6 +258,8 @@ function Panel({ tab, pages, page, setPage }: { tab: Tab; pages: ComponentChildr
 export function App({ ready, open = false }: { ready: Promise<void>; open?: boolean }) {
   const init = useRef<Saved | null>(null);
   init.current ??= load(open);
+  /** The control of each tab that a look with names shows (src/look.ts). */
+  const [control, setControl] = useState<Partial<Record<Tab, string>>>({});
   const [doc, setDoc] = useState<{ spec: Spec; back: Spec[] }>({ spec: init.current.spec, back: init.current.back });
   const [kept, setKept] = useState<Spec[]>(init.current.kept);
   const [locks, setLocks] = useState<Locks>(init.current.locks);
@@ -271,7 +281,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const [newLayer, setNewLayer] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   /** A hold in Kept ends with its sheet: nothing is deleted that is not in sight. */
-  const closeSheet = useCallback(() => { clearTimeout(hold.current.t); calm(); late.current = null; AHEAD.rest(); setDropping(false); setSheet(null); }, []);
+  const closeSheet = useCallback(() => { clearTimeout(hold.current.t); calm(); late.current = null; AHEAD.rest(); setDropping(false); setSheet(null); if (LOOK.layer === 'door') setEditing(null); }, []);
   /** What was under the finger is gone: a second tap at the same place, for half a second, is not for what came there. */
   const calm = () => { quiet.current = performance.now() + 500; };
   const quiet = useRef(0), calmAt = useRef<[number, number]>([0, 0]), calmFor = useRef('');
@@ -307,7 +317,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const [saveNote, setSaveNote] = useState('');
   const tall = useMedia(TALL), desk = useMedia(DESK), mouse = useMedia('(pointer: fine)'), deskRows = DESK_ROWS.map(([h]) => useMedia(`(min-height: ${h}px)`));
   /** The rows that a page of the panel holds, and whether the tiles of a tab and the row under them stand on one page. */
-  const perPage = desk ? DESK_ROWS[deskRows.indexOf(true)]?.[1] ?? 4 : tall ? 4 : 2, roomy = desk || tall;
+  const perPage = desk ? DESK_ROWS[deskRows.indexOf(true)]?.[1] ?? 4 : tall ? 4 : 2, roomy = desk || tall, way = LOOK.panel[desk ? 'desk' : 'phone'];
   /** Bumped when a window of the desktop layout has its new size: the small pictures are drawn again for it. */
   const [sized, setSized] = useState(0);
   useEffect(() => {
@@ -411,7 +421,12 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       if (d.late && available(choosePairing(s))) return draw(s);
       setPhotoGone(ids.filter((_, i) => !has[i]));
       setLogoGone(!!s.logo && !hasLogo);
-      const sc = render(cv.current, s, null, use);
+      let sc: Scene | null = null;
+      const paint = () => { sc = render(cv.current!, s, null, use); };
+      const last = drawnSpec.current;
+      LOOK.turn?.(cv.current, paint, !!last && (last.style !== s.style || FACETS.some((f) => last.seeds[f] !== s.seeds[f])));
+      if (!sc) paint();
+      sc = sc! as Scene;
       releasePhotos([...ids, ...keptShown.current, ...exported.current.photos]);
       releaseLogos([s.logo?.id, ...keptLogos.current, exported.current.logo]);
       drawn.current = d;
@@ -755,7 +770,12 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   }, [doc, kept, loaded]);
 
   // labels fit after every render and on resize
-  useLayoutEffect(() => { fitAll(); });
+  /** Export as its key opens it, with the formats of the design that is there now. */
+  const openExportRef = useRef(() => {});
+  const shown = () => ({ spec, tab, door: sheet, advanced, desk, preview, locks, kept: kept.length, busy }), shownRef = useRef(shown);
+  shownRef.current = shown;
+  useLayoutEffect(() => { LOOK.drawn(shown()); fitAll(); });
+  useEffect(() => LOOK.start({ shown: () => shownRef.current(), open: (d) => (d === 'export' ? openExportRef.current() : d ? setSheet(d) : closeSheet()) }), []);
   useEffect(() => {
     const f = () => fitAll();
     addEventListener('resize', f);
@@ -857,6 +877,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   };
 
   const setPage = (n: number) => { setFontShow(false); setNewLayer(null); setPages((p) => ({ ...p, [tab]: n })); };
+  /** To a page of the tab, or to a control where the look shows their names. */
+  const goTo = (n: number, id: string) => { if (way === 'pages') return setPage(n); setControl((c) => ({ ...c, [tab]: id })); if (way === 'open') document.querySelector(`.panel [data-control="${id}"]`)?.scrollIntoView({ block: 'nearest' }); };
   // a segmented row: every option with its icon (spec 10.1, R30); `wide` sets icon and label side by side (the format
   // row, Light/Dark, the energy), else the icon sits over the label so five options keep their words at 360 wide;
   // `name` is for a screen reader
@@ -872,7 +894,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   // four style tiles to a page (R38: Tiles, the fifth, on a page of its own: three rows did not fit the panel at 360 x 640)
   // a page is a choice of its own: a screen reader counts the tiles that are there
   // the desktop layout has room for eight
-  const stylePages = chunk([...STYLE_ORDER], desk ? 8 : 4).map((ids) => ({ ids, one: oneOf('Style', ids, spec.style, pickStyle, { again: true }) })).map(({ ids, one }) => (
+  const stylePages = chunk([...STYLE_ORDER], way !== 'pages' ? STYLE_ORDER.length : desk ? 8 : 4).map((ids) => ({ ids, one: oneOf('Style', ids, spec.style, pickStyle, { again: true }) })).map(({ ids, one }) => (
     <div class="tiles" {...one.row}>
       {ids.map((id, i) => (
         <button class={spec.style === id ? 'tile on' : 'tile'} {...one.item(i)} data-style={id}>
@@ -904,9 +926,9 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const textRow = (l: TextLayer, i: number) => {
     const flagged = !!scene?.flagged?.includes(l.id);
     const next = LEVELS[(LEVELS.indexOf(l.level) + 1) % LEVELS.length];
-    const lvl = <button class="lvl" data-level-of={l.id} aria-label={`${LEVEL_SAID(l.level)}${flagged ? ', does not fit' : ''}: change to ${LEVEL_SAID(next)}`} data-warn={flagged ? '' : undefined} onClick={() => onLevel(l, next)}><L t={LEVEL_SHORT[l.level]} /></button>;
+    const door = LOOK.layer === 'door', lvl = !door && <button class="lvl" data-level-of={l.id} aria-label={`${LEVEL_SAID(l.level)}${flagged ? ', does not fit' : ''}: change to ${LEVEL_SAID(next)}`} data-warn={flagged ? '' : undefined} onClick={() => onLevel(l, next)}><L t={LEVEL_SHORT[l.level]} /></button>;
     const cls = (flagged ? 'slot layer flagged' : 'slot layer') + (editing === l.id ? ' editing' : '') + (l.on ? '' : ' off');
-    if (editing === l.id) return (
+    if (editing === l.id && !door) return (
       <div class={cls} key={l.id} data-layer={l.id} data-flagged={flagged ? '' : undefined}>
         {!advanced && lvl}
         {advanced && <button class="icon up" data-up={l.id} aria-label="Move up" disabled={i === 0} onClick={() => onMove(l.id, -1)}><Icon n="prev" /></button>}
@@ -920,30 +942,66 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       <div class={cls} key={l.id} data-layer={l.id} data-flagged={flagged ? '' : undefined}>
         {lvl}
         <Field key={l.id + l.level} layer={l} onText={onText} />
-        <button class="icon" data-more={l.id} aria-label={`More for ${LEVEL_SAID(l.level)}${l.on ? '' : ', off'}`} onClick={() => setEditing(l.id)}><Icon n="more" /></button>
+        <button class="icon" data-more={l.id} aria-label={`More for ${LEVEL_SAID(l.level)}${l.on ? '' : ', off'}${door && flagged ? ', does not fit' : ''}`} onClick={() => { setEditing(l.id); if (door) setSheet('layer'); }}><Icon n="more" /></button>
       </div>
     );
   };
   // add a layer, up to eight (spec 8.6): the level button steps through the six levels, Add adds one of it; the panel
   // turns to the page the new row is on. The rows have keys and Add is off with aria-disabled, so the focus stays on Add;
   // when Add is on the next page, it goes to the level of the new row
-  const onAdd = () => {
-    const now = docRef.current.spec, id = addLayer(now, addLevel).text.at(-1)!.id;
+  const onAdd = (level: Level = addLevel) => {
+    const now = docRef.current.spec, id = addLayer(now, level).text.at(-1)!.id;
     if (now.text.length >= MAX_LAYERS) return;
-    commit((s) => addLayer(s, addLevel));
+    commit((s) => addLayer(s, level));
     setNewLayer(id);
+    setControl((c) => ({ ...c, text: id }));
     nextFocus.current = [`.panel:not(:has([data-add])) [data-level-of="${id}"]`];
   };
   const addRow = (
     <div class="slot layer" key="add" data-row="layer-add">
       <button class="lvl" data-add-level={addLevel} aria-label={`Adds ${LEVEL_SAID(addLevel)}: change level`} onClick={() => setAddLevel(LEVELS[(LEVELS.indexOf(addLevel) + 1) % LEVELS.length])}><L t={LEVEL_SHORT[addLevel]} /></button>
-      <button class="icon wide" data-add={addLevel} aria-disabled={spec.text.length >= MAX_LAYERS} aria-label={spec.text.length >= MAX_LAYERS ? 'Eight layers' : `Add ${LEVEL_SAID(addLevel)}`} onClick={onAdd}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add layer'} /></button>
+      <button class="icon wide" data-add={addLevel} aria-disabled={spec.text.length >= MAX_LAYERS} aria-label={spec.text.length >= MAX_LAYERS ? 'Eight layers' : `Add ${LEVEL_SAID(addLevel)}`} onClick={() => onAdd()}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add layer'} /></button>
     </div>
   );
+  /** In a row of names: the first level that no layer has. */
+  const addName = <button class="add" data-add aria-disabled={spec.text.length >= MAX_LAYERS} onClick={() => onAdd(LEVELS.find((v) => !spec.text.some((l) => l.level === v)) ?? 'body')}><Icon n="add" /><L t={spec.text.length >= MAX_LAYERS ? 'Eight layers' : 'Add'} /></button>;
   /** Rows two to a page, or all on one page where four 48 px rows fit (spec 10.1: page chips only when they do not fit).
    *  A short last page keeps a full page's row height and leaves room at its foot, so no control is stretched to twice
    *  the height of the rest (review bundle 7 M4: the Advanced Type tab's page 2 at 412 x 915). */
-  const paged = (rows: PanelRow[]) => {
+  const paged = (rows: PanelRow[]) => (way === 'pages' ? inPages(rows.map((r) => (isNamed(r) ? r.row : r))) : [byName(rows)]);
+  /** One row as it is, whatever it is. */
+  const whole = (r: Named['row']): ComponentChildren => (isSpan2(r) ? r.node : isTogether(r) ? r.of(0, r.together) : r);
+  /**
+   * The controls of a tab by their names (src/look.ts, `panel`). `head`: the choice that the tab is for, always in sight; then the rest stands
+   * beside it, in one row. `extra`: a key at the end of the names.
+   */
+  const byName = (rows: PanelRow[], head?: ComponentChildren, extra?: ComponentChildren) => {
+    const all = new Map<string, { id: string; name: string; rows: ComponentChildren[] }>();
+    for (const r of rows) {
+      if (!r) continue;
+      const n = isNamed(r) ? r : named('rest', 'More', r as ComponentChildren), g = all.get(n.id) ?? { id: n.id, name: n.name, rows: [] };
+      g.rows.push(whole(n.row)); all.set(n.id, g);
+    }
+    const list = [...all.values()], at = list.find((g) => g.id === control[tab]) ?? list[0];
+    if (way === 'open') return (
+      <div class="controls">
+        {head && <div class="head">{head}</div>}
+        {list.map((g) => <section class="control" key={g.id} data-control={g.id} aria-label={g.name}><L t={g.name} c="named" />{g.rows}</section>)}
+        {extra}
+      </div>
+    );
+    if (head) return <div class="controls">{list.length > 0 && <div class="line"><Lane>{list.map((g) => <div class="control" key={g.id} data-control={g.id}>{g.rows}</div>)}</Lane></div>}<div class="head"><Lane>{head}</Lane></div></div>;
+    const one = oneOf('Controls', list.map((g) => g.id), at?.id, (id) => setControl((c) => ({ ...c, [tab]: id })));
+    return (
+      <div class="controls">
+        {at && <div class="line"><Lane key={at.id}><div class="control" data-control={at.id}>{at.rows}</div></Lane></div>}
+        <div class="head"><Lane>
+          <div class="seg names"><div class="slots" {...one.row}>{list.map((g, i) => <button key={g.id} class={g === at ? 'on' : ''} {...one.item(i)} data-name={g.id}><L t={g.name} /></button>)}</div>{extra}</div>
+        </Lane></div>
+      </div>
+    );
+  };
+  const inPages = (rows: (ComponentChildren | Span2 | Together)[]) => {
     // a row marked `span2` takes two rows' height and counts as two (review bundle 13 M5: the Focus pad)
     const per = perPage, out: ComponentChildren[][] = [];
     let page: ComponentChildren[] = [], used = 0;
@@ -965,7 +1023,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     const units = rows.reduce<number>((a, r) => a + (isSpan2(r) ? 2 : isTogether(r) ? r.together : 1), 0);
     return out.map((r) => <div class="rows" style={out.length > 1 || rows.some(isSpan2) ? { gridTemplateRows: `repeat(${out.length > 1 ? per : units}, minmax(0, ${desk ? 'var(--row)' : '1fr'}))` } : undefined}>{r}</div>);
   };
-  const textPages = paged([...spec.text.map(textRow), addRow]);
+  const layerRows = (l: TextLayer, rows: ComponentChildren[]) => rows.map((r) => named(l.id, LEVEL_SAID(l.level), r));
+  const textPages = way === 'pages' ? paged([...spec.text.map(textRow), addRow]) : [byName(spec.text.flatMap((l, i) => layerRows(l, [textRow(l, i)])), undefined, addName)];
   const modeRow = seg('Light or dark', MODES, spec.mode, (m) => set({ mode: m }), 'data-mode', true);
   const finishRow = seg('Finish', FINISHES, spec.finish, (f) => commit((s) => markDraws(s, { ...s, finish: f })), 'data-finish');
   const marksRow = <div class="captioned"><L t="Marks" c="cap" />{seg('Marks', MARKS, spec.marks, (m) => set({ marks: m }), 'data-marks')}</div>;
@@ -989,7 +1048,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       {seg('Energy', ENERGY_LIST.map((e) => [e.id, e.name, ENERGY_ICON[e.id]] as Opt<Energy>), spec.pick.mood ? spec.pick.energy ?? 'bold' : ('' as Energy), (e) => commit((s) => withEnergy(s, e)), 'data-energy', true)}
     </div>
   );
-  const moodPages = roomy ? [<div class="rows mood-page">{moodTileRow}{energyRow}</div>] : [moodTileRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{energyRow}</div>];
+  const moodPages = way !== 'pages' ? [byName([named('energy', 'Energy', energyRow)], moodTileRow)] : roomy ? [<div class="rows mood-page">{moodTileRow}{energyRow}</div>] : [moodTileRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{energyRow}</div>];
   // Colour: five proposed palettes as chips (a tap sets pick.palette), then Light/Dark and New palettes (a new colour
   // seed: five new offers, nothing else moves; Back steps through earlier offers)
   // a palette picked elsewhere that the offers lack is shown first and pressed (bundle 12 M2)
@@ -1008,13 +1067,13 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   );
   const newPalettes = <button class="newpal" data-reroll="colour" data-testid="new-palettes" aria-label="New palettes" onClick={() => commit((s) => reroll(s, 'colour'))}><Icon n="newPalettes" /><L t="New palettes" /></button>;
   const paletteActions = <div class="slot" data-row="colour-actions">{modeRow}{newPalettes}</div>;
-  const colourPagesSimple = roomy ? [<div class="rows colour-page">{offerRow}{paletteActions}</div>] : [offerRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{paletteActions}</div>];
+  const colourPagesSimple = way !== 'pages' ? [byName([named('mode', 'Light or dark', paletteActions)], offerRow)] : roomy ? [<div class="rows colour-page">{offerRow}{paletteActions}</div>] : [offerRow, <div class="rows" style={{ gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}>{paletteActions}</div>];
   // Look: Finish, Marks and three rerolls (New colours is New palettes on the Colour tab)
   const lookPages = paged([
     // spec 7 (R7): every finish and marks level draws
-    finishRow,
-    marksRow,
-    <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group" aria-label="New">{(['layout', 'graphic', 'type'] as Facet[]).map(rerollBtn)}</div></div>,
+    named('finish', 'Finish', finishRow),
+    named('marks', 'Marks', marksRow),
+    named('new', 'New', <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls" role="group" aria-label="New">{(['layout', 'graphic', 'type'] as Facet[]).map(rerollBtn)}</div></div>),
   ]);
 
   // Advanced (spec 10.3): the controls the parts list for the design on screen, drawn by kind
@@ -1024,14 +1083,19 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const palList = pickerList(spec.style, anyStyle), shelves = shelvesIn(palList), shelfOn = shelf && shelves.includes(shelf) ? shelf : null;
   const adv: Advanced | null = useMemo(() => (advanced && scene ? advancedOf(spec, scene, (s) => sceneOf(s, undefined, { pairing: scene.pairing }), { any: anyStyle, shelf: shelfOn }) : null), [advanced, spec, scene, anyStyle, shelfOn, ownAt]);
   const setCtl = (c: Control, v: Value, merge = false) => commit((s) => apply(s, c, v), merge ? 'ctl:' + c.id : null);
+  /** A control of Advanced with its name. */
+  const ctl = (c: Control): Named => named(c.id, c.label, ctlRow(c));
   const ctlRow = (c: Control): ComponentChildren => {
     const cur = read(spec, c.where);
-    if (c.kind === 'choice' && c.options.length <= SEG_MAX) {
+    if (c.kind === 'choice' && c.options.length <= Math.max(SEG_MAX, LOOK.rowMax)) {
+      // a long one is a stepper in rstr, which shows what Auto draws: the row marks it, as the treatments do
+      const long = c.options.length > SEG_MAX;
       const one = oneOf(c.label, c.options.map((o) => o.v), cur, (v) => setCtl(c, v));
       return (
         <div class="captioned" data-row={c.id}><L t={c.label} c="cap" />
+          {c.outside !== undefined && cur !== null && !c.options.some((o) => o.v === cur) && <L t={c.outside} c="value" />}
           <div class="seg" {...one.row}>
-            {c.options.map((o, i) => <button class={cur === o.v ? 'on' : ''} {...one.item(i)} data-ctl={c.id} data-v={String(o.v)}><Icon n={optionIcon(c.id, o.v, o.label)} /><L t={o.label} /></button>)}
+            {c.options.map((o, i) => <button class={cur === o.v ? 'on' : long && cur === null && c.drawn === o.v ? 'drawn' : ''} {...one.item(i)} data-ctl={c.id} data-v={String(o.v)}><Icon n={optionIcon(c.id, o.v, o.label)} /><L t={o.label} /></button>)}
           </div>
         </div>
       );
@@ -1060,7 +1124,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       const said = c.names?.[Math.round(v - c.min)] ?? num(v, c.step);
       const fromT = (t: number) => Number((c.min * Math.exp((span * t) / LOG_STEPS)).toPrecision(4));
       return (
-        <div class="captioned ranged" data-row={c.id}><L t={c.label} c="cap" />
+        <div class="captioned ranged" data-row={c.id} style={{ '--at': lg ? toT(v) / LOG_STEPS : (v - c.min) / (c.max - c.min) }}><L t={c.label} c="cap" />
           <input type="range" class="range" aria-valuetext={cur === null ? `${said}, auto` : said} min={lg ? 0 : c.min} max={lg ? LOG_STEPS : c.max} step={lg ? 1 : c.step} value={lg ? toT(v) : v} aria-label={c.label} data-ctl={c.id}
             onInput={(e) => { const x = Number((e.target as HTMLInputElement).value); setCtl(c, lg ? fromT(x) : x, true); }} />
           <L t={said} c={cur === null ? 'value unset' : 'value'} />
@@ -1078,7 +1142,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   };
   /** Switches of one kind (the marks allowed) as rows of toggles: pressed is on. Every row carries the caption, so
    * every page the rows fall on starts with it (review R24 M2: pages 2 to 5 of Elements had none). */
-  const switchRows = (list: Control[], cap: string) => chunk(list, PER_ROW).map((part, k) => (
+  const switchRows = (list: Control[], cap: string) => chunk(list, PER_ROW).map((part, k) => named('switches', cap, (
     <div class="captioned" data-row={'switches-' + k}><L t={cap} c="cap" />
       <div class="seg" role="group" aria-label={cap}>
         {part.map((c) => {
@@ -1089,8 +1153,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
         })}
       </div>
     </div>
-  ));
-  const newRow = (f: Facet) => <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls">{rerollBtn(f)}</div></div>;
+  )));
+  const newRow = (f: Facet) => named('new', 'New', <div class="captioned"><L t="New" c="cap" /><div class="seg rerolls">{rerollBtn(f)}</div></div>);
   const tabRows = (t: 'layout' | 'graphic' | 'type' | 'photo') => (adv ? adv.tabs[t] : []);
 
   // Graphic tab: the choices, then the parameters of one drawn graphic at a time (a stepper picks which)
@@ -1098,11 +1162,11 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const gNames = [...new Set(gLib.map((c) => (c.where as { key: string }).key.split('.')[1]))];
   const gOne = gNames[tune % Math.max(1, gNames.length)];
   const tuneRow = gNames.length ? [
-    <div class="captioned stepper" data-row="tune"><L t="Tune" c="cap" />
+    named('tune', 'Tune', <div class="captioned stepper" data-row="tune"><L t="Tune" c="cap" />
       <button class="step" aria-label="Tune: previous graphic" data-tune-prev onClick={() => setTune((x) => (x + gNames.length - 1) % gNames.length)}><Icon n="prev" /></button>
       <L t={human(gOne)} c="value" />
       <button class="step" aria-label="Tune: next graphic" data-tune-next onClick={() => setTune((x) => (x + 1) % gNames.length)}><Icon n="next" /></button>
-    </div>,
+    </div>),
   ] : [];
 
   // Colour tab: the palette, the design's colours (each a system colour picker), reset, the warning (spec 5)
@@ -1123,7 +1187,12 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     </div>
   );
   const shelfOpts: (Shelf | null)[] = [null, ...shelves], si = Math.max(0, shelfOpts.indexOf(shelfOn)), sn = shelfOpts.length;
-  const shelfRow = (
+  const shelfOne = oneOf('Shelf', shelfOpts, shelfOn, setShelf);
+  const shelfRow = sn <= LOOK.rowMax && LOOK.rowMax > SEG_MAX ? (
+    <div class="captioned" data-row="shelf"><L t="Shelf" c="cap" />
+      <div class="seg" {...shelfOne.row}>{shelfOpts.map((v, i) => <button class={v === shelfOn ? 'on' : ''} {...shelfOne.item(i)} data-shelf={v ?? 'all'}><L t={v ? SHELF_LABEL[v] : 'All'} /></button>)}</div>
+    </div>
+  ) : (
     <div class="captioned stepper" data-row="shelf"><L t="Shelf" c="cap" />
       <button class="step" aria-label="Shelf: previous" data-shelf-prev onClick={() => setShelf(shelfOpts[(si + sn - 1) % sn])}><Icon n="prev" /></button>
       <L t={shelfOn ? SHELF_LABEL[shelfOn] : 'All'} c={shelfOn ? 'value' : 'value unset'} />
@@ -1197,18 +1266,18 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       );
     } };
     return [
-      <div class="seg" role="group" aria-label="Photo" data-row="photo-file">
+      named('photo-file', 'Photo', <div class="seg" role="group" aria-label="Photo" data-row="photo-file">
         <button data-testid="photo-add" disabled={photoState === 'reading' || (tiles && !has && k >= nSlots && !canAdd)} onClick={() => { fileSlot.current = tiles && k >= nSlots ? -1 : Math.min(k, photos.length); fileIn.current?.click(); }}><Icon n="photo" /><L t={has ? 'Change' : 'Add photo'} /></button>
         <button data-testid="photo-remove" disabled={tiles ? !(has || (spec.pick.modules?.photo ?? 0) > k) : !has} onClick={() => { nextFocus.current = ['[data-testid=photo-remove]', '[data-testid=photo-add]']; commit((s) => (tiles ? removePhotoSlot(s, k) : withPhoto(s, null))); }}><Icon n="close" /><L t="Remove" /></button>
         {/* Advanced only (spec 10.3, R31): the Logo page of the Photo tab */}
-        {advanced && <button data-testid="to-logo" aria-label="Logo page" onClick={() => setPage(photoAdvN.current)}><Icon n="logo" /><L t="Logo" /></button>}
-      </div>,
+        {advanced && <button data-testid="to-logo" aria-label="Logo page" onClick={() => goTo(photoAdvN.current, 'logo-file')}><Icon n="logo" /><L t="Logo" /></button>}
+      </div>),
       // Tiles crops each photo about its focus at the layout stream's scale (spec 8.12): no New crop there
-      <div class="captioned" data-row="photo-crop">
+      named('photo-file', 'Photo', <div class="captioned" data-row="photo-crop">
         <L t={hint} c={photoState === 'failed' || gone ? 'hint warn' : 'hint'} />
         {!tiles && <div class="seg rerolls one"><button data-testid="photo-crop" disabled={!has} aria-label="New crop" onClick={() => commit((s) => newCrop(s))}><Icon n="reroll" /><L t="New crop" /></button></div>}
-      </div>,
-      treatChoice,
+      </div>),
+      named('photo-treat', 'Treatment', treatChoice),
     ];
   };
   const photoRows = photoRowsOf(0, false);
@@ -1259,9 +1328,11 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   // one photo the caption says so (review R39 M8, Pedro's call at H13)
   const slotTreat = slotItem?.params?.treat as keyof typeof TREATMENT_LABEL | undefined;
   const sharedLabel = (c: Control): Control => (photos.length > 1 && slotTreat && TREATMENT_LABEL[slotTreat] ? { ...c, label: `${c.label} · every ${TREATMENT_LABEL[slotTreat].toLowerCase()}` } : c);
-  const photoAdv = tilesPhotos
-    ? paged([slotsRow, ...photoRowsOf(cur, true), ...(cur < nSlots && focusRowOf(cur) ? [focusRowOf(cur)] : []), ...(slotItem ? treatControls(slotItem, form).filter((c) => c.id !== 'photo.duo') : []).map((c) => ctlRow(sharedLabel(c)))])
-    : paged([...photoRows, ...(focusRowOf(0) ? [focusRowOf(0)] : []), ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctlRow)]);
+  const focusOf = (k: number): Named[] => { const r = focusRowOf(k); return r ? [named('photo-focus', 'Focus', r)] : []; };
+  const photoAdvRows: PanelRow[] = tilesPhotos
+    ? [named('photo-slots', 'Photos', slotsRow), ...photoRowsOf(cur, true), ...(cur < nSlots ? focusOf(cur) : []), ...(slotItem ? treatControls(slotItem, form).filter((c) => c.id !== 'photo.duo') : []).map((c) => ctl(sharedLabel(c)))]
+    : [...photoRows, ...focusOf(0), ...(adv?.tabs.photo ?? []).filter((c) => c.id !== 'photo.treatment').map(ctl)];
+  const photoAdv = way === 'pages' ? paged(photoAdvRows) : [];
   photoAdvN.current = photoAdv.length;
 
   // Logo page (spec 8.10, 10.3, R31), Advanced's Photo tab only: add or replace, remove, Colour (Original, One colour, By
@@ -1301,22 +1372,22 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const placeOne = oneOf<LogoPlace | null>('Logo place', [null, 'corner', 'footer'], logo?.place ?? null, (v) => commit((s) => setLogo(s, { place: v })), { off: () => !logo });
   const sizeOne = oneOf<LogoSize | undefined>('Logo size', ['s', 'm', 'l'], logo?.size, (v) => commit((s) => setLogo(s, { size: v })), { off: () => !logo });
   const logoRows = [
-    <div class="seg" role="group" aria-label="Logo" data-row="logo-file">
+    named('logo-file', 'Logo', <div class="seg" role="group" aria-label="Logo" data-row="logo-file">
       <button class={logo ? 'logothumb' : ''} data-testid="logo-add" disabled={logoState === 'reading'} aria-label={logo ? 'Replace logo' : 'Add logo'} onClick={() => logoIn.current?.click()}>
         {logo && ld ? <><canvas ref={(c) => { if (c && logo) logoThumb(c, logo.id, 96 * devicePixelRatio, 48 * devicePixelRatio, logoDrawn); }} /><Icon n="replace" /></> : <><Icon n="logo" /><L t="Add logo" /></>}
       </button>
       {logo && <button data-testid="logo-replace" onClick={() => logoIn.current?.click()}><Icon n="replace" /><L t="Replace" /></button>}
       <button data-testid="logo-remove" disabled={!logo} onClick={() => commit((s) => withLogo(s, null))}><Icon n="remove" /><L t="Remove" /></button>
-      <button data-testid="to-photo" aria-label="Photo page" onClick={() => setPage(0)}><Icon n="photo" /><L t="Photo" /></button>
-    </div>,
-    <div class="captioned" data-row="logo-colour"><L t="Colour" c="cap" />
+      <button data-testid="to-photo" aria-label="Photo page" onClick={() => goTo(0, 'photo-file')}><Icon n="photo" /><L t="Photo" /></button>
+    </div>),
+    named('logo-colour', 'Logo colour', <div class="captioned" data-row="logo-colour"><L t="Colour" c="cap" />
       <div class="seg" {...colourOne.row}>
         {([['original', 'Original', 'logoOriginal'], ['one', 'One colour', 'logoOne'], ['map', 'By colour', 'logoMap']] as [string, string, IconName][]).map(([v, label, ic], i) => (
           <button class={logoMode === v ? 'on' : ''} {...colourOne.item(i)} data-logo-colour={v}><Icon n={ic} /><L t={label} /></button>
         ))}
       </div>
-    </div>,
-    <div class="captioned" data-row="logo-as">
+    </div>),
+    named('logo-as', 'Logo as', <div class="captioned" data-row="logo-as">
       {logoMode === 'map' && from
         ? <button class="logofrom" data-testid="logo-from" aria-label={`Logo colour ${logoFrom % froms.length + 1} of ${froms.length}: next`} onClick={() => setLogoFrom((x) => (x + 1) % froms.length)}><Dot c={from} /><L t={`${logoFrom % froms.length + 1}/${froms.length}`} c="cap" /></button>
         : <L t="As" c="cap" />}
@@ -1325,22 +1396,22 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
           <button class={targetNow === t ? 'on' : ''} {...targetOne.item(i)} data-logo-target={t}><Dot c={tHex(t)} /><L t={TARGET_LABEL[t]} /></button>
         ))}
       </div>
-    </div>,
-    <div class="captioned" data-row="logo-place"><L t="Place" c="cap" />
+    </div>),
+    named('logo-place', 'Logo place', <div class="captioned" data-row="logo-place"><L t="Place" c="cap" />
       <div class="seg" {...placeOne.row}>
         {([[null, 'Auto', 'auto'], ['corner', 'Corner', 'corner'], ['footer', 'Footer', 'footer']] as [LogoPlace | null, string, IconName][]).map(([v, label, ic], i) => (
           <button class={(logo?.place ?? null) === v ? 'on' : ''} {...placeOne.item(i)} data-logo-place={v ?? 'auto'}><Icon n={ic} /><L t={label} /></button>
         ))}
       </div>
-    </div>,
-    <div class="captioned" data-row="logo-size">
+    </div>),
+    named('logo-size', 'Logo size', <div class="captioned" data-row="logo-size">
       <L t={logoHint} c={logoState === 'failed' || logoState === 'large' || logoState === 'deep' || logoGone || scene?.logo?.note || undrawn.length ? 'hint warn' : 'hint'} />
       <div class="seg sizes" {...sizeOne.row}>
         {([['s', 'S', 'sizeS'], ['m', 'M', 'sizeM'], ['l', 'L', 'sizeL']] as [LogoSize, string, IconName][]).map(([v, label, ic], i) => (
           <button class={logo?.size === v ? 'on' : ''} {...sizeOne.item(i)} aria-label={`Size ${label}`} data-logo-size={v}><Icon n={ic} /><L t={label} /></button>
         ))}
       </div>
-    </div>,
+    </div>),
   ];
 
   // A person's own fonts (spec 6.1), at the end of Advanced's Type tab: one row to add files, one for each family. A tap on a
@@ -1353,9 +1424,9 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     setFontShow(true);
     setFontSaid({ t: 'Reading font', warn: false });
     const r = await addFonts(files), no = r.refused, again = r.added.find((a) => a.replaced);
-    const why = { notfont: 'Not a font rstr can read', damaged: 'Damaged font file', large: 'Too large for a font', offline: 'Go online to add a WOFF2' };
+    const why = { notfont: `Not a font ${NAME} can read`, damaged: 'Damaged font file', large: 'Too large for a font', offline: 'Go online to add a WOFF2' };
     setFontSaid(no.length > 1 ? { t: `Not added: ${no.map((x) => x.file).join(', ')}`, warn: true } : no.length ? { t: files.length > 1 ? `${why[no[0].why]}: ${no[0].file}` : why[no[0].why], warn: true }
-      : !r.kept ? { t: 'No room: gone when you close rstr', warn: true } : again ? { t: `${again.family} ${again.weight} replaced`, warn: false } : null);
+      : !r.kept ? { t: `No room: gone when you close ${NAME}`, warn: true } : again ? { t: `${again.family} ${again.weight} replaced`, warn: false } : null);
     // the family just added is drawn at once, so the person sees it; not on another design that was opened meanwhile
     if (r.added.length && docRef.current.spec === design) commit((s) => withOwnFont(s, r.added[0].family));
   };
@@ -1368,17 +1439,17 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     setFontGoes((l) => l.filter((x) => x !== name));
     setFontSaid(gone ? null : { t: `The phone did not remove ${name}`, warn: true });
   };
-  const weightsOf = (F: OwnFamily) => (F.files.length > 5 ? `${F.files.length} fonts, ${F.faces[0].weight} to ${F.faces[F.faces.length - 1].weight}` : F.files.map((f) => `${hasAxis(f) ? f.axis!.join(' to ') : f.weight}${f.italic ? ' italic' : ''}${f.variable ? ' of a variable font' : ''}`).join(', ')) + (F.files.some((f) => f.visit) ? ', until you close rstr' : '');
+  const weightsOf = (F: OwnFamily) => (F.files.length > 5 ? `${F.files.length} fonts, ${F.faces[0].weight} to ${F.faces[F.faces.length - 1].weight}` : F.files.map((f) => `${hasAxis(f) ? f.axis!.join(' to ') : f.weight}${f.italic ? ' italic' : ''}${f.variable ? ' of a variable font' : ''}`).join(', ')) + (F.files.some((f) => f.visit) ? `, until you close ${NAME}` : '');
   const fontRows = [
-    <div class="captioned" key="font-add" data-row="font-add"><L t="Fonts" c="cap" />
+    named('fonts', 'Fonts', <div class="captioned" key="font-add" data-row="font-add"><L t="Fonts" c="cap" />
       <div class="said" role="status"><L t={fontSaid?.t ?? 'Yours, kept on this phone only'} c={fontSaid?.warn ? 'hint warn' : 'hint'} /></div>
       <div class="seg rerolls one"><button data-testid="font-add" onClick={() => { brotliWords().catch(() => undefined); fontIn.current?.click(); }}><Icon n="add" /><L t="Add font" /></button></div>
       {/* no list of types: a phone greys out the font files that it has no type for; the app says what is not a font */}
       <input ref={fontIn} type="file" multiple hidden data-testid="font-input" onChange={onFontFiles} />
-    </div>,
+    </div>),
     ...ownFamilies().filter((F) => !fontGoes.includes(F.name)).map((F) => {
       const on = ownFamily(ownName(spec.pick.pairing) ?? '') === F;
-      return fontEdit === F.name ? (
+      return named('fonts', 'Fonts', fontEdit === F.name ? (
         <div class="slot layer editing" key={`ask ${F.name}`} data-own={F.name}>
           <button class="icon wide" data-own-remove={F.name} onClick={() => void dropFont(F.name)}><Icon n="remove" /><L t={`Remove ${F.name}`} /></button>
           <button class="icon" data-own-done aria-label="Done" onClick={() => askFont(null, `[data-own=${CSS.escape(F.name)}] [data-own-more]`)}><Icon n="check" /></button>
@@ -1388,7 +1459,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
           <div class="seg own"><button class={on ? 'on' : ''} aria-pressed={on} data-own-use={F.name} onClick={() => commit((s) => (on ? { ...s, pick: { ...s.pick, pairing: null } } : withOwnFont(s, F.name)))}><L t={F.name} /><L t={weightsOf(F)} c="weights" /></button></div>
           <button class="icon" data-own-more={F.name} aria-label={`Remove ${F.name}`} onClick={() => askFont(F.name, '[data-own-done]')}><Icon n="remove" /></button>
         </div>
-      );
+      ));
     }),
   ];
   // the page of the row that speaks: a new weight or family can move the row to another page of the panel
@@ -1400,54 +1471,56 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     return lead?.id === l.id && l.level !== 'body' && l.level !== 'label' ? adv?.positions[k] : adv?.layerPlaces[l.id];
   };
   const advText = advanced ? spec.text.flatMap((l, i) => { const pos = placeOf(l); return [textRow(l, i), ...(pos ? [<Fragment key={`place ${l.id}`}>{ctlRow(pos)}</Fragment>] : [])]; }) : [];
+  const advTextNamed = advanced && way !== 'pages' ? spec.text.flatMap((l, i) => { const pos = placeOf(l); return layerRows(l, [textRow(l, i), ...(pos ? [ctlRow(pos)] : [])]); }) : [];
   // the page of the layer just added
   const newAt = spec.text.findIndex((l) => l.id === newLayer);
   const newPage = newAt < 0 ? -1 : Math.floor((newAt + (advanced ? spec.text.slice(0, newAt).filter(placeOf).length : 0)) / perPage);
   useEffect(() => { if (newPage >= 0) setPages((p) => (p.text === newPage ? p : { ...p, text: newPage })); }, [newPage]);
   useEffect(() => setNewLayer(null), [tab]);
 
+  const styleRows: PanelRow[] = [
+    named('mode', 'Light or dark', modeRow), named('finish', 'Finish', finishRow),
+    ...(adv?.tabs.style.filter((c) => c.kind === 'range') ?? []).map(ctl),
+    named('marks', 'Marks', marksRow),
+    ...switchRows(adv?.tabs.style.filter((c) => c.kind === 'switch') ?? [], 'Allow'),
+  ];
   const advPages: Record<Tab, ComponentChildren[]> = {
-    style: [...stylePages, ...paged([
-      modeRow, finishRow,
-      ...(adv?.tabs.style.filter((c) => c.kind === 'range') ?? []).map(ctlRow),
-      marksRow,
-      ...switchRows(adv?.tabs.style.filter((c) => c.kind === 'switch') ?? [], 'Allow'),
-    ])],
+    style: way === 'pages' ? [...stylePages, ...paged(styleRows)] : [byName(styleRows, stylePages[0])],
     // Tiles (spec 10.3): under the Modules steppers, how many modules the design has with its text layers, of 9. The
     // steppers and the line come first (review R38 S3), so the line shares a page with the Colour stepper at both sizes;
     // New layout is on the line's row (review bundle 13 M7)
-    layout: paged([...[...tabRows('layout').filter((c) => c.id.startsWith('modules.')), ...tabRows('layout').filter((c) => !c.id.startsWith('modules.'))].flatMap((c) => (c.id === 'modules.colour' && scene?.modules ? [ctlRow(c), (
+    layout: paged([...[...tabRows('layout').filter((c) => c.id.startsWith('modules.')), ...tabRows('layout').filter((c) => !c.id.startsWith('modules.'))].flatMap((c) => (c.id === 'modules.colour' && scene?.modules ? [ctl(c), named('new', 'New', 
       <div class="captioned" data-row="modules-count"><L t="Modules" c="cap" />
         <L t={`${scene.modules.text + scene.modules.graphic + scene.modules.photo + scene.modules.colour} of 9, ${scene.modules.text} of them text`} c="hint" />
         {/* review bundle 13 M7: New layout sits beside the count, so it is not a row alone on a last page */}
         <div class="seg rerolls" style={{ flex: 'none', height: '100%' }}>{rerollBtn('layout')}</div>
       </div>
-    )] : [ctlRow(c)])), ...(tabRows('layout').some((c) => c.id === 'modules.colour') && scene?.modules ? [] : [newRow('layout')])]),
+    )] : [ctl(c)])), ...(tabRows('layout').some((c) => c.id === 'modules.colour') && scene?.modules ? [] : [newRow('layout')])]),
     // the Elements filter last (spec 8.0, 10.3): every graphic of the style by name, on or off
-    graphic: paged([...gAll.filter((c) => !gLib.includes(c) && c.where.at !== 'element').map(ctlRow), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctlRow),
+    graphic: paged([...gAll.filter((c) => !gLib.includes(c) && c.where.at !== 'element').map(ctl), newRow('graphic'), ...tuneRow, ...gLib.filter((c) => (c.where as { key: string }).key.split('.')[1] === gOne).map(ctl),
       ...switchRows(gAll.filter((c) => c.where.at === 'element'), 'Elements')]),
-    type: paged([...tabRows('type').map(ctlRow), newRow('type'), ...fontRows]),
+    type: paged([...tabRows('type').map(ctl), newRow('type'), ...fontRows]),
     // the palette first, then Any style and the shelf (review R29 M7: at 360 x 640 the palette had moved to page 2)
     colour: paged([
-      ...(adv?.tabs.colour ?? []).map(ctlRow),
-      anyRow,
-      shelfRow,
-      ...chunk(colours, SWATCH_ROW).map((part, k) => <div class="swatches" data-row={'colours-' + k}>{part.map((d, j) => swatch(d, k * SWATCH_ROW + j))}</div>),
-      <div class="captioned" data-row="colour-reset">
+      ...(adv?.tabs.colour ?? []).map(ctl),
+      named('any-style', 'Any style', anyRow),
+      named('shelf', 'Shelf', shelfRow),
+      ...chunk(colours, SWATCH_ROW).map((part, k) => named('colours', 'Your colours', <div class="swatches" data-row={'colours-' + k}>{part.map((d, j) => swatch(d, k * SWATCH_ROW + j))}</div>)),
+      named('colours', 'Your colours', <div class="captioned" data-row="colour-reset">
         <button class="reset" data-testid="colour-reset" disabled={!edited} onClick={() => commit(resetColours)}><L t="Reset" /></button>
         <L t={warn ? 'Low contrast: text kept on a plate' : edited ? 'For this design only' : 'Tap a colour to change it'} c={warn ? 'hint warn' : 'hint'} />
         <div class="seg rerolls one">{rerollBtn('colour')}</div>
-      </div>,
+      </div>),
     ]),
     // the position of each slot's lead layer follows its row (spec 8.5, 8.6), and so does every other layer's place
     // where its level has more than one (review R17 S4)
-    text: paged([...advText, addRow]),
+    text: way === 'pages' ? paged([...advText, addRow]) : [byName(advTextNamed, undefined, addName)],
     // Simple's tabs: not in Advanced
     look: [],
     mood: [],
     // the treatment is on its tiles; the generated list adds the rest
     // then the Logo page (R31), reached by the Logo button of the first row
-    photo: [...photoAdv, ...paged(logoRows)],
+    photo: way === 'pages' ? [...photoAdv, ...paged(logoRows)] : paged([...photoAdvRows, ...logoRows]),
   };
   const simplePages: Partial<Record<Tab, ComponentChildren[]>> = { mood: moodPages, text: textPages, photo: photoPages, colour: colourPagesSimple, look: lookPages };
   const panel = advanced ? advPages[tab] : simplePages[tab] ?? moodPages;
@@ -1505,17 +1578,19 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   }, [sheet, sizes, size, bleed, kind, expOk, expNote, spec]);
 
 
+  /** Where the look has no other place for the format, the design has the one that was put on last (src/look.ts, `frame`). */
+  const pickSizes = (next: Format[], first?: Format) => { setSizes(next); const f = first && next.includes(first) ? first : next.includes(spec.format) ? spec.format : next[0]; if (!LOOK.frame[desk ? 'desk' : 'phone'].includes('format') && f !== spec.format) set({ format: f }); };
   const expSizes: Size[] = sizes.includes('A') ? ['1x', '2x', '3x', 'print'] : ['1x', '2x', '3x'];
   const sizeRow = oneOf('Size', expSizes, size, (z) => {
     setExpNote('');
     // Print is A alone; the formats chosen before it come back with another size
-    if (z === 'print') { beforePrint.current = sizes; setSizes(['A']); } else if (size === 'print' && beforePrint.current) { setSizes(beforePrint.current); beforePrint.current = null; }
+    if (z === 'print') { beforePrint.current = sizes; pickSizes(['A']); } else if (size === 'print' && beforePrint.current) { pickSizes(beforePrint.current); beforePrint.current = null; }
     setSize(z);
   }, { off: (z) => !expOk.includes(z) });
   const fmtRow = someOf('Formats', FORMAT_LIST, sizes, (f) => {
     // the last one cannot be put off
     const next = sizes.includes(f) ? (sizes.length > 1 ? sizes.filter((x) => x !== f) : sizes) : [...sizes, f];
-    setSizes(next);
+    pickSizes(next, f);
     setExpNote('');
     // Print is A3: a format other than A takes the largest screen size instead
     if (size === 'print' && next.some((x) => x !== 'A')) { beforePrint.current = null; setSize('3x'); }
@@ -1532,49 +1607,72 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
     </nav>
   );
 
-  return (
-    // a button hears a held Enter one time: each repeat would be a tap (30 of them push each older design out of Back)
-    <div class={sheet ? 'app sheeted' : 'app'} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter' && (e.target as Element).closest('button')) e.preventDefault(); }}>
-      <header>
-        <div class="wm" aria-label="rstr">rs<b>t</b>r</div>
-        <button class="seedchip" data-testid="seed" aria-label={flash === 'copied' ? 'Copied' : flash === 'copyfail' ? 'Copy failed' : `Copy seed #${seedCode(spec.seeds)}`} onClick={copySeed}><L t={flash === 'copied' ? 'Copied' : flash === 'copyfail' ? 'Copy failed' : `#${seedCode(spec.seeds)}`} /></button>
-        <button class="kept" data-testid="kept" aria-label={`Kept: ${kept.length}`} onClick={() => setSheet('kept')}><Icon n="kept" /><L t={String(kept.length)} /></button>
-        <button class="adv" data-testid="advanced" aria-pressed={advanced} onClick={() => { setAdvanced((a) => !a); setTab((t) => (advanced ? (SIMPLE_TABS.includes(t) ? t : 'mood') : ADV_TABS.includes(t) ? t : 'style')); }}><L t="Advanced" /></button>
-      </header>
-      <input ref={fileIn} type="file" accept="image/*" hidden data-testid="photo-input" onChange={onFile} />
-      <input ref={logoIn} type="file" accept="image/png,image/svg+xml,.svg,.png" hidden data-testid="logo-input" onChange={onLogoFile} />
-      <div class={note || saveNote ? 'stage noted' : 'stage'}>
-        {/* a tap on the design opens the full-size preview, as the expand button does (spec 10.1, R28) */}
-        {/* only a tap: a pointer that moved less than 10 px between down and up (review R28 M4) */}
-        <canvas ref={cv} data-testid="stage" role="img" aria-label={`Poster: ${wordsOf(spec)}`} onPointerDown={(e) => { stageDown.current = [e.clientX, e.clientY]; }}
-          onClick={(e) => { const d = stageDown.current; stageDown.current = null; if (d && isTap(e.clientX - d[0], e.clientY - d[1])) openPreview(); }} />
-        <button class="expand" data-testid="expand" aria-label="Full-size preview" disabled={!loaded} onClick={openPreview}><Icon n="expand" /></button>
-        {(note || saveNote) && (
-          <div class="note" role="status">
-            {saveNote && <span data-testid="save-note">{saveNote}</span>}
-            {saveNote && note && ' · '}
-            {note && <span data-testid="font-note">{note}</span>}
-          </div>
-        )}
-      </div>
-      {seg('Format', FORMAT_LIST.map((f) => [f, f, FORMAT_ICON[f]] as Opt<Format>), spec.format, (f) => set({ format: f }), 'data-format', true)}
+  const editedAt = spec.text.findIndex((l) => l.id === editing), layer = spec.text[editedAt] as TextLayer | undefined;
+  const levelOne = oneOf<Level | undefined>('Level', LEVELS, layer?.level, (v) => { if (layer && v) onLevel(layer, v); });
+  const openExport = () => { beforePrint.current = null; setSizes([spec.format]); if (size === 'print' && spec.format !== 'A') setSize('3x'); setExpNote(''); setSheet('export'); };
+  openExportRef.current = openExport;
+  const toAdvanced = (on: boolean) => { setAdvanced(on); setTab((t) => (on ? (ADV_TABS.includes(t) ? t : 'style') : SIMPLE_TABS.includes(t) ? t : 'mood')); };
+  const given = (name: keyof typeof LOOK.slots) => LOOK.slots[name] !== undefined && <div class="place" data-slot={name} dangerouslySetInnerHTML={{ __html: LOOK.slots[name]! }} />;
+  /** The parts that a look can put into the bar, the foot and the menu (src/look.ts). */
+  const parts: Record<Part, () => ComponentChildren> = {
+    name: () => <div class="wm" aria-label={NAME}>{NAME === 'rstr' ? <>rs<b>t</b>r</> : NAME}</div>,
+    seed: () => <button class="seedchip" data-testid="seed" aria-label={flash === 'copied' ? 'Copied' : flash === 'copyfail' ? 'Copy failed' : `Copy seed #${seedCode(spec.seeds)}`} onClick={copySeed}><L t={flash === 'copied' ? 'Copied' : flash === 'copyfail' ? 'Copy failed' : `#${seedCode(spec.seeds)}`} /></button>,
+    kept: () => <button class="kept" data-testid="kept" aria-label={`Kept: ${kept.length}`} onClick={() => setSheet('kept')}><Icon n="kept" /><L t={String(kept.length)} /></button>,
+    advanced: () => <button class="adv" data-testid="advanced" aria-pressed={advanced} onClick={() => toAdvanced(!advanced)}><L t="Advanced" /></button>,
+    back: () => <button class="act" data-testid="back" aria-label="Back" disabled={!doc.back.length} onClick={goBack}><Icon n="back" /></button>,
+    shuffle: () => <button class="shuffle" data-testid="shuffle" onClick={doShuffle}><Icon n="shuffle" /><L t="Shuffle" /></button>,
+    keep: () => <button class={flash === 'kept' ? 'act done' : 'act'} data-testid="keep" aria-label="Keep" onClick={keep}><Icon n="keep" /></button>,
+    export: () => <button class="act" data-testid="export" aria-label="Export" disabled={!loaded} onClick={openExport}><Icon n="save" /></button>,
+    menu: () => <button class="act" data-testid="menu" aria-label="Menu" aria-haspopup="dialog" onClick={() => setSheet('menu')}><Icon n="menu" /></button>,
+    mode: () => { const one = oneOf('Mode', [false, true], advanced, toAdvanced); return <div class="seg" {...one.row}>{['Simple', 'Advanced'].map((w, i) => <button class={advanced === !!i ? 'on' : ''} {...one.item(i)} data-advanced={i}><L t={w} /></button>)}</div>; },
+    full: () => <button class="act" data-testid="full" aria-label="Full-size preview" disabled={!loaded} onClick={() => { closeSheet(); openPreview(); }}><Icon n="expand" /></button>,
+    fonts: () => <button class="act" data-testid="to-fonts" aria-label="Your own fonts" onClick={() => { closeSheet(); toAdvanced(true); setTab('type'); setPages((p) => ({ ...p, type: fontPage })); setControl((c) => ({ ...c, type: 'fonts' })); }}><Icon n="type" /></button>,
+    privacy: () => <a class="link" href="privacy.html" target="_blank" rel="noopener"><L t="Privacy" /></a>,
+  };
+  const some = (list: Part[]) => list.map((p) => <Fragment key={p}>{parts[p]()}</Fragment>);
+  const places: Record<Place, () => ComponentChildren> = {
+    bar: () => <header>{given('bar-start')}{some(LOOK.bar)}{given('bar-end')}</header>,
+    // the two file inputs stand beside it, out of sight
+    stage: () => (
+      <>
+        <input ref={fileIn} type="file" accept="image/*" hidden data-testid="photo-input" onChange={onFile} />
+        <input ref={logoIn} type="file" accept="image/png,image/svg+xml,.svg,.png" hidden data-testid="logo-input" onChange={onLogoFile} />
+        <div class={note || saveNote ? 'stage noted' : 'stage'}>
+          {/* a tap on the design opens the full-size preview, as the expand button does (spec 10.1, R28) */}
+          {/* only a tap: a pointer that moved less than 10 px between down and up (review R28 M4) */}
+          <canvas ref={cv} data-testid="stage" role="img" aria-label={`Poster: ${wordsOf(spec)}`} onPointerDown={(e) => { stageDown.current = [e.clientX, e.clientY]; }}
+            onClick={(e) => { const d = stageDown.current; stageDown.current = null; if (d && isTap(e.clientX - d[0], e.clientY - d[1])) openPreview(); }} />
+          <button class="expand" data-testid="expand" aria-label="Full-size preview" disabled={!loaded} onClick={openPreview}><Icon n="expand" /></button>
+          {(note || saveNote) && (
+            <div class="note" role="status">
+              {saveNote && <span data-testid="save-note">{saveNote}</span>}
+              {saveNote && note && ' · '}
+              {note && <span data-testid="font-note">{note}</span>}
+            </div>
+          )}
+        </div>
+      </>
+    ),
+    format: () => seg('Format', FORMAT_LIST.map((f) => [f, f, FORMAT_ICON[f]] as Opt<Format>), spec.format, (f) => set({ format: f }), 'data-format', true),
+    locks: () => (
       <div class="locks" role="group" aria-label="Locks">
         {FACETS.map((f) => (
           <button class={locks[f] ? 'lock on' : 'lock'} aria-pressed={locks[f]} data-lock={f} onClick={() => setLocks((l) => ({ ...l, [f]: !l[f] }))}>
-            <span class="top"><Icon n={locks[f] ? 'lock' : 'unlock'} /><L t={FACET_LABEL[f]} /></span>
+            <span class="top"><Icon n={locks[f] ? 'lock' : 'unlock'} of={f} /><L t={FACET_LABEL[f]} /></span>
             <L t={value(f)} c="val" />
           </button>
         ))}
       </div>
-      {desk && tabBar}
-      <Panel tab={tab} pages={panel} page={advanced && tab === 'type' && fontShow ? fontPage : tab === 'text' && newPage >= 0 ? newPage : pages[tab]} setPage={setPage} />
-      <div class="actions">
-        <button class="act" data-testid="back" aria-label="Back" disabled={!doc.back.length} onClick={goBack}><Icon n="back" /></button>
-        <button class="shuffle" data-testid="shuffle" onClick={doShuffle}><Icon n="shuffle" /><L t="Shuffle" /></button>
-        <button class={flash === 'kept' ? 'act done' : 'act'} data-testid="keep" aria-label="Keep" onClick={keep}><Icon n="keep" /></button>
-        <button class="act" data-testid="export" aria-label="Export" disabled={!loaded} onClick={() => { beforePrint.current = null; setSizes([spec.format]); if (size === 'print' && spec.format !== 'A') setSize('3x'); setExpNote(''); setSheet('export'); }}><Icon n="save" /></button>
-      </div>
-      {!desk && tabBar}
+    ),
+    tabs: () => <Lane>{tabBar}</Lane>,
+    panel: () => <Panel tab={tab} pages={panel} page={advanced && tab === 'type' && fontShow ? fontPage : tab === 'text' && newPage >= 0 ? newPage : pages[tab]} setPage={setPage} />,
+    foot: () => <div class="actions">{some(LOOK.foot)}</div>,
+  };
+
+  return (
+    // a button hears a held Enter one time: each repeat would be a tap (30 of them push each older design out of Back)
+    <div class={sheet ? 'app sheeted' : 'app'} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter' && (e.target as Element).closest('button')) e.preventDefault(); }}>
+      {LOOK.frame[desk ? 'desk' : 'phone'].map((p) => <Fragment key={p}>{places[p]()}</Fragment>)}
       {preview && <Preview spec={spec} scene={scene} stage={cv} use={() => ({ pairing: drawn.current?.pairing })} idle={() => pending.current}
         onShuffle={doShuffle} onBack={goBack} onClose={closePreview} mouse={desk && mouse} hooks={previewHooks} />}
       {/* the look of the scrim; the sheet over it is a modal dialog, so the library hears the tap (src/lib/sheet.js) */}
@@ -1609,7 +1707,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
           <div class="expinfo" data-testid="export-info">
             {expLines.map((t, i) => <L t={t} c={i === 0 && expNote ? 'hint warn' : 'hint'} min={INFO_MIN} />)}
           </div>
-          <div class="go">
+          <div class="go" style={{ '--at': making ? making[0] / making[1] : 0 }}>
             <button ref={saveBtn} class="primary" data-testid="save" disabled={busy} onClick={save}><Icon n="save" /><L t={busy ? (making ? `Making… ${making[0]} of ${making[1]}` : 'Making…') : `Save ${sizes.length} ${sizes.length === 1 ? 'file' : 'files'}`} /></button>
             {shares && <button class="act" data-testid="share" aria-label="Share" disabled={busy} onClick={share}><Icon n="share" /></button>}
           </div>
@@ -1641,6 +1739,25 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
             <L t={kept.length ? `${keptPage + 1} / ${keptPages} · ${dropping ? 'tap deletes' : 'tap opens, hold deletes'}` : 'Keep saves the design here'} c="hint" />
             <button class="act" data-testid="kept-next" data-step="1" aria-label="Next page" aria-disabled={keptPage >= keptPages - 1} disabled={keptPages < 2}><Icon n="next" /></button>
           </div>
+        </SheetPart>
+      )}
+      {/* the doors that only a look with a menu, or with a door for a layer, has */}
+      {sheet === 'menu' && (
+        <SheetPart name="menu-sheet" label="Menu" onClose={closeSheet}>
+          <div class="sheethead"><L t={NAME} c="title" /><button class="act" data-testid="close" data-el="close" aria-label="Close" autofocus><Icon n="close" /></button></div>
+          {LOOK.menu.map((p) => <div class="captioned way" key={p} data-row={`menu-${p}`}><L t={MENU_WORD[p] ?? p} c="cap" />{parts[p]()}</div>)}
+          {given('menu-end')}
+        </SheetPart>
+      )}
+      {sheet === 'layer' && layer && (
+        <SheetPart name="layer-sheet" label={LEVEL_SAID(layer.level)} onClose={closeSheet}>
+          <div class="sheethead"><L t={LEVEL_SAID(layer.level)} c="title" /><button class="act" data-testid="close" data-el="close" aria-label="Close" autofocus><Icon n="close" /></button></div>
+          <div class="captioned" data-row="layer-level"><L t="Level" c="cap" /><Lane><div class="seg" {...levelOne.row}>{LEVELS.map((v, i) => <button class={v === layer.level ? 'on' : ''} {...levelOne.item(i)} data-level-to={v}><L t={LEVEL_SAID(v)} /></button>)}</div></Lane></div>
+          <div class="captioned" data-row="layer-on"><L t="On the poster" c="cap" />{seg('On the poster', [['on', 'On', 'check'], ['off', 'Off', 'off']], layer.on ? 'on' : 'off', () => commit((s) => toggleLayer(s, layer.id)), 'data-on')}</div>
+          <div class="captioned" data-row="layer-order"><L t="Order" c="cap" /><div class="seg" role="group" aria-label="Order">
+            {([[-1, 'Move up'], [1, 'Move down']] as [-1 | 1, string][]).map(([by, w]) => <button data-move={by} aria-disabled={!spec.text[editedAt + by]} onClick={() => { if (spec.text[editedAt + by]) commit((s) => moveLayer(s, layer.id, by)); }}><L t={w} /></button>)}
+          </div></div>
+          <div class="captioned" data-row="layer-remove"><div class="seg"><button data-remove={layer.id} onClick={() => { closeSheet(); commit((s) => removeLayer(s, layer.id)); }}><Icon n="remove" /><L t="Remove this layer" /></button></div></div>
         </SheetPart>
       )}
     </div>

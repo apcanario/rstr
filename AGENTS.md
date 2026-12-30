@@ -50,6 +50,7 @@ TypeScript, Vite, Preact, Canvas 2D. Vitest for unit tests, Python + Playwright 
 - No Shōmen branding anywhere. Its visual elements (`docs/design/elements.md`) are reused; its name, logo, colours and content are not.
 - Plug and play: no screen for managing fonts, palettes or libraries. The only thing the user brings is text, one photo, one logo (spec 8.10) and fonts of their own (spec 6.1: rows on Advanced's Type tab, no more); in Tiles, up to four photos (spec 8.12).
 - Every style is five parts (ground, layout, type, graphics, palette) behind one interface; a part never reads another part's internals.
+- One app, more than one theme (`src/look.ts`, spec 10.1): a new control of the panel gets a name (`named`), a new name in the storage goes through `stored()`, and what a page needs to work stands in `src/app/base.css`, not in `app.css`. Proof: `node tests/front/theme.mjs`, 25 s.
 - The record is part of the product. `docs/CHANGELOG.md`, `backlog/`, `docs/PROCESS.md` and `docs/reviews/` are kept complete and honest in every chat: what actually ran, every failure, nothing estimated, nothing tidied out later. They will be analysed.
 - Tone: direct. No flattery, no filler.
 
