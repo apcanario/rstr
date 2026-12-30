@@ -9,6 +9,7 @@ import './lib/tabs.js';
 import './lib/instruments/touch-pad.js';
 import './lib/lib.css';
 import './lib/instruments/touch-pad.css';
+import './app/base.css';
 import './app/app.css';
 import { loadCoreFonts } from './fonts';
 import { designOpen, sayOpen } from './app/tabs';

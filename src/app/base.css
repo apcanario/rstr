@@ -1,0 +1,28 @@
+/* What the page needs to work, in each theme (src/look.ts). A look is not here: that is app.css, or the sheets of another theme */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+/* fit.ts measures a label by these */
+.fit { display: block; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.stage canvas { max-width: 100%; max-height: 100%; display: block; }
+/* a choice in two or three rows, and a choice beside a key that is none: one row for the eye */
+.treats, .seg .slots { display: contents; }
+/* the colour picker of the system lies unseen over its swatch */
+.swatch { position: relative; overflow: hidden; }
+.swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.swatch .name { position: relative; pointer-events: none; }
+.focuspad canvas { width: 100%; height: 100%; display: block; }
+/* a finger that holds a picture of Kept opens no menu of the browser */
+.cell { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+/* native modal dialogs: this takes back the browser's own look of one */
+.sheet { max-width: none; border: 0; outline: 0; color: inherit; }
+.sheet::backdrop, .preview::backdrop { background: none; }
+/* the full-size preview: the one place where a finger moves the picture */
+.preview { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; outline: 0; overflow: hidden; touch-action: none; color: inherit; }
+.pvbox { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pvbox canvas { position: absolute; display: block; max-width: none; max-height: none; pointer-events: none; }
+/* a row that moves to the side (Lane.tsx) */
+.lane { position: relative; min-width: 0; }
+.lane > .run { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.lane > .more { position: absolute; top: 0; bottom: 0; }
+.lane > .more[data-to="left"] { left: 0; }
+.lane > .more[data-to="right"] { right: 0; }
+.lane:not([data-left]) > .more[data-to="left"], .lane:not([data-right]) > .more[data-to="right"] { display: none; }

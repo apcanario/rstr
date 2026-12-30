@@ -44,8 +44,8 @@ export const BAND = 512;
 /** Bands a strip keeps. */
 export const STRIP_BANDS = 1;
 
-/** File name of spec 10.1: rstr-<seed>-<format>-<width>.<ext>; the width is the file's (bleed included). */
-export const exportName = (seed: string, f: Format, width: number, k: FileKind) => `rstr-${seed}-${f.replace(':', 'x')}-${width}.${EXT[k]}`;
+/** File name of spec 10.1: rstr-<seed>-<format>-<width>.<ext>; the width is the file's (bleed included). `app`: the name before it. */
+export const exportName = (seed: string, f: Format, width: number, k: FileKind, app = 'rstr') => `${app}-${seed}-${f.replace(':', 'x')}-${width}.${EXT[k]}`;
 
 type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
 function newCanvas(w: number, h: number): AnyCanvas {

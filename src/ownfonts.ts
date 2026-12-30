@@ -5,10 +5,11 @@
  * anywhere. A phone that refuses the storage keeps the font for this visit, and the app says so.
  */
 import { cleanName, hasAxis, ownByCss, ownFamily, setOwnFaces, type OwnFace, type OwnFile } from './data/own';
+import { stored } from './look';
 import { FontRefused, MAX_BYTES, readFont, type Refusal } from './own/fontfile';
 
 type Face = OwnFile & { family: string; id: string };
-const DB = 'rstr-fonts', FACES = 'faces', BYTES = 'bytes';
+const DB = stored('rstr-fonts'), FACES = 'faces', BYTES = 'bytes';
 /** How long the start waits for the list: a phone whose storage hangs still opens the app. */
 const START_MS = 2000;
 /** How long one write may take before the font counts as not kept. */

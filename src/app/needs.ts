@@ -4,7 +4,9 @@
  * the clean-up of another tab leaves those pictures alone. A tab that was closed looks the same as one that was put away, so a
  * row goes `KEEP` after the tab was last used. Not in the storage of the design: that has one key (review bundle 4 M6).
  */
-const DB = 'rstr-tabs', STORE = 'needs', NAMED = 'rstr.tab.name', LEFT = 'rstr.tab.left', KEEP = 90 * 86_400_000;
+import { stored } from '../look';
+
+const DB = stored('rstr-tabs'), STORE = 'needs', NAMED = stored('rstr.tab.name'), LEFT = stored('rstr.tab.left'), KEEP = 90 * 86_400_000;
 /** The pictures that were on the phone when the app first had such rows: each can be of a tab that was put away before, also one that an open tab has too. */
 const BEFORE = 'before';
 interface Row { name: string; at: number; ids: string[]; }
@@ -31,7 +33,7 @@ async function rows<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRe
 function free(tab: string): Promise<boolean> {
   if (!navigator.locks) return Promise.resolve(true);
   return Promise.race([
-    navigator.locks.request(`rstr-tab ${tab}`, { ifAvailable: true }, (lock) => !!lock).catch(() => false),
+    navigator.locks.request(stored(`rstr-tab ${tab}`), { ifAvailable: true }, (lock) => !!lock).catch(() => false),
     new Promise<boolean>((ok) => { setTimeout(() => ok(false), 1000); }),
   ]);
 }
@@ -45,7 +47,7 @@ let name = '', last: string | null = null, need: string[] | null = null;
 function begin(): void {
   // not from the numbers that make a design: a name moves no seed
   name = crypto.randomUUID?.() ?? `${performance.timeOrigin}-${performance.now()}`;
-  navigator.locks?.request(`rstr-tab ${name}`, { mode: 'shared' }, () => new Promise(() => undefined)).catch(() => undefined);
+  navigator.locks?.request(stored(`rstr-tab ${name}`), { mode: 'shared' }, () => new Promise(() => undefined)).catch(() => undefined);
   try {
     const was = sessionStorage.getItem(NAMED);
     sessionStorage.setItem(NAMED, name);

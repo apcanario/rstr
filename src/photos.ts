@@ -4,8 +4,9 @@
  */
 import { decodePhoto, importPicture } from './engine/photoload';
 import { photoOf, registerPhoto } from './engine/photo';
+import { stored } from './look';
 
-const DB = 'rstr-photos', STORE = 'photos';
+const DB = stored('rstr-photos'), STORE = 'photos';
 /** The logos (spec 8.10, R31) are kept beside the photos, in a store of their own in the same database (version 2). */
 export const LOGO_STORE = 'logos';
 let db: Promise<IDBDatabase> | null = null;

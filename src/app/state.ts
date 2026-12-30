@@ -14,6 +14,7 @@ import { markDraws, moodLayout, newColours, pinPalette } from '../engine/mood';
 export { moodLayout };
 import { FIRST_ENERGY, FIRST_MOOD } from '../data/moods';
 import { keepOwn, ownFamilies } from '../data/own';
+import { LOOK } from '../look';
 import { mix, rng } from '../engine/rng';
 
 /** Back keeps this many steps (spec 10.1). */
@@ -21,7 +22,7 @@ export const BACK_STEPS = 30;
 /** Kept holds at most this many designs, newest first. */
 export const KEPT_MAX = 500;
 /** The localStorage key of the saved app state. */
-export const STORE_KEY = 'rstr.app.v1';
+export const STORE_KEY = LOOK.key ?? 'rstr.app.v1';
 
 export type Locks = Record<Facet, boolean>;
 export const NO_LOCKS: Locks = { layout: false, colour: false, graphic: false, type: false };

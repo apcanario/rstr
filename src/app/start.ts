@@ -1,11 +1,12 @@
 import type { Spec } from '../engine/spec';
+import { stored } from '../look';
 import { BACK_STEPS, pushBack, restore, type Saved } from './state';
 
 /**
  * What a tab starts with. The storage of the phone (`STORE_KEY`) is of all tabs of the app and has the design that was written last;
  * the storage of the tab has this tab's own, and which text of the first it wrote itself last (`sum`).
  */
-export const TAB_KEY = 'rstr.tab.v1';
+export const TAB_KEY = stored('rstr.tab.v1');
 /** A short sum of a text: the same text or another one. */
 export function sumOf(s: string): string {
   let h = 2166136261;

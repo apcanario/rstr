@@ -1,0 +1,57 @@
+/* A plain theme for the tests alone: each place that src/look.ts can move stands somewhere else than in rstr. No look of any app */
+html, body { height: 100%; background: var(--ground); color: var(--ink); font: 14px/1.2 Plain, sans-serif; overflow: hidden; }
+button, input, textarea, a { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; text-decoration: none; }
+button, a.link { min-width: var(--key); min-height: var(--key); display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; background: var(--plate); border: 1px solid var(--line); flex: none; }
+button:disabled, button[aria-disabled="true"] { opacity: .4; }
+button.on, .lock.on, button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--main); }
+button.drawn { outline: 1px dashed var(--ink); outline-offset: -4px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.app { height: 100dvh; display: flex; flex-direction: column; }
+.app > * { flex: none; }
+header, .actions, .locks { display: flex; }
+.wm { flex: 1; align-self: center; padding: 0 8px; }
+.stage { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 8px; overflow: hidden; }
+.stage .was { position: absolute; }
+.expand { display: none; }
+.note { position: absolute; top: 0; }
+.lock { flex: 1 1 0; min-width: 0; flex-direction: column; }
+.lock .top { display: flex; gap: 4px; }
+.lock > .fit { font-size: 11px; }
+.shuffle { flex: 1; background: var(--main); flex-direction: row-reverse; justify-content: space-between; min-height: 64px; }
+.actions .act { min-width: 64px; }
+.seg, .tabs, .tiles, .offers, .control { display: flex; }
+.tabs button, .names button { white-space: nowrap; }
+.tabs button svg, .names svg { display: none; }
+.lane > .run > * { flex: 1 0 auto; }
+.more { background: var(--ink); color: var(--ground); }
+.line .cap, .line .captioned .cap { display: none; }
+.captioned, .slot { display: flex; align-items: center; min-width: 0; }
+.line .slot, .line .captioned, .line .seg { flex: 1 0 auto; }
+.line .seg > button { flex: 1 0 auto; }
+.tile { flex: 1 0 auto; } .tile .thumb, .tile .blurb { display: none; }
+.offer .bands { display: flex; width: 24px; height: 24px; } .offer .bands i { flex: 1; }
+.swatch { width: 64px; height: 48px; } .swatch .name { font-size: 11px; }
+.field { flex: 1; min-width: 160px; height: 48px; padding: 0 8px; background: var(--ground); resize: none; line-height: 48px; }
+.range { flex: 1; min-width: 100px; height: 48px; } .value { min-width: 48px; padding: 0 8px; }
+.focuspad { width: 160px; height: 96px; } .focuspad > * { width: 100%; height: 100%; }
+.switch i::after { content: 'off'; } .switch.on i::after { content: 'on'; }
+/* a door comes over all but a strip at the left, which is its way back */
+.scrim { position: absolute; inset: 0; }
+.sheet { position: fixed; inset: var(--key) 0 0 auto; width: calc(100% - var(--key)); height: auto; max-height: none; background: var(--ground); display: flex; flex-direction: column; overflow: visible; }
+.sheet .captioned { justify-content: space-between; } .sheet .seg { flex-wrap: wrap; } .sheet .cap { padding: 0 8px; }
+.sheethead { display: flex; } .sheethead .title { flex: 1; padding: 12px 8px; font-size: 20px; }
+.sheethead [data-testid="close"] { position: fixed; left: 0; top: var(--key); bottom: 0; width: var(--key); }
+.go { margin-top: auto; display: flex; } .primary { flex: 1; min-height: 64px; background: var(--main); }
+.keptgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 120px; } .cell { padding: 4px; } .cell canvas { max-width: 100%; max-height: 100%; }
+.pager { display: flex; align-items: center; } .pager .fit { flex: 1; }
+.preview { background: var(--ink); color: var(--ground); }
+.pvzoom, .pvclose, .pvhint { position: absolute; color: var(--ink); background: var(--plate); } .pvclose { right: 0; } .pvhint { bottom: 0; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .app { display: grid; grid-template: 48px minmax(0, 1fr) 64px / 160px minmax(0, 1fr) 320px; }
+  header { grid-area: 1 / 1 / 2 / 4; } .stage { grid-area: 2 / 2; } .locks { grid-area: 3 / 2; }
+  .lane:has(> .run > .tabs) { grid-area: 2 / 1; } .lane:has(> .run > .tabs) .run { height: 100%; } .tabs { flex-direction: column; } .tabs button { flex: 1; }
+  .panel { grid-area: 2 / 3; overflow-y: auto; } .controls .cap { display: none; } .controls .seg, .controls .tiles { flex-wrap: wrap; } .controls .seg button { flex: 1 0 auto; } .control { flex-direction: column; }
+  .named { padding: 8px; } .actions { display: contents; } .actions .act { grid-area: 3 / 1; } .shuffle { grid-area: 3 / 3; }
+  .sheet { width: 320px; } .sheethead [data-testid="close"] { left: auto; right: 320px; }
+}

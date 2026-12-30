@@ -1,10 +1,12 @@
+import { stored } from '../look';
+
 /** Whether the app is open in another tab: photos and logos that only that tab uses are not cleared away then (item 143). */
-const NAME = 'rstr-open';
+const NAME = stored('rstr-open');
 /** This tab says that it is open, until it closes. */
 export function sayOpen(): void {
   navigator.locks?.request(NAME, { mode: 'shared' }, () => new Promise(() => undefined)).catch(() => undefined);
 }
-const DESIGN = 'rstr-design ';
+const DESIGN = stored('rstr-design ');
 let has = '', leave: (() => void) | null = null;
 /** This tab has this design now (its name: ./start), until it has another one or closes. */
 export function sayDesign(id: string): void {

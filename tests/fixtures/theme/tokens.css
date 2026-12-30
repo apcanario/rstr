@@ -1,0 +1,2 @@
+@font-face { font-family: "Plain"; src: url(fonts/plain.woff2) format("woff2"); }
+:root { --ground: #ffffff; --plate: #e6e6e6; --ink: #111111; --line: #999999; --main: #ffb000; --key: 48px; }

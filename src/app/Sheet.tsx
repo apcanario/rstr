@@ -4,6 +4,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { LOOK } from '../look';
 import { onPart } from './part';
 
 export function Sheet({ name, label, look = 'sheet', onClose, drawn, children }: { name: string; label: string; look?: 'sheet' | 'preview'; onClose: () => void; drawn?: number; children: ComponentChildren }) {
@@ -13,7 +14,7 @@ export function Sheet({ name, label, look = 'sheet', onClose, drawn, children }:
   useLayoutEffect(() => {
     const d = el.current!;
     d.showModal();
-    return () => d.close();
+    return () => { LOOK.away?.(d); d.close(); };
   }, []);
   // closedby="none" leaves Android's back gesture alone: it leaves the app, as before. Escape is then the app's to hear,
   // from before the sheet is painted: a key that came between the two was lost (DT-1)
