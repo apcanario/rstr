@@ -512,6 +512,22 @@ The gate and the nightly do not know the smoke part `punk` of `tools/smoke.py`: 
 
 Section: Carried
 
+### 178-give-the-second-theme-its-lines-in-the-gate-list · Give the second theme its lines in the gate list (from HK-57) (S)
+
+The gate does not know `tools/build.mjs`, so a change of it alone runs every unit test and the smoke part `e1`. It also does not know that `tests/look.test.ts` reads the fixture theme and starts `tests/front/theme.mjs`. `.agent/gate.toml` is a guarded file. The lines, for a session that may change it:
+
+    # in [unit.map]
+    "tests/fixtures/theme/**" = ["tests/look.test.ts"]
+    "tools/build.mjs" = ["tests/look.test.ts"]
+    # in the line of "tests/front/**", beside the two that are there
+    "tests/look.test.ts"
+    # in [smoke.map]
+    "tools/build.mjs" = []
+
+`vitest.config.ts` runs everything too when it changes, so its line comes with this item: `look: 60` in `SECONDS`.
+
+Section: Carried
+
 ## Done
 
 ### 165-retouch-from-rs-16-vaporwave-water-strokes-break · Retouch (from RS-16): Vaporwave, water strokes break both edges of the photo in the water (RS-18) (M · closed 2026-12-27)
