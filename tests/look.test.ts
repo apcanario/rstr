@@ -1,13 +1,15 @@
 // One app with more than one theme (src/look.ts). The theme of rstr is empty, so the page is as before: npm run front holds that. Here: the empty
 // theme, the names in the storage, what the build refuses, and a second theme in the browser.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { STORE_KEY } from '../src/app/state';
 import own from '../src/front/theme';
 import { LOOK, NAME, stored } from '../src/look';
+// @ts-ignore a tool in plain JavaScript
+import { refuse } from '../tools/outdir.mjs';
 
 // named so that a change of the page runs this file (the gate follows imports); never called
 export const page = () => import('../src/main');
@@ -35,8 +37,15 @@ test('the build says what is wrong with a theme, and never empties a folder with
   try {
     cpSync(THEME, theme, { recursive: true });
     expect(go('--theme', 'theme')).toMatch(/^1 build: --theme <folder> and --out <folder>/);
-    expect(go('--theme', 'theme', '--out', '.')).toMatch(/^1 build: --out .* in it/);
-    expect(go('--theme', 'theme', '--out', ROOT)).toMatch(/^1 build: --out .* in it/);
+    // only asked, never built: a build empties the folder
+    for (const out of ['/', join(ROOT, '..'), ROOT, theme, dir]) expect(refuse(out, [ROOT, theme])).toMatch(/ in it$/);
+    for (const out of ['src', 'public', 'tests']) expect(refuse(join(ROOT, out), [ROOT, theme])).toMatch(/is not empty, and no earlier build$/);
+    expect(refuse(join(theme, 'front'), [ROOT, theme])).toMatch(/is not empty, and no earlier build$/);
+    expect(refuse(join(dir, 'out'), [ROOT, theme])).toBe('');
+    // and the build asks it: a folder of this test alone, with one file that stays
+    mkdirSync(join(dir, 'other')); writeFileSync(join(dir, 'other/letter.txt'), 'x');
+    expect(go('--theme', 'theme', '--out', 'other')).toMatch(/^1 build: --out .* is not empty, and no earlier build/);
+    expect(existsSync(join(dir, 'other/letter.txt'))).toBe(true);
     writeFileSync(js, "const wide = matchMedia('(min-width: 900px)');\nexport default { key: 'x', start() { wide; } };\n");
     expect(go('--theme', 'theme', '--out', 'out')).toMatch(/^1 build: front\/theme\.js cannot load without a page \(matchMedia is not defined\)/);
     rmSync(join(theme, 'style.css')); rmSync(js);

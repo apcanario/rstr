@@ -7,6 +7,7 @@ import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, normalizePath } from 'vite';
+import { refuse } from './outdir.mjs';
 
 const said = name => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? '' : process.argv[at + 1] ?? ''; };
 const root = fileURLToPath(new URL('..', import.meta.url)), fail = why => { console.error(`build: ${why}`); process.exit(1); };
@@ -14,8 +15,9 @@ if (!said('theme') || !said('out')) fail('--theme <folder> and --out <folder>; n
 const theme = resolve(said('theme')), out = resolve(said('out')), name = said('name');
 const SHEETS = ['tokens.css', 'front/parts.css', 'style.css'], gone = [...SHEETS, 'front/theme.js'].filter(f => !existsSync(join(theme, f)));
 if (gone.length) fail(`the theme has no ${gone.join(', ')}`);
-// Vite empties the folder first: never one with the app or the theme in it
-for (const d of [root, theme]) if (`${resolve(d)}/`.startsWith(`${out}/`)) fail(`--out ${out} has ${resolve(d)} in it`);
+// Vite empties the folder first
+const no = refuse(out, [root, theme]);
+if (no) fail(no);
 
 // The bundle of the page is the worker that makes files too, and there is no page there. Node has none either, so this is the test of it
 const look = await import(pathToFileURL(join(theme, 'front/theme.js')).href).then(m => m.default, e => fail(`front/theme.js cannot load without a page (${e.message}), and the worker that makes files loads it: use the page only inside its functions`));

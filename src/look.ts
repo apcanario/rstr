@@ -33,7 +33,7 @@ export interface Look {
   bar: Part[]; foot: Part[]; menu: Part[];
   /** The controls of a tab. `pages`: as many rows as there is room for, and a key for the next page. `names`: the names of the controls in one row, and the chosen one over it. `open`: all of them, one under the other. */
   panel: { phone: 'pages' | 'names' | 'open'; desk: 'pages' | 'names' | 'open' };
-  /** A choice with so many options or fewer is a row of them all; one with more has a key for the one before and the next. */
+  /** A choice with so many options or fewer is a row of them all; one with more has a key for the one before and the next. Four is the least. */
   rowMax: number;
   /** A row that is wider than its place moves to the side, with a key at each end that has more. */
   lanes: boolean;
@@ -43,12 +43,15 @@ export interface Look {
   icons: Record<string, string>;
   /** { word of the app: word of the theme }, for what the eye reads. */
   words: Record<string, string>;
-  /** A new design comes on the stage: `paint` draws it into the canvas, at once. A theme that moves it takes a copy of the old picture before, and takes away what it adds. */
-  turn: ((stage: HTMLCanvasElement, paint: () => void) => void) | null;
+  /**
+   * The stage is drawn again: `paint` draws it into the canvas, at once. `fresh`: another design comes (Shuffle, a new layout, Back to one, Kept); without it the same one changed, as at each letter
+   * of a word. A theme that moves a fresh one takes a copy of the old picture before, and takes away what it adds.
+   */
+  turn: ((stage: HTMLCanvasElement, paint: () => void, fresh: boolean) => void) | null;
   /** A door is about to leave the page, at once. A theme that moves it away moves a copy. */
   away: ((door: HTMLElement) => void) | null;
   /** One time, when the page is there. */
-  start(app: { shown(): Shown; open(door: Door | null): void }): void;
+  start(app: { shown(): Shown; open(door: 'kept' | 'export' | 'menu' | null): void }): void;
   /** After each drawing of the page, before its words are fitted to their places. */
   drawn(now: Shown): void;
 }

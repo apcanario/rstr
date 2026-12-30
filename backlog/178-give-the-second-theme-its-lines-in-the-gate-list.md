@@ -19,10 +19,12 @@ The gate does not know `tools/build.mjs`, so a change of it alone runs every uni
     # in [unit.map]
     "tests/fixtures/theme/**" = ["tests/look.test.ts"]
     "tools/build.mjs" = ["tests/look.test.ts"]
+    "tools/outdir.mjs" = ["tests/look.test.ts"]
     # in the line of "tests/front/**", beside the two that are there
     "tests/look.test.ts"
     # in [smoke.map]
     "tools/build.mjs" = []
+    "tools/outdir.mjs" = []
 
 `vitest.config.ts` runs everything too when it changes, so its line comes with this item: `look: 60` in `SECONDS`.
 

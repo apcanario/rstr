@@ -423,7 +423,8 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
       setLogoGone(!!s.logo && !hasLogo);
       let sc: Scene | null = null;
       const paint = () => { sc = render(cv.current!, s, null, use); };
-      LOOK.turn?.(cv.current, paint);
+      const last = drawnSpec.current;
+      LOOK.turn?.(cv.current, paint, !!last && (last.style !== s.style || FACETS.some((f) => last.seeds[f] !== s.seeds[f])));
       if (!sc) paint();
       sc = sc! as Scene;
       releasePhotos([...ids, ...keptShown.current, ...exported.current.photos]);
@@ -769,10 +770,12 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   }, [doc, kept, loaded]);
 
   // labels fit after every render and on resize
+  /** Export as its key opens it, with the formats of the design that is there now. */
+  const openExportRef = useRef(() => {});
   const shown = () => ({ spec, tab, door: sheet, advanced, desk, preview, locks, kept: kept.length, busy }), shownRef = useRef(shown);
   shownRef.current = shown;
   useLayoutEffect(() => { LOOK.drawn(shown()); fitAll(); });
-  useEffect(() => LOOK.start({ shown: () => shownRef.current(), open: (d) => (d ? setSheet(d) : closeSheet()) }), []);
+  useEffect(() => LOOK.start({ shown: () => shownRef.current(), open: (d) => (d === 'export' ? openExportRef.current() : d ? setSheet(d) : closeSheet()) }), []);
   useEffect(() => {
     const f = () => fitAll();
     addEventListener('resize', f);
@@ -1607,6 +1610,7 @@ export function App({ ready, open = false }: { ready: Promise<void>; open?: bool
   const editedAt = spec.text.findIndex((l) => l.id === editing), layer = spec.text[editedAt] as TextLayer | undefined;
   const levelOne = oneOf<Level | undefined>('Level', LEVELS, layer?.level, (v) => { if (layer && v) onLevel(layer, v); });
   const openExport = () => { beforePrint.current = null; setSizes([spec.format]); if (size === 'print' && spec.format !== 'A') setSize('3x'); setExpNote(''); setSheet('export'); };
+  openExportRef.current = openExport;
   const toAdvanced = (on: boolean) => { setAdvanced(on); setTab((t) => (on ? (ADV_TABS.includes(t) ? t : 'style') : SIMPLE_TABS.includes(t) ? t : 'mood')); };
   const given = (name: keyof typeof LOOK.slots) => LOOK.slots[name] !== undefined && <div class="place" data-slot={name} dangerouslySetInnerHTML={{ __html: LOOK.slots[name]! }} />;
   /** The parts that a look can put into the bar, the foot and the menu (src/look.ts). */

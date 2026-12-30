@@ -16,7 +16,7 @@ The words of the build, the four files of a theme (`tokens.css`, `front/parts.cs
 | Formats only in Export | leave `format` out of `frame`: the design then takes the format that is put on |
 | "more" of a layer opens the rest | `layer: 'door'` |
 | Signs, a word in the place of a sign, a lock with the sign of its part | `icons`, `words` |
-| A new sheet slides over the old one | `turn(stage, paint)` |
+| A new sheet slides over the old one | `turn(stage, paint, fresh)` |
 | A door that goes away | `away(door)` |
 
 ## What was hard, for video, fonts and chords
