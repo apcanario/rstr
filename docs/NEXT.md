@@ -4,8 +4,10 @@ Did: AGENTS.md, profile, guard, template and board of toolkit v0.26.1; 105 items
 Evidence: docs/CHANGELOG.md and docs/PROCESS.md, 22 Dec 2026.
 Since verified on GitHub: the changed pages.yml deployed (22 Dec), the first nightly run passed (23 Dec, 70 minutes), and `guard` and `gate` are required checks on main.
 Rulings: in the changelog entries D5 and P12.
-For Pedro: the pull request is merged and the ruleset is active. `python3 .agent/board.py next` gives the items that wait for you, one at a time (45 now).
-NEXT: R35, Constructivist. Before it, look if the first nightly run after RS-16 is red only in `e5`, on the seed of item 163.
+For Pedro: the pull request is merged and the ruleset is active. `python3 .agent/board.py next` gives the items that wait for you, one at a time.
+NEXT (1 Jan 2027; it replaces each "NEXT" below, which is of its own day): the nightly run is red since 28 Dec in nine unit tests of Art Deco, Punk and Tiles: item 179. `e5` is green. Then the lines of the gate for the new styles in one pull request, on Pedro's yes to the guarded file: items 162, 168, 172, 174, 177, 178 and the part `destijl` (`docs/plans/rstr-7/README.md` 3).
+For Pedro, in one visit: the three sheets, items 167, 173 and 176. Then the viewer closes bundles 17 and 18 (`docs/RUN.md` 4b).
+In the order of work of 1 January 2027 rstr comes later than the foundation and armory. What the lines below call "waits for Pedro's yes before the merge" is merged. hikite has the app at https://hikite.org/poster/.
 Where: C-cloud | Model: Sonnet 5.5 main chat, each agent a fresh Opus 5.5 (docs/RUN.md) | Other place: none
 Paste:
   RSTR, next bundle. Thin main chat on Sonnet 5.5; every agent a fresh Opus 5.5 agent. Read docs/RUN.md and work the next open bundle of the board in full, unattended.

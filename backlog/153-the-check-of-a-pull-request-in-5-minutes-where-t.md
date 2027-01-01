@@ -71,3 +71,5 @@ The machines came one after the other, not together: that looks like a queue at 
 | the job `gate` | 6 | 14 |
 
   The check measured `unit = 492`. The proof of the page takes 249 s with its machine, so 15 s are left to the limit whatever else the check runs.
+
+1 Jan 2027: still not measured. Three styles came since (R35 to R37), and their smoke parts are not in the list of the gate (items 168, 174, 177): measure after they are in.
