@@ -1,3 +1,6 @@
 # files taken from apcanario/toolkit: their lock holds the hash of each, so git must not change a byte
 src/engines/* -text
 src/lib/* -text
+# Who takes this repo as a package (an archive of GitHub, as hikite does) does not get the records and the store pictures; a clone has all.
+/docs export-ignore
+/fastlane export-ignore
