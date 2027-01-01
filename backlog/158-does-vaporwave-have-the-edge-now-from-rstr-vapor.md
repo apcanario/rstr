@@ -2,14 +2,15 @@
 id: 158-does-vaporwave-have-the-edge-now-from-rstr-vapor
 type: code
 size: S
-state: waiting
+state: done
 blocked_by: []
 touches:
-needs_pedro: You called the first picture good. The look changed after it. Is the new sheet good too, or do you want the first one back?
+needs_pedro:
 place: phone
 model:
 done_when: Pedro's answer is written in this item, or it is a row of its own
 claim:
+closed: 2027-01-01
 ---
 
 # Does Vaporwave have the edge now (from RSTR-VAPOR)
@@ -21,6 +22,8 @@ His words, the same evening, about `docs/plans/rstr-vapor/first.jpg` (as the con
 The style draws in a second way (spec 8.4). Designs that are kept stay as they are.
 
 Section: Carried
+
+**Closed** (1 Jan 2027): Pedro said yes to the final sheet on 25 Dec 2026, about 23:58 UTC, before it went live.
 
 ## For Pedro
 Device: phone

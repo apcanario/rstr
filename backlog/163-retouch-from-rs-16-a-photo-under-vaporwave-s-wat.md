@@ -2,7 +2,7 @@
 id: 163-retouch-from-rs-16-a-photo-under-vaporwave-s-wat
 type: code
 size: M
-state: ready
+state: done
 blocked_by: []
 touches:
 needs_pedro:
@@ -10,6 +10,7 @@ place:
 model:
 done_when: the smoke part e5 passes at the full counts with no limit changed, the sun and the skyline of the scene stay, and Pedro has called the look good on pictures with a real photo
 claim:
+closed: 2027-01-01
 ---
 
 # Retouch (from RS-16): a photo under Vaporwave's water shows less than 35%, and the nightly check e5 is red for it
@@ -32,3 +33,5 @@ claim:
 - Still open, and not of this item's nine: the few designs with no water that show less than the Scene says ("With no water" above).
 - **After the merge:** the next nightly run must have `e5` green. If it is not, this item is not done.
 - **Pedro looks at:** is a photo in the water right for this style?
+
+**Closed** (1 Jan 2027): merged on 27 Dec 2026 as pull request 50 (566fde7) on Pedro's yes to the pictures. `e5` is green at the full counts on GitHub: run 52116703838 on that commit, and each night since (the last one read: 52956074925, 31 Dec).

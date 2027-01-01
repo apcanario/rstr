@@ -21,3 +21,5 @@ RS-7 (27 Dec 2026) wrote "nine-style", with the ninth style. The check of `apcan
 RS-8 (28 Dec 2026): ten styles, with Punk; `summary` says "ten-style". The store listing says less: `docs/play/listing.md` has the heading SEVEN STYLES and does not name Punk, and the caption "Seven styles" is drawn into two pictures of the kit (`docs/play/shots.py`), which `tests/icon.test.ts` holds to the listing. The listing is a public text of Pedro, so RS-8 changed neither; the heading, the list and the pictures change together, when he says so.
 
 Section: Carried
+
+1 Jan 2027, half done: `summary` is right ("ten-style"). Left: the check of `apcanario/portfolio`, and the store listing with its two pictures, which still say seven; that text is Pedro's and comes after his answers on items 167, 173 and 176.
