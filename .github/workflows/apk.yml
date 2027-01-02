@@ -7,6 +7,8 @@ on:
     branches: [main]
     # What is in no APK starts no run.
     paths-ignore:
+      - 'scripts/release/**'
+      - '.github/workflows/release.yml'
       - 'docs/**'
       - 'design/**'
       - 'portfolio/**'
